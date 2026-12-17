@@ -14,6 +14,7 @@ hubdle {
 
             main {
                 dependencies {
+                    compileOnly(libs.jetbrains.kotlin.gradle.plugin)
                     implementation(libs.jetbrains.kotlinx.serialization.json)
                 }
             }
@@ -42,5 +43,28 @@ hubdle {
                 }
             }
         }
+    }
+}
+
+// The coordinates of the Compose libraries that the generated code uses, which the plugin adds to
+// `commonMain`, with the versions of the catalog
+val penpotLibraries: TaskProvider<WriteProperties> by
+    tasks.registering(WriteProperties::class) {
+        destinationFile.set(layout.buildDirectory.file("generated/penpot/libraries.properties"))
+        fun library(key: String, library: Provider<MinimalExternalModuleDependency>) {
+            property(key, library.map { "${it.group}:${it.name}:${it.version}" })
+        }
+        library("compose.runtime", libs.jetbrains.compose.runtime)
+        library("compose.foundation", libs.jetbrains.compose.foundation)
+        library("compose.ui", libs.jetbrains.compose.ui)
+        library("compose.material3", libs.jetbrains.compose.material3)
+        library("haze", libs.chrisbanes.haze.asProvider())
+        library("haze.blur", libs.chrisbanes.haze.blur)
+        library("materialkolor.palette", libs.jordond.materialkolor.palette)
+    }
+
+tasks.withType<ProcessResources>().configureEach {
+    if (name == "processResources") {
+        from(penpotLibraries) { into("com/javiersc/penpot/gradle/plugin/internal") }
     }
 }

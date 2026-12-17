@@ -1,9 +1,21 @@
 [versions]
+chrisbanes-haze = "2.3.0"
 hubdle = "0.24.0"
+jetbrains-compose = "1.13.0"
+jetbrains-kotlin = "2.5.0"
 jetbrains-kotlinx-serialization = "1.13.0"
+jordond-materialkolor = "6.1.0"
 
 [libraries]
+chrisbanes-haze = { module = "dev.chrisbanes.haze:haze", version.ref = "chrisbanes-haze" }
+chrisbanes-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "chrisbanes-haze" }
+jetbrains-compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "jetbrains-compose" }
+jetbrains-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "jetbrains-compose" }
+jetbrains-compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "jetbrains-compose" }
+jetbrains-compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "jetbrains-compose" }
+jetbrains-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "jetbrains-kotlin" }
 jetbrains-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "jetbrains-kotlinx-serialization" }
+jordond-materialkolor-palette = { module = "com.materialkolor:material-kolor-palette", version.ref = "jordond-materialkolor" }
 
 [plugins]
 javiersc-hubdle = { id = "com.javiersc.hubdle", version.ref = "hubdle" }
