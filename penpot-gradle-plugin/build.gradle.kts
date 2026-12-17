@@ -11,6 +11,12 @@ hubdle {
                 jvmVersion(JavaVersion.VERSION_17)
                 kotest()
             }
+
+            main {
+                dependencies {
+                    implementation(libs.jetbrains.kotlinx.serialization.json)
+                }
+            }
         }
     }
 

@@ -1,5 +1,9 @@
 [versions]
 hubdle = "0.24.0"
+jetbrains-kotlinx-serialization = "1.13.0"
+
+[libraries]
+jetbrains-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "jetbrains-kotlinx-serialization" }
 
 [plugins]
 javiersc-hubdle = { id = "com.javiersc.hubdle", version.ref = "hubdle" }
