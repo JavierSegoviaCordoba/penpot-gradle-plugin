@@ -1,0 +1,14 @@
+name: publish-kotlin
+
+on:
+  push:
+    tags:
+      - '**'
+
+jobs:
+  publish:
+    uses: JavierSegoviaCordoba/reusable-workflows/.github/workflows/publish-kotlin.yaml@main
+    with:
+      publish-maven-central: true
+      publish-gradle-plugin-portal: true
+    secrets: inherit
