@@ -1,0 +1,66 @@
+site_name: 'Penpot Gradle Plugin'
+site_description: 'Gradle plugin that generates Compose Multiplatform themes and components from Penpot designs'
+site_author: 'Javier Segovia Córdoba'
+remote_branch: gh-pages
+
+repo_name: 'penpot-gradle-plugin'
+repo_url: 'https://github.com/JavierSegoviaCordoba/penpot-gradle-plugin'
+
+copyright: 'Copyright &copy; 2026 Javier Segovia Córdoba'
+
+theme:
+  name: 'material'
+  language: 'en'
+  font:
+    text: 'Fira Sans'
+    code: 'JetBrains Mono'
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: 'white'
+      accent: 'white'
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      primary: 'indigo'
+      accent: 'light blue'
+      scheme: slate
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+nav:
+  - Overview: index.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - smarty
+  - codehilite:
+      guess_lang: false
+      linenums: True
+  - footnotes
+  - meta
+  - toc:
+      permalink: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.inlinehilite
+  - pymdownx.magiclink
+  - pymdownx.smartsymbols
+  - pymdownx.superfences
+  - tables
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/JavierSegoviaCordoba
+    - icon: fontawesome/brands/twitter
+      link: https://twitter.com/JavierSegoviaCo
+
+extra_css:
+  - css/all.css
