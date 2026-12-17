@@ -1,0 +1,116 @@
+{
+  "components": {
+    "Navigation / bar": [
+      {
+        "annotation": "@material: NavigationBar",
+        "properties": {},
+        "root": {
+          "name": "bar",
+          "type": "frame",
+          "layout": "flex",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "fills": [{ "color": "#FF0000" }],
+          "appliedTokens": { "fill": "bar.fill" },
+          "children": [
+            {
+              "name": "items[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "tab",
+                  "type": "frame",
+                  "component": "Navigation / tab",
+                  "componentKind": "component",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "Navigation / tab": [
+      {
+        "annotation": "@clickable: tab\n@material: NavigationBarItem",
+        "properties": { "state": "active" },
+        "root": {
+          "name": "tab",
+          "type": "frame",
+          "layout": "flex",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "indicator",
+              "type": "frame",
+              "layout": "flex",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "fills": [{ "color": "#FBE7A3" }],
+              "appliedTokens": { "fill": "bar.indicator" },
+              "children": [
+                {
+                  "name": "icon",
+                  "type": "frame",
+                  "component": "Icons / icon",
+                  "componentKind": "icon",
+                  "colors": ["bar.on"],
+                  "width": 24, "height": 24, "mainWidth": 24, "mainHeight": 24
+                }
+              ]
+            },
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "appliedTokens": { "fill": "bar.on", "typography": "bar.label" }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "@clickable: tab\n@material: NavigationBarItem",
+        "properties": { "state": "inactive" },
+        "root": {
+          "name": "tab",
+          "type": "frame",
+          "layout": "flex",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "indicator",
+              "type": "frame",
+              "layout": "flex",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "fills": [{ "color": "#FBE7A3" }],
+              "appliedTokens": { "fill": "bar.indicator" },
+              "children": [
+                {
+                  "name": "icon",
+                  "type": "frame",
+                  "component": "Icons / icon",
+                  "componentKind": "icon",
+                  "colors": ["bar.on"],
+                  "width": 24, "height": 24, "mainWidth": 24, "mainHeight": 24
+                }
+              ]
+            },
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "appliedTokens": { "fill": "bar.on", "typography": "bar.label" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

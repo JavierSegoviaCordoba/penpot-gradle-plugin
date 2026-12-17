@@ -1,0 +1,49 @@
+{
+  "base": {
+    "font": { "body": { "$type": "fontFamilies", "$value": ["Inter"] } },
+    "radius": { "md": { "$type": "borderRadius", "$value": "12" } },
+    "size": { "control": { "$type": "sizing", "$value": "48" } },
+    "space": {
+      "sm": { "$type": "spacing", "$value": "8" },
+      "md": { "$type": "spacing", "$value": "16" }
+    }
+  },
+  "color/light": {
+    "color": {
+      "primary": { "$type": "color", "$value": "#3E5BA9" },
+      "on-primary": { "$type": "color", "$value": "#FFFFFF" },
+      "danger": { "$type": "color", "$value": "#C8323C" },
+      "surface": { "$type": "color", "$value": "#F7F8FA" }
+    },
+    "shadow": {
+      "raised": {
+        "$type": "shadow",
+        "$value": [
+          { "offsetX": "0", "offsetY": "1", "blur": "2", "spread": "0", "color": "#0000001F", "inset": false },
+          { "offsetX": "0", "offsetY": "8", "blur": "24", "spread": "0", "color": "#00000014", "inset": false }
+        ]
+      }
+    }
+  },
+  "color/dark": {
+    "color": {
+      "primary": { "$type": "color", "$value": "#A9BCF5" },
+      "on-primary": { "$type": "color", "$value": "#10204A" },
+      "danger": { "$type": "color", "$value": "#F2B8B5" },
+      "surface": { "$type": "color", "$value": "#15171C" }
+    },
+    "shadow": {
+      "raised": {
+        "$type": "shadow",
+        "$value": [
+          { "offsetX": "0", "offsetY": "1", "blur": "2", "spread": "0", "color": "#00000066", "inset": false }
+        ]
+      }
+    }
+  },
+  "$themes": [
+    { "name": "Light", "group": "Mode", "selectedTokenSets": { "base": "enabled", "color/light": "enabled" } },
+    { "name": "Dark", "group": "Mode", "selectedTokenSets": { "base": "enabled", "color/dark": "enabled" } }
+  ],
+  "$metadata": { "tokenSetOrder": ["base", "color/light", "color/dark"] }
+}

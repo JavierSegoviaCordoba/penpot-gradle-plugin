@@ -1,0 +1,29 @@
+{
+  "plain": {
+    "bar": {
+      "fill": { "$type": "color", "$value": "#FF0000" },
+      "on": { "$type": "color", "$value": "#1C2B33" },
+      "indicator": { "$type": "color", "$value": "#FBE7A3" },
+      "label": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "500", "lineHeights": "1.2" }
+      }
+    }
+  },
+  "material": {
+    "bar": {
+      "fill": { "$type": "color", "$value": "#00FF00" },
+      "on": { "$type": "color", "$value": "#1C2B33" },
+      "indicator": { "$type": "color", "$value": "#FBE7A3" },
+      "label": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "500", "lineHeights": "1.2" }
+      }
+    }
+  },
+  "$themes": [
+    { "name": "Plain", "group": "Style", "selectedTokenSets": { "plain": "enabled" } },
+    { "name": "Material", "group": "Style", "selectedTokenSets": { "material": "enabled" } }
+  ],
+  "$metadata": { "tokenSetOrder": ["plain", "material"] }
+}

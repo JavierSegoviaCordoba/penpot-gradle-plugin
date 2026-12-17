@@ -1,0 +1,34 @@
+{
+  "components": {
+    "Cards / card": [
+      {
+        "properties": {},
+        "root": {
+          "name": "root",
+          "type": "frame",
+          "layout": "flex",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            { "name": "line", "type": "rect", "width": 40, "height": 8, "layoutItemHSizing": "fill", "layoutItemVSizing": "fix" }
+          ]
+        }
+      }
+    ],
+    "Cards / panel": [
+      {
+        "properties": {},
+        "root": {
+          "name": "root",
+          "type": "frame",
+          "layout": "flex",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            { "name": "line", "type": "rect", "width": 40, "height": 8, "layoutItemHSizing": "fill", "layoutItemVSizing": "fill" }
+          ]
+        }
+      }
+    ]
+  }
+}

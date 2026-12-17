@@ -1,0 +1,62 @@
+{
+  "components": {
+    "Cards / task": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "task",
+          "type": "frame",
+          "width": 48,
+          "height": 48,
+          "fills": [{ "color": "#1C2B33", "opacity": 1 }],
+          "r1": 10, "r2": 10, "r3": 10, "r4": 10,
+          "appliedTokens": {
+            "fill": "color.ink", "width": "size.md", "height": "size.md",
+            "r1": "radius.md", "r2": "radius.md", "r3": "radius.md", "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "accent",
+              "type": "rect",
+              "x": 0, "y": 0, "width": 48, "height": 48,
+              "constraintsH": "leftright",
+              "constraintsV": "topbottom",
+              "fills": [{ "color": "#C8323C", "opacity": 1 }],
+              "appliedTokens": { "fill": "color.danger" }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / dot": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "dot",
+          "type": "frame",
+          "width": 48,
+          "height": 48,
+          "fills": [{ "color": "#1C2B33", "opacity": 1 }],
+          "r1": 10, "r2": 10, "r3": 10, "r4": 10,
+          "appliedTokens": {
+            "fill": "color.ink", "width": "size.md", "height": "size.md",
+            "r1": "radius.md", "r2": "radius.md", "r3": "radius.md", "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "accent",
+              "type": "rect",
+              "x": 16, "y": 16, "width": 16, "height": 16,
+              "constraintsH": "center",
+              "constraintsV": "center",
+              "fills": [{ "color": "#C8323C", "opacity": 1 }],
+              "appliedTokens": { "fill": "color.danger", "width": "space.md", "height": "space.md" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

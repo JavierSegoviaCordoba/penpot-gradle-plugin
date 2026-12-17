@@ -1,3 +1,5 @@
+import org.gradle.plugin.devel.tasks.PluginUnderTestMetadata
+
 hubdle {
     config {
         analysis()
@@ -16,6 +18,12 @@ hubdle {
                 dependencies {
                     compileOnly(libs.jetbrains.kotlin.gradle.plugin)
                     implementation(libs.jetbrains.kotlinx.serialization.json)
+                }
+            }
+
+            integrationTest {
+                dependencies { //
+                    implementation(libs.jetbrains.kotlin.gradle.plugin)
                 }
             }
         }
@@ -67,4 +75,16 @@ tasks.withType<ProcessResources>().configureEach {
     if (name == "processResources") {
         from(penpotLibraries) { into("com/javiersc/penpot/gradle/plugin/internal") }
     }
+}
+
+// The functional tests apply the Kotlin Multiplatform plugin, which the plugin only compiles
+// against
+val pluginUnderTestClasspath: Configuration by configurations.creating
+
+dependencies { //
+    pluginUnderTestClasspath(libs.jetbrains.kotlin.gradle.plugin)
+}
+
+tasks.withType<PluginUnderTestMetadata>().configureEach { //
+    pluginClasspath.from(pluginUnderTestClasspath)
 }

@@ -1,0 +1,24 @@
+{
+  "base": {
+    "font": {
+      "body": { "$type": "fontFamilies", "$value": ["Inter"] },
+      "sm": { "$type": "fontSizes", "$value": "13" }
+    },
+    "type": {
+      "body": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["{font.body}"], "fontSizes": "12", "fontWeights": "500", "lineHeights": "1.2" }
+      },
+      "note": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Inter"], "fontSizes": "14", "fontWeights": "400", "lineHeights": "145%" }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Inter"], "fontSizes": "{font.sm}", "fontWeights": "600", "lineHeights": "1.45" }
+      }
+    }
+  },
+  "$themes": [{ "name": "Light", "group": "Mode", "selectedTokenSets": { "base": "enabled" } }],
+  "$metadata": { "tokenSetOrder": ["base"] }
+}

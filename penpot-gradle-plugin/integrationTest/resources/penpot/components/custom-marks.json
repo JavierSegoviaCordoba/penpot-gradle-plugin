@@ -1,0 +1,52 @@
+{
+  "components": {
+    "Charts / heatmap": [
+      {
+        "annotation": "A heat map, drawn by hand.\n@heatmap",
+        "properties": {},
+        "root": {
+          "name": "heatmap",
+          "type": "frame",
+          "width": 1000,
+          "height": 392,
+          "children": [{ "name": "cells", "type": "rect", "width": 1000, "height": 392 }]
+        }
+      }
+    ],
+    "Cards / stats-card": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "stats-card",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
+            },
+            {
+              "name": "heatmap",
+              "type": "frame",
+              "component": "Charts / heatmap",
+              "componentKind": "component",
+              "width": 1000, "mainWidth": 1000, "height": 48, "mainHeight": 392,
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "layoutItemMargin": { "m1": 12 },
+              "appliedTokens": { "m1": "space.sm", "height": "size.md" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
