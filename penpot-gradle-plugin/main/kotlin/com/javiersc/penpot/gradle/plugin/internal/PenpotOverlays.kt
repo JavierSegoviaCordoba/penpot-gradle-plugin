@@ -3,9 +3,9 @@ package com.javiersc.penpot.gradle.plugin.internal
 /**
  * The kind of an overlay, a board that opens over a screen, which its name says with a suffix, as
  * `Share (dialog)`: a dialog where the screens are wide, a sheet from the bottom where they are
- * narrow, a drawer from the start side where they are narrow, which the wide screens have inline,
- * a panel, as high as the window at its end side where the screens are wide and as big as the
- * window where they are narrow, or a menu, next to the layer that opens it.
+ * narrow, a drawer from the start side where they are narrow, which the wide screens have inline, a
+ * panel, as high as the window at its end side where the screens are wide and as big as the window
+ * where they are narrow, or a menu, next to the layer that opens it.
  */
 internal enum class PenpotOverlayKind(
     /** The suffix of the name of its boards, as `dialog` for `Share (dialog)`. */

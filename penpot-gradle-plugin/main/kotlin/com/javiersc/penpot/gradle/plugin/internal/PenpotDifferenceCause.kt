@@ -65,7 +65,8 @@ internal class PenpotDifferenceCause(
         val size: List<String> =
             if (penpot.width == app.width && penpot.height == app.height) emptyList()
             else {
-                val sizes = "${app.width} × ${app.height} px and not ${penpot.width} × ${penpot.height}"
+                val sizes =
+                    "${app.width} × ${app.height} px and not ${penpot.width} × ${penpot.height}"
                 listOf("The whole picture is $sizes")
             }
         val places: List<Area> = areas()
@@ -90,8 +91,10 @@ internal class PenpotDifferenceCause(
         shift(area)?.let { (x, y) ->
             val sides: List<String> =
                 listOfNotNull(
-                    x.takeIf { it != 0 }?.let { "${abs(it)} px to the ${if (it > 0) "right" else "left"}" },
-                    y.takeIf { it != 0 }?.let { "${abs(it)} px ${if (it > 0) "lower" else "higher"}" },
+                    x.takeIf { it != 0 }
+                        ?.let { "${abs(it)} px to the ${if (it > 0) "right" else "left"}" },
+                    y.takeIf { it != 0 }
+                        ?.let { "${abs(it)} px ${if (it > 0) "lower" else "higher"}" },
                 )
             return "$label is ${sides.joinToString(" and ")}"
         }
@@ -105,12 +108,18 @@ internal class PenpotDifferenceCause(
             val high: Int = inApp.height - inPenpot.height
             val sizes: List<String> =
                 listOfNotNull(
-                    wide.takeIf { it != 0 }?.let { "${abs(it)} px ${if (it > 0) "wider" else "narrower"}" },
-                    high.takeIf { it != 0 }?.let { "${abs(it)} px ${if (it > 0) "taller" else "shorter"}" },
+                    wide
+                        .takeIf { it != 0 }
+                        ?.let { "${abs(it)} px ${if (it > 0) "wider" else "narrower"}" },
+                    high
+                        .takeIf { it != 0 }
+                        ?.let { "${abs(it)} px ${if (it > 0) "taller" else "shorter"}" },
                 )
             if (sizes.isNotEmpty()) return "$label is ${sizes.joinToString(" and ")}"
         }
-        color(area)?.let { (one, other) -> return "$label is ${hex(other)} and not ${hex(one)}" }
+        color(area)?.let { (one, other) ->
+            return "$label is ${hex(other)} and not ${hex(one)}"
+        }
         val unit: String = if (place.pixels == 1) "pixel" else "pixels"
         return "$label is different in ${place.pixels} $unit, at ${place.left}, ${place.top}"
     }
@@ -123,28 +132,34 @@ internal class PenpotDifferenceCause(
             (-MaxShift..MaxShift)
                 .flatMap { y -> (-MaxShift..MaxShift).map { x -> x to y } }
                 .minWith(
-                    compareBy<Pair<Int, Int>>({ (x, y) -> error(area, x, y) }, { (x, y) -> abs(x) + abs(y) })
+                    compareBy<Pair<Int, Int>>(
+                        { (x, y) -> error(area, x, y) },
+                        { (x, y) -> abs(x) + abs(y) },
+                    )
                 )
         return best.takeIf { (x, y) ->
             (x != 0 || y != 0) && error(area, x, y) < still * ErrorOfShift
         }
     }
 
-    /** The difference in [area], with the app moved back by [x] and [y], as if all were compared. */
+    /**
+     * The difference in [area], with the app moved back by [x] and [y], as if all were compared.
+     */
     private fun error(area: Area, x: Int, y: Int): Long {
         var sum = 0L
         var compared = 0
         for (row in max(area.top, -y)..min(area.bottom, height - 1 - y)) {
             for (column in max(area.left, -x)..min(area.right, width - 1 - x)) {
-                sum +=
-                    distance(first[row * width + column], second[(row + y) * width + column + x])
+                sum += distance(first[row * width + column], second[(row + y) * width + column + x])
                 compared++
             }
         }
         return if (compared == 0) Long.MAX_VALUE else sum * area.width * area.height / compared
     }
 
-    /** The colors of Penpot and of the app, if all what differs in [area] changes in the same way. */
+    /**
+     * The colors of Penpot and of the app, if all what differs in [area] changes in the same way.
+     */
     private fun color(area: Area): Pair<Int, Int>? {
         val pairs: Map<Pair<Int, Int>, Int> =
             indices(area)
@@ -183,8 +198,8 @@ internal class PenpotDifferenceCause(
         }
 
     /**
-     * The layer of [area], which is in [layer]: a layer that is moved leaves a part of the difference
-     * out of its box, in the one behind.
+     * The layer of [area], which is in [layer]: a layer that is moved leaves a part of the
+     * difference out of its box, in the one behind.
      */
     private fun movedFrom(
         area: Area,
@@ -265,7 +280,9 @@ internal class PenpotDifferenceCause(
         return areas
     }
 
-    /** As the tests compare: a color that is in the other picture, in the pixels around, is right. */
+    /**
+     * As the tests compare: a color that is in the other picture, in the pixels around, is right.
+     */
     private fun isDifferent(index: Int): Boolean =
         first[index] != second[index] &&
             (!isAround(first[index], second, index) || !isAround(second[index], first, index))
@@ -301,10 +318,7 @@ internal class PenpotDifferenceCause(
             get() = bottom - top + 1
 
         operator fun contains(other: Area): Boolean =
-            left <= other.left &&
-                top <= other.top &&
-                right >= other.right &&
-                bottom >= other.bottom
+            left <= other.left && top <= other.top && right >= other.right && bottom >= other.bottom
 
         operator fun plus(other: Area): Area =
             Area(
@@ -345,8 +359,9 @@ internal class PenpotDifferenceCause(
 
         private const val MinOfColor: Int = 6
 
-        private fun distance(one: Int, other: Int): Int =
-            Channels.sumOf { abs((one ushr it and 0xFF) - (other ushr it and 0xFF)) }
+        private fun distance(one: Int, other: Int): Int = Channels.sumOf {
+            abs((one ushr it and 0xFF) - (other ushr it and 0xFF))
+        }
 
         private fun hex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
     }

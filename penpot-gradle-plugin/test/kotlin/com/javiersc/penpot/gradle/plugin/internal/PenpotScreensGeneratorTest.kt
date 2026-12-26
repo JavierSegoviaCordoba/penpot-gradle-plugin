@@ -593,9 +593,14 @@ internal class PenpotScreensGeneratorTest {
         val api: PenpotComponentApi =
             buttonApis
                 .getValue("Inputs / button")
-                .let { it.copy(parameters = it.parameters.map { p ->
-                    if (p.name == "onClick") p.copy(type = "(() -> Unit)?") else p
-                }) }
+                .let {
+                    it.copy(
+                        parameters =
+                            it.parameters.map { p ->
+                                if (p.name == "onClick") p.copy(type = "(() -> Unit)?") else p
+                            }
+                    )
+                }
                 .copy(
                     marks = PenpotMarks("@clickable: button"),
                     isClicked = true,
@@ -618,7 +623,9 @@ internal class PenpotScreensGeneratorTest {
                 }
                 """
             val boards: List<String> =
-                listOf("narrow", "wide").flatMap { listOf(board(it, "Home"), board(it, "Settings")) }
+                listOf("narrow", "wide").flatMap {
+                    listOf(board(it, "Home"), board(it, "Settings"))
+                }
             return PenpotScreensGenerator(
                     screensJson =
                         """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
@@ -630,7 +637,10 @@ internal class PenpotScreensGeneratorTest {
                 .generate()
         }
         // The same copy of the variant that is clicked goes nowhere without a link
-        generated("row", "").violations.map { it.message }.any { "no link nor mark" in it }
+        generated("row", "")
+            .violations
+            .map { it.message }
+            .any { "no link nor mark" in it }
             .shouldBe(true)
         // The one that isn't needs none, and its callback is null
         with(generated("static", "")) {
@@ -1650,7 +1660,9 @@ internal class PenpotScreensGeneratorTest {
     fun `a copy that keeps the fixed width that its main leaves to the layout is a violation 1`() {
         val generated: PenpotGeneratedScreens =
             fixedCopy(buttonMain(""""layoutFlexDir": "row", "layoutItemVSizing": "auto","""))
-        generated.drawingViolations.map { it.screen }.shouldContainExactly("Home [narrow]", "Home [wide]")
+        generated.drawingViolations
+            .map { it.screen }
+            .shouldContainExactly("Home [narrow]", "Home [wide]")
         generated.drawingViolations
             .map { it.message }
             .distinct()
@@ -3174,9 +3186,9 @@ internal class PenpotScreensGeneratorTest {
             .shouldContain("each item has its own")
         // A choice only changes the screen where it is
         fun unanswered(mark: String): Int =
-            generated(item("About", "plain"), item("Help", "plain"), mark = mark)
-                .violations
-                .count { "no link nor mark" in it.message }
+            generated(item("About", "plain"), item("Help", "plain"), mark = mark).violations.count {
+                "no link nor mark" in it.message
+            }
         listOf("@clickable: radio", "@clickable: checkbox", "@clickable: switch")
             .map(::unanswered)
             .shouldBe(listOf(0, 0, 0))

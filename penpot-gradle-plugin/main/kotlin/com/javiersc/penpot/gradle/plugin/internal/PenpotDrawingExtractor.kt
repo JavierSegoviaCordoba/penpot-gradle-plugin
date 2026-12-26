@@ -558,8 +558,8 @@ internal class PenpotDrawingExtractor(
     /**
      * The dashes and gaps that Penpot draws for a dashed, dotted or mixed [stroke] of [width], as
      * its renderer computes them (`calculate-dasharray` in `app.main.ui.shapes.attrs`), or null for
-     * a solid one, even with a `stroke-dasharray` left from its SVG, which Penpot ignores. An `ImageVector` has no path effect,
-     * so the path is cut into the dashes.
+     * a solid one, even with a `stroke-dasharray` left from its SVG, which Penpot ignores. An
+     * `ImageVector` has no path effect, so the path is cut into the dashes.
      */
     private fun penpotDashes(style: String, width: Double, stroke: JsonObject): List<Double>? =
         when (style) {

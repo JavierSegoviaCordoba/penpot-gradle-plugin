@@ -199,9 +199,12 @@ internal data class PenpotGeneratedTests(
             }
             if (kinds.components) {
                 states(PenpotTestCode.Components, generated.apis.keys, reduce = false)
-                generated.violations.map { it.component }.distinct().forEach {
-                    missing += "`$it`: it isn't generated, as it breaks a rule"
-                }
+                generated.violations
+                    .map { it.component }
+                    .distinct()
+                    .forEach {
+                        missing += "`$it`: it isn't generated, as it breaks a rule"
+                    }
             }
             if (kinds.assets) {
                 val names: Set<String> =
@@ -220,7 +223,10 @@ internal data class PenpotGeneratedTests(
                         .mapKeys { PenpotOverlayKind.function(it.key) }
                         .filterKeys { "${it}Sample.kt" in drawn.files }
                 if (boards.isNotEmpty()) {
-                    write(code.packageOf(PenpotTestCode.Screens), mapOf(code.cases(PenpotTestCode.Screens)))
+                    write(
+                        code.packageOf(PenpotTestCode.Screens),
+                        mapOf(code.cases(PenpotTestCode.Screens)),
+                    )
                     drawnKinds += PenpotTestCode.Screens
                 }
                 val sizes: Map<Pair<String, String>, PenpotScreenBoard> =
@@ -241,7 +247,8 @@ internal data class PenpotGeneratedTests(
                                     sizes[function to width]?.let {
                                         it.statusBar to it.navigationBar
                                     } ?: (0 to 0),
-                                pixels = sizes[function to width]?.pixels(screenScales[width] ?: 1.0),
+                                pixels =
+                                    sizes[function to width]?.pixels(screenScales[width] ?: 1.0),
                             )
                     }
                 }
@@ -252,9 +259,15 @@ internal data class PenpotGeneratedTests(
             if (files.isNotEmpty()) {
                 write(code.packageOf("").removeSuffix("."), mapOf(code.support(drawnKinds)))
             }
-            pictures.groupBy { it.path }.filterValues { it.size > 1 }.keys.forEach {
-                penpotFail("Two states have the same picture, `$it`: rename the value of a variant")
-            }
+            pictures
+                .groupBy { it.path }
+                .filterValues { it.size > 1 }
+                .keys
+                .forEach {
+                    penpotFail(
+                        "Two states have the same picture, `$it`: rename the value of a variant"
+                    )
+                }
             return PenpotGeneratedTests(files, pictures, missing, skipped)
         }
     }

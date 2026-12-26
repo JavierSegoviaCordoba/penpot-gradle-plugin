@@ -15,8 +15,8 @@ import org.gradle.api.tasks.options.Option
 import org.gradle.process.ExecOperations
 
 /**
- * Takes back what a `penpotApply` wrote in Penpot, and nothing else: the last one that isn't undone,
- * or the one of `--id`. If somebody has changed the same after it, it writes nothing.
+ * Takes back what a `penpotApply` wrote in Penpot, and nothing else: the last one that isn't
+ * undone, or the one of `--id`. If somebody has changed the same after it, it writes nothing.
  */
 @UntrackedTask(because = "It writes in Penpot")
 public abstract class PenpotUndoTask

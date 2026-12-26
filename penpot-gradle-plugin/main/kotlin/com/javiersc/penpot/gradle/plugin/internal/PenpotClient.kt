@@ -101,9 +101,7 @@ internal class PenpotClient(server: String, private val token: String) {
     /** The bytes of an image of a file, as a photo, by its media id. */
     fun media(mediaId: String): ByteArray {
         val request: HttpRequest =
-            HttpRequest.newBuilder(
-                    URI.create("$root/assets/by-file-media-id/${mediaId.encoded()}")
-                )
+            HttpRequest.newBuilder(URI.create("$root/assets/by-file-media-id/${mediaId.encoded()}"))
                 .timeout(Duration.ofSeconds(60))
                 .header("Authorization", "Token $token")
                 .GET()

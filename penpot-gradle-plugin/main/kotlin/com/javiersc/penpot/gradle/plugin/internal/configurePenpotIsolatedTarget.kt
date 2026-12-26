@@ -124,8 +124,7 @@ private fun Project.withoutPublication(target: KotlinJsIrTarget) {
             metadata.doLast {
                 files.filter(File::isFile).forEach { file ->
                     file.change { json ->
-                        val structure: JsonObject =
-                            json.child(Structure) ?: return@change json
+                        val structure: JsonObject = json.child(Structure) ?: return@change json
                         JsonObject(json + (Structure to structure.withoutVariants(variants)))
                     }
                 }

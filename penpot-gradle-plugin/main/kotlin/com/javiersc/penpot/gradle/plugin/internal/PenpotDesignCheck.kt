@@ -499,9 +499,13 @@ private const val MissingScreens: String =
 /** The missing screens with the clicks that ask for each one; the ones without a name together. */
 private fun PenpotCheckedDesign.missingByName(): Map<String, List<String>> =
     missing.filter { it.name != null }.associate { it.name.orEmpty() to it.clicks } +
-        missing.filter { it.name == null }.flatMap { it.clicks }.let { clicks ->
-            if (clicks.isEmpty()) emptyMap() else mapOf("Without a name, by their click" to clicks)
-        }
+        missing
+            .filter { it.name == null }
+            .flatMap { it.clicks }
+            .let { clicks ->
+                if (clicks.isEmpty()) emptyMap()
+                else mapOf("Without a name, by their click" to clicks)
+            }
 
 private fun StringBuilder.section(title: String, lists: Map<String, List<String>>) {
     if (lists.isEmpty()) return

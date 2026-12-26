@@ -77,8 +77,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
     /** What is generated and what isn't, with why: `components.txt` and `screens.txt`. */
     @get:OutputDirectory public abstract val reportDirectory: DirectoryProperty
 
-    @TaskAction
-    public fun run(): Unit = failing { generate(source()) }
+    @TaskAction public fun run(): Unit = failing { generate(source()) }
 
     /** Generates the code of [source], or none without a design. */
     internal fun generate(source: PenpotDesignSource?): Unit = failing {
@@ -110,8 +109,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
                 result.tell()?.let(errors::add)
             }
             if (source.components != null && source.screens != null) {
-                val result: PenpotGeneratedScreens =
-                    screens(source, components = source.components)
+                val result: PenpotGeneratedScreens = screens(source, components = source.components)
                 result.files.forEach { (name, content) -> add(name, content) }
                 result.strings?.let { strings ->
                     resources["values/${stringsFileName.get()}"] =
@@ -141,9 +139,10 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         )
     }
 
-    private fun images(): PenpotResources? = resourcesPackage.orNull?.let { packageName ->
-        PenpotResources(packageName = packageName, className = resourcesClass.get())
-    }
+    private fun images(): PenpotResources? =
+        resourcesPackage.orNull?.let { packageName ->
+            PenpotResources(packageName = packageName, className = resourcesClass.get())
+        }
 
     private fun strings(): PenpotResources =
         images()
@@ -157,14 +156,12 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         warnings.forEach(::warn)
         if (violations.isEmpty()) return null
         if (strictComponents.get()) return strictError(reportPath = path(ComponentsReport))
-        violations
-            .groupBy(PenpotComponentViolation::component)
-            .forEach { (component, violations) ->
-                logger.warn(
-                    "w: The Penpot component `$component` is not generated:\n" +
-                        violations.joinToString("\n") { "  - ${it.message}" }
-                )
-            }
+        violations.groupBy(PenpotComponentViolation::component).forEach { (component, violations) ->
+            logger.warn(
+                "w: The Penpot component `$component` is not generated:\n" +
+                    violations.joinToString("\n") { "  - ${it.message}" }
+            )
+        }
         return null
     }
 

@@ -27,7 +27,8 @@ internal object PenpotScreenNavigationCode {
                 |    navigate(route = to) {
                 |        // The next step of an overlay takes its place, so the back stack doesn't grow
                 |        if (overlays.isStep(current, graph.findNode(to))) popUpTo(from) { inclusive = true }
-                |    }"""
+                |    }
+                """
                     .trimMargin()
         return buildString {
             append("// Generated from the Penpot screens. Do not edit it.\n\n")

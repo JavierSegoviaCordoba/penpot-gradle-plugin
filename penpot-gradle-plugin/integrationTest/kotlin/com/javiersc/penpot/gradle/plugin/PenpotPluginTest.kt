@@ -61,7 +61,10 @@ internal class PenpotPluginTest : GradleProjectTest() {
             download.server.get().shouldBe("https://design.penpot.app")
             download.fileIds.get().shouldBe(listOf(SampleFileId))
             download.version.isPresent.shouldBe(false)
-            download.designDirectory.get().asFile.shouldBe(projectDir.resolve("build/penpot/design"))
+            download.designDirectory
+                .get()
+                .asFile
+                .shouldBe(projectDir.resolve("build/penpot/design"))
 
             val generate: PenpotGenerateTask = penpotTask(PenpotGenerateTask.NAME)
             generate.designDirectory.get().asFile.shouldBe(download.designDirectory.get().asFile)
@@ -114,11 +117,20 @@ internal class PenpotPluginTest : GradleProjectTest() {
     @Test
     fun `allowing missing screens is an input of the generation and of the check alike 1`() {
         penpotProject {
-            penpotTask<PenpotGenerateTask>(PenpotGenerateTask.NAME).allowsMissing.get().shouldBe(false)
-            penpotTask<PenpotAnalyzeTask>(PenpotAnalyzeTask.NAME).allowsMissing.get().shouldBe(false)
+            penpotTask<PenpotGenerateTask>(PenpotGenerateTask.NAME)
+                .allowsMissing
+                .get()
+                .shouldBe(false)
+            penpotTask<PenpotAnalyzeTask>(PenpotAnalyzeTask.NAME)
+                .allowsMissing
+                .get()
+                .shouldBe(false)
         }
         penpotProject(penpot = { screens { it.allowsMissing() } }) {
-            penpotTask<PenpotGenerateTask>(PenpotGenerateTask.NAME).allowsMissing.get().shouldBe(true)
+            penpotTask<PenpotGenerateTask>(PenpotGenerateTask.NAME)
+                .allowsMissing
+                .get()
+                .shouldBe(true)
             penpotTask<PenpotAnalyzeTask>(PenpotAnalyzeTask.NAME).allowsMissing.get().shouldBe(true)
         }
     }

@@ -68,8 +68,8 @@ internal fun PenpotGeneratedComponents.textReport(): String = buildString {
 }
 
 /**
- * The error of `strict`: every violation, by component, with how to fix it in Penpot, and where
- * the report is.
+ * The error of `strict`: every violation, by component, with how to fix it in Penpot, and where the
+ * report is.
  */
 internal fun PenpotGeneratedComponents.strictError(reportPath: String): String = buildString {
     val byComponent: Map<String, List<PenpotComponentViolation>> = violations.groupBy {

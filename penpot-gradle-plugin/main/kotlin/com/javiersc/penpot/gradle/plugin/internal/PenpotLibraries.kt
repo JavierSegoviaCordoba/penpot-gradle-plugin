@@ -26,9 +26,9 @@ internal object PenpotLibraries {
      * The libraries of the generated theme, and, with [components], Haze, which draws the layer
      * blur of the generated components, MaterialKolor's palette, which reads the color of the
      * shadows of a photo, Calendar by Kizitonwose, which lays out and scrolls the days of the
-     * calendars, and `kotlinx-datetime`, whose dates they take, and, with [images] or [screens], Compose resources, which has the
-     * images of the components and decodes the photos of the samples of the screens, and, with
-     * [screens], Navigation, which links them.
+     * calendars, and `kotlinx-datetime`, whose dates they take, and, with [images] or [screens],
+     * Compose resources, which has the images of the components and decodes the photos of the
+     * samples of the screens, and, with [screens], Navigation, which links them.
      */
     fun of(
         material3: Boolean,
@@ -52,8 +52,8 @@ internal object PenpotLibraries {
             .map(::coordinate)
 
     /**
-     * The libraries of the tests: the ones of Compose, whose tests wait with the coroutines, and its
-     * resources, which they read from the disk.
+     * The libraries of the tests: the ones of Compose, whose tests wait with the coroutines, and
+     * its resources, which they read from the disk.
      */
     fun ofTests(): List<String> =
         listOf("compose.ui.test", "compose.resources", "coroutines.test").map(::coordinate)

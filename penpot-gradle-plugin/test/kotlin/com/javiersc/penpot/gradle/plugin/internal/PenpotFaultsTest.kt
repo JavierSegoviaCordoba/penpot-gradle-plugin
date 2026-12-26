@@ -68,9 +68,7 @@ internal class PenpotFaultsTest {
 
     @Test
     fun `a name that is used again takes a number 1`() {
-        PenpotFault.named(
-                listOf("a", "a", "b", "a").map { PenpotFault(it, "", "", "") }
-            )
+        PenpotFault.named(listOf("a", "a", "b", "a").map { PenpotFault(it, "", "", "") })
             .map { it.id }
             .shouldContainExactly("a", "a-2", "b", "a-3")
     }
@@ -82,17 +80,21 @@ internal class PenpotFaultsTest {
 
     @Test
     fun `a translation that would be drawn wrong always fails, the others only with strict 1`() {
-        val english = mapOf(
-            "save" to PenpotStringValue(mapOf("" to "Save")),
-            "cancel" to PenpotStringValue(mapOf("" to "Cancel")),
-        )
-        val translation = mapOf(
-            "save" to PenpotStringValue(mapOf("" to "Guardar %1\$s")),
-            "old" to PenpotStringValue(mapOf("" to "Viejo")),
-        )
+        val english =
+            mapOf(
+                "save" to PenpotStringValue(mapOf("" to "Save")),
+                "cancel" to PenpotStringValue(mapOf("" to "Cancel")),
+            )
+        val translation =
+            mapOf(
+                "save" to PenpotStringValue(mapOf("" to "Guardar %1\$s")),
+                "old" to PenpotStringValue(mapOf("" to "Viejo")),
+            )
         val check = PenpotTranslationCheck.of("es", translation, english)
         fun List<PenpotFault>.summary() = map { it.id to it.isWarning }
-        check.asFaults(strict = false).summary()
+        check
+            .asFaults(strict = false)
+            .summary()
             .shouldContainExactly(
                 "translation-es-save" to false,
                 "translation-es-cancel" to true,

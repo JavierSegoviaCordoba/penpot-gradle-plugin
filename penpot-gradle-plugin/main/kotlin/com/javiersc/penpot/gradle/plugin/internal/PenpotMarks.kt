@@ -276,9 +276,9 @@ internal class PenpotCopyMarks(layerName: String) {
  * - `@shadow-from-image`: the drop shadows of its root take the most vivid color of its photo, read
  *   in the app; Penpot's color is the one they have until it is read. It has no value. Only on a
  *   main.
- * - `@glow: reflection` or `@glow: color`, with a value of [PenpotGlow]: the drop shadows of a picture
- *   take their color from it. On the picture, a copy of an image or a layer with its photo, on a
- *   board with only one, or on a main, whose root is that board.
+ * - `@glow: reflection` or `@glow: color`, with a value of [PenpotGlow]: the drop shadows of a
+ *   picture take their color from it. On the picture, a copy of an image or a layer with its photo,
+ *   on a board with only one, or on a main, whose root is that board.
  * - `@scroll: horizontal`, with a value of [PenpotScroll]: a row of one line scrolls the layers
  *   that don't fit in its width. On a main, its root row; on a copy, the copy in its place.
  * - `@calendar: month`, with a value of [PenpotCalendarView]: its days are the ones of a calendar,
@@ -317,8 +317,8 @@ internal class PenpotCopyMarks(layerName: String) {
  * ([ofLayer]): only `@clickable` and `@clickable: button`, which make it clicked, `@scroll:
  * horizontal`, which makes it scroll, `@glow` and `@spin`. A board of a screen has `@scroll:
  * horizontal` in its name too, as `filters @scroll: horizontal`, `@calendar: year`, `@glow`,
- * `@navigation`, `@data` or `@string` ([ofBoard]), and no other mark. A text of a main or of a screen has `@lines: 2`,
- * `@data`, `@string` or `@plural` ([ofText]), and no other mark.
+ * `@navigation`, `@data` or `@string` ([ofBoard]), and no other mark. A text of a main or of a
+ * screen has `@lines: 2`, `@data`, `@string` or `@plural` ([ofText]), and no other mark.
  *
  * A line with an `@` that isn't a mark is an error. The other lines of an annotation are free text
  * and are ignored, but one that is exactly a mark without its `@`, as `clickable: tab`, is an error
@@ -1135,8 +1135,8 @@ private constructor(
          * The [marks] in the name of a layer inside a main that isn't a copy, as `@clickable` in
          * `minus @clickable`: only `@clickable` and `@clickable: button`, which make it clicked,
          * with a callback of the component, as `onMinusClick`, `@scroll: horizontal`, which makes a
-         * row scroll the layers that don't fit in its width, `@glow`, on a picture or its board, and
-         * `@spin`, which turns it.
+         * row scroll the layers that don't fit in its width, `@glow`, on a picture or its board,
+         * and `@spin`, which turns it.
          */
         fun ofLayer(marks: List<String>): PenpotMarks = PenpotMarks(marks, emptySet(), Place.Layer)
 
@@ -1144,8 +1144,8 @@ private constructor(
          * The [marks] in the name of a board of a screen that isn't a copy, as `@scroll:
          * horizontal` in `filters @scroll: horizontal`: only `@scroll: horizontal`, which makes it
          * scroll the layers that don't fit in its width, `@calendar: year`, which makes it the
-         * months of every year, `@glow`, on the board of a picture, `@navigation`, which keeps it in a screen under construction, and
-         * `@data` or `@string`, which say what its texts are.
+         * months of every year, `@glow`, on the board of a picture, `@navigation`, which keeps it
+         * in a screen under construction, and `@data` or `@string`, which say what its texts are.
          */
         fun ofBoard(marks: List<String>): PenpotMarks = PenpotMarks(marks, emptySet(), Place.Board)
 

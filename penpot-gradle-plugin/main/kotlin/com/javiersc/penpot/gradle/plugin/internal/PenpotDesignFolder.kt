@@ -9,8 +9,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The design as `penpotDownload` leaves it in [directory], which every other task reads: a JSON for
- * each Penpot file, as Penpot gives it, the list of them in `files.json`, their images, each one with
- * its Penpot id as its name, and the fonts that `penpot-cli` paints their pictures with.
+ * each Penpot file, as Penpot gives it, the list of them in `files.json`, their images, each one
+ * with its Penpot id as its name, and the fonts that `penpot-cli` paints their pictures with.
  */
 internal class PenpotDesignFolder(val directory: File) {
 

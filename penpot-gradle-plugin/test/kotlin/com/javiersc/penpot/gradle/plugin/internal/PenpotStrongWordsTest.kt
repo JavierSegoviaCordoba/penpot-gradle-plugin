@@ -47,8 +47,7 @@ class PenpotStrongWordsTest {
                 "appliedTokens":{"fill":"color.text","fontSize":"size.md","fontFamily":"family"},
                 "textStyles":[{"fontWeight":"500"},{"fontWeight":"700"}]}"""
             )
-        val split: JsonObject =
-            PenpotStrongWords.split(text) { "type.w${it.string("fontWeight")}" }
+        val split: JsonObject = PenpotStrongWords.split(text) { "type.w${it.string("fontWeight")}" }
         val part: JsonObject = split.objects(PenpotStyledValues.Parts).single()
         assertEquals(
             json("""{"fill":"color.text","typography":"type.w500"}"""),

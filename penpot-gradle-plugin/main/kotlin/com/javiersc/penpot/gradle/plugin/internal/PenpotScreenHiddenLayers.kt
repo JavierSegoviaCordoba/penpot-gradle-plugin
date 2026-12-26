@@ -16,9 +16,9 @@ internal data class PenpotHiddenLayer(
 internal object PenpotScreenHiddenLayers {
 
     /**
-     * The layers that the copies of the screens hide, from the JSON of
-     * [PenpotScreensExtractor]. A layer inside a copy inside another copy is one of the inner
-     * component, unless the inner copy itself is hidden.
+     * The layers that the copies of the screens hide, from the JSON of [PenpotScreensExtractor]. A
+     * layer inside a copy inside another copy is one of the inner component, unless the inner copy
+     * itself is hidden.
      */
     fun of(screensJson: String): List<PenpotHiddenLayer> {
         val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject

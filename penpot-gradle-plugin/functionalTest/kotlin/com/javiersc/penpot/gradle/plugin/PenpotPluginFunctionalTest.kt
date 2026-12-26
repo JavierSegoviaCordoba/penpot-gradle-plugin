@@ -64,7 +64,11 @@ internal class PenpotPluginFunctionalTest : GradleTestKitTest() {
                 val build: BuildResult = gradlew(*arguments)
                 build.outcome(":penpotDownload").shouldBe(TaskOutcome.SUCCESS)
                 build.outcome(":penpotGenerate").shouldBe(TaskOutcome.SUCCESS)
-                with(projectDir.resolve("build/generated/penpot/kotlin/com/example/design/SampleTheme.kt")) {
+                with(
+                    projectDir.resolve(
+                        "build/generated/penpot/kotlin/com/example/design/SampleTheme.kt"
+                    )
+                ) {
                     readText().shouldContain("public object SampleTheme {\n")
                     readText().shouldContain("MaterialTheme(")
                 }

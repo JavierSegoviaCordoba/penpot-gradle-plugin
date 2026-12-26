@@ -10,11 +10,11 @@ import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.named
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsBinaryMode
 import org.jetbrains.kotlin.gradle.targets.js.ir.JsIrBinary
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrCompilation
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
-import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
 
 /**
@@ -43,8 +43,7 @@ internal fun Project.configurePenpotTestTarget(
 }
 
 internal val KotlinJsIrTarget.isWasmJs: Boolean
-    get() =
-        platformType == KotlinPlatformType.wasm && wasmTargetType == KotlinWasmTargetType.JS
+    get() = platformType == KotlinPlatformType.wasm && wasmTargetType == KotlinWasmTargetType.JS
 
 /**
  * Compiles the generated tests in [tests], and gives `penpotTest` the program, the resources that

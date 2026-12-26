@@ -8,7 +8,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** A state of a component, one of its variants, alone in a board, as its screenshot test draws it. */
+/**
+ * A state of a component, one of its variants, alone in a board, as its screenshot test draws it.
+ */
 internal data class PenpotTestState(
     /** The Penpot name of the component, as `Inputs / tag`. */
     val component: String,
@@ -97,8 +99,8 @@ internal object PenpotTestStates {
 
     /**
      * The file of the screens with a board for each one of the [states] of [components], which show
-     * the [photos], by Penpot id. The [drawings] go without the shadow of their board, which is of the
-     * place where they are and not of the drawing.
+     * the [photos], by Penpot id. The [drawings] go without the shadow of their board, which is of
+     * the place where they are and not of the drawing.
      */
     fun screens(
         components: String,

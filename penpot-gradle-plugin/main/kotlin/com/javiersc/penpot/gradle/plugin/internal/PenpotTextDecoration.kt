@@ -65,7 +65,8 @@ internal object PenpotTextDecoration {
         val thickness: Double = max(scaled, max(font.letters * text.size * 0.06, 1.0))
         return listOf(
             "lineThickness" to "${thickness.short()}.sp",
-            "linePosition" to position.short().let { if (it.startsWith("-")) "($it).sp" else "$it.sp" },
+            "linePosition" to
+                position.short().let { if (it.startsWith("-")) "($it).sp" else "$it.sp" },
         )
     }
 

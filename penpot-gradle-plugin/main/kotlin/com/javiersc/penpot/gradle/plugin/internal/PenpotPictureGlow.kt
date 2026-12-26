@@ -58,9 +58,10 @@ internal object PenpotPictureGlow {
                 "radius = ${dp(layer.blur)}",
                 "color = ${color(layer)}",
                 "spread = ${dp(layer.spread)}".takeIf { layer.spread != 0.0 },
-                "offset = DpOffset(${dp(layer.offsetX)}, ${dp(layer.offsetY)})".takeIf {
-                    hasOffset(layer)
-                },
+                "offset = DpOffset(${dp(layer.offsetX)}, ${dp(layer.offsetY)})"
+                    .takeIf {
+                        hasOffset(layer)
+                    },
                 "alpha = ${layer.opacity.penpotFormat()}f".takeIf { layer.opacity != 1.0 },
             )
             .joinToString(prefix = "Shadow(", postfix = ")")
@@ -186,7 +187,8 @@ internal object PenpotPictureGlow {
                     bottom = layer.bottom + shadow.offsetY + reach,
                 )
             val seen: Area = drawn.intersect(clip)
-            !seen.isEmpty && (!layer.contains(seen) || isCornerSeen(shape, layer, clips, clip, drawn))
+            !seen.isEmpty &&
+                (!layer.contains(seen) || isCornerSeen(shape, layer, clips, clip, drawn))
         }
     }
 
@@ -216,37 +218,37 @@ internal object PenpotPictureGlow {
         clips: List<JsonObject>,
         clip: Area,
         drawn: Area,
-    ): Boolean =
-        Corners.any { (key, isLeft, isTop) ->
-            val radius: Double =
-                if (shape.string("type") == "circle") min(layer.width, layer.height) / 2
-                else shape.double(key) ?: 0.0
-            val x: Double = if (isLeft) clip.left else clip.right
-            val y: Double = if (isTop) clip.top else clip.bottom
-            val clipRadius: Double =
-                clips
-                    .filter { board ->
-                        val area: Area = Area.of(board) ?: return@filter false
-                        val isSameX: Boolean = near(x, if (isLeft) area.left else area.right)
-                        isSameX && near(y, if (isTop) area.top else area.bottom)
-                    }
-                    .maxOfOrNull { it.double(key) ?: 0.0 } ?: 0.0
-            // The point of the clip that is the closest one to the corner of the layer
-            val inset: Double = clipRadius * (1 - 1 / sqrt(2.0))
-            val pointX: Double = if (isLeft) x + inset else x - inset
-            val pointY: Double = if (isTop) y + inset else y - inset
-            val centerX: Double = if (isLeft) layer.left + radius else layer.right - radius
-            val centerY: Double = if (isTop) layer.top + radius else layer.bottom - radius
-            val isInCorner: Boolean =
-                (if (isLeft) pointX < centerX else pointX > centerX) &&
-                    (if (isTop) pointY < centerY else pointY > centerY)
-            isInCorner &&
-                hypot(pointX - centerX, pointY - centerY) > radius + Tolerance &&
-                pointX in drawn.left..drawn.right &&
-                pointY in drawn.top..drawn.bottom
-        }
+    ): Boolean = Corners.any { (key, isLeft, isTop) ->
+        val radius: Double =
+            if (shape.string("type") == "circle") min(layer.width, layer.height) / 2
+            else shape.double(key) ?: 0.0
+        val x: Double = if (isLeft) clip.left else clip.right
+        val y: Double = if (isTop) clip.top else clip.bottom
+        val clipRadius: Double =
+            clips
+                .filter { board ->
+                    val area: Area = Area.of(board) ?: return@filter false
+                    val isSameX: Boolean = near(x, if (isLeft) area.left else area.right)
+                    isSameX && near(y, if (isTop) area.top else area.bottom)
+                }
+                .maxOfOrNull { it.double(key) ?: 0.0 } ?: 0.0
+        // The point of the clip that is the closest one to the corner of the layer
+        val inset: Double = clipRadius * (1 - 1 / sqrt(2.0))
+        val pointX: Double = if (isLeft) x + inset else x - inset
+        val pointY: Double = if (isTop) y + inset else y - inset
+        val centerX: Double = if (isLeft) layer.left + radius else layer.right - radius
+        val centerY: Double = if (isTop) layer.top + radius else layer.bottom - radius
+        val isInCorner: Boolean =
+            (if (isLeft) pointX < centerX else pointX > centerX) &&
+                (if (isTop) pointY < centerY else pointY > centerY)
+        isInCorner &&
+            hypot(pointX - centerX, pointY - centerY) > radius + Tolerance &&
+            pointX in drawn.left..drawn.right &&
+            pointY in drawn.top..drawn.bottom
+    }
 
-    private fun near(one: Double, other: Double): Boolean = kotlin.math.abs(one - other) <= Tolerance
+    private fun near(one: Double, other: Double): Boolean =
+        kotlin.math.abs(one - other) <= Tolerance
 
     /** Where a layer is in its page. */
     private data class Area(

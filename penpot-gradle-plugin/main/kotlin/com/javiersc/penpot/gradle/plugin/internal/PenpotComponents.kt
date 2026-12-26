@@ -56,8 +56,8 @@ internal enum class PenpotComponentKind(val key: String) {
 internal data class PenpotComponent(val name: String, val variants: List<PenpotVariant>) {
 
     /**
-     * The marks of its annotation, which are the same in every variant, but `@clickable`: the
-     * ones of the first variant that has it, as the others can be left without a click.
+     * The marks of its annotation, which are the same in every variant, but `@clickable`: the ones
+     * of the first variant that has it, as the others can be left without a click.
      */
     val marks: PenpotMarks =
         (variants.firstOrNull { it.marks.clickable != null } ?: variants.firstOrNull())?.marks
@@ -410,9 +410,7 @@ internal class PenpotShape(private val json: JsonObject) {
  */
 internal class PenpotLayerOverride(json: JsonObject) {
     val name: String =
-        PenpotCopyMarks(
-                PenpotTextMarks(PenpotLinkMarks(json.string("name").orEmpty()).name).name
-            )
+        PenpotCopyMarks(PenpotTextMarks(PenpotLinkMarks(json.string("name").orEmpty()).name).name)
             .name
     val color: String? = json.string("color")
     val mainColor: String? = json.string("mainColor")
@@ -530,8 +528,8 @@ private fun JsonObject.numbers(key: String): Map<String, Double> =
         ?.toMap() ?: emptyMap()
 
 /**
- * The form of the components of a Penpot file: what the generator needs from `get-file`,
- * sorted, so a diff only shows what changed in the components.
+ * The form of the components of a Penpot file: what the generator needs from `get-file`, sorted, so
+ * a diff only shows what changed in the components.
  */
 internal object PenpotComponents {
 
@@ -850,8 +848,8 @@ internal object PenpotComponents {
     }
 
     /**
-     * The components of the JSON, sorted by name, with the [customMarks] of the build in
-     * their annotations. The layers hidden in the main of a component are optional in it, see
+     * The components of the JSON, sorted by name, with the [customMarks] of the build in their
+     * annotations. The layers hidden in the main of a component are optional in it, see
      * [PenpotShape.isHidden], except in an official Material one. [typography] gives the typography
      * token of a style: see [PenpotStrongWords].
      */
@@ -1075,7 +1073,8 @@ internal object PenpotComponents {
                 width?.let { out["mainWidth"] = it }
                 height?.let { out["mainHeight"] = it }
             }
-            // A picture draws the shadows that its copy has, which can be the ones of its main, unless
+            // A picture draws the shadows that its copy has, which can be the ones of its main,
+            // unless
             // its board cuts all of them
             val hasShadows: Boolean =
                 kind == PenpotComponentKind.Image &&
@@ -2040,9 +2039,9 @@ internal object PenpotComponents {
     }
 
     /**
-     * The distinct styles of the text spans, as a text with one style has one, from the one of most of
-     * the text. The alignment is the one of their paragraph, the one that Penpot draws: a span can
-     * keep an old one.
+     * The distinct styles of the text spans, as a text with one style has one, from the one of most
+     * of the text. The alignment is the one of their paragraph, the one that Penpot draws: a span
+     * can keep an old one.
      */
     private fun textStyles(content: JsonObject): List<JsonObject> {
         val styles: MutableList<Pair<JsonObject, Int>> = mutableListOf()

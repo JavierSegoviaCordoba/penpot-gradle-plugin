@@ -61,8 +61,8 @@ internal object PenpotRawValues {
      * token, each one with the names of the layers down to it, null without any. [objects] are the
      * layers of its page, and [mains] the ones of the library and of the file. The layers inside a
      * component that [isIcon] or [isImage] are its drawing, and [scrolls] says which components
-     * scroll the layers that don't fit. If [root] [glows], its shadow takes the color of its picture,
-     * as the one of a layer marked with `@glow`.
+     * scroll the layers that don't fit. If [root] [glows], its shadow takes the color of its
+     * picture, as the one of a layer marked with `@glow`.
      */
     fun of(
         root: JsonObject,
@@ -282,7 +282,8 @@ internal object PenpotRawValues {
                 val given = "$what, and in its component it is `$token`"
                 val fix: String =
                     if (name == Kinds.getValue(ShadowKey).second) ShadowFix
-                    else if (kind == PenpotTokenHints.Kind.Color) hints.applyColor(value.string("value"))
+                    else if (kind == PenpotTokenHints.Kind.Color)
+                        hints.applyColor(value.string("value"))
                     else hints.apply(kind, number)
                 val isGiven: Boolean =
                     token != null &&

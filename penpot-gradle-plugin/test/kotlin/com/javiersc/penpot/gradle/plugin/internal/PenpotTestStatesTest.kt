@@ -89,7 +89,8 @@ internal class PenpotTestStatesTest {
                 )
             )
         code.packageOf("components").shouldBe("com.example.design.testing.components")
-        code.testOf("components", "Inputs / tag")
+        code
+            .testOf("components", "Inputs / tag")
             .shouldBe("com.example.design.testing.components.InputsTagTest")
         code
             .samples(mapOf("A.kt" to "package com.example.design\n\nimport a.b\n"), "components")

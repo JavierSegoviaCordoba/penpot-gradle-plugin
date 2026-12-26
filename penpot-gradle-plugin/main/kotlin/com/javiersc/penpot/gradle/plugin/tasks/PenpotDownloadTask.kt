@@ -44,7 +44,9 @@ constructor(private val execOperations: ExecOperations) :
         }
     }
 
-    /** The ids of the Penpot files: the one of the components first, and the ones of the screens. */
+    /**
+     * The ids of the Penpot files: the one of the components first, and the ones of the screens.
+     */
     @get:Input public abstract val fileIds: ListProperty<String>
 
     /** The name of the version of the files in Penpot; as they are now without it. */
@@ -84,9 +86,7 @@ constructor(private val execOperations: ExecOperations) :
             val why: String = exception.message.orEmpty()
             when {
                 downloader.isUsable(ids, version) ->
-                    logger.warn(
-                        "w: Penpot: $why. The design is the last one that was downloaded"
-                    )
+                    logger.warn("w: Penpot: $why. The design is the last one that was downloaded")
                 ideSync.get() -> {
                     logger.warn("w: Penpot: $why. There is no design yet, so nothing is generated")
                     folder().directory.deleteRecursively()

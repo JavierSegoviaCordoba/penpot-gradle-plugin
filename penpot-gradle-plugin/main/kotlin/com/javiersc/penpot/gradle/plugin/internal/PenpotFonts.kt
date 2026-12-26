@@ -29,7 +29,9 @@ internal class PenpotFonts(
     /** The height of the font [family], null if the project doesn't have it. */
     fun height(family: String): PenpotFontHeight? = heights[family.key()]
 
-    /** What the lines over or under a text of [family] need, null if the project doesn't have it. */
+    /**
+     * What the lines over or under a text of [family] need, null if the project doesn't have it.
+     */
     fun line(family: String): PenpotFontLine? = lines[family.key()]
 
     companion object {
@@ -76,57 +78,54 @@ internal class PenpotFonts(
             }
 
         /** What the lines of a font need, null if it can't be read or doesn't say it. */
-        private fun readLine(bytes: ByteArray): PenpotFontLine? =
-            runCatching {
-                    val font: ByteBuffer = ByteBuffer.wrap(bytes)
-                    fun short(at: Int): Int = font.getShort(at).toInt()
-                    val tables: Map<String, Int> = tables(font)
-                    val units: Double =
-                        (short(tables.getValue("head") + 18) and 0xFFFF).toDouble()
-                    val metrics: Int = tables.getValue("OS/2")
-                    // The heights of the letters are there since its second version
-                    if (short(metrics) < 2) return null
-                    PenpotFontLine(
-                        thickness = short(tables.getValue("post") + 10) / units,
-                        strikeout = short(metrics + 28) / units,
-                        letters = maxOf(short(metrics + 86), short(metrics + 88)) / units,
-                    )
-                }
-                .getOrNull()
+        private fun readLine(bytes: ByteArray): PenpotFontLine? = runCatching {
+            val font: ByteBuffer = ByteBuffer.wrap(bytes)
+            fun short(at: Int): Int = font.getShort(at).toInt()
+            val tables: Map<String, Int> = tables(font)
+            val units: Double = (short(tables.getValue("head") + 18) and 0xFFFF).toDouble()
+            val metrics: Int = tables.getValue("OS/2")
+            // The heights of the letters are there since its second version
+            if (short(metrics) < 2) return null
+            PenpotFontLine(
+                thickness = short(tables.getValue("post") + 10) / units,
+                strikeout = short(metrics + 28) / units,
+                letters = maxOf(short(metrics + 86), short(metrics + 88)) / units,
+            )
+        }
+            .getOrNull()
 
         /** The family and the height of a font, null if it can't be read or has a gap by line. */
-        internal fun read(bytes: ByteArray): Pair<String, PenpotFontHeight>? =
-            runCatching {
-                    val font: ByteBuffer = ByteBuffer.wrap(bytes)
-                    fun short(at: Int): Int = font.getShort(at).toInt()
-                    fun unsigned(at: Int): Int = short(at) and 0xFFFF
-                    val tables: Map<String, Int> = tables(font)
-                    val units: Double = unsigned(tables.getValue("head") + 18).toDouble()
-                    val lines: Int = tables.getValue("hhea")
-                    if (short(lines + 8) != 0) return null
-                    val names: Int = tables.getValue("name")
-                    val texts: Int = names + unsigned(names + 4)
-                    val families: Map<Int, String> =
-                        (0 until unsigned(names + 2))
-                            .map { names + NameRecords + it * NameRecord }
-                            .filter { unsigned(it) == Windows }
-                            .filter { unsigned(it + 6) in setOf(Family, WholeFamily) }
-                            .associate { record ->
-                                unsigned(record + 6) to
-                                    String(
-                                        bytes,
-                                        texts + unsigned(record + 10),
-                                        unsigned(record + 8),
-                                        Charsets.UTF_16BE,
-                                    )
-                            }
-                    val family: String = families[WholeFamily] ?: families.getValue(Family)
-                    family to
-                        PenpotFontHeight(
-                            ascent = short(lines + 4) / units,
-                            descent = -short(lines + 6) / units,
-                        )
-                }
-                .getOrNull()
+        internal fun read(bytes: ByteArray): Pair<String, PenpotFontHeight>? = runCatching {
+            val font: ByteBuffer = ByteBuffer.wrap(bytes)
+            fun short(at: Int): Int = font.getShort(at).toInt()
+            fun unsigned(at: Int): Int = short(at) and 0xFFFF
+            val tables: Map<String, Int> = tables(font)
+            val units: Double = unsigned(tables.getValue("head") + 18).toDouble()
+            val lines: Int = tables.getValue("hhea")
+            if (short(lines + 8) != 0) return null
+            val names: Int = tables.getValue("name")
+            val texts: Int = names + unsigned(names + 4)
+            val families: Map<Int, String> =
+                (0 until unsigned(names + 2))
+                    .map { names + NameRecords + it * NameRecord }
+                    .filter { unsigned(it) == Windows }
+                    .filter { unsigned(it + 6) in setOf(Family, WholeFamily) }
+                    .associate { record ->
+                        unsigned(record + 6) to
+                            String(
+                                bytes,
+                                texts + unsigned(record + 10),
+                                unsigned(record + 8),
+                                Charsets.UTF_16BE,
+                            )
+                    }
+            val family: String = families[WholeFamily] ?: families.getValue(Family)
+            family to
+                PenpotFontHeight(
+                    ascent = short(lines + 4) / units,
+                    descent = -short(lines + 6) / units,
+                )
+        }
+            .getOrNull()
     }
 }

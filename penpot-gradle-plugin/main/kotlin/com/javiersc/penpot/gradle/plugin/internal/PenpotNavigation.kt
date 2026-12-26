@@ -9,7 +9,9 @@ import kotlinx.serialization.json.JsonObject
  */
 internal object PenpotStates {
 
-    /** A state of a [screen], as the screen that [PenpotOverlayKind.screen] names, by its [name]. */
+    /**
+     * A state of a [screen], as the screen that [PenpotOverlayKind.screen] names, by its [name].
+     */
     class State(
         /** The screen that it is a state of, as the keys of the boards name it. */
         val screen: String,
@@ -62,8 +64,9 @@ internal object PenpotNavigationRules {
     /** The screens file [root], with its links resolved: see [PenpotScreenLinks.resolved]. */
     fun check(root: JsonObject): Result {
         val screens: List<JsonObject> = root.objects("screens")
-        val boards: Map<String, List<JsonObject>> =
-            screens.groupBy { PenpotOverlayKind.screen(it.string("screen").orEmpty()) }
+        val boards: Map<String, List<JsonObject>> = screens.groupBy {
+            PenpotOverlayKind.screen(it.string("screen").orEmpty())
+        }
         val states: Map<String, PenpotStates.State> =
             boards
                 .mapNotNull { (key, ofScreen) ->
@@ -120,10 +123,7 @@ internal object PenpotNavigationRules {
             violations += lostClicks(name(key), boards.getValue(key), boards.getValue(state.screen))
         }
         val closed: List<String> =
-            states
-                .filterKeys { key -> openedBy[key].orEmpty().none { it != key } }
-                .keys
-                .map(::name)
+            states.filterKeys { key -> openedBy[key].orEmpty().none { it != key } }.keys.map(::name)
         return Result(violations, closed)
     }
 
@@ -155,8 +155,8 @@ internal object PenpotNavigationRules {
 
     /**
      * The clicks that the screen [base] has, in the layers that the board [state] draws too, and
-     * that the state doesn't have: a copied board often loses them. Each width is compared with
-     * the same one of the screen.
+     * that the state doesn't have: a copied board often loses them. Each width is compared with the
+     * same one of the screen.
      */
     private fun lostClicks(
         state: String,

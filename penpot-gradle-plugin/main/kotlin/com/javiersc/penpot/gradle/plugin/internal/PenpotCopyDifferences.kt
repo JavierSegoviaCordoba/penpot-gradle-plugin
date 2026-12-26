@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Reads whole the copies of a design that only have what they change of the mains of their
- * components, as the states that the tests draw. A copy of a button with another text is
- * `{"name": "save", "copy": "Inputs / button", "layers": {"label": {"text": "Save"}}}`.
+ * components, as the states that the tests draw. A copy of a button with another text is `{"name":
+ * "save", "copy": "Inputs / button", "layers": {"label": {"text": "Save"}}}`.
  */
 internal class PenpotCopyDifferences(
     /** The whole main of a component by its name and by the properties of its variant. */

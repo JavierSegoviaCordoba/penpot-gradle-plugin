@@ -2,7 +2,6 @@ package com.javiersc.penpot.gradle.plugin.tasks
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignFolder
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenPicture
-import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenReferences
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestReport
@@ -19,9 +18,9 @@ import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -137,8 +136,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         }
         byFile.forEach { (file, some) ->
             some.groupBy(::Look).forEach { (look, pictures) ->
-                val byId: Map<String, JsonObject> =
-                    pictures.associateBy { files.getValue(file).getValue(board(it)) }
+                val byId: Map<String, JsonObject> = pictures.associateBy {
+                    files.getValue(file).getValue(board(it))
+                }
                 // With a little room around, the shadow of a board is in the corners that it rounds
                 val options: List<String> =
                     listOf("--whole-pixels", "--layers", "--around", "$Room") +
@@ -235,7 +235,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
             }
         val room: Int = (Room * scale).roundToInt()
         val size: List<Int> =
-            (picture["pixels"] as? JsonArray)?.map { (it as JsonPrimitive).content.toInt() }.orEmpty()
+            (picture["pixels"] as? JsonArray)
+                ?.map { (it as JsonPrimitive).content.toInt() }
+                .orEmpty()
         val background: Color? =
             picture.string("background")?.removePrefix("#")?.toIntOrNull(16)?.let(::Color)
         val image: BufferedImage =
@@ -279,8 +281,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         byId.forEach { (id, picture) ->
             val end: String = id.takeLast(IdEnd)
             val group: MutableMap<String, JsonObject> =
-                groups.firstOrNull { it.size < IdsOfRun && it.keys.none { key -> key.endsWith(end) } }
-                    ?: mutableMapOf<String, JsonObject>().also(groups::add)
+                groups.firstOrNull {
+                    it.size < IdsOfRun && it.keys.none { key -> key.endsWith(end) }
+                } ?: mutableMapOf<String, JsonObject>().also(groups::add)
             group[id] = picture
         }
         groups.forEach { group ->
@@ -301,9 +304,11 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         key: (String) -> String,
     ) {
         val files: Map<String, File> =
-            out.listFiles { file -> file.extension == "png" }.orEmpty().associateBy {
-                key(it.name)
-            }
+            out.listFiles { file -> file.extension == "png" }
+                .orEmpty()
+                .associateBy {
+                    key(it.name)
+                }
         pictures.forEach { (name, picture) ->
             val path: String = picture.string("path").orEmpty()
             painted[path] =

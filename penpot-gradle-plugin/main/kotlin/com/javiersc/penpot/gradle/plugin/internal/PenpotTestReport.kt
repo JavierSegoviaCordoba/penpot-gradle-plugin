@@ -91,9 +91,11 @@ internal class PenpotTestReport(
                             else -> "changed"
                         }
                     ),
-                "percent" to JsonPrimitive(result?.takeIf { it.error == null }?.difference?.times(100)),
+                "percent" to
+                    JsonPrimitive(result?.takeIf { it.error == null }?.difference?.times(100)),
                 "pixels" to JsonPrimitive(differences?.pixels ?: 0),
-                "total" to JsonPrimitive(differences?.total ?: size?.let { it.width * it.height } ?: 0),
+                "total" to
+                    JsonPrimitive(differences?.total ?: size?.let { it.width * it.height } ?: 0),
                 "causes" to JsonArray(causes.map(::JsonPrimitive)),
                 "sizes" to JsonPrimitive(differences?.hasOtherSize == true),
                 "width" to JsonPrimitive(size?.width ?: 0),
@@ -107,7 +109,8 @@ internal class PenpotTestReport(
 
     private fun read(file: File): BufferedImage? {
         if (!file.exists()) return null
-        output.resolve("img/${file.relativeTo(if (file.startsWith(app)) app else pictures)}")
+        output
+            .resolve("img/${file.relativeTo(if (file.startsWith(app)) app else pictures)}")
             .parentFile
             .mkdirs()
         return ImageIO.read(file)
@@ -184,7 +187,10 @@ internal class PenpotTestReport(
         /** The file with the layers of the pictures of a directory. */
         const val LayersFile: String = "layers.json"
 
-        /** The layers by the path of their picture: the ones that are as in another one say its path. */
+        /**
+         * The layers by the path of their picture: the ones that are as in another one say its
+         * path.
+         */
         fun layers(directory: File): Map<String, List<PenpotPictureLayer>> {
             val file: File = directory.resolve(LayersFile)
             if (!file.exists()) return emptyMap()

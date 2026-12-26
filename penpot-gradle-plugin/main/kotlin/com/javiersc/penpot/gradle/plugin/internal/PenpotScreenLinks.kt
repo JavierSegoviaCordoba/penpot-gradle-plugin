@@ -7,10 +7,10 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The name of a layer, of any type, with the marks that say where a click on it goes, or why it
- * goes nowhere, as `pay @navigate: Payments · Card`, `pay @navigate: Orders @state: Paid`, `help
- * @external: Help center`, `language @missing: Account · Language` or `resend @action: sends a new
- * code`. The [name] is the one without them, with its other marks: they are links, as the ones of
- * the prototype, so nothing else reads them. A free text goes up to the next mark.
+ * goes nowhere, as `pay @navigate: Payments · Card`, `pay @navigate: Orders @state: Paid`,
+ * `help @external: Help center`, `language @missing: Account · Language` or `resend @action: sends
+ * a new code`. The [name] is the one without them, with its other marks: they are links, as the
+ * ones of the prototype, so nothing else reads them. A free text goes up to the next mark.
  */
 internal class PenpotLinkMarks(layerName: String) {
 
@@ -40,9 +40,9 @@ internal class PenpotLinkMarks(layerName: String) {
  * one page, or why it goes nowhere. The extractor writes each one as an interaction, `{"action":
  * "navigate", "mark": "@navigate: Payments · Card", "screen": "Payments · Card"}`, and [resolved]
  * looks for its board in all the files, so the rest of the generation reads them as the links of
- * the prototype. The others are `{"action": "external", "name": "Google"}`, `{"action":
- * "missing"}` and `{"action": "app", "text": "sends a code"}`: they are not links, and say what
- * the click is instead. `@state` goes next to a `@navigate`, and [resolved] folds it in.
+ * the prototype. The others are `{"action": "external", "name": "Google"}`, `{"action": "missing"}`
+ * and `{"action": "app", "text": "sends a code"}`: they are not links, and say what the click is
+ * instead. `@state` goes next to a `@navigate`, and [resolved] folds it in.
  */
 internal object PenpotScreenLinks {
 
@@ -105,7 +105,9 @@ internal object PenpotScreenLinks {
         return JsonObject(root + ("screens" to JsonArray(out)))
     }
 
-    /** The mark of an [interaction] of a click, as `@missing: Orders`, null for a prototype link. */
+    /**
+     * The mark of an [interaction] of a click, as `@missing: Orders`, null for a prototype link.
+     */
     fun markOf(interaction: JsonObject): String? = interaction.string(MarkKey)
 
     private class Resolver(screens: List<JsonObject>, private val ignored: List<JsonObject>) {
@@ -119,8 +121,9 @@ internal object PenpotScreenLinks {
         private val states: Map<String, PenpotStates.State> =
             screens
                 .mapNotNull { board ->
-                    PenpotStates.of(board.string("screen").orEmpty(), board.strings("marks"))
-                        ?.let { PenpotOverlayKind.screen(board.string("screen").orEmpty()) to it }
+                    PenpotStates.of(board.string("screen").orEmpty(), board.strings("marks"))?.let {
+                        PenpotOverlayKind.screen(board.string("screen").orEmpty()) to it
+                    }
                 }
                 .distinctBy { it.first }
                 .toMap()
@@ -156,12 +159,14 @@ internal object PenpotScreenLinks {
         private fun resolve(all: List<JsonObject>): List<JsonObject> {
             val marks: List<JsonObject> = all.filter(::isMarkedClick)
             if (marks.isEmpty()) return all
-            fun of(action: String): List<JsonObject> =
-                marks.filter { it.string("action") == action }
+            fun of(action: String): List<JsonObject> = marks.filter {
+                it.string("action") == action
+            }
             val navigates: List<JsonObject> = of(NavigateAction)
             val stateMarks: List<JsonObject> = of(StateAction)
-            val hasPrototype: Boolean =
-                all.any { it.string("event") == null && it.string(MarkKey) == null }
+            val hasPrototype: Boolean = all.any {
+                it.string("event") == null && it.string(MarkKey) == null
+            }
             val state: String? =
                 stateMarks.singleOrNull()?.takeIf { navigates.size == 1 }?.string("state")
             val conflict: String? =
@@ -212,8 +217,7 @@ internal object PenpotScreenLinks {
 
         private fun problem(interaction: JsonObject, problem: String): JsonObject =
             JsonObject(
-                interaction - setOf("screen", ProblemKey) +
-                    (ProblemKey to JsonPrimitive(problem))
+                interaction - setOf("screen", ProblemKey) + (ProblemKey to JsonPrimitive(problem))
             )
 
         /**
@@ -222,8 +226,7 @@ internal object PenpotScreenLinks {
          * app does, and only leaving the app has a link back.
          */
         private fun conflict(marks: List<JsonObject>, hasPrototype: Boolean): String? {
-            fun count(vararg actions: String): Int =
-                marks.count { it.string("action") in actions }
+            fun count(vararg actions: String): Int = marks.count { it.string("action") in actions }
             val action: Int = count(App)
             val missing: Int = count(Missing)
             val external: Int = count(External)
@@ -264,12 +267,16 @@ internal object PenpotScreenLinks {
                 when {
                     screen == null ->
                         PenpotMarks.navigateError(written) ?: "goes nowhere: ${missing(written)}"
-                    else -> ambiguous(screen)?.let { "goes nowhere: $it" } ?: ofState(written, screen, state)
+                    else ->
+                        ambiguous(screen)?.let { "goes nowhere: $it" }
+                            ?: ofState(written, screen, state)
                 }
             val target: String? =
-                screen?.takeIf { problem == null }?.let { name ->
-                    if (state == null) name else stateBoard(name, state)
-                }
+                screen
+                    ?.takeIf { problem == null }
+                    ?.let { name ->
+                        if (state == null) name else stateBoard(name, state)
+                    }
             val board: String? = target?.let(boards::getValue)?.first()?.string("screen")
             return JsonObject(
                 link - setOf("screen", ProblemKey) +
@@ -280,8 +287,8 @@ internal object PenpotScreenLinks {
 
         /**
          * Why a click to [screen], written as [written], can't be to its [state]: the screen has
-         * none like it, or the one that the click goes to is a state, whose own name isn't how
-         * to write it. Null if it can.
+         * none like it, or the one that the click goes to is a state, whose own name isn't how to
+         * write it. Null if it can.
          */
         private fun ofState(written: String, screen: String, state: String?): String? {
             val own: PenpotStates.State? = states[screen]

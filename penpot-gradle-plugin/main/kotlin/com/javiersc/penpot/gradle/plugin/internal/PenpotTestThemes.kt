@@ -58,8 +58,9 @@ internal data class PenpotTestTheme(
                             "tokens, which are ${themes.groupNames}"
                     )
             }
-            val default: Map<String, String> =
-                compared.associate { it.name to it.themes.first().name }
+            val default: Map<String, String> = compared.associate {
+                it.name to it.themes.first().name
+            }
             val others: List<PenpotTestTheme> = compared.flatMap { group ->
                 group.themes.drop(1).map { theme ->
                     PenpotTestTheme(

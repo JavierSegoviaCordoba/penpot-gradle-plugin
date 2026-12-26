@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The parts of a design. The generation and the check of the design read it here, so the
- * rules that they find broken are the same.
+ * The parts of a design. The generation and the check of the design read it here, so the rules that
+ * they find broken are the same.
  */
 internal class PenpotDesign(
     private val tokens: String,
@@ -78,7 +78,8 @@ internal class PenpotDesign(
     ): PenpotGeneratedComponents {
         val parsedTokens: PenpotTokens = PenpotTokens.parse(tokens)
         val themes = PenpotThemes(parsedTokens)
-        // First the ones that the design uses: others can have the same value, as the ones of Material
+        // First the ones that the design uses: others can have the same value, as the ones of
+        // Material
         val typographies: Set<String> =
             TypographyRegex.findAll(components).map { it.groupValues[1] }.toSet()
         val sources: List<PenpotComponent> =

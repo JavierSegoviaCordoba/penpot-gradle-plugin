@@ -148,9 +148,10 @@ internal data class PenpotDrawnGradient(
 internal data class PenpotDrawnStop(val offset: Double, val color: String, val opacity: Double)
 
 /**
- * The stops as Compose and Android need them to paint the gradient of Penpot. Between two stops with
- * another color and another opacity, Penpot mixes the colors as they are, and they mix them by their
- * opacity, which gives more of the opaque one: some stops between them keep the mix of Penpot.
+ * The stops as Compose and Android need them to paint the gradient of Penpot. Between two stops
+ * with another color and another opacity, Penpot mixes the colors as they are, and they mix them by
+ * their opacity, which gives more of the opaque one: some stops between them keep the mix of
+ * Penpot.
  */
 internal fun List<PenpotDrawnStop>.painted(): List<PenpotDrawnStop> =
     flatMapIndexed { index, stop ->

@@ -45,9 +45,9 @@ internal class PenpotScreenParts(screens: List<JsonObject>) {
         key(layer).takeIf { it in shared[width].orEmpty() }
 
     /**
-     * The screens under [screen] that it opens, as the detail of a row: the ones that don't have the
-     * layer that is clicked. A tab, or an entry of a menu, is in its two screens, which are at the
-     * same level.
+     * The screens under [screen] that it opens, as the detail of a row: the ones that don't have
+     * the layer that is clicked. A tab, or an entry of a menu, is in its two screens, which are at
+     * the same level.
      */
     fun details(screen: String): Set<String> {
         val opened: MutableSet<String> = linkedSetOf()
@@ -83,7 +83,9 @@ internal class PenpotScreenParts(screens: List<JsonObject>) {
         layer
             .objects("children")
             .filter { it.flag("hidden") != true }
-            .flatMap { child -> if (isContainer(child)) keys(child) + key(child) else setOf(key(child)) }
+            .flatMap { child ->
+                if (isContainer(child)) keys(child) + key(child) else setOf(key(child))
+            }
             .toSet()
 
     /**

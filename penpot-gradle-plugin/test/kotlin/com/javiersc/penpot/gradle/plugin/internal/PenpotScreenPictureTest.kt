@@ -11,7 +11,9 @@ internal class PenpotScreenPictureTest {
     private val white: Int = Color.WHITE.rgb
     private val background: Color = Color(0xF2F6F8)
 
-    /** A picture of a board, with `room` of transparent pixels around it and a transparent corner. */
+    /**
+     * A picture of a board, with `room` of transparent pixels around it and a transparent corner.
+     */
     private fun board(width: Int, height: Int, room: Int = 0): BufferedImage {
         val image = BufferedImage(width + 2 * room, height + 2 * room, BufferedImage.TYPE_INT_ARGB)
         for (y in room until room + height) for (x in room until room + width) {

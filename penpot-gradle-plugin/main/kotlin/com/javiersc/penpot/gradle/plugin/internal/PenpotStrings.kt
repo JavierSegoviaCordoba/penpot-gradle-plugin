@@ -1,6 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** The class of the resources of Compose with the strings or the images, as `sample.resources.Res`. */
+/**
+ * The class of the resources of Compose with the strings or the images, as `sample.resources.Res`.
+ */
 internal data class PenpotResources(val packageName: String, val className: String)
 
 /** A string of the resources: its text, or the ones of its quantities. */

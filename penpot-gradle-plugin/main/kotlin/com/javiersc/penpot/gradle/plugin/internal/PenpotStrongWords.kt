@@ -55,7 +55,8 @@ internal object PenpotStrongWords {
         if (Key in text) return true
         val (base: JsonObject, strong: JsonObject) =
             text.objects("textStyles").takeIf { it.size == 2 } ?: return false
-        val differences: Set<String> = (base.keys + strong.keys).filter { base[it] != strong[it] }.toSet()
+        val differences: Set<String> =
+            (base.keys + strong.keys).filter { base[it] != strong[it] }.toSet()
         return "fontWeight" in differences &&
             WeightKeys.containsAll(differences) &&
             weight(strong) > weight(base)

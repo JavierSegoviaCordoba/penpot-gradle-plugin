@@ -100,7 +100,7 @@ internal class PenpotDrawingGenerator(
                     .map(::imageFile)
         return PenpotGeneratedDrawings(
             files = files,
-            drawables = 
+            drawables =
                 if (config.resources == null) emptyList()
                 else images.filter { it.themeColors().isEmpty() }.map(::drawable),
             icons = icons.map { it.access("icon") },
@@ -110,7 +110,9 @@ internal class PenpotDrawingGenerator(
         )
     }
 
-    /** The color tokens that change with the theme, by the name of the parameter that takes each. */
+    /**
+     * The color tokens that change with the theme, by the name of the parameter that takes each.
+     */
     private fun Named.themeColors(): Map<String, String> {
         // The theme paints a mask in each component
         if (themes == null || isMask) return emptyMap()
@@ -263,7 +265,8 @@ internal class PenpotDrawingGenerator(
             }
             when {
                 isNameless || access in groups -> null
-                same.isNotEmpty() -> named.boxed().takeIf { named === byPath.getValue(named.fileName()).first() }
+                same.isNotEmpty() ->
+                    named.boxed().takeIf { named === byPath.getValue(named.fileName()).first() }
                 named.drawing.unsupported.isNotEmpty() || isEmpty -> named.boxed()
                 else -> named
             }
@@ -461,7 +464,9 @@ internal class PenpotDrawingGenerator(
                 .lowercase()
         }
 
-    /** The property of the resources with an image, as `Res.drawable.illustration_city_ratio2_1`. */
+    /**
+     * The property of the resources with an image, as `Res.drawable.illustration_city_ratio2_1`.
+     */
     private fun Named.resourceName(): String =
         fileName().let { if (it.isKeyword()) "`$it`" else it }
 
@@ -567,7 +572,9 @@ internal class PenpotDrawingGenerator(
         val gradient: PenpotDrawnGradient? = paint.gradient
         if (gradient == null) {
             imports += "androidx.compose.ui.graphics.SolidColor"
-            colors[paint.token]?.let { return "SolidColor($it)" }
+            colors[paint.token]?.let {
+                return "SolidColor($it)"
+            }
             return "SolidColor(${paint.color?.let { color(it, 1.0) } ?: "Color.Black"})"
         }
         imports += "androidx.compose.ui.graphics.Brush"

@@ -35,8 +35,7 @@ internal class PenpotDownloader(
         val before: Map<String, Known> = if (version == null) known() else emptyMap()
         temporary.deleteRecursively()
         temporary.mkdirs()
-        val versions: Map<String, String> =
-            version?.let { versionIds(client, ids, it) }.orEmpty()
+        val versions: Map<String, String> = version?.let { versionIds(client, ids, it) }.orEmpty()
         val after: Map<String, Known> = ids.associateWith { id ->
             val old: Known? = before[id]
             val file: PenpotDownloadedFile =
@@ -52,7 +51,8 @@ internal class PenpotDownloader(
                     .filter { image -> downloadImage(client, image) }
                     .toSet()
             val name: String = root.string("name").orEmpty()
-            val which: String = version?.let { "version `$it`" } ?: "revision ${root.string("revn")}"
+            val which: String =
+                version?.let { "version `$it`" } ?: "revision ${root.string("revn")}"
             logger.lifecycle("Penpot file `$name`: $which")
             Known(name, file.etag, images)
         }
@@ -88,31 +88,25 @@ internal class PenpotDownloader(
         client: PenpotClient,
         ids: List<String>,
         version: String,
-    ): Map<String, String> =
-        ids.associateWith { id ->
-            val same: List<PenpotFileVersion> =
-                client.versions(id).filter { it.label == version }
-            if (same.size > 1) {
-                throw GradleException(
-                    "The Penpot file $id has ${same.size} versions named `$version`: rename the " +
-                        "ones that aren't it in the history of the file"
-                )
-            }
-            same.singleOrNull()?.id
-                ?: throw GradleException("The Penpot file $id has no version named `$version`")
+    ): Map<String, String> = ids.associateWith { id ->
+        val same: List<PenpotFileVersion> = client.versions(id).filter { it.label == version }
+        if (same.size > 1) {
+            throw GradleException(
+                "The Penpot file $id has ${same.size} versions named `$version`: rename the " +
+                    "ones that aren't it in the history of the file"
+            )
         }
+        same.singleOrNull()?.id
+            ?: throw GradleException("The Penpot file $id has no version named `$version`")
+    }
 
     private fun store(files: Map<String, Known>, libraries: Map<String, List<String>>) {
         folder.directory.mkdirs()
-        temporary
-            .walk()
-            .filter(File::isFile)
-            .toList()
-            .forEach { file ->
-                val target: File = folder.directory.resolve(file.relativeTo(temporary))
-                target.parentFile.mkdirs()
-                Files.move(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
+        temporary.walk().filter(File::isFile).toList().forEach { file ->
+            val target: File = folder.directory.resolve(file.relativeTo(temporary))
+            target.parentFile.mkdirs()
+            Files.move(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
         folder.write(
             files.map { (id, known) ->
                 PenpotDesignFolder.Entry(
@@ -161,9 +155,9 @@ internal class PenpotDownloader(
     }
 
     private fun state(): JsonObject? =
-        stateFile
-            .takeIf(File::exists)
-            ?.let { Json.parseToJsonElement(it.readText()) as? JsonObject }
+        stateFile.takeIf(File::exists)?.let {
+            Json.parseToJsonElement(it.readText()) as? JsonObject
+        }
 
     private fun write(version: String?, files: Map<String, Known>) {
         val state: Map<String, JsonElement> =

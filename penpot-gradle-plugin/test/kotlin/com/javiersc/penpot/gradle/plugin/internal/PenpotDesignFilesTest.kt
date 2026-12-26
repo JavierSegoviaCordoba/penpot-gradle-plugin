@@ -38,8 +38,7 @@ internal class PenpotDesignFilesTest {
 
     @Test
     fun `each board has the flow and the app of its screen 1`() {
-        PenpotScreenFiles.path(board("Orders · Detail", "wide"))
-            .shouldBe("orders/detail.wide.json")
+        PenpotScreenFiles.path(board("Orders · Detail", "wide")).shouldBe("orders/detail.wide.json")
         PenpotScreenFiles.path(board("Orders · Share (dialog)", "wide"))
             .shouldBe("orders/share.dialog.wide.json")
         PenpotScreenFiles.path(board("Orders · Share / Done (sheet)", "narrow"))

@@ -6,20 +6,16 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import io.kotest.matchers.string.shouldStartWith
 import java.io.File
 import java.time.Month
 import kotlin.test.Test
 import org.gradle.api.GradleException
 import org.gradle.api.Project
-import org.gradle.api.Task
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /** Generates the screens of the fixtures in `penpot/screens`, with the `basic` components. */
@@ -633,7 +629,11 @@ internal class PenpotScreensTest : GradleProjectTest() {
             val components: PenpotGenerateTask = generateTask()
             components.generateFiles()
             fun component(name: String): String =
-                components.kotlinDirectory.get().asFile.resolve("com/example/design/$name.kt").readText()
+                components.kotlinDirectory
+                    .get()
+                    .asFile
+                    .resolve("com/example/design/$name.kt")
+                    .readText()
             with(component("Month")) {
                 shouldContain(
                     "public fun Month(\n" +
@@ -784,7 +784,8 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 val components: PenpotGenerateTask = generateTask()
                 components.generateFiles()
                 generate.generateFiles()
-                val folder: File = components.kotlinDirectory.get().asFile.resolve("com/example/design")
+                val folder: File =
+                    components.kotlinDirectory.get().asFile.resolve("com/example/design")
                 folder
                     .resolve("SampleCalendar.kt")
                     .readText()
@@ -815,7 +816,8 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 val components: PenpotGenerateTask = generateTask()
                 components.generateFiles()
                 generate.generateFiles()
-                val folder: File = components.kotlinDirectory.get().asFile.resolve("com/example/design")
+                val folder: File =
+                    components.kotlinDirectory.get().asFile.resolve("com/example/design")
                 test(folder.resolve("Month.kt").readText(), generate.generated("PickADayScreen"))
             }
         }
@@ -859,7 +861,11 @@ internal class PenpotScreensTest : GradleProjectTest() {
             monthColors { listOf("card", "title") }
             components.generateFiles()
             val code: String =
-                components.kotlinDirectory.get().asFile.resolve("com/example/design/Month.kt").readText()
+                components.kotlinDirectory
+                    .get()
+                    .asFile
+                    .resolve("com/example/design/Month.kt")
+                    .readText()
             with(code) {
                 shouldContain(
                     "    monthColors: @Composable (YearMonth) -> SampleColorMonthItem = " +
@@ -962,12 +968,21 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 shouldContain("    rememberChecked: Boolean,\n")
                 shouldContain("    termsChecked: Boolean,\n")
                 shouldContain(" * @param rememberChecked if `remember` is on.\n")
-                shouldContain("checked = if (rememberChecked) OptionChecked.Yes else OptionChecked.No,")
+                shouldContain(
+                    "checked = if (rememberChecked) OptionChecked.Yes else OptionChecked.No,"
+                )
                 // What is in it changes too, whatever the design draws
-                shouldContain("checked = if (termsChecked) OptionChecked.Yes else OptionChecked.No,")
+                shouldContain(
+                    "checked = if (termsChecked) OptionChecked.Yes else OptionChecked.No,"
+                )
                 for (name: String in listOf("remember", "terms")) {
-                    substringAfter("if (${name}Checked) {").substringBefore("} else {").shouldContain("checked = MarkChecked.Yes,")
-                    substringAfter("if (${name}Checked) {").substringAfter("} else {").substringBefore("}").shouldContain("checked = MarkChecked.No,")
+                    substringAfter("if (${name}Checked) {")
+                        .substringBefore("} else {")
+                        .shouldContain("checked = MarkChecked.Yes,")
+                    substringAfter("if (${name}Checked) {")
+                        .substringAfter("} else {")
+                        .substringBefore("}")
+                        .shouldContain("checked = MarkChecked.No,")
                 }
             }
             with(generate.samples()) {
@@ -1129,7 +1144,9 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 split(".weight(1f),").size.shouldBe(3)
             }
             generate.generated("TripsScreen").split("label = \"Compartir\",\n").size.shouldBe(3)
-            generate.generated("PenpotScreenMotion").shouldContain("    Panel(Alignment.CenterEnd),")
+            generate
+                .generated("PenpotScreenMotion")
+                .shouldContain("    Panel(Alignment.CenterEnd),")
             with(generate.samples()) {
                 shouldContain(
                     "action = actions.onShareClick) { navigate(PenpotScreenRoutes.ShareOverlay) }"

@@ -26,9 +26,7 @@ internal object PenpotComponentFiles {
         it.child("copy")?.get("properties") == properties
     }
 
-    /**
-     * The directory of the file of the component [name], as `actions`, empty without a group.
-     */
+    /** The directory of the file of the component [name], as `actions`, empty without a group. */
     fun group(name: String): String = path(name).substringBeforeLast("/", "")
 
     /** The path of the file of the component [name], as `actions/button.json`. */

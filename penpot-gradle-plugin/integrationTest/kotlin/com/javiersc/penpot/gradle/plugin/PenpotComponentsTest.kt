@@ -564,7 +564,8 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 // Each edge is the rounding of its accumulated place, never the rounding of a size
                 shouldContain("val start: Int = (index * step).roundToInt()")
                 shouldContain("val end: Int = ((index + 1) * step - gap).roundToInt()")
-                // The helper is the one of this file, as private classes of a package can't share a name
+                // The helper is the one of this file, as private classes of a package can't share a
+                // name
                 shouldContain("private fun CodeEqualSharesRow(")
             }
             generate.report().shouldContain("Violations by rule: 0")

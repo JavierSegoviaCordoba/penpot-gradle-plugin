@@ -41,8 +41,7 @@ internal class PenpotLinksOverClicksTest {
         links("", back, next("Inputs / button")).shouldBe(emptyList())
         // A row that is clicked whole may have a button
         links("$link,", back, next("Inputs / tag")).shouldBe(emptyList())
-        links("$link,", back, """{ "name": "next", "hidden": true, $link }""")
-            .shouldBe(emptyList())
+        links("$link,", back, """{ "name": "next", "hidden": true, $link }""").shouldBe(emptyList())
         // The clicks of the layers of a component are the ones of its code
         links(
                 """$link, "copy": { "component": "Lists / days" },""",

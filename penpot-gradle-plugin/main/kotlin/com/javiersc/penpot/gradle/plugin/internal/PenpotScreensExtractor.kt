@@ -485,8 +485,8 @@ internal object PenpotScreensExtractor {
         }
 
     /**
-     * The Penpot id of each board of the screens of [file], by its screen and its width. The
-     * screen of an overlay is `Share (overlay)`, as its tests have it, for its `(dialog)` and its
+     * The Penpot id of each board of the screens of [file], by its screen and its width. The screen
+     * of an overlay is `Share (overlay)`, as its tests have it, for its `(dialog)` and its
      * `(sheet)`.
      */
     fun boardIds(file: JsonObject): Map<Pair<String, String>, String> =
@@ -499,7 +499,8 @@ internal object PenpotScreensExtractor {
                 objects.child(RootId)?.strings("shapes").orEmpty().mapNotNull { id ->
                     val name: String = objects.child(id)?.string("name").orEmpty()
                     SuffixRegex.find(name)?.let { suffix ->
-                        (PenpotOverlayKind.screen(name.replace(SuffixRegex, "").trim()) to suffix.groupValues[1]) to id
+                        (PenpotOverlayKind.screen(name.replace(SuffixRegex, "").trim()) to
+                            suffix.groupValues[1]) to id
                     }
                 }
             }
@@ -620,9 +621,11 @@ internal object PenpotScreensExtractor {
             interactions(shape, links?.marks.orEmpty(), out)
             (shape["content"] as? JsonObject)?.let { content ->
                 out["text"] = JsonPrimitive(text(content))
-                PenpotStrongWords.of(content).ifEmpty { null }?.let { words ->
-                    out[PenpotStrongWords.Key] = JsonArray(words.map(::JsonPrimitive))
-                }
+                PenpotStrongWords.of(content)
+                    .ifEmpty { null }
+                    ?.let { words ->
+                        out[PenpotStrongWords.Key] = JsonArray(words.map(::JsonPrimitive))
+                    }
                 lines(shape, out)
                 textAlign(content)?.let { out["textAlign"] = JsonPrimitive(it) }
             }
@@ -684,9 +687,9 @@ internal object PenpotScreensExtractor {
          * library, as in a copy that didn't take the last changes of the library, keeps its own
          * name and says it with `unresolved`.
          *
-         * The names of the layers of a main are its own ones, but not the ones inside a copy that it
-         * has, [isInCopy], which are of the component of that copy: an icon swapped there is still
-         * its `icon`, and not the `Icons / icon` that Penpot names it.
+         * The names of the layers of a main are its own ones, but not the ones inside a copy that
+         * it has, [isInCopy], which are of the component of that copy: an icon swapped there is
+         * still its `icon`, and not the `Icons / icon` that Penpot names it.
          */
         fun copy(
             objects: JsonObject,
@@ -804,9 +807,11 @@ internal object PenpotScreensExtractor {
             shape.string("componentId")?.let { id -> component(id)?.let { out["copy"] = it } }
             (shape["content"] as? JsonObject)?.let { content ->
                 out["text"] = JsonPrimitive(text(content))
-                PenpotStrongWords.of(content).ifEmpty { null }?.let { words ->
-                    out[PenpotStrongWords.Key] = JsonArray(words.map(::JsonPrimitive))
-                }
+                PenpotStrongWords.of(content)
+                    .ifEmpty { null }
+                    ?.let { words ->
+                        out[PenpotStrongWords.Key] = JsonArray(words.map(::JsonPrimitive))
+                    }
                 // With a style of its own, as the one of an item of a list, it keeps its alignment
                 if ("textAlign" !in out) {
                     textAlign(content)?.let { out["textAlign"] = JsonPrimitive(it) }
@@ -967,8 +972,8 @@ internal object PenpotScreensExtractor {
         }
 
         /**
-         * The shadows of a [shape] that the screen draws: the ones of a picture marked with `@glow`,
-         * whose color is the one of the picture, or the ones that aren't cut by its board.
+         * The shadows of a [shape] that the screen draws: the ones of a picture marked with
+         * `@glow`, whose color is the one of the picture, or the ones that aren't cut by its board.
          */
         private fun shadows(
             objects: JsonObject,

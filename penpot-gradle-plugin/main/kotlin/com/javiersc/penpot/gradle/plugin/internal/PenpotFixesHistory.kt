@@ -21,7 +21,8 @@ internal class PenpotFixesHistory(private val file: File) {
         else
             file.readLines().filter(String::isNotBlank).map { line ->
                 val parts: List<String> = line.split("\t")
-                if (parts.size != Parts) penpotFail("$file has a line that isn't of penpotApply: $line")
+                if (parts.size != Parts)
+                    penpotFail("$file has a line that isn't of penpotApply: $line")
                 Entry(
                     number = parts[0].toInt(),
                     job = parts[1],

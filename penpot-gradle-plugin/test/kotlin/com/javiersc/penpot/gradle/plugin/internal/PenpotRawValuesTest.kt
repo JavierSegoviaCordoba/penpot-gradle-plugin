@@ -337,7 +337,13 @@ internal class PenpotRawValuesTest {
         // The color of a glow is the one of its picture
         said(cover(size = 80).replace("\"name\": \"photo\"", "\"name\": \"photo @glow: color\""))
             .shouldBeEmpty()
-        said(cover(size = 80).replace("\"appliedTokens\": {", "\"appliedTokens\": { \"shadow\": \"shadow.md\","))
+        said(
+                cover(size = 80)
+                    .replace(
+                        "\"appliedTokens\": {",
+                        "\"appliedTokens\": { \"shadow\": \"shadow.md\",",
+                    )
+            )
             .shouldBeEmpty()
     }
 

@@ -13,15 +13,14 @@ internal data class PenpotTestConfig(
 )
 
 /**
- * The program that draws the design with Compose for web: the samples of each kind in their package,
- * and what draws the ones that it is asked for. What it draws isn't in the code, so another list of
- * pictures doesn't compile it again.
+ * The program that draws the design with Compose for web: the samples of each kind in their
+ * package, and what draws the ones that it is asked for. What it draws isn't in the code, so
+ * another list of pictures doesn't compile it again.
  */
 internal class PenpotTestCode(private val config: PenpotTestConfig) {
 
     /** The name of the test of [what] of [kind], as `com.example.testing.assets.IconsIconTest`. */
-    fun testOf(kind: String, what: String): String =
-        "${packageOf(kind)}.${what.toPascalName()}Test"
+    fun testOf(kind: String, what: String): String = "${packageOf(kind)}.${what.toPascalName()}Test"
 
     /** The package of the tests of [kind], as `com.example.design.testing.components`. */
     fun packageOf(kind: String): String = "$Root.$kind"

@@ -13,7 +13,9 @@ internal object PenpotReportPage {
             .replace(key, data.toString().replace("<", "\\u003c"))
 
     private fun resource(name: String): String =
-        checkNotNull(PenpotReportPage::class.java.getResource(name)) { "`$name` isn't in the plugin" }
+        checkNotNull(PenpotReportPage::class.java.getResource(name)) {
+                "`$name` isn't in the plugin"
+            }
             .readText()
 
     private const val Style: String = "report.css"

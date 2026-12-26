@@ -95,7 +95,6 @@ internal fun Project.checkWith(task: Provider<out Task>) {
     tasks.named { it == Check }.configureEach { it.dependsOn(task) }
 }
 
-private fun penpotCliVersionOrNone(cli: File): String =
-    penpotCliVersion(cli) ?: "unknown"
+private fun penpotCliVersionOrNone(cli: File): String = penpotCliVersion(cli) ?: "unknown"
 
 private const val Check: String = "check"

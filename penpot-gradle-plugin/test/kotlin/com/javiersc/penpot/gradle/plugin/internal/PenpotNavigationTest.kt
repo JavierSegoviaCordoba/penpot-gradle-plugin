@@ -16,11 +16,13 @@ internal class PenpotNavigationTest {
     @Test
     fun `a click has a link or a mark, and else it is a fault that says what to write 1`() {
         val design: Design = orders(Button("pay"))
-        design.navigation().shouldContain(
-            "Orders: `pay` has no link nor mark in `[narrow]` and `[wide]`: link it in the " +
-                "prototype, or write in its name `@navigate: <screen>`, `@external: <where>`, " +
-                "`@missing` or `@action`"
-        )
+        design
+            .navigation()
+            .shouldContain(
+                "Orders: `pay` has no link nor mark in `[narrow]` and `[wide]`: link it in the " +
+                    "prototype, or write in its name `@navigate: <screen>`, `@external: <where>`, " +
+                    "`@missing` or `@action`"
+            )
         design.generated().violations.map { it.rule }.shouldContain(PenpotScreenRule.Navigation)
     }
 
@@ -55,10 +57,14 @@ internal class PenpotNavigationTest {
     @Test
     fun `a mark of a click goes through a copy and its main alike 1`() {
         // On the copy, by its layer name
-        orders(Button("pay @action")).navigation().filter { "no link nor mark" in it }.shouldBeEmpty()
-        orders(Button("pay @navigate: Payments")).generated().links.shouldContainExactly(
-            "Orders: `pay` → `Payments` ([narrow] [wide])"
-        )
+        orders(Button("pay @action"))
+            .navigation()
+            .filter { "no link nor mark" in it }
+            .shouldBeEmpty()
+        orders(Button("pay @navigate: Payments"))
+            .generated()
+            .links
+            .shouldContainExactly("Orders: `pay` → `Payments` ([narrow] [wide])")
     }
 
     // endregion
@@ -79,10 +85,13 @@ internal class PenpotNavigationTest {
                     Board("Payments · Failed [narrow] @state", Button("retry @navigate: Orders")),
                 )
             )
-        design.faults().filter { "Paid" in it }.shouldContain(
-            "Orders [narrow]: `row › pay` has `@navigate: Payments`, which has `@state: Paid`, but the " +
-                "screen `Payments` has the states `Failed`"
-        )
+        design
+            .faults()
+            .filter { "Paid" in it }
+            .shouldContain(
+                "Orders [narrow]: `row › pay` has `@navigate: Payments`, which has `@state: Paid`, but the " +
+                    "screen `Payments` has the states `Failed`"
+            )
     }
 
     @Test
@@ -106,12 +115,14 @@ internal class PenpotNavigationTest {
     @Test
     fun `a screen that no click opens needs an entry or to be a state 1`() {
         val closed: Design = orders(Button("pay @action"), entry = "")
-        closed.navigation().shouldContain(
-            "Orders: no click opens `Orders`: link a click to it in the prototype, or write " +
-                "`@navigate: Orders` in the name of the layer that opens it. If the app opens it " +
-                "from outside, mark its board as `Orders [wide] @entry`, and if it is a state of " +
-                "another screen, as `Orders [wide] @state`"
-        )
+        closed
+            .navigation()
+            .shouldContain(
+                "Orders: no click opens `Orders`: link a click to it in the prototype, or write " +
+                    "`@navigate: Orders` in the name of the layer that opens it. If the app opens it " +
+                    "from outside, mark its board as `Orders [wide] @entry`, and if it is a state of " +
+                    "another screen, as `Orders [wide] @state`"
+            )
         orders(Button("pay @action"), entry = " @entry")
             .navigation()
             .filter { "no click opens" in it }
@@ -147,9 +158,13 @@ internal class PenpotNavigationTest {
                 "pay @missing @action",
             )
             .forEach { name ->
-                orders(Button(name), allowMissing = true).faults().filter {
-                    "pay`" in it && "@" in it
-                }.isNotEmpty().shouldBe(true)
+                orders(Button(name), allowMissing = true)
+                    .faults()
+                    .filter {
+                        "pay`" in it && "@" in it
+                    }
+                    .isNotEmpty()
+                    .shouldBe(true)
             }
     }
 
@@ -175,11 +190,16 @@ internal class PenpotNavigationTest {
     @Test
     fun `a missing screen fails, and with allow missing it is only in the report 1`() {
         val strict: Design = orders(Button("pay @missing: Refunds"))
-        strict.generated().violations.map { it.message }.shouldContain(
-            strict.generated().violations.first { "Refunds" in it.message }.message
-        )
+        strict
+            .generated()
+            .violations
+            .map { it.message }
+            .shouldContain(strict.generated().violations.first { "Refunds" in it.message }.message)
         val allowed: Design = orders(Button("pay @missing: Refunds"), allowMissing = true)
-        allowed.generated().violations.filter { it.rule == PenpotScreenRule.Navigation }
+        allowed
+            .generated()
+            .violations
+            .filter { it.rule == PenpotScreenRule.Navigation }
             .filter { "Refunds" in it.message }
             .shouldBeEmpty()
         allowed.generated().missing.map { it.name }.shouldContainExactly("Refunds")
@@ -189,7 +209,11 @@ internal class PenpotNavigationTest {
     @Test
     fun `a missing screen is once in the report with all the clicks that ask for it 1`() {
         val design: Design =
-            orders(Button("pay @missing: Refunds"), Button("cancel @missing: Refunds"), allowMissing = true)
+            orders(
+                Button("pay @missing: Refunds"),
+                Button("cancel @missing: Refunds"),
+                allowMissing = true,
+            )
         design.generated().missing.single().clicks.size.shouldBe(2)
         design.checked().textReport().shouldContain("Missing screens")
     }
@@ -197,7 +221,11 @@ internal class PenpotNavigationTest {
     @Test
     fun `the action text is the documentation of the callback 1`() {
         val code: String =
-            orders(Button("pay @action: sends the form")).generated().files.values.joinToString("\n")
+            orders(Button("pay @action: sends the form"))
+                .generated()
+                .files
+                .values
+                .joinToString("\n")
         code.shouldContain("sends the form.")
     }
 
@@ -286,7 +314,10 @@ internal class PenpotNavigationTest {
         row("link" to "@clickable: button", "plain" to "@clickable: button")
             .drawingViolations
             .shouldBeEmpty()
-        row("link" to null, "plain" to null).files.joinToString { it.content }.shouldNotContain("onClick")
+        row("link" to null, "plain" to null)
+            .files
+            .joinToString { it.content }
+            .shouldNotContain("onClick")
     }
 
     @Test

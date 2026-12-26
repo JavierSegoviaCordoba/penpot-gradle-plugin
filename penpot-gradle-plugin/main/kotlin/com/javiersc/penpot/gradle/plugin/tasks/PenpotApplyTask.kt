@@ -70,8 +70,8 @@ constructor(private val execOperations: ExecOperations) :
             PenpotFault.read(
                 analysisDirectory.get().asFile.resolve(PenpotAnalyzeTask.FaultsFile).readText()
             )
-        val chosen: List<PenpotFault> = only.orNull?.let { chosen(it, faults) }
-            ?: faults.filter { it.hasFix && !it.asks }
+        val chosen: List<PenpotFault> =
+            only.orNull?.let { chosen(it, faults) } ?: faults.filter { it.hasFix && !it.asks }
         if (only.orNull == null) tellTheRest(faults)
         if (chosen.isEmpty()) {
             logger.lifecycle("There is nothing to fix with only one right answer")

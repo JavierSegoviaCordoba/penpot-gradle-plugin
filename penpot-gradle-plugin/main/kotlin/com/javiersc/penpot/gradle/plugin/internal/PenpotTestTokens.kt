@@ -40,9 +40,9 @@ internal class PenpotTestTokens(
                 )
         // The color that is read best over the background in every theme
         val ink: String =
-            colors
-                .filterNot(themes::canBeTranslucent)
-                .maxByOrNull { themes.contrast(it, background) ?: 0.0 } ?: background
+            colors.filterNot(themes::canBeTranslucent).maxByOrNull {
+                themes.contrast(it, background) ?: 0.0
+            } ?: background
         val box: Map<String, String> = mapOf("fill" to background)
         val filled: Map<String, String> = mapOf("fill" to ink)
         fun radius(token: String): Map<String, String> = Corners.associateWith { token }
@@ -122,8 +122,7 @@ internal class PenpotTestTokens(
                         val cell = Cell("$r-$c", left, top, gap, space)
                         color(cell, row.getOrNull(c), ink, background, font, shapes)
                     }
-                val between: Map<String, String> =
-                    space?.let { mapOf("columnGap" to it) }.orEmpty()
+                val between: Map<String, String> = space?.let { mapOf("columnGap" to it) }.orEmpty()
                 frame("row $r", width, BoxSize, between, gap = gap, children = cells)
             }
             val between: Map<String, String> = space?.let { mapOf("rowGap" to it) }.orEmpty()
@@ -166,7 +165,9 @@ internal class PenpotTestTokens(
         val space: String?,
     )
 
-    /** The color [token] and its name, null for the hole of the last row, whose layers are empty. */
+    /**
+     * The color [token] and its name, null for the hole of the last row, whose layers are empty.
+     */
     private fun color(
         cell: Cell,
         token: String?,
@@ -190,8 +191,7 @@ internal class PenpotTestTokens(
             else {
                 val words: Map<String, String> = mapOf("fill" to token, "typography" to font)
                 val inner: Int = CellWidth - cell.gap
-                shapes +=
-                    textShape(cell.left + cell.gap, cell.top + cell.gap, inner, Word, words)
+                shapes += textShape(cell.left + cell.gap, cell.top + cell.gap, inner, Word, words)
                 val sides: Map<String, String> =
                     cell.space?.let { mapOf("p1" to it, "p4" to it) }.orEmpty()
                 frame(

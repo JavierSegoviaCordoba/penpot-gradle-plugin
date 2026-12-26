@@ -5,11 +5,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
- * A board of a screen of the design, as the reference image of its generated
- * screen: its size, and the heights of the system bars that it draws, the copies marked with
- * `@status-bar` at its top and `@navigation-bar` at its bottom, which the generated screen leaves
- * to the system. Both images have those bars painted with [PenpotScreenReferences.MaskColor], so
- * only the screen is compared.
+ * A board of a screen of the design, as the reference image of its generated screen: its size, and
+ * the heights of the system bars that it draws, the copies marked with `@status-bar` at its top and
+ * `@navigation-bar` at its bottom, which the generated screen leaves to the system. Both images
+ * have those bars painted with [PenpotScreenReferences.MaskColor], so only the screen is compared.
  */
 internal data class PenpotScreenBoard(
     val screen: String,
@@ -116,8 +115,7 @@ internal object PenpotScreenReferences {
         val properties: JsonObject? = layer.child("copy")?.child("properties")
         return properties?.keys.orEmpty().any {
             properties?.string(it)?.trim()?.lowercase() in FocusedValues
-        } ||
-            layer.objects("children").any(::isFocused)
+        } || layer.objects("children").any(::isFocused)
     }
 
     /** If [layer] or a copy inside it is the cell of a code that is next. */

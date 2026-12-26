@@ -146,7 +146,10 @@ internal class PenpotDrawingGeneratorTest {
                 endY = 40.0,
                 radius = 0.0,
                 stops =
-                    listOf(PenpotDrawnStop(0.0, "#a9dcd8", 1.0), PenpotDrawnStop(1.0, "#ffffff", 0.5)),
+                    listOf(
+                        PenpotDrawnStop(0.0, "#a9dcd8", 1.0),
+                        PenpotDrawnStop(1.0, "#ffffff", 0.5),
+                    ),
             )
         val stroke = PenpotDrawnStroke(paint("#102030", opacity = 0.5), 2.0, "round", "round", null)
         val drawing =

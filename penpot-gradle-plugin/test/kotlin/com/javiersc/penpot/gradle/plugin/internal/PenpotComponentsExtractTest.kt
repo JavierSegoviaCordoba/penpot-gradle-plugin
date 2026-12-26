@@ -123,7 +123,9 @@ internal class PenpotComponentsExtractTest {
         } shouldBe mapOf("clipped" to true, "same" to true, "larger" to false)
     }
 
-    /** What the drawing of `<path> / place` can't draw, with [shadow] in its board or in a layer. */
+    /**
+     * What the drawing of `<path> / place` can't draw, with [shadow] in its board or in a layer.
+     */
     private fun unsupported(path: String, root: String = "", layer: String = ""): List<String> {
         val file: String =
             """
@@ -146,8 +148,7 @@ internal class PenpotComponentsExtractTest {
               }
             }
             """
-        val drawn: PenpotDrawings =
-            PenpotComponents.parseDrawings(PenpotComponents.extract(file))
+        val drawn: PenpotDrawings = PenpotComponents.parseDrawings(PenpotComponents.extract(file))
         return (drawn.icons + drawn.images).flatMap { it.drawings }.flatMap { it.unsupported }
     }
 

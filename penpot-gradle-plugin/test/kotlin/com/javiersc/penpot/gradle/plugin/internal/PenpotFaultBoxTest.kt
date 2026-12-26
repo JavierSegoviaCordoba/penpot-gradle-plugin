@@ -97,7 +97,10 @@ internal class PenpotFaultBoxTest {
                 card,
                 failed = setOf("Inputs / button"),
             )
-        generated.drawingViolations.map { it.cause }.distinct().shouldContainExactly("Inputs / button")
+        generated.drawingViolations
+            .map { it.cause }
+            .distinct()
+            .shouldContainExactly("Inputs / button")
         generated.files.getValue("HomeScreen.kt").run {
             boxes(this).shouldBe(2)
             // The card around it is drawn, with its text and the box as its action

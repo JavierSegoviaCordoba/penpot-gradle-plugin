@@ -38,8 +38,9 @@ public abstract class PenpotTagTask : DefaultTask(), PenpotServerTask {
             throw GradleException("Set the id of the Penpot file, as `penpot { fileId(\"…\") }`")
         }
         val client: PenpotClient = client()
-        val taken: List<String> =
-            ids.filter { id -> client.versions(id).any { it.label == version } }
+        val taken: List<String> = ids.filter { id ->
+            client.versions(id).any { it.label == version }
+        }
         if (taken.isNotEmpty()) {
             throw GradleException(
                 "The version `$version` is already in Penpot, in ${taken.joinToString()}: use " +
@@ -50,8 +51,8 @@ public abstract class PenpotTagTask : DefaultTask(), PenpotServerTask {
         try {
             ids.forEach { created[it] = client.createVersion(it, version) }
         } catch (exception: GradleException) {
-            val left: List<String> = created.filterNot { (file, id) -> delete(client, file, id) }
-                .keys.toList()
+            val left: List<String> =
+                created.filterNot { (file, id) -> delete(client, file, id) }.keys.toList()
             val state: String =
                 if (left.isEmpty()) "no file has it"
                 else "it couldn't be deleted in ${left.joinToString()}"

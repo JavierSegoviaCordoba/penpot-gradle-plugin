@@ -67,7 +67,9 @@ internal class PenpotGeneratedScreens(
     val notes: Map<String, List<String>> = emptyMap(),
     /** What the copies change by hand of their components: see [PenpotHandChanges]. */
     val changedByHand: List<PenpotHandChanges.Group> = emptyList(),
-    /** The screens that the clicks say are not drawn yet, each one once: see [PenpotMissingScreen]. */
+    /**
+     * The screens that the clicks say are not drawn yet, each one once: see [PenpotMissingScreen].
+     */
     val missing: List<PenpotMissingScreen> = emptyList(),
     /** The clicks that leave the app and do not come back, which only inform. */
     val leaving: List<String> = emptyList(),
@@ -83,9 +85,9 @@ internal class PenpotGeneratedScreens(
 }
 
 /**
- * A screen that clicks ask for and the design does not have yet, from `@missing: Account · Language`:
- * the [name], or null for the clicks that do not say it, and the [clicks] that ask for it, as
- * `Home: `settings › language``.
+ * A screen that clicks ask for and the design does not have yet, from `@missing: Account ·
+ * Language`: the [name], or null for the clicks that do not say it, and the [clicks] that ask for
+ * it, as `Home: `settings › language``.
  */
 internal data class PenpotMissingScreen(val name: String?, val clicks: List<String>)
 
@@ -129,7 +131,9 @@ internal class PenpotScreensGenerator(
      * them: without it they are the ones of [PenpotUnderConstruction.reduced].
      */
     private val readsUnfinished: Boolean = false,
-    /** A component has a picture with `@glow`, and so the file of [PenpotPictureGlow.designFile]. */
+    /**
+     * A component has a picture with `@glow`, and so the file of [PenpotPictureGlow.designFile].
+     */
     private val componentsGlow: Boolean = false,
     /** The colors that the theme paints the images that are masks with, by their component. */
     private val masks: Map<String, PenpotMask> = emptyMap(),
@@ -516,17 +520,13 @@ internal class PenpotScreensGenerator(
                     screen.imports.toSet(),
                     hasLinks = links.isNotEmpty(),
                     details =
-                        screenParts
-                            .details(screen.name)
-                            .map(PenpotOverlayKind::function)
-                            .toSet(),
+                        screenParts.details(screen.name).map(PenpotOverlayKind::function).toSet(),
                 )
             graph += links
         }
         if (samples.isNotEmpty()) {
             val hasGlow: Boolean =
-                componentsGlow ||
-                    files.values.any { ".${PenpotPictureGlow.Function}(" in it }
+                componentsGlow || files.values.any { ".${PenpotPictureGlow.Function}(" in it }
             files["PenpotScreenSamples.kt"] = samplesFile(samples, hasGlow)
         }
         if (
@@ -590,9 +590,15 @@ internal class PenpotScreensGenerator(
                     mains.values.flatten().flatMap(handChanges::changes)
             ),
             missing =
-                missingClicks.filter { it.first != null }.groupBy({ it.first }, { it.second }).map { (screen, clicks) ->
-                    PenpotMissingScreen(screen, clicks.distinct())
-                } + missingClicks.filter { it.first == null }.map { PenpotMissingScreen(null, listOf(it.second)) },
+                missingClicks
+                    .filter { it.first != null }
+                    .groupBy({ it.first }, { it.second })
+                    .map { (screen, clicks) ->
+                        PenpotMissingScreen(screen, clicks.distinct())
+                    } +
+                    missingClicks
+                        .filter { it.first == null }
+                        .map { PenpotMissingScreen(null, listOf(it.second)) },
             leaving = leaving.distinct(),
             tabChoices = tabChoices.distinct(),
             closedStates = navigation.closedStates,
@@ -1260,8 +1266,8 @@ internal class PenpotScreensGenerator(
 
         /**
          * What a click on [node] is, from its marks, to report it: [marked] if it has any mark or
-         * link, even a wrong one, and the one [marker] that says what it is instead of a link.
-         * The clicks of a screen under construction that its code doesn't have are marked.
+         * link, even a wrong one, and the one [marker] that says what it is instead of a link. The
+         * clicks of a screen under construction that its code doesn't have are marked.
          */
         private fun record(
             node: JsonObject,
@@ -1284,9 +1290,17 @@ internal class PenpotScreensGenerator(
                 )
             }
             val isExempt: Boolean = kept?.let { node !in it } == true
-            val info = ClickInfo(isExempt || clicks.isNotEmpty(), markers.firstOrNull().takeIf { !isExempt })
+            val info =
+                ClickInfo(
+                    isExempt || clicks.isNotEmpty(),
+                    markers.firstOrNull().takeIf { !isExempt },
+                )
             lastClick = info
-            if (literal == 0 && info.marked && (leaf.key !in variantMarks || variantMarks[leaf.key] == null)) {
+            if (
+                literal == 0 &&
+                    info.marked &&
+                    (leaf.key !in variantMarks || variantMarks[leaf.key] == null)
+            ) {
                 variantMarks[leaf.key] = info.marker
             }
         }
@@ -1304,8 +1318,7 @@ internal class PenpotScreensGenerator(
         private val variantItems: MutableSet<ItemClick> = linkedSetOf()
 
         /** The marks of the clicks of the screen, by leaf and width. */
-        private val marksByWidth: MutableMap<String, MutableMap<String, ClickMark?>> =
-            linkedMapOf()
+        private val marksByWidth: MutableMap<String, MutableMap<String, ClickMark?>> = linkedMapOf()
 
         /** The clicks of the items of the lists of all the boards, each one once. */
         private val itemClicks: MutableSet<ItemClick> = linkedSetOf()
@@ -1448,8 +1461,7 @@ internal class PenpotScreensGenerator(
         ): Boolean {
             val where: String = "`${leaf.layers.joinToString(" › ")}`"
             val marker: ClickMark = markers.values.first()
-            fun widths(of: Collection<String>): String =
-                of.joinToString(" and ") { "`[$it]`" }
+            fun widths(of: Collection<String>): String = of.joinToString(" and ") { "`[$it]`" }
             fun fault(message: String): Boolean {
                 violations +=
                     PenpotScreenViolation(
@@ -1498,13 +1510,12 @@ internal class PenpotScreensGenerator(
 
         /** Keeps a click that asks for a screen that isn't drawn, to say it in the report. */
         private fun reportMissing(screen: String?, click: String) {
-            if (screen == null) missingClicks += null to click
-            else missingClicks += screen to click
+            if (screen == null) missingClicks += null to click else missingClicks += screen to click
         }
 
         /**
-         * The clicks of the items of the lists, whose callbacks are the ones of the caller: each one
-         * has a link or a mark of its own, and nothing is taken from the items next to it. Tabs
+         * The clicks of the items of the lists, whose callbacks are the ones of the caller: each
+         * one has a link or a mark of its own, and nothing is taken from the items next to it. Tabs
          * where none has one are the options of a choice, as the two of a segmented control, and
          * they are told in the report.
          */
@@ -2309,8 +2320,7 @@ internal class PenpotScreensGenerator(
                             val kind: PenpotOverlayKind = kinds.getValue(width)
                             val opened: String =
                                 when {
-                                    kind == PenpotOverlayKind.Menu ->
-                                        "a menu next to what opens it"
+                                    kind == PenpotOverlayKind.Menu -> "a menu next to what opens it"
                                     kind == PenpotOverlayKind.Panel && !kind.isAtSide(width) ->
                                         "a page as big as the window"
                                     else -> "a ${kind.suffix}"
@@ -2917,8 +2927,8 @@ internal class PenpotScreensGenerator(
         /**
          * The board of an overlay: its width is the one of its sizing token, or the one that the
          * window gives it, as the one of a dialog, and it scrolls if its height hugs its layers.
-         * Its fill, corners and shadow are the ones of the board. A menu is as big as its layers, and
-         * what opens it scrolls it, as the shadow of the menu can go out of its board.
+         * Its fill, corners and shadow are the ones of the board. A menu is as big as its layers,
+         * and what opens it scrolls it, as the shadow of the menu can go out of its board.
          */
         private fun overlayCode(board: JsonObject): String {
             val isMenu: Boolean = boardKind == PenpotOverlayKind.Menu
@@ -3943,8 +3953,8 @@ internal class PenpotScreensGenerator(
         // region style
 
         /**
-         * The paints of a board: its shadow, from a shadow token, and its fill, from a
-         * color token, both with the shape of its corners.
+         * The paints of a board: its shadow, from a shadow token, and its fill, from a color token,
+         * both with the shape of its corners.
          */
         private fun style(node: JsonObject): List<String> {
             val name: String = node.string("name").orEmpty()
@@ -4078,8 +4088,7 @@ internal class PenpotScreensGenerator(
         /** The glow of the only picture of a board marked with `@glow`, null without the mark. */
         private fun boardGlow(node: JsonObject): String? {
             if (PenpotPictureGlow.ShadowsKey !in node) return null
-            val glow: PenpotGlow =
-                PenpotMarks.ofBoard(node.strings("marks")).glow ?: return null
+            val glow: PenpotGlow = PenpotMarks.ofBoard(node.strings("marks")).glow ?: return null
             fun pictures(layer: JsonObject): List<JsonObject> =
                 when (layer.child("copy")?.string("group")) {
                     null -> layer.objects("children").flatMap(::pictures)
@@ -4171,7 +4180,8 @@ internal class PenpotScreensGenerator(
             val token: String = node.child("appliedTokens")?.string("shadow") ?: return null
             if ((shadowLayers[token] ?: 1) <= 1) return null
             // A token that the theme doesn't have is already a violation of [shadow]
-            val shadow: String = token(token, "the shadow of `${node.string("name")}`") ?: return null
+            val shadow: String =
+                token(token, "the shadow of `${node.string("name")}`") ?: return null
             return shadows("inner", "$shadow.inner", shape)
         }
 
@@ -4783,8 +4793,9 @@ internal class PenpotScreensGenerator(
             val isIcon: Boolean =
                 !texts(board) && size.size == 2 && size.max() <= minOf(size.min() * 1.25, 56.0)
             val padding: JsonObject? = board.child("layoutPadding")
-            fun hasSpace(vararg keys: String): Boolean =
-                keys.all { (padding?.double(it) ?: 0.0) >= 8.0 }
+            fun hasSpace(vararg keys: String): Boolean = keys.all {
+                (padding?.double(it) ?: 0.0) >= 8.0
+            }
             val kind: PenpotClickEffects.Kind =
                 when {
                     isSeen(board) -> PenpotClickEffects.Kind.Layer
@@ -5221,21 +5232,23 @@ internal class PenpotScreensGenerator(
             // A copy can hide the stroke
             val isBordered: Boolean = (node.double("strokes") ?: 0.0) > 0
             val border: String? =
-                mask.border?.takeIf { isBordered }?.let { stroke ->
-                    val color: String? =
-                        stroke.paint.token?.let { token(it, "the stroke of `$name`") }
-                    val width: String? =
-                        stroke.widthToken?.let { token(it, "the stroke of `$name`") }
-                    if (stroke.widthToken == null) {
-                        problem(
-                            PenpotScreenRule.Tokens,
-                            "`$name`: the width of its stroke has no token: apply a border token to it in `${node.child("copy")?.string("component")}`",
-                        )
+                mask.border
+                    ?.takeIf { isBordered }
+                    ?.let { stroke ->
+                        val color: String? =
+                            stroke.paint.token?.let { token(it, "the stroke of `$name`") }
+                        val width: String? =
+                            stroke.widthToken?.let { token(it, "the stroke of `$name`") }
+                        if (stroke.widthToken == null) {
+                            problem(
+                                PenpotScreenRule.Tokens,
+                                "`$name`: the width of its stroke has no token: apply a border token to it in `${node.child("copy")?.string("component")}`",
+                            )
+                        }
+                        if (color == null || width == null) return@let null
+                        imports += "androidx.compose.foundation.border"
+                        "border(width = $width, color = $color${shape?.let { ", shape = $it" }.orEmpty()})"
                     }
-                    if (color == null || width == null) return@let null
-                    imports += "androidx.compose.foundation.border"
-                    "border(width = $width, color = $color${shape?.let { ", shape = $it" }.orEmpty()})"
-                }
             return listOfNotNull(background, border)
         }
 
@@ -6324,7 +6337,8 @@ internal class PenpotScreensGenerator(
                         notes.getOrPut(PenpotScreenNotes.FieldLinks, ::linkedSetOf) +=
                             "$label: $where"
                         val click: String = clickOf(node, path)
-                        modifiers += ownClick(api, node.child("copy").orEmpty(), role = "", click = click)
+                        modifiers +=
+                            ownClick(api, node.child("copy").orEmpty(), role = "", click = click)
                         modifiers +=
                             "${PenpotClickEffects.over(theme.removeSuffix("Theme"))}(onClick = $click)"
                     }
@@ -6614,7 +6628,9 @@ internal class PenpotScreensGenerator(
         private fun isIcon(layer: JsonObject): Boolean =
             layer.child("copy")?.string("group") == PenpotComponents.DefaultIconsGroup
 
-        /** The color of the drawing of an [icon] that isn't the one of all the variants of its main. */
+        /**
+         * The color of the drawing of an [icon] that isn't the one of all the variants of its main.
+         */
         private fun iconColor(icon: JsonObject, api: PenpotComponentApi): String? {
             val name: String = icon.string("name").orEmpty()
             val own: String = PenpotScreenDrawings.colors(icon).singleOrNull() ?: return null
@@ -7352,7 +7368,11 @@ internal class PenpotScreensGenerator(
          * with its callback, with the one of the design as sample. The items of a list are of their
          * caller, and a variant that isn't clicked or without the other one doesn't change.
          */
-        private fun toggled(copy: JsonObject, api: PenpotComponentApi, path: List<String>): Toggled? {
+        private fun toggled(
+            copy: JsonObject,
+            api: PenpotComponentApi,
+            path: List<String>,
+        ): Toggled? {
             val toggle: PenpotComponentToggle = api.toggle ?: return null
             if (literal > 0 || isUnclicked(api, copy)) return null
             val properties: JsonObject = copy.child("properties").orEmpty()
@@ -7929,7 +7949,8 @@ internal class PenpotScreensGenerator(
             append("    penpotScreen(route = PenpotScreenRoutes.$function) {\n")
         }
         val route = "PenpotScreenRoutes.$function"
-        val details: List<String> = links.mapNotNull { it.to }.filter { it in sample.details }.distinct().sorted()
+        val details: List<String> =
+            links.mapNotNull { it.to }.filter { it in sample.details }.distinct().sorted()
         append("        ${function}Sample(\n")
         append("            modifier = Modifier,\n")
         if (details.isEmpty()) {
@@ -8064,7 +8085,9 @@ internal class PenpotScreensGenerator(
             (if (dialog) ", dialog = true" else "") +
             (board.focusedField?.let { ", focusedField = $it" }.orEmpty()) +
             (if (board.drawsCursor) ", drawsCursor = true" else "") +
-            (board.glow?.let { ", glow = Color(0xFF${it.removePrefix("#").uppercase()})" }.orEmpty()) +
+            (board.glow
+                ?.let { ", glow = Color(0xFF${it.removePrefix("#").uppercase()})" }
+                .orEmpty()) +
             ")"
     }
 
@@ -8183,6 +8206,7 @@ internal class PenpotScreensGenerator(
         val FillName: Regex = Regex("""that `([^`]+)` fills""")
         const val CursorText: String = "|"
         const val ClickCallback: String = "onClick"
+
         /** The callbacks of a click on a component whole. */
         /** The state of a checkbox or a switch of a screen, next to its `onCheckedChange`. */
         const val CheckedParameter: String = "checked"
@@ -8229,7 +8253,7 @@ internal class PenpotScreensGenerator(
         /** The imports that a sample can need for its place in the navigation. */
         val SampleImports: List<String> =
             listOf(
-            "androidx.compose.ui.graphics.Color",
+                "androidx.compose.ui.graphics.Color",
                 "androidx.compose.runtime.Composable",
                 "androidx.compose.ui.Modifier",
                 "androidx.navigation.NavGraphBuilder",

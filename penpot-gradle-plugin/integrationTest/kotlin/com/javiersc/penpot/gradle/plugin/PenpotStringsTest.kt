@@ -1,19 +1,16 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
+import com.javiersc.penpot.gradle.plugin.internal.MergePenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
-import com.javiersc.penpot.gradle.plugin.internal.MergePenpotResources
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.file.shouldExist
 import io.kotest.matchers.file.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
-import java.io.File
 import kotlin.test.Test
 import org.gradle.api.GradleException
 import org.gradle.api.Project

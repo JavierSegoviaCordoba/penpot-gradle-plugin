@@ -26,7 +26,8 @@ internal fun Project.registerPenpotFixesTasks(
         task.allowsHandChanges.set(extension.components.allowsHandChanges)
         task.allowsMissing.set(extension.screens.allowsMissing)
         task.translations.from(
-            strings.isEnabled.zip(strings.fileName) { isEnabled, name -> name.takeIf { isEnabled }.orEmpty() }
+            strings.isEnabled
+                .zip(strings.fileName) { isEnabled, name -> name.takeIf { isEnabled }.orEmpty() }
                 .zip(strings.directory) { name, directory ->
                     directory.asFileTree.matching {
                         // Without strings no file has an empty name

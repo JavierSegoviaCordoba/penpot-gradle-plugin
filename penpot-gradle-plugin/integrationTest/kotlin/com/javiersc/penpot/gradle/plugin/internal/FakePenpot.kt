@@ -39,7 +39,8 @@ internal class FakePenpot(private val token: String = "secret") : AutoCloseable 
 
     private fun answer(exchange: HttpExchange) {
         val command: String = exchange.requestURI.path.substringAfterLast("/")
-        requests += "${exchange.requestMethod} $command${exchange.requestURI.rawQuery?.let { "?$it" }.orEmpty()}"
+        requests +=
+            "${exchange.requestMethod} $command${exchange.requestURI.rawQuery?.let { "?$it" }.orEmpty()}"
         if (exchange.requestHeaders.getFirst("Authorization") != "Token $token") {
             return exchange.send(403)
         }

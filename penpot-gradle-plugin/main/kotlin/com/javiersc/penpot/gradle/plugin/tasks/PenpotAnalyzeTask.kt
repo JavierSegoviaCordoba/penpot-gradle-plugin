@@ -85,8 +85,7 @@ constructor(private val execOperations: ExecOperations) :
                 // `penpot-cli` says the same of the same layer, and it can have its fix
                 it.id.endsWith(TokensEnd) && it.layer.ends() in withoutToken
             }
-        val faults: List<PenpotFault> =
-            PenpotFault.named(known + own + translations(source))
+        val faults: List<PenpotFault> = PenpotFault.named(known + own + translations(source))
         directory.resolve(FaultsFile).writeText(PenpotFault.write(faults))
         PenpotFixesPage.write(faults, directory, "./gradlew ${PenpotApplyTask.NAME}")
     }
@@ -178,7 +177,8 @@ constructor(private val execOperations: ExecOperations) :
             PenpotTranslationCheck.of(
                     language = language,
                     translation =
-                        files[language]?.let { PenpotStringsXml.read(it.readText(), it.path) }
+                        files[language]
+                            ?.let { PenpotStringsXml.read(it.readText(), it.path) }
                             .orEmpty(),
                     english = english,
                 )

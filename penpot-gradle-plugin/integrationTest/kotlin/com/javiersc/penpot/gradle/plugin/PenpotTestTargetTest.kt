@@ -9,7 +9,6 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
-import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.kotlin.dsl.getByType
@@ -50,7 +49,8 @@ internal class PenpotTestTargetTest : GradleProjectTest() {
                 .filter { tasks.getByName(it).enabled }
                 .shouldBeEmpty()
             // Its main isn't even compiled by the project
-            tasks.getByName(target.compilations.getByName("main").compileKotlinTaskName)
+            tasks
+                .getByName(target.compilations.getByName("main").compileKotlinTaskName)
                 .enabled
                 .shouldBe(false)
             // It never gets the project's `commonMain`
@@ -65,9 +65,11 @@ internal class PenpotTestTargetTest : GradleProjectTest() {
                     hasWasm = false,
                     beforeEvaluate = { kotlin ->
                         // As `all { dependsOn(commonMain) }` of a build script does
-                        kotlin.sourceSets.matching { it.name == "penpotDesignMain" }.all {
-                            it.dependsOn(kotlin.sourceSets.getByName("commonMain"))
-                        }
+                        kotlin.sourceSets
+                            .matching { it.name == "penpotDesignMain" }
+                            .all {
+                                it.dependsOn(kotlin.sourceSets.getByName("commonMain"))
+                            }
                     },
                 ) {
                     tasks.getByName(PenpotTestTask.NAME)

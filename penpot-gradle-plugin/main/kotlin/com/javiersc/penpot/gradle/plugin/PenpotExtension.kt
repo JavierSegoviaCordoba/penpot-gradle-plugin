@@ -23,8 +23,8 @@ import org.gradle.kotlin.dsl.property
  * files, which calls the ones of the components.
  *
  * Penpot has the design, and nothing of it is committed: `penpotDownload` downloads it into the
- * build directory, `penpotGenerate` generates its code before Kotlin compiles, and, with
- * [testing], `penpotTest` compares what Compose draws with Penpot in `check`.
+ * build directory, `penpotGenerate` generates its code before Kotlin compiles, and, with [testing],
+ * `penpotTest` compares what Compose draws with Penpot in `check`.
  *
  * Penpot needs an access token in the `PENPOT_ACCESS_TOKEN` environment variable or Gradle
  * property. Without it, or without a connection, the design is the last one that was downloaded.
@@ -315,9 +315,9 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) {
 
         /**
          * If a copy can change by hand what its component has: a style, a margin or an alignment.
-         * It is `true` by default: the code has the styles, and `penpotCheck` warns of
-         * them, with how many copies change each one. With `false` it fails for them, for a design
-         * whose components have all of it, in themselves or in a variant.
+         * It is `true` by default: the code has the styles, and `penpotCheck` warns of them, with
+         * how many copies change each one. With `false` it fails for them, for a design whose
+         * components have all of it, in themselves or in a variant.
          */
         public val allowsHandChanges: Property<Boolean> =
             objects.property<Boolean>().convention(true)
@@ -389,7 +389,9 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) {
     }
 
     /** The Penpot files of the screens. */
-    public abstract class Screens @Inject constructor(objects: ObjectFactory, providers: ProviderFactory) {
+    public abstract class Screens
+    @Inject
+    constructor(objects: ObjectFactory, providers: ProviderFactory) {
 
         internal val enabled: Property<Boolean> = objects.property<Boolean>().convention(false)
 
@@ -439,7 +441,10 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) {
             objects
                 .property<Boolean>()
                 .convention(
-                    providers.gradleProperty(AllowMissingProperty).map(String::toBoolean).orElse(false)
+                    providers
+                        .gradleProperty(AllowMissingProperty)
+                        .map(String::toBoolean)
+                        .orElse(false)
                 )
 
         /** `allowsMissing()` lets the clicks marked `@missing` be only reported. */
@@ -543,9 +548,8 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) {
         }
 
         /**
-         * If the build fails when a translation is missing or unused. It is `false` by
-         * default: a warning says it, and the ones that are missing are drawn in the language of
-         * the design.
+         * If the build fails when a translation is missing or unused. It is `false` by default: a
+         * warning says it, and the ones that are missing are drawn in the language of the design.
          */
         public val strict: Property<Boolean> = objects.property<Boolean>().convention(false)
 

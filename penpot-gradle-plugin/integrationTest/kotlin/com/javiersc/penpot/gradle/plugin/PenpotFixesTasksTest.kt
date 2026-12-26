@@ -26,8 +26,8 @@ import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * The tasks that look for the faults of the design, fix them in Penpot and tag it, with `penpot-cli`
- * and Penpot replaced by programs of the test.
+ * The tasks that look for the faults of the design, fix them in Penpot and tag it, with
+ * `penpot-cli` and Penpot replaced by programs of the test.
  */
 internal class PenpotFixesTasksTest : GradleProjectTest() {
 

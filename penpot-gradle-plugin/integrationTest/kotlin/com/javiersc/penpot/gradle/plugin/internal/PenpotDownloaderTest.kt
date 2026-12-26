@@ -48,7 +48,8 @@ internal class PenpotDownloaderTest {
             FakePenpot.File(file(name, revision, image), "\"$id-$revision\"", listOf("lib"))
     }
 
-    private fun downloads(): List<String> = penpot.requests.filter { it.startsWith("GET get-file?") }
+    private fun downloads(): List<String> =
+        penpot.requests.filter { it.startsWith("GET get-file?") }
 
     @Test
     fun `the files, their images and their libraries are saved 1`() {
@@ -56,7 +57,10 @@ internal class PenpotDownloaderTest {
         add("b", "Shop", 3, image = "img-1")
         penpot.media["img-1"] = byteArrayOf(7)
         downloader.download(client, listOf("a", "b"), version = null).shouldBe(true)
-        folder.entries().map { it.id to it.name }.shouldContainExactly("a" to "Library", "b" to "Shop")
+        folder
+            .entries()
+            .map { it.id to it.name }
+            .shouldContainExactly("a" to "Library", "b" to "Shop")
         folder.entries().first().libraries.shouldContainExactly("lib")
         folder.json("b").shouldContain(""""revn":3""")
         folder.image("img-1").toList().shouldBe(listOf<Byte>(7))
@@ -73,7 +77,10 @@ internal class PenpotDownloaderTest {
         downloader.download(client, listOf("a"), null).shouldBe(false)
         folder.json("a").shouldContain(""""revn":1""")
         // The libraries are asked every time, as an `ETag` doesn't change with them
-        penpot.requests.shouldContainExactly("GET get-file?id=a", "GET get-file-libraries?file-id=a")
+        penpot.requests.shouldContainExactly(
+            "GET get-file?id=a",
+            "GET get-file-libraries?file-id=a",
+        )
         add("a", "Library", 2)
         downloader.download(client, listOf("a"), null).shouldBe(true)
         folder.json("a").shouldContain(""""revn":2""")

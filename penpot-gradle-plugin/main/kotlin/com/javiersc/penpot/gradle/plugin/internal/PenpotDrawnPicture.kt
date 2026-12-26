@@ -18,10 +18,16 @@ internal object PenpotDrawnPicture {
      * The box that the drawing of [main] takes in its [copy], from the corner of the copy, or null
      * if it only fills it or its layers don't move together.
      */
-    fun of(copy: JsonObject, main: JsonObject, objects: JsonObject, mains: Map<String, JsonObject>): JsonObject? {
+    fun of(
+        copy: JsonObject,
+        main: JsonObject,
+        objects: JsonObject,
+        mains: Map<String, JsonObject>,
+    ): JsonObject? {
         val size: Pair<Double, Double> = size(copy) ?: return null
         val mainSize: Pair<Double, Double> = size(main) ?: return null
-        if (abs(size.first / mainSize.first * mainSize.second - size.second) <= Tolerance) return null
+        if (abs(size.first / mainSize.first * mainSize.second - size.second) <= Tolerance)
+            return null
         val boxes: List<List<Double>> =
             copy.strings("shapes").mapNotNull { id ->
                 val layer: JsonObject = objects[id] as? JsonObject ?: return null
@@ -48,7 +54,12 @@ internal object PenpotDrawnPicture {
      * The alignment of a picture that covers a copy of [width] and [height] and shows as [drawn],
      * from -1 to 1 in each axis; null if it isn't a crop of it in its own proportion, [ratio].
      */
-    fun crop(drawn: JsonObject, width: Double, height: Double, ratio: Double): Pair<Double, Double>? {
+    fun crop(
+        drawn: JsonObject,
+        width: Double,
+        height: Double,
+        ratio: Double,
+    ): Pair<Double, Double>? {
         val (drawnWidth: Double, drawnHeight: Double) = size(drawn) ?: return null
         if (abs(drawnWidth / ratio - drawnHeight) > Tolerance) return null
         val outX: Double = drawnWidth - width

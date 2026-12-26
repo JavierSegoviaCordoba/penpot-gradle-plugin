@@ -28,19 +28,18 @@ internal fun Project.configureComposeResources(
     generate.configure { task ->
         val resources: Provider<ResourcesExtension> =
             extension.components.isEnabled.map { if (it) resourcesExtension() else null }
-        task.resourcesPackage.set(
-            resources.map { it.packageOfResClass.ifEmpty { resPackage() } }
-        )
+        task.resourcesPackage.set(resources.map { it.packageOfResClass.ifEmpty { resPackage() } })
         task.resourcesClass.set(resources.map { it.nameOfResClass })
     }
-    val merge: TaskProvider<Sync> = tasks.register<Sync>(MergePenpotResources) {
-        description = "Puts the resources of the Penpot design with the ones of the project"
-        from(extension.screens.strings.directory)
-        from(generate.flatMap(PenpotGenerateTask::resourcesDirectory))
-        // One of the project with the name of one of Penpot would be lost
-        duplicatesStrategy = DuplicatesStrategy.FAIL
-        into(layout.buildDirectory.dir("generated/penpotResources"))
-    }
+    val merge: TaskProvider<Sync> =
+        tasks.register<Sync>(MergePenpotResources) {
+            description = "Puts the resources of the Penpot design with the ones of the project"
+            from(extension.screens.strings.directory)
+            from(generate.flatMap(PenpotGenerateTask::resourcesDirectory))
+            // One of the project with the name of one of Penpot would be lost
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+            into(layout.buildDirectory.dir("generated/penpotResources"))
+        }
     afterBuildScript {
         if (extension.components.isEnabled.get()) {
             val resources: ResourcesExtension = resourcesExtension()
@@ -54,8 +53,8 @@ internal fun Project.configureComposeResources(
 }
 
 /**
- * Gives [sourceSet], which doesn't see `commonMain`, the same resources, as the fonts, and the class
- * that they are read from.
+ * Gives [sourceSet], which doesn't see `commonMain`, the same resources, as the fonts, and the
+ * class that they are read from.
  */
 internal fun Project.configureIsolatedComposeResources(
     extension: PenpotExtension,
