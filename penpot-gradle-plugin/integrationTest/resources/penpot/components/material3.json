@@ -52,7 +52,8 @@
               "layoutItemHSizing": "auto",
               "layoutItemVSizing": "auto",
               "fills": [{ "color": "#FBE7A3" }],
-              "appliedTokens": { "fill": "bar.indicator" },
+              "r1": 10, "r2": 10, "r3": 10, "r4": 10,
+              "appliedTokens": { "fill": "bar.indicator", "r1": "bar.round", "r2": "bar.round", "r3": "bar.round", "r4": "bar.round" },
               "children": [
                 {
                   "name": "icon",
@@ -90,7 +91,8 @@
               "layoutItemHSizing": "auto",
               "layoutItemVSizing": "auto",
               "fills": [{ "color": "#FBE7A3" }],
-              "appliedTokens": { "fill": "bar.indicator" },
+              "r1": 10, "r2": 10, "r3": 10, "r4": 10,
+              "appliedTokens": { "fill": "bar.indicator", "r1": "bar.round", "r2": "bar.round", "r3": "bar.round", "r4": "bar.round" },
               "children": [
                 {
                   "name": "icon",

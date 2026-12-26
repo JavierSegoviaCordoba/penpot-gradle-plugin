@@ -101,7 +101,7 @@ internal data class PenpotTokens(
         }
 
         /**
-         * The committed form of the tokens: Penpot's DTCG JSON with every object key sorted and
+         * The form of the tokens that is read: Penpot's DTCG JSON with every object key sorted and
          * indented with two spaces. The active themes and sets are dropped, since they only say
          * what the last Penpot user was looking at, and changing them changes no token.
          */

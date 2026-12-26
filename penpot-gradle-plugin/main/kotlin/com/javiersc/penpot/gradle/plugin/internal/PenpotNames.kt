@@ -1,7 +1,15 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** The words of a Penpot name: `on-primary` is `on`, `primary`, and `type.body-sm` is `type`... */
-internal fun String.words(): List<String> = split(Regex("[^A-Za-z0-9]+")).filter(String::isNotEmpty)
+import java.text.Normalizer
+
+/**
+ * The words of a Penpot name: `on-primary` is `on`, `primary`, and `type.body-sm` is `type`... The
+ * letters of any language are in the names of Kotlin, as in `botón`.
+ */
+internal fun String.words(): List<String> =
+    Normalizer.normalize(this, Normalizer.Form.NFC).split(NoName).filter(String::isNotEmpty)
+
+private val NoName: Regex = Regex("""[^\p{L}\p{Nd}]+""")
 
 /**
  * Joins words keeping numbers apart (`slate-700-5` is `slate700_5`, not `slate7005`). A token name
@@ -21,6 +29,17 @@ private fun String.decapitalized(): String = replaceFirstChar(Char::lowercaseCha
 
 /** `on-primary` → `onPrimary`, `map.slate-700` → `mapSlate700`. */
 internal fun String.toCamelName(): String = words().join { it.decapitalized() }.escapedKeyword()
+
+/**
+ * The name of a parameter from the names of its layers: one that starts with a number, as a title
+ * `2026`, is `value2026`.
+ */
+internal fun String.toParameterName(): String =
+    toCamelName().let { if (it.firstOrNull()?.isDigit() == true) "value$it" else it }
+
+/** The name of an icon or an image, which can start with a number: `24h` → `_24h`. */
+internal fun String.toDrawingName(): String =
+    toCamelName().let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }
 
 /** `color/light` → `ColorLight`, `color.on-primary` → `ColorOnPrimary`. */
 internal fun String.toPascalName(): String = words().join { it.capitalized() }
@@ -57,7 +76,9 @@ private val HardKeywords: Set<String> =
         "while",
     )
 
-private fun String.escapedKeyword(): String = if (this in HardKeywords) "`$this`" else this
+internal fun String.escapedKeyword(): String = if (isKeyword()) "`$this`" else this
+
+internal fun String.isKeyword(): Boolean = this in HardKeywords
 
 /**
  * Expands the size abbreviations of a camel name to Material's words, so `displayLg` matches

@@ -16,13 +16,16 @@ hubdle {
 
             main {
                 dependencies {
+                    compileOnly(libs.jetbrains.compose.gradle.plugin)
                     compileOnly(libs.jetbrains.kotlin.gradle.plugin)
                     implementation(libs.jetbrains.kotlinx.serialization.json)
                 }
             }
 
             integrationTest {
-                dependencies { //
+                dependencies {
+                    implementation(libs.jetbrains.compose.gradle.plugin)
+                    implementation(libs.jetbrains.kotlin.compose.compiler.gradle.plugin)
                     implementation(libs.jetbrains.kotlin.gradle.plugin)
                 }
             }
@@ -64,11 +67,17 @@ val penpotLibraries: TaskProvider<WriteProperties> by
         }
         library("compose.runtime", libs.jetbrains.compose.runtime)
         library("compose.foundation", libs.jetbrains.compose.foundation)
-        library("compose.ui", libs.jetbrains.compose.ui)
+        library("compose.ui", libs.jetbrains.compose.ui.asProvider())
         library("compose.material3", libs.jetbrains.compose.material3)
         library("haze", libs.chrisbanes.haze.asProvider())
         library("haze.blur", libs.chrisbanes.haze.blur)
         library("materialkolor.palette", libs.jordond.materialkolor.palette)
+        library("calendar", libs.kizitonwose.calendar.compose)
+        library("datetime", libs.jetbrains.kotlinx.datetime)
+        library("compose.resources", libs.jetbrains.compose.components.resources)
+        library("compose.navigation", libs.jetbrains.navigation.compose)
+        library("compose.ui.test", libs.jetbrains.compose.ui.test)
+        library("coroutines.test", libs.jetbrains.kotlinx.coroutines.test)
     }
 
 tasks.withType<ProcessResources>().configureEach {

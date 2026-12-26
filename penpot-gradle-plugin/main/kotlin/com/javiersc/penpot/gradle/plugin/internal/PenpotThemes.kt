@@ -1,5 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -51,6 +54,14 @@ private val ReferenceRegex = Regex("""^\{([^{}]+)}$""")
 private const val AlphaShift: Int = 24
 private const val OpaqueAlpha: Long = 0xFF
 
+/** The weights of the red, the green and the blue in the luminance of a color, as WCAG says. */
+private const val RedLuminance: Double = 0.2126
+private const val GreenLuminance: Double = 0.7152
+private const val BlueLuminance: Double = 0.0722
+
+/** What WCAG adds to the luminances of a contrast, the light of the screen. */
+private const val Flare: Double = 0.05
+
 /** The themes of a Penpot file, and what its tokens and their references are in each one. */
 internal class PenpotThemes(private val tokens: PenpotTokens) {
 
@@ -79,6 +90,35 @@ internal class PenpotThemes(private val tokens: PenpotTokens) {
                         },
                 )
             }
+
+    /** The first theme of each group, as the generated theme has it when nobody says another. */
+    val default: PenpotThemeCombination = combinations.first()
+
+    /** The default themes with [theme] in the place of the one of its group. */
+    fun combinationWith(theme: PenpotTheme): PenpotThemeCombination {
+        val selected: List<PenpotTheme> =
+            default.themes.map { if (it.group == theme.group) theme else it }
+        return combinations.first { it.themes == selected }
+    }
+
+    /** The names of the tokens of a [type] in the default themes, as `typography`. */
+    fun tokensOfType(type: String): List<String> =
+        themeTokens.getValue(default).values.filter { it.type == type }.map { it.name }
+
+    /** The number of the token [name] in the default themes. */
+    fun numberOf(name: String): Double? = values(name).first() as? Double
+
+    /** The line height of the typography token [name] in the default themes, as it is written. */
+    fun lineHeight(name: String): Double? {
+        val typography: Map<*, *> = values(name).first() as? Map<*, *> ?: return null
+        return (typography["lineHeights"] ?: typography["lineHeight"]) as? Double
+    }
+
+    /** The opaque color of the token [name] in [combination], as `#ffffff`. */
+    fun colorOf(name: String, combination: PenpotThemeCombination): String? =
+        (values(name)[combinations.indexOf(combination)] as? Long)
+            ?.takeIf { it ushr AlphaShift == OpaqueAlpha }
+            ?.let { "#" + (it and 0xFFFFFF).toString(16).padStart(6, '0') }
 
     /** The group of [selection], which has to have its theme. */
     fun group(selection: PenpotThemeSelection): PenpotThemeGroup {
@@ -215,6 +255,25 @@ internal class PenpotThemes(private val tokens: PenpotTokens) {
     }
 
     /**
+     * The decorations of the typography token [name] in the themes, as `line-through`, or `none`
+     * without one.
+     */
+    fun textDecorations(name: String): Set<String> =
+        values(name)
+            .filterIsInstance<Map<*, *>>()
+            .map { textDecoration(it["textDecoration"]) }
+            .toSet()
+
+    /** A decoration as the layers of Penpot write it: a token can say `strike-through` too. */
+    private fun textDecoration(value: Any?): String =
+        when (val text: String = value?.toString().orEmpty().lowercase()) {
+            "" -> "none"
+            "strike-through",
+            "strikethrough" -> "line-through"
+            else -> text
+        }
+
+    /**
      * The value of the token [name] in each combination, with its references resolved: the numbers
      * as `Double` and the colors as `0xAARRGGBB`, so the same value is equal however it's written.
      */
@@ -248,6 +307,9 @@ internal class PenpotThemes(private val tokens: PenpotTokens) {
      */
     fun canDiffer(name: String, value: Double): Boolean = values(name).any { it != value }
 
+    /** The values of the token [name] in the themes that have it. */
+    fun valuesOf(name: String): List<Any> = values(name).filterNotNull().distinct()
+
     /** The token [name] is [value] in some theme. */
     fun canBe(name: String, value: Double): Boolean = values(name).any { it == value }
 
@@ -257,8 +319,95 @@ internal class PenpotThemes(private val tokens: PenpotTokens) {
             color is Long && color ushr AlphaShift < OpaqueAlpha
         }
 
+    /**
+     * The least contrast of the opaque colors of the tokens [first] and [second] in the themes, as
+     * WCAG measures it, from 1 to 21; null if some theme lacks one.
+     */
+    fun contrast(first: String, second: String): Double? {
+        fun luminance(color: Any?): Double? {
+            if (color !is Long) return null
+            fun channel(shift: Int): Double {
+                val value: Double = (color ushr shift and OpaqueAlpha) / OpaqueAlpha.toDouble()
+                return if (value <= 0.04045) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
+            }
+            return RedLuminance * channel(16) +
+                GreenLuminance * channel(8) +
+                BlueLuminance * channel(0)
+        }
+        return values(first).zip(values(second)).minOf { (one, other) ->
+            val lights: List<Double> =
+                listOf(luminance(one) ?: return null, luminance(other) ?: return null)
+            (lights.max() + Flare) / (lights.min() + Flare)
+        }
+    }
+
     /** The tokens [first] and [second] have the same value in every theme. */
     fun hasSameValues(first: String, second: String): Boolean = values(first) == values(second)
+
+    /** The typography tokens that have the values of the [style] of a text in every theme. */
+    fun typographiesOf(style: JsonObject): List<String> {
+        fun number(value: Any?): Double? = value as? Double ?: "$value".toDoubleOrNull()
+        return tokensOfType("typography").filter { name ->
+            values(name).all { value ->
+                val fields: Map<*, *> = value as? Map<*, *> ?: return@all false
+                fun has(vararg names: String): Any? = names.firstNotNullOfOrNull { fields[it] }
+                val families: Any? = has("fontFamilies", "fontFamily")
+                val family: Any? = (families as? List<*>)?.firstOrNull() ?: families
+                number(has("fontSizes", "fontSize")) == number(style.string("fontSize")) &&
+                    number(has("fontWeights", "fontWeight")) ==
+                        number(style.string("fontWeight")) &&
+                    number(has("lineHeights", "lineHeight")) ==
+                        number(style.string("lineHeight")) &&
+                    (number(has("letterSpacing")) ?: 0.0) ==
+                        (number(style.string("letterSpacing")) ?: 0.0) &&
+                    "$family" == style.string("fontFamily")
+            }
+        }
+    }
+
+    /** The largest font size of the typography token [name] in the themes; null without one. */
+    fun fontSize(name: String): Double? =
+        values(name).maxOfOrNull { value ->
+            (value as? Map<*, *>)?.let { it["fontSizes"] ?: it["fontSize"] } as? Double
+                ?: return null
+        }
+
+    /**
+     * What the lines of the typography token [name] get by having a height in whole units, as -0.4
+     * for 14.4; null if it is not the same in every theme, or without both values.
+     */
+    fun lineRounding(name: String): Double? =
+        values(name)
+            .map { value ->
+                val fields: Map<*, *> = value as? Map<*, *> ?: return null
+                val size: Double =
+                    (fields["fontSizes"] ?: fields["fontSize"]) as? Double ?: return null
+                val height: Double =
+                    (fields["lineHeights"] ?: fields["lineHeight"]) as? Double ?: return null
+                val line: Double = size * height
+                ((floor(line + 0.5) - line) * 1000).roundToInt() / 1000.0
+            }
+            .distinct()
+            .singleOrNull()
+
+    /**
+     * The size, the exact line and the family of the typography token [name]; null if they are not
+     * the same in every theme, or without one of them.
+     */
+    fun textLine(name: String): PenpotTextLine? =
+        values(name)
+            .map { value ->
+                val fields: Map<*, *> = value as? Map<*, *> ?: return null
+                val size: Double =
+                    (fields["fontSizes"] ?: fields["fontSize"]) as? Double ?: return null
+                val height: Double =
+                    (fields["lineHeights"] ?: fields["lineHeight"]) as? Double ?: return null
+                val families: Any? = fields["fontFamilies"] ?: fields["fontFamily"]
+                val family: Any = (families as? List<*>)?.firstOrNull() ?: families ?: return null
+                PenpotTextLine(size, size * height, "$family")
+            }
+            .distinct()
+            .singleOrNull()
 
     /** The token [name] has the same value in every theme. */
     fun isConstant(name: String): Boolean = values(name).distinct().size == 1
@@ -287,3 +436,6 @@ internal class PenpotThemes(private val tokens: PenpotTokens) {
             ?.get(1)
             ?.trim()
 }
+
+/** The size, the exact height of the line and the font family of a typography token. */
+internal data class PenpotTextLine(val size: Double, val height: Double, val family: String)

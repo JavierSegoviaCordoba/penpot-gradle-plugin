@@ -1,0 +1,1272 @@
+{
+  "components": {
+    "Calendar / day": [
+      {
+        "properties": {
+          "state": "open"
+        },
+        "root": {
+          "name": "day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "fix",
+          "width": 40,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "number",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "value": true
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "width": "size.md",
+            "height": "size.md"
+          },
+          "layoutAlignItems": "center",
+          "layoutJustifyContent": "center"
+        }
+      },
+      {
+        "properties": {
+          "state": "closed"
+        },
+        "root": {
+          "name": "day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "fix",
+          "width": 40,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "number",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "value": true
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "width": "size.md",
+            "height": "size.md"
+          },
+          "layoutAlignItems": "center",
+          "layoutJustifyContent": "center"
+        }
+      }
+    ],
+    "Calendar / month": [
+      {
+        "annotation": "@calendar: month",
+        "properties": {},
+        "root": {
+          "name": "month",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "auto",
+          "width": 358,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 16
+          },
+          "children": [
+            {
+              "name": "title",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "hidden": true
+            },
+            {
+              "name": "weekdays[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutWrapType": "nowrap",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 358,
+              "height": 40,
+              "layoutGap": {
+                "columnGap": 0,
+                "rowGap": 0
+              },
+              "children": [
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "weekday",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ],
+              "layoutJustifyContent": "space-around"
+            },
+            {
+              "name": "weeks[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "column",
+              "layoutWrapType": "nowrap",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 358,
+              "height": 40,
+              "layoutGap": {
+                "columnGap": 0,
+                "rowGap": 12
+              },
+              "children": [
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                },
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                },
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                },
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                },
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                },
+                {
+                  "name": "days[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 0,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "day",
+                      "type": "frame",
+                      "layoutItemHSizing": "fix",
+                      "layoutItemVSizing": "fix",
+                      "width": 40,
+                      "height": 40,
+                      "component": "Calendar / day",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "layoutJustifyContent": "space-around"
+                }
+              ],
+              "appliedTokens": {
+                "rowGap": "space.sm"
+              }
+            }
+          ],
+          "appliedTokens": {
+            "rowGap": "space.md",
+            "layoutItemMinW": "size.month"
+          },
+          "layoutItemMinW": 320
+        }
+      }
+    ],
+    "Calendar / week-day": [
+      {
+        "properties": {},
+        "root": {
+          "name": "week-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "auto",
+          "width": 48,
+          "height": 60,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "weekday",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "value": true
+            }
+          ],
+          "appliedTokens": {
+            "width": "size.md"
+          },
+          "layoutAlignItems": "center"
+        }
+      }
+    ],
+    "Calendar / week": [
+      {
+        "annotation": "@calendar: week",
+        "properties": {},
+        "root": {
+          "name": "week",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "auto",
+          "width": 358,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "days[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutWrapType": "nowrap",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 358,
+              "height": 40,
+              "layoutGap": {
+                "columnGap": 0,
+                "rowGap": 0
+              },
+              "children": [
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                },
+                {
+                  "name": "week-day",
+                  "type": "frame",
+                  "layoutItemHSizing": "fix",
+                  "layoutItemVSizing": "auto",
+                  "width": 48,
+                  "height": 60,
+                  "component": "Calendar / week-day",
+                  "componentKind": "component",
+                  "showContent": true
+                }
+              ],
+              "layoutJustifyContent": "space-around"
+            }
+          ]
+        }
+      }
+    ],
+    "Calendar / month-tile": [
+      {
+        "properties": {},
+        "root": {
+          "name": "month-tile",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "auto",
+          "width": 116,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "month",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ],
+          "appliedTokens": {
+            "layoutItemMinW": "size.month-tile"
+          },
+          "layoutItemMinW": 116
+        }
+      }
+    ],
+    "Calendar / year": [
+      {
+        "annotation": "@calendar: months",
+        "properties": {},
+        "root": {
+          "name": "year",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutWrapType": "nowrap",
+          "layoutItemHSizing": "fix",
+          "layoutItemVSizing": "auto",
+          "width": 358,
+          "height": 40,
+          "layoutGap": {
+            "columnGap": 0,
+            "rowGap": 0
+          },
+          "children": [
+            {
+              "name": "rows[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "column",
+              "layoutWrapType": "nowrap",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 358,
+              "height": 40,
+              "layoutGap": {
+                "columnGap": 0,
+                "rowGap": 12
+              },
+              "children": [
+                {
+                  "name": "months[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 12,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "appliedTokens": {
+                    "columnGap": "space.sm"
+                  }
+                },
+                {
+                  "name": "months[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 12,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "appliedTokens": {
+                    "columnGap": "space.sm"
+                  }
+                },
+                {
+                  "name": "months[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 12,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "appliedTokens": {
+                    "columnGap": "space.sm"
+                  }
+                },
+                {
+                  "name": "months[]",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutWrapType": "nowrap",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 358,
+                  "height": 40,
+                  "layoutGap": {
+                    "columnGap": 12,
+                    "rowGap": 0
+                  },
+                  "children": [
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    },
+                    {
+                      "name": "tile",
+                      "type": "frame",
+                      "layoutItemHSizing": "fill",
+                      "layoutItemVSizing": "auto",
+                      "width": 116,
+                      "height": 40,
+                      "component": "Calendar / month-tile",
+                      "componentKind": "component",
+                      "showContent": true
+                    }
+                  ],
+                  "appliedTokens": {
+                    "columnGap": "space.sm"
+                  }
+                }
+              ],
+              "appliedTokens": {
+                "rowGap": "space.sm"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,243 @@
+{
+  "components": {
+    "Inputs / chip-row": [
+      {
+        "annotation": "A row of chips that scrolls them when they don't fit.\n@scroll: horizontal",
+        "properties": {},
+        "root": {
+          "name": "chip-row",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 200,
+          "height": 16,
+          "children": [
+            {
+              "name": "all",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "food",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "home",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / filters": [
+      {
+        "annotation": "A card whose chips scroll.",
+        "properties": {},
+        "root": {
+          "name": "filters",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 200,
+          "height": 16,
+          "children": [
+            {
+              "name": "title",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "chips @scroll: horizontal",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 200,
+              "height": 16,
+              "children": [
+                {
+                  "name": "all",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "width": 80,
+                  "height": 16,
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "food",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "width": 80,
+                  "height": 16,
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                },
+                {
+                  "name": "home",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "width": 80,
+                  "height": 16,
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / stack": [
+      {
+        "annotation": "A column marked to scroll, a violation.\n@scroll: horizontal",
+        "properties": {},
+        "root": {
+          "name": "stack",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 200,
+          "height": 16,
+          "children": [
+            {
+              "name": "all",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "food",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "home",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "width": 80,
+              "height": 16,
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / greedy": [
+      {
+        "annotation": "A row whose layer fills the width that it scrolls, a violation.",
+        "properties": {},
+        "root": {
+          "name": "greedy",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 200,
+          "height": 16,
+          "children": [
+            {
+              "name": "chips @scroll: horizontal",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "width": 200,
+              "height": 16,
+              "children": [
+                {
+                  "name": "all",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "width": 80,
+                  "height": 16,
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

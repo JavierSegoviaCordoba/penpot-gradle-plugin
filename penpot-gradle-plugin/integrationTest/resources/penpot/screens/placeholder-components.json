@@ -1,0 +1,44 @@
+{
+  "components": {
+    "Inputs / field": [
+      {
+        "annotation": "@text-field",
+        "properties": {},
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "placeholder",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "text": "Example",
+              "hidden": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

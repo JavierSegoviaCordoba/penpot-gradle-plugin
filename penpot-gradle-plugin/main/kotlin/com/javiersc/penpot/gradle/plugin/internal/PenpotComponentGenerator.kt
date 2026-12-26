@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentsConfig.Companion.isIn
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -30,6 +31,10 @@ internal data class PenpotComponentsConfig(
      * are the official ones in it, and the design in the others.
      */
     val material3Theme: PenpotThemeSelection? = null,
+    /** The class of the resources of Compose with the images, null if they are in the code. */
+    val resources: PenpotResources? = null,
+    /** The fonts of the project, which say where the letters rest. */
+    val fonts: PenpotFonts = PenpotFonts(),
 ) {
     fun includes(name: String): Boolean = includes.isEmpty() || includes.any { name.isIn(it) }
 
@@ -78,17 +83,30 @@ internal enum class PenpotComponentRule(val description: String) {
     Unsupported("not supported yet"),
 }
 
+/** A problem of a variant of a component, in its layer by the names of the ones around it. */
+private data class Problem(
+    val rule: PenpotComponentRule,
+    val message: String,
+    val layer: List<String>,
+)
+
 /** Why a component is not generated: [message] says where and how to fix it. */
 internal data class PenpotComponentViolation(
     val component: String,
     val rule: PenpotComponentRule,
     val message: String,
+    /** The names of the layers down to the one that breaks the rule, empty for the root board. */
+    val layer: List<String> = emptyList(),
+    /** The component whose own violations are the cause of this one, null for a real one. */
+    val cause: String? = null,
 ) {
     override fun toString(): String = "$component: $message"
 }
 
 internal data class PenpotGeneratedComponents(
     val files: List<PenpotGeneratedFile>,
+    /** The files of the images for the directory `drawable` of the resources of Compose. */
+    val drawables: List<PenpotGeneratedFile> = emptyList(),
     /** The Penpot names of the generated components. */
     val generated: List<String>,
     /** The Penpot names of the excluded components, which are not generated nor reported. */
@@ -111,6 +129,10 @@ internal data class PenpotGeneratedComponents(
     val images: List<String> = emptyList(),
     /** The components that are an official one of Material 3 in its theme. */
     val officials: List<PenpotOfficialComponent> = emptyList(),
+    /** How to call the composable of each generated component, by Penpot name. */
+    val apis: Map<String, PenpotComponentApi> = emptyMap(),
+    /** What the code doesn't have by decision, by its kind: see [PenpotScreenNotes]. */
+    val notes: Map<String, List<String>> = emptyMap(),
 )
 
 /**
@@ -122,11 +144,75 @@ internal data class PenpotGeneratedComponents(
  * The [drawings] are the icons and the images of the theme, which [PenpotDrawingGenerator] writes.
  */
 internal class PenpotComponentGenerator(
-    private val components: List<PenpotComponent>,
+    sources: List<PenpotComponent>,
     private val tokens: PenpotTokens,
     private val config: PenpotComponentsConfig,
     private val drawings: PenpotDrawings = PenpotDrawings(),
+    /** The layers that the copies of the screens hide: they are optional in their components. */
+    screenHiddenLayers: List<PenpotHiddenLayer> = emptyList(),
+    /** The texts of several lines of the copies of the screens: their components wrap them. */
+    screenWrappedTexts: List<PenpotWrappedText> = emptyList(),
+    /** The texts whose most lines the copies of the screens say, with `@lines`. */
+    private val screenLimitedTexts: List<PenpotLimitedText> = emptyList(),
+    /** The texts that the copies of the screens hide in a narrow row, with `@collapse`. */
+    private val screenCollapsedTexts: List<PenpotCollapsedText> = emptyList(),
+    /** The lists whose items have other widths in the copies of the screens. */
+    private val screenSizedLists: Set<PenpotSizedList> = emptySet(),
+    /** The boards whose copies in the screens have another sizing token. */
+    private val screenStyledLayers: Set<PenpotStyledLayer> = emptySet(),
+    /** A screen has a board that is clicked, so it needs the effects of the clicks. */
+    private val screensHaveClicks: Boolean = false,
+    /** The screens draw icons out of the components, with their same function. */
+    private val screensHaveIcons: Boolean = false,
 ) {
+
+    /** The variants that no caller chooses, as the ones of a field with the focus, by component. */
+    private val states: Map<String, PenpotDrawnStates> = sources.associate {
+        it.name to PenpotDrawnStates.of(it)
+    }
+
+    /** The components as they are in Penpot, with those variants. */
+    private val sourcesByName: Map<String, PenpotComponent> = sources.associateBy { it.name }
+
+    private val components: List<PenpotComponent> = sources.map { source ->
+        // Two components with one name, which is a violation, are the last one there
+        if (sourcesByName[source.name] === source) states.getValue(source.name).component
+        else source
+    }
+
+    private val screenHiddenLayers: List<PenpotHiddenLayer> = screenHiddenLayers.map { hidden ->
+        states[hidden.component]?.let {
+            hidden.copy(properties = it.properties(hidden.properties))
+        } ?: hidden
+    }
+
+    private val screenWrappedTexts: List<PenpotWrappedText> = screenWrappedTexts.map { wrapped ->
+        states[wrapped.component]?.let {
+            wrapped.copy(properties = it.properties(wrapped.properties))
+        } ?: wrapped
+    }
+
+    /**
+     * The fields that another one has a copy of, as the one of a password, and whose message is
+     * only under their box with an error: see [PenpotFieldMessage].
+     */
+    private val overlaidFields: Set<String> by lazy {
+        fun copies(shape: PenpotShape): List<String> =
+            listOfNotNull(shape.component) + shape.children.flatMap(::copies)
+        components
+            .filter { it.marks.textField == PenpotTextField.Password }
+            .flatMap { component -> component.variants.flatMap { copies(it.root) } }
+            .filter { name ->
+                val field: PenpotComponent? = componentsByName[name]
+                val message: String? = field?.marks?.error
+                message != null &&
+                    field.variants.all { variant ->
+                        val last: PenpotShape? = variant.root.children.lastOrNull()
+                        last != null && last.isHidden && last.name.trim() == message
+                    }
+            }
+            .toSet()
+    }
 
     private val theme: String = "${config.themeName.toPascalName()}Theme"
 
@@ -134,6 +220,8 @@ internal class PenpotComponentGenerator(
         tokens.sets.values.flatten().associateBy { it.name }
 
     private val themes: PenpotThemes = PenpotThemes(tokens)
+
+    private val hints = PenpotTokenHints(tokens)
 
     /** The theme group that says if a component is the official one of Material 3. */
     private val material3Group: PenpotThemeGroup? = config.material3Theme?.let(themes::group)
@@ -208,14 +296,200 @@ internal class PenpotComponentGenerator(
     private val componentsByName: Map<String, PenpotComponent> = components.associateBy { it.name }
 
     /**
+     * The components whose copies are inside a code, as its cells: the code draws each cell with
+     * the enum of its state, so their variants stay enums.
+     */
+    private val codeCellComponents: Set<String> by lazy {
+        fun copies(shape: PenpotShape): List<String> =
+            shape.children.flatMap { child -> listOfNotNull(child.component) + copies(child) }
+        components
+            .filter { it.marks.textField == PenpotTextField.Code }
+            .flatMap { component -> component.variants.flatMap { copies(it.root) } }
+            .toSet()
+    }
+
+    /**
      * The root style groups that copies override, by the name of their component, as `stroke-group`
      * for a copy with another border: the component takes them as parameters.
      */
     private val overriddenGroups: Map<String, Set<String>> by lazy {
-        copiesByComponent.mapValues { (_, copies) ->
-            copies.flatMap { copy -> touched(copy).filter { it in RootStyleGroups } }.toSet()
+        val screens: Map<String, List<PenpotStyledLayer>> =
+            screenStyledLayers.filter { it.layer.isEmpty() }.groupBy { it.component }
+        (copiesByComponent.keys + screens.keys).associateWith { component ->
+            copiesByComponent[component]
+                .orEmpty()
+                .flatMap { copy -> touched(copy).filter { it in RootStyleGroups } }
+                .toSet() + screens[component].orEmpty().map { it.style.group }
         }
     }
+
+    /**
+     * The [layer] of the [copy] has the corners of the root of its component, which [style] gives
+     * to it as `shape`, and the copy gives both the same corners, the ones that it passes as
+     * `shape`: its corners are drawn by the parameter. [isTouched] says that it must override them.
+     */
+    private fun followsShape(
+        copy: PenpotShape,
+        layer: PenpotLayerOverride,
+        style: RootStyle,
+        isTouched: Boolean = true,
+    ): Boolean {
+        if (layer.name !in style.shapeLayers) return false
+        if (isTouched && "radius-group" !in layer.touched) return false
+        val corners: PenpotShape = layer.overrides ?: return false
+        val root: PenpotShape = copy.overrides ?: return false
+        if ("radius-group" !in touched(copy)) return false
+        return RadiusKeys.all { key ->
+            (corners.radius[key] ?: 0.0) == (root.radius[key] ?: 0.0) &&
+                corners.tokens[key] == root.tokens[key]
+        }
+    }
+
+    /**
+     * The styles of the layers of the components that a copy changes: they are parameters. The
+     * official component of Material takes no more styles than its own, so there the others aren't
+     * used.
+     */
+    private val styledLayers: Set<PenpotStyledLayer> by lazy {
+        val changed: List<PenpotStyledLayer> = copiesByComponent.flatMap { (component, copies) ->
+            copies
+                .flatMap(::layerChanges)
+                .filter { it.hasToken }
+                .map {
+                    PenpotStyledLayer(component, it.name, it.style)
+                }
+        }
+        screenStyledLayers + changed
+    }
+
+    /**
+     * A [style] that a copy changes in a [layer] of its component, with a token for its value or
+     * without one, which the code can't pass.
+     */
+    private class LayerChange(
+        val layer: PenpotLayerOverride,
+        val style: PenpotLayerStyle,
+        val hasToken: Boolean,
+    ) {
+        val name: String = layer.name.trim()
+    }
+
+    /**
+     * The styles that a [copy] changes in the layers of its component, besides the ones that the
+     * component takes for all of its copies: see [RootStyle].
+     */
+    private fun layerChanges(copy: PenpotShape): List<LayerChange> {
+        val component: PenpotComponent = componentsByName[copy.component] ?: return emptyList()
+        val style: RootStyle = rootStyle(component)
+        return copy.layers
+            .filter { it.component == null && !it.isHidden }
+            .flatMap { layer ->
+                val values: PenpotShape? = layer.overrides
+                val tokens: Map<String, String> = values?.tokens.orEmpty()
+                val size: PenpotSize? =
+                    layer.size.takeUnless {
+                        layer.covers && isCoverPicture(component.name, layer.name)
+                    }
+                val main: PenpotSize? = layer.mainSize
+                val changed: List<Pair<PenpotLayerStyle, Boolean>> = buildList {
+                    if (size != null && main != null) {
+                        if (kotlin.math.abs(size.width - main.width) > SizeTolerance) {
+                            add(PenpotLayerStyle.Width to ("width" in tokens))
+                        }
+                        if (kotlin.math.abs(size.height - main.height) > SizeTolerance) {
+                            add(PenpotLayerStyle.Height to ("height" in tokens))
+                        }
+                    }
+                    layer.touched.forEach { group ->
+                        when (group) {
+                            "layout-padding" ->
+                                if (layer.name !in style.paddingLayers) {
+                                    val isTokened: Boolean = PaddingKeys.all {
+                                        it in tokens || (values?.padding?.get(it) ?: 0.0) == 0.0
+                                    }
+                                    add(PenpotLayerStyle.Padding to isTokened)
+                                }
+                            "layout-gap" -> {
+                                val key: String = gapKey(component, copy, layer)
+                                val isTokened: Boolean =
+                                    key in tokens || (values?.gap?.get(key) ?: 0.0) == 0.0
+                                add(PenpotLayerStyle.Spacing to isTokened)
+                            }
+                            "radius-group" ->
+                                if (!followsShape(copy, layer, style)) {
+                                    val isTokened: Boolean = RadiusKeys.all {
+                                        it in tokens || (values?.radius?.get(it) ?: 0.0) == 0.0
+                                    }
+                                    add(PenpotLayerStyle.Shape to isTokened)
+                                }
+                            PenpotLayerStyle.Glow.group ->
+                                // The shadows of a copy that isn't a picture are of its root
+                                if (layer.isPicture) add(PenpotLayerStyle.Glow to true)
+                            "stroke-group" -> {
+                                val isTokened: Boolean =
+                                    values?.strokes?.isEmpty() == true ||
+                                        "strokeColor" in tokens &&
+                                            values?.strokeWidthToken != null &&
+                                            values.strokes.size == 1
+                                add(PenpotLayerStyle.Border to isTokened)
+                            }
+                            PenpotComponents.TextStyleGroup -> {
+                                val designed: PenpotShape? = mainLayer(component, copy, layer)
+                                val own: String? = tokens["typography"]
+                                // What it changes besides its alignment, as its size, is in its
+                                // token
+                                val isTokened: Boolean =
+                                    own != designed?.tokens?.get("typography") ||
+                                        values?.let(::alignment) != designed?.let(::alignment)
+                                add(PenpotLayerStyle.Text to (own != null && isTokened))
+                            }
+                        }
+                    }
+                    layer.stroke?.let {
+                        add(PenpotLayerStyle.Stroke to (it.token != null || it.isScaled))
+                    }
+                }
+                changed.map { (changedStyle, hasToken) ->
+                    LayerChange(layer, changedStyle, hasToken)
+                }
+            }
+    }
+
+    /** The variant of [component] that a [copy] is of. */
+    private fun variantOf(component: PenpotComponent, copy: PenpotShape): PenpotVariant? =
+        component.variants.firstOrNull { it.properties == copy.copiedVariant }
+            ?: component.variants.firstOrNull()
+
+    /** The alignment of a [text], as `TextAlign.End`, null for the one of the start. */
+    private fun alignment(text: PenpotShape): String? =
+        when (text.textStyles.firstOrNull()?.get("textAlign")) {
+            "center" -> "TextAlign.Center"
+            "right" -> "TextAlign.End"
+            "justify" -> "TextAlign.Justify"
+            else -> null
+        }
+
+    /** The [layer] of a [copy] as its [component] has it. */
+    private fun mainLayer(
+        component: PenpotComponent,
+        copy: PenpotShape,
+        layer: PenpotLayerOverride,
+    ): PenpotShape? {
+        fun find(shape: PenpotShape): PenpotShape? =
+            shape.children.firstNotNullOfOrNull { child ->
+                child.takeIf { it.name.trim() == layer.name.trim() }
+                    ?: child.takeIf { it.component == null }?.let(::find)
+            }
+        return variantOf(component, copy)?.root?.let(::find)
+    }
+
+    /** The gap of a [layer] of a [copy] along its flow. */
+    private fun gapKey(
+        component: PenpotComponent,
+        copy: PenpotShape,
+        layer: PenpotLayerOverride,
+    ): String =
+        if (mainLayer(component, copy, layer)?.flexDirection == "column") "rowGap" else "columnGap"
 
     /** The copies of each component inside the other components, by the name of its component. */
     private val copiesByComponent: Map<String, List<PenpotShape>> by lazy {
@@ -272,7 +546,21 @@ internal class PenpotComponentGenerator(
             board.hasFlow && (board.horizontalSizing == "auto" || board.verticalSizing == "auto")
         if (hugs) return null
         if (!isPicture(child)) return null
-        return child.takeIf { cropsTo(child, board) }
+        // The board has its own color and opacity under the ones of the picture
+        val isPainted: Boolean =
+            child.component != null &&
+                (maskOf(child) != null || child.opacity != 1.0 || child.mainEffects != null)
+        // Its shadow, or its glow, is behind it and over the board
+        val hasShadow: Boolean =
+            child.shadows.isNotEmpty() ||
+                PenpotMarks.Glow in PenpotMarks.keysOf(child.copyMarks + child.layerMarks)
+        return child.takeIf { !isPainted && !hasShadow && cropsTo(child, board) }
+    }
+
+    /** The colors of the image of a copy, if it is a mask: see [PenpotDrawnComponent.mask]. */
+    private fun maskOf(shape: PenpotShape): PenpotMask? {
+        if (shape.component == null || shape.componentKind != PenpotComponentKind.Image) return null
+        return drawings.images.firstOrNull { it.name == shape.component }?.mask
     }
 
     /** A photo, an image fill, or a copy of an icon or an image component. */
@@ -293,16 +581,18 @@ internal class PenpotComponentGenerator(
      * cover their board, see [coverPictures].
      */
     private fun cropsTo(shape: PenpotShape, board: PenpotShape): Boolean =
-        (shape.proportionLock || shape in coverPictures) &&
-            board.clipsContent &&
-            shape.width >= board.width - SizeTolerance &&
-            shape.height >= board.height - SizeTolerance
+        shape in coverPictures ||
+            (shape.proportionLock && board.clipsContent && isAsLargeAs(shape, board))
+
+    private fun isAsLargeAs(shape: PenpotShape, board: PenpotShape): Boolean =
+        shape.width >= board.width - SizeTolerance && shape.height >= board.height - SizeTolerance
 
     /**
      * The copies of images that cover the board that clips them in a component, whose copies resize
      * them to cover their board when they resize it, as the photo of a thumbnail in a cover, and
      * never to another size: Penpot keeps a centered layer at its size, so each copy stretches it,
-     * and the code crops it to the board, as with the proportion lock.
+     * and the code crops it to the board, as with the proportion lock. In a board that doesn't clip
+     * its layers, as the one of a shadow, they have its size.
      */
     private val coverPictures: Set<PenpotShape> by lazy {
         coverPicturesByComponent.values.flatten().toSet()
@@ -327,9 +617,8 @@ internal class PenpotComponentGenerator(
                             else if (
                                 child.name in names &&
                                     isPicture(child) &&
-                                    board.clipsContent &&
-                                    child.width >= board.width - SizeTolerance &&
-                                    child.height >= board.height - SizeTolerance
+                                    isAsLargeAs(child, board) &&
+                                    (board.clipsContent || isAsLargeAs(board, child))
                             ) {
                                 add(child)
                             }
@@ -338,6 +627,15 @@ internal class PenpotComponentGenerator(
                     component.variants.forEach { collect(it.root) }
                 }
         }
+    }
+
+    /** The icon next to the text [layer] of a [row], the one before it first, or null. */
+    private fun collapsedNeighbor(row: PenpotShape, layer: String): PenpotShape? {
+        val flow: List<PenpotShape> = row.children.filterNot { it.isAbsolute }
+        val index: Int = flow.indexOfFirst { it.type == "text" && it.name.trim() == layer }
+        if (index < 0 || row.wrap == "wrap") return null
+        return listOfNotNull(flow.getOrNull(index - 1), flow.getOrNull(index + 1))
+            .firstOrNull(::isPicture)
     }
 
     /** The layer [name] of [component] is one of its [coverPictures]. */
@@ -359,7 +657,116 @@ internal class PenpotComponentGenerator(
                         layer.name.trim()
                 }
         }
+        // A copy of a screen hides a layer that its variant draws, as the trailing text of a row
+        screenHiddenLayers.filter(::drawnByVariant).forEach {
+            hidden.getOrPut(it.component, ::mutableSetOf) += it.layer
+        }
         hidden
+    }
+
+    /**
+     * The texts that a copy draws on several lines, in the screens or inside another component, by
+     * the name of their component.
+     */
+    private val wrappedTexts: Map<String, List<PenpotWrappedText>> by lazy {
+        fun inCopies(shape: PenpotShape, place: String): List<PenpotWrappedText> =
+            PenpotTextLines.ofCopy(shape.wrappedTexts, place) +
+                shape.children.flatMap { inCopies(it, place) }
+        val inComponents: List<PenpotWrappedText> = components.flatMap { component ->
+            component.variants.flatMap { inCopies(it.root, component.name) }
+        }
+        (inComponents + screenWrappedTexts).groupBy { it.component }
+    }
+
+    /**
+     * The texts whose most lines a copy says with `@lines` in its name, in the screens or inside
+     * another component, by the name of their component: they are parameters of it.
+     */
+    private val limitedTexts: Map<String, Set<String?>> by lazy {
+        fun inCopies(shape: PenpotShape): List<PenpotLimitedText> =
+            PenpotTextLines.limited(shape.component, shape.copyMarks) +
+                shape.children.flatMap(::inCopies)
+        (components.flatMap { it.variants }.flatMap { inCopies(it.root) } + screenLimitedTexts)
+            .groupBy({ it.component }, { it.layer })
+            .mapValues { (_, layers) -> layers.toSet() }
+    }
+
+    /**
+     * The texts that the copies of a component hide in a narrow row, by its name: the ones of its
+     * own mark, `@collapse: label`, and the ones of the marks of its copies.
+     */
+    private val collapsedTexts: Map<String, Set<String>> by lazy {
+        fun inCopies(shape: PenpotShape): List<PenpotCollapsedText> =
+            listOfNotNull(PenpotCollapse.of(shape.component, shape.copyMarks)) +
+                shape.children.flatMap(::inCopies)
+        val inComponents: List<PenpotCollapsedText> = components.flatMap { component ->
+            listOfNotNull(
+                component.marks.collapse?.let { PenpotCollapsedText(component.name, it) }
+            ) + component.variants.flatMap { inCopies(it.root) }
+        }
+        (inComponents + screenCollapsedTexts).groupBy({ it.component }, { it.layer }).mapValues {
+            (_, layers) ->
+            layers.toSet()
+        }
+    }
+
+    /** The copy [shape] hides its text in a narrow row. */
+    private fun isCollapsed(shape: PenpotShape): Boolean {
+        val main: PenpotMarks = componentsByName[shape.component]?.marks ?: return false
+        return main.collapse != null || PenpotCollapse.of(shape.component, shape.copyMarks) != null
+    }
+
+    /** What the texts of each component are, by its name: see [drawsText]. */
+    private val textsByComponent: MutableMap<String, Boolean> = mutableMapOf()
+    private val valuesByComponent: MutableMap<String, Boolean> = mutableMapOf()
+
+    /** [shape] is a text or has one inside, also in its copies of components. */
+    private fun drawsText(shape: PenpotShape): Boolean = anyText(shape, textsByComponent) { true }
+
+    /** [shape] is a value, as an amount, or has one inside: see [PenpotTextLines.isValue]. */
+    private fun drawsValue(shape: PenpotShape): Boolean =
+        anyText(shape, valuesByComponent) { it.isValue }
+
+    private fun anyText(
+        shape: PenpotShape,
+        found: MutableMap<String, Boolean>,
+        test: (PenpotShape) -> Boolean,
+    ): Boolean {
+        if (shape.type == "text") return test(shape)
+        val component: String =
+            shape.component ?: return shape.children.any { anyText(it, found, test) }
+        if (shape.componentKind != PenpotComponentKind.Component) return false
+        found[component]?.let {
+            return it
+        }
+        // A component inside itself has no more texts
+        found[component] = false
+        val drawn: Boolean =
+            componentsByName[component]
+                ?.variants
+                .orEmpty()
+                .filterNot { it.marks.isSkipped }
+                .any { variant -> anyText(variant.root, found, test) }
+        found[component] = drawn
+        return drawn
+    }
+
+    /** The variant of the copy that hides [hidden] draws that layer, out of the items of lists. */
+    private fun drawnByVariant(hidden: PenpotHiddenLayer): Boolean {
+        val component: PenpotComponent = componentsByName[hidden.component] ?: return false
+        val variant: PenpotVariant =
+            component.variants.firstOrNull { it.properties == hidden.properties }
+                ?: component.variants.singleOrNull()
+                ?: return false
+        fun drawn(shape: PenpotShape): Boolean =
+            // The main keeps only the layers that it draws
+            shape.children.any { child ->
+                child.name.trim() == hidden.layer ||
+                    (!child.name.trim().endsWith(ListMark) &&
+                        child.component == null &&
+                        drawn(child))
+            }
+        return drawn(variant.root)
     }
 
     private val optionalLayers: MutableMap<Pair<String, String>, OptionalLayer> = mutableMapOf()
@@ -386,15 +793,41 @@ internal class PenpotComponentGenerator(
                 PenpotTextField.Code -> emptySet()
                 else -> setOf(FieldValue, FieldPlaceholder, VisibilityLayer)
             }
+        if (layer.lowercase() == FieldPlaceholder && FieldPlaceholder in fieldLayers) {
+            // An example that only some copies have is hidden in the main, next to the value
+            fun texts(shape: PenpotShape): List<PenpotShape> =
+                (if (shape.type == "text") listOf(shape) else emptyList()) +
+                    shape.children.flatMap(::texts)
+            fun PenpotVariant.has(name: String, isHidden: Boolean): Boolean =
+                texts(root).any { it.name.trim().lowercase() == name && it.isHidden == isHidden }
+            // A variant that hides both only draws its other layers
+            val edited: List<PenpotVariant> =
+                target.variants.filterNot { variant ->
+                    variant.has(FieldPlaceholder, isHidden = true) &&
+                        variant.has(FieldValue, isHidden = true)
+                }
+            val isOptional: Boolean =
+                edited.isNotEmpty() &&
+                    edited.all { variant ->
+                        variant.has(FieldPlaceholder, isHidden = true) &&
+                            variant.has(FieldValue, isHidden = false)
+                    }
+            if (isOptional) return OptionalLayer.Nullable
+        }
         if (layer.lowercase() in fieldLayers) {
             return OptionalLayer.Required("the text field needs it")
         }
+        val name: String = layer.substringAfterLast(PathSeparator)
+        val parent: String? =
+            layer.substringBeforeLast(PathSeparator).takeIf { PathSeparator in layer }
         // Each layer with that name, and the board that it is in; the items of a list are examples
         fun found(board: PenpotShape): List<Pair<PenpotShape, PenpotShape>> =
             if (board.name.trim().endsWith(ListMark)) emptyList()
             else
                 board.children.flatMap { child ->
-                    listOf(child to board).filter { child.name.trim() == layer } + found(child)
+                    val isLayer: Boolean =
+                        child.name.trim() == name && (parent == null || board.name.trim() == parent)
+                    listOf(child to board).filter { isLayer } + found(child)
                 }
         val layers: List<List<Pair<PenpotShape, PenpotShape>>> =
             target.variants.map { found(it.root) }.filter { it.isNotEmpty() }
@@ -408,8 +841,8 @@ internal class PenpotComponentGenerator(
                 OptionalLayer.Required("it is the picture of its board: hide the board")
             layers.all { hasOwnParameter(it.single().first) } -> OptionalLayer.Nullable
             else -> {
-                val name: String = layer.removeSuffix(ListMark).removeSuffix(SlotMark).trim()
-                OptionalLayer.Flag("show $name".toCamelName())
+                val shown: String = layer.removeSuffix(ListMark).removeSuffix(SlotMark).trim()
+                OptionalLayer.Flag("show $shown".toCamelName())
             }
         }
     }
@@ -451,18 +884,20 @@ internal class PenpotComponentGenerator(
         val shape: Boolean = roots.any { root ->
             root.type == "circle" || RadiusKeys.any { root.isSet(it, root.radius[it]) }
         }
-        val solidStrokes: Boolean = roots.all { root ->
-            root.strokes.all { stroke ->
-                stroke.text("style").ifEmpty { "solid" } == "solid" &&
-                    !stroke.containsKey("gradient")
-            }
+        val strokes: List<JsonObject> = roots.flatMap { it.strokes }
+        val isBorder: Boolean = strokes.none {
+            it.containsKey("gradient") || it.containsKey(PenpotSideBorder.Key)
         }
+        // A dashed or dotted stroke is a `BorderStroke` only for the copies that change it: each
+        // variant draws it in its own style
         val border: Boolean =
-            solidStrokes &&
-                (roots.any { it.strokes.isNotEmpty() } ||
-                    fills.isNotEmpty() ||
-                    shape ||
-                    "stroke-group" in overridden)
+            isBorder &&
+                if ("stroke-group" in overridden) {
+                    strokes.all { it.strokeStyle == "solid" || it.isInnerDashes }
+                } else {
+                    strokes.all { it.strokeStyle == "solid" } &&
+                        (strokes.isNotEmpty() || fills.isNotEmpty() || shape)
+                }
         val contentPadding: Boolean =
             roots.all { it.hasFlow } &&
                 (roots.any { root -> PaddingKeys.any { root.isSet(it, root.padding[it]) } } ||
@@ -539,9 +974,11 @@ internal class PenpotComponentGenerator(
     ): List<String> {
         fun named(shape: PenpotShape, name: String): List<PenpotShape> =
             shape.children
-                .filter { it.component == null }
+                // A picture is painted by the component, with the corners of its copy
+                .filter { it.component == null || isImage(it) }
                 .flatMap { child ->
-                    listOfNotNull(child.takeIf { it.name == name }) + named(child, name)
+                    listOfNotNull(child.takeIf { it.name == name }) +
+                        if (child.component == null) named(child, name) else emptyList()
                 }
         return copiesByComponent[component.name]
             .orEmpty()
@@ -559,6 +996,9 @@ internal class PenpotComponentGenerator(
             .sorted()
     }
 
+    private fun isImage(shape: PenpotShape): Boolean =
+        shape.component != null && shape.componentKind == PenpotComponentKind.Image
+
     /**
      * The color tokens of the texts and the icons of one color in [shape], outside its copies,
      * whose content is the caller's; a text without a color token is a null.
@@ -570,7 +1010,11 @@ internal class PenpotComponentGenerator(
                     if (layer.componentKind == PenpotComponentKind.Icon) {
                         layer.colors.singleOrNull()?.let(::add)
                     }
-                layer.type == "text" -> add(layer.tokens["fill"])
+                layer.type == "text" -> {
+                    add(layer.tokens["fill"])
+                    // The words in another color of the value of a field keep theirs
+                    layer.parts.forEach { add(it.tokens["fill"]) }
+                }
                 else -> layer.children.forEach(::collect)
             }
         }
@@ -610,11 +1054,20 @@ internal class PenpotComponentGenerator(
             }
         }
         val functionNames: Map<String, String> = functionNames(generating)
-        val results: List<Pair<PenpotComponent, Generated>> = generating.mapNotNull { component ->
-            val generation = ComponentGeneration(component, functionNames)
-            val generated: Generated? = generation.generate()
+        // A calendar takes what its days take, so they are generated before it
+        val (calendars: List<PenpotComponent>, others: List<PenpotComponent>) =
+            generating.partition { it.marks.calendar != null }
+        val generatedByName: MutableMap<String, Generated> = mutableMapOf()
+        (others + calendars).forEach { component ->
+            val items: Map<String, PenpotComponentApi> =
+                if (component.marks.calendar == null) emptyMap()
+                else generatedByName.mapValues { it.value.api }
+            val generation = ComponentGeneration(component, functionNames, items)
+            generation.generate()?.let { generatedByName[component.name] = it }
             violations += generation.violations
-            generated?.let { component to it }
+        }
+        val results: List<Pair<PenpotComponent, Generated>> = generating.mapNotNull { component ->
+            generatedByName[component.name]?.let { component to it }
         }
 
         val clashes: Set<String> =
@@ -623,6 +1076,7 @@ internal class PenpotComponentGenerator(
         val generated: MutableList<String> = mutableListOf()
         val valid: Set<String> =
             results.filterNot { it.second.functionName in clashes }.map { it.first.name }.toSet()
+        val failed: Set<String> = violations.map { it.component }.toSet()
         results.forEach { (component, result) ->
             val missing: Set<String> = result.uses - valid
             if (missing.isNotEmpty()) {
@@ -633,6 +1087,7 @@ internal class PenpotComponentGenerator(
                         message =
                             "it draws ${missing.joinToString { "`$it`" }}, which is not generated: " +
                                 "fix its violations, or include it",
+                        cause = missing.first().takeIf { missing.all(failed::contains) },
                     )
             } else if (result.functionName in clashes) {
                 val others: String =
@@ -653,12 +1108,45 @@ internal class PenpotComponentGenerator(
                 generated += component.name
             }
         }
-        if (results.any { (component, it) -> component.name in generated && it.hasIcon }) {
+        val hasIcon: Boolean =
+            screensHaveIcons ||
+                results.any { (component, it) -> component.name in generated && it.hasIcon }
+        if (hasIcon) {
             files += iconFile()
         }
-        val drawn: PenpotGeneratedDrawings = PenpotDrawingGenerator(drawings, config).generate()
+        if (calendars.any { it.name in generated }) {
+            files +=
+                PenpotGeneratedFile(
+                    fileName = "${calendarPrefix}Calendar.kt",
+                    content =
+                        PenpotCalendarCode.shared(
+                            prefix = calendarPrefix,
+                            packageName = config.packageName,
+                            isScaled =
+                                results.any { (_, it) -> it.api.calendar?.scaledWidth != null },
+                        ),
+                )
+        }
+        if (
+            screensHaveClicks ||
+                results.any { (component, it) -> component.name in generated && it.hasClick }
+        ) {
+            files += PenpotClickEffects.file(themePrefix, config.packageName, ::clickToken)
+        }
+        if (files.any { ".${PenpotPictureGlow.Function}(" in it.content }) {
+            files += PenpotPictureGlow.designFile(themePrefix, config.packageName)
+        }
+        if (overlaidFields.isNotEmpty()) {
+            files += PenpotFieldMessage.file(themePrefix, config.packageName)
+        }
+        if (collapsedTexts.isNotEmpty()) {
+            files += PenpotCollapse.file(themePrefix, config.packageName)
+        }
+        val drawn: PenpotGeneratedDrawings = 
+            PenpotDrawingGenerator(drawings, config, themes).generate()
         return PenpotGeneratedComponents(
             files = (files + drawn.files).sortedBy { it.fileName },
+            drawables = drawn.drawables,
             generated = generated,
             excluded = excluded.map { it.name },
             skipped = skipped.map { it.name }.filterNot { it in custom } + drawn.skipped,
@@ -669,11 +1157,201 @@ internal class PenpotComponentGenerator(
             images = drawn.images,
             officials =
                 results.filter { it.first.name in generated }.mapNotNull { it.second.official },
+            apis =
+                results
+                    .filter { it.first.name in generated }
+                    .associate { (component, result) -> component.name to result.api },
+            notes = mapOf(PenpotScreenNotes.WeekendStrokes to weekendStrokes.sorted()),
         )
     }
 
+    /** The components with a stroke in the days of the weekend, which isn't drawn. */
+    private val weekendStrokes: MutableSet<String> = mutableSetOf()
+
     /** The composable that draws the icons, as `SampleIcon`. */
     private val iconFunction: String = "${config.themeName.toPascalName()}Icon"
+
+    /** What the names of the functions of the calendars start with, as `Sample`. */
+    private val calendarPrefix: String = config.themeName.toPascalName()
+
+    /** What the names of the functions of the clicks start with, as `Sample`. */
+    private val themePrefix: String = config.themeName.toPascalName()
+
+    /** [shape] shows a background or a border, not only the corners of one. */
+    private fun isSeen(shape: PenpotShape): Boolean =
+        shape.fills.isNotEmpty() || shape.strokes.isNotEmpty() || shape.type == "circle"
+
+    private fun isPainted(shape: PenpotShape): Boolean =
+        shape.fills.isNotEmpty() ||
+            shape.strokes.isNotEmpty() ||
+            shape.type == "circle" ||
+            RadiusKeys.any { shape.isSet(it, shape.radius[it]) }
+
+    /**
+     * What the effects of a click on a layer cover, the same in its [layers], the ones of the
+     * variants that only differ in their state: an option has the shape of the selected one.
+     */
+    private fun clickLook(layers: List<PenpotShape>): PenpotClickEffects.Look {
+        fun hasTexts(shape: PenpotShape): Boolean =
+            shape.type == "text" || shape.children.any(::hasTexts)
+        val isIcon: Boolean = layers.all { layer ->
+            val (short: Double, long: Double) = listOf(layer.width, layer.height).sorted()
+            !hasTexts(layer) && long <= short * IconRatio && long <= IconSize
+        }
+        if (layers.any(::isSeen)) return PenpotClickEffects.Look(PenpotClickEffects.Kind.Layer)
+        if (isIcon) return PenpotClickEffects.Look(PenpotClickEffects.Kind.Circle)
+        val sides: Double = layers.minOf { ownSpace(it, isVertical = false) }
+        val tops: Double = layers.minOf { ownSpace(it, isVertical = true) }
+        val isRow: Boolean = layers.none { it.horizontalSizing == "auto" }
+        val hasLine: Boolean = layers.any { layer -> layer.children.any(::isLine) }
+        return PenpotClickEffects.Look(
+            kind = PenpotClickEffects.Kind.Around,
+            hasSides = sides >= ClickPadding,
+            hasTops = tops >= ClickPadding,
+            isListed =
+                isRow &&
+                    if (hasLine) tops >= ClickPadding
+                    else sides < ClickPadding && tops >= ListedPadding,
+        )
+    }
+
+    /** [shape] is a line between the rows of a list, or a copy of one. */
+    private fun isLine(shape: PenpotShape): Boolean =
+        shape.height in 0.0..LineSize && shape.horizontalSizing == "fill"
+
+    /**
+     * The least space that [shape] has around its content above and below it, if [isVertical], or at
+     * its sides: its padding, and the ones of the boards without a background that are its edges.
+     */
+    private fun ownSpace(shape: PenpotShape, isVertical: Boolean): Double {
+        val (before: String, after: String) = if (isVertical) "p1" to "p3" else "p4" to "p2"
+        val isAlong: Boolean = shape.flexDirection.startsWith("column") == isVertical
+        val layers: List<PenpotShape> =
+            shape.children.filterNot { it.isHidden || it.isAbsolute || isLine(it) }
+        if (shape.component != null || !shape.hasFlow || layers.isEmpty()) return 0.0
+        fun size(layer: PenpotShape): Double = if (isVertical) layer.height else layer.width
+        fun inside(layer: PenpotShape): Double =
+            if (isSeen(layer)) 0.0 else ownSpace(layer, isVertical)
+        val padding: Double = minOf(shape.padding[before] ?: 0.0, shape.padding[after] ?: 0.0)
+        if (isAlong) return padding + minOf(inside(layers.first()), inside(layers.last()))
+        val inner: Double =
+            size(shape) - (shape.padding[before] ?: 0.0) - (shape.padding[after] ?: 0.0)
+        return padding +
+            layers.minOf { layer ->
+                val isCentered: Boolean = shape.alignItems == "center"
+                val rest: Double = if (isCentered) maxOf(0.0, inner - size(layer)) / 2 else 0.0
+                rest + inside(layer)
+            }
+    }
+
+    /** The variants of [component] that only differ from [variant] in their state, and itself. */
+    private fun stateVariants(component: PenpotComponent, variant: PenpotVariant): List<PenpotVariant> {
+        fun others(properties: Map<String, String>): Map<String, String> =
+            properties.filterNot { (name, value) ->
+                name.trim().lowercase() in StateProperties ||
+                    value.trim().lowercase() in StateValues ||
+                    component.variants.any {
+                        it.properties[name].orEmpty().trim().lowercase() in StateValues
+                    }
+            }
+        val own: Map<String, String> = others(variant.properties)
+        return component.variants.filter { others(it.properties) == own }
+    }
+
+    private fun clickLook(
+        component: PenpotComponent,
+        variant: PenpotVariant,
+    ): PenpotClickEffects.Look = clickLook(stateVariants(component, variant).map { it.root })
+
+    /** The variant of its [main] that the copy [shape] is, or the first one. */
+    private fun variantOf(shape: PenpotShape, main: PenpotComponent): PenpotVariant =
+        main.variants.firstOrNull { it.properties == shape.copiedVariant } ?: main.variants.first()
+
+    /** [component] is clicked whole, and not by its days. */
+    private fun isClicked(component: PenpotComponent): Boolean =
+        component.marks.clickable != null && component.marks.calendar == null
+
+    /** [shape], or a layer inside it, may be clicked, as what a slot or a list has. */
+    private fun mayHaveClicks(shape: PenpotShape): Boolean =
+        hasClicks(shape) ||
+            shape.name.trim().let { it.endsWith(SlotMark) || it.endsWith(ListMark) } ||
+            shape.children.any(::mayHaveClicks)
+
+    /** Something in the design is clicked, so the file of the effects exists. */
+    private val isAnythingClicked: Boolean by lazy {
+        screensHaveClicks || components.any(::hasClicks)
+    }
+
+    /** [shape] is clicked, or a layer inside it, in its copies too. */
+    private fun hasClicks(shape: PenpotShape): Boolean =
+        shape.clicked != null ||
+            shape.children.any(::hasClicks) ||
+            componentsByName[shape.component]?.let(::hasClicks) == true
+
+    private fun hasClicks(component: PenpotComponent): Boolean =
+        component.marks.clickable != null ||
+            component.marks.calendar != null ||
+            component.variants.any { variant -> hasClicks(variant.root) }
+
+    /**
+     * A layer of [component] fills its width, which is its caller's. Not one that hugs its layers
+     * or has a sizing token, whose own code has its width, nor one without a width before it is
+     * drawn: see [isMeasuredLate].
+     */
+    private fun fillsWidth(component: PenpotComponent): Boolean =
+        !isMeasuredLate(component) &&
+            component.variants.any { variant ->
+                val root: PenpotShape = variant.root
+                root.hasFlow &&
+                    root.horizontalSizing != "auto" &&
+                    root.tokens["width"] == null &&
+                    root.children.any { !it.isAbsolute && it.horizontalSizing == "fill" }
+            }
+
+    /**
+     * [component] has something that Compose only measures when it draws it, without intrinsic
+     * sizes, in its copies too: the pages of a calendar or a progress track.
+     */
+    private fun isMeasuredLate(component: PenpotComponent): Boolean {
+        fun isLate(shape: PenpotShape): Boolean =
+            shape.name.trim().equals(ProgressFillName, ignoreCase = true) ||
+                shape.children.any(::isLate) ||
+                componentsByName[shape.component]?.let(::isMeasuredLate) == true
+        return component.marks.calendar != null || component.variants.any { isLate(it.root) }
+    }
+
+    /** The folders of the color tokens, with the types of their tokens. */
+    private val colorFolders: List<PenpotTokenFolder<String>> by lazy {
+        val colors: Map<String, String> =
+            tokensByName.values
+                .filter { it.name.startsWith("color.") }
+                .associate { PenpotTokenFolder.path(it.name.substringAfter(".")) to it.type }
+        PenpotTokenFolder.of(themePrefix, "color", colors).all()
+    }
+
+    /** The class of the colors of a month of [folder], as `color.month`, or null if it has none. */
+    private fun monthColorsType(folder: String): String? {
+        val months: PenpotTokenFolder<String> =
+            colorFolders.firstOrNull { it.name == PenpotTokenFolder.path(folder) } ?: return null
+        val month: PenpotTokenFolder<String> =
+            months.folders.values.firstOrNull { it.isShared } ?: return null
+        val areColors: Boolean = month.tokens.values.all { it == "color" }
+        return month.className.takeIf { areColors && month.folders.isEmpty() }
+    }
+
+    /** The value of the optional [token] of the effects of the clicks, or null without it. */
+    private fun clickToken(token: PenpotClickEffects.Token): String? {
+        val design: PenpotToken = tokensByName[token.token] ?: return null
+        val value = "$theme.${PenpotTokenFolder.path(token.token)}"
+        return when {
+            design.type != "shadow" -> value
+            isShadowLayers(token.token) -> "$value.drop"
+            else -> "listOf($value)"
+        }
+    }
+
+    /** The days in the board of the names of the days of the week of a calendar. */
+    private val Weekend: List<String> = listOf("DayOfWeek.SATURDAY", "DayOfWeek.SUNDAY")
 
     /** The file of the [iconFunction], which the components and their callers use. */
     private fun iconFile(): PenpotGeneratedFile =
@@ -716,7 +1394,27 @@ internal class PenpotComponentGenerator(
                 "$error$where"
             }
         }
-        val all: List<String> = variants.flatMap { it.marks.marks }.distinct()
+        // A variant without `@clickable` isn't clicked, but the ones that have it agree on how
+        val clicks: Map<PenpotClickable, List<PenpotVariant>> =
+            variants
+                .filter { it.marks.clickable != null }
+                .groupBy { it.marks.clickable!! }
+        if (clicks.size > 1) {
+            return listOf(
+                "its variants are clicked in different ways: " +
+                    clicks.entries.joinToString("; ") { (clickable, having) ->
+                        "${having.joinToString { it.label() }} " +
+                            "${if (having.size == 1) "has" else "have"} " +
+                            "`${PenpotMarks.mark(PenpotMarks.Clickable, clickable.value)}`"
+                    } +
+                    ": write the same in every variant that is clicked"
+            )
+        }
+        val all: List<String> =
+            variants
+                .flatMap { it.marks.marks }
+                .filter { !it.startsWith(PenpotMarks.mark(PenpotMarks.Clickable)) }
+                .distinct()
         return all.associateWith { mark -> variants.filter { mark in it.marks.marks } }
             .filterValues { it.size < variants.size }
             .map { (mark, having) ->
@@ -763,8 +1461,11 @@ internal class PenpotComponentGenerator(
     private data class Generated(
         val functionName: String,
         val content: String,
+        val api: PenpotComponentApi,
         val uses: Set<String>,
         val hasIcon: Boolean,
+        /** It uses the effects of [PenpotClickEffects]. */
+        val hasClick: Boolean,
         val official: PenpotOfficialComponent?,
     )
 
@@ -788,6 +1489,8 @@ internal class PenpotComponentGenerator(
         val children: List<Call>? = null,
         /** The parameters of the lambda of the [children], as `index`. */
         val lambda: List<String> = emptyList(),
+        /** Each argument is in its own line, for a call inside another one. */
+        val isBlock: Boolean = false,
     )
 
     private enum class ParamKind {
@@ -829,6 +1532,42 @@ internal class PenpotComponentGenerator(
         val list: String? = null,
         val default: String? = null,
     )
+
+    /**
+     * A variant property whose values have different parameters, as `purpose=events|status`: a
+     * sealed interface, with a class for each value that holds what only its variants have.
+     */
+    private class SealedProperty(
+        val property: String,
+        /** The sealed interface, as `CalendarDayPurpose`. */
+        val type: String,
+        val values: List<SealedValue>,
+    ) {
+        /** The value of the variant at [index] of the component. */
+        fun valueAt(index: Int): SealedValue = values.first { index in it.indices }
+    }
+
+    /** A value of a [SealedProperty], as `status`, and the variants that have it. */
+    private class SealedValue(
+        val value: String,
+        /** Its class, as `CalendarDayPurpose.Status`. */
+        val type: String,
+        /** The indexes of its variants among the ones of the component. */
+        val indices: List<Int>,
+        val variants: List<PenpotVariant>,
+        /** The other variant properties that change among its variants, the ones of the `when`. */
+        val properties: List<String>,
+        /** The ones of [properties] that only change in some values: fields of its class. */
+        val nested: List<String>,
+        /** The enum of each one of [properties], as `CalendarDayState`. */
+        val enums: Map<String, String>,
+        /** The parameters of the layers that only some values have, which its class holds. */
+        val params: Set<String>,
+    ) {
+        /** It holds nothing, so it is a `data object`. */
+        val isObject: Boolean
+            get() = nested.isEmpty() && params.isEmpty()
+    }
 
     /**
      * A style parameter of a component's root, and the Penpot style group a copy overrides it with,
@@ -925,10 +1664,25 @@ internal class PenpotComponentGenerator(
     /** An argument that a copy passes to its slot, as `null` for the `onClick` of a button. */
     private class SlotArgument(val name: String, val type: String, val value: String)
 
+    /** The values that all of [copies] have, the same in each one, with their imports. */
+    private fun sameItemValues(copies: List<ItemCopy>): Map<String, PenpotItemArgument> =
+        copies
+            .flatMap { it.values.keys }
+            .distinct()
+            .mapNotNull { name ->
+                val value: String = copies.first().values[name] ?: return@mapNotNull null
+                if (copies.all { it.values[name] == value }) {
+                    val imports: Set<String> = copies.first().imports[name].orEmpty()
+                    name to PenpotItemArgument(value, imports)
+                } else null
+            }
+            .toMap()
+
     /**
      * A copy of [component] that an item of a list draws, in its [layer], or the item itself if it
      * is null: the [values] that it gives to the parameters of its composable, null for one that
-     * the code can't say, and the layers that it hides, as [hidden].
+     * the code can't say, with the [imports] of each one, and the layers that it hides, as
+     * [hidden].
      */
     private class ItemCopy(
         val layer: String?,
@@ -936,6 +1690,7 @@ internal class PenpotComponentGenerator(
         val isIcon: Boolean,
         val values: Map<String, String?>,
         val hidden: String,
+        val imports: Map<String, Set<String>> = emptyMap(),
     )
 
     /**
@@ -965,6 +1720,9 @@ internal class PenpotComponentGenerator(
     /** The style of a text, as `type.body.copy(color = …)`, and its [color]. */
     private data class TextStyleCall(val call: Call, val color: String)
 
+    /** How a text field takes the whole box that it is alone in: see `fieldBox`. */
+    private class FieldBox(val size: List<Call>, val alignment: String, val textAlign: String?)
+
     /** A text of the design, with its [style] and how it grows. */
     private class DrawnText(
         val shape: PenpotShape,
@@ -993,6 +1751,9 @@ internal class PenpotComponentGenerator(
         val distances: List<Distance> = emptyList(),
         val constraint: String? = null,
     )
+
+    /** The [side] that a layer goes out of its board by, as `bottom`, as its [padding] `p1`. */
+    private class Outset(val side: String, val padding: String)
 
     /** How a composable leaves out a layer that a copy of its component hides. */
     private sealed interface OptionalLayer {
@@ -1032,10 +1793,25 @@ internal class PenpotComponentGenerator(
         data class Token(val reference: String) : Extent
 
         /**
+         * A size token that the texts inside can pass, as `heightIn(min = …)`: the design has room
+         * for them, and with a larger font, or on more lines, they need more.
+         */
+        data class Minimum(val reference: String) : Extent
+
+        /**
+         * The width of its content, up to the one that the other layers of its row leave, as
+         * `weight(1f, fill = false)`.
+         */
+        data object Shrink : Extent
+
+        /**
          * The aspect ratio of a board with the proportion lock whose other axis fills, as
          * `aspectRatio(472f / 400f)`.
          */
         data class Ratio(val call: Call) : Extent
+
+        /** The size that a copy gives to the layer, or the one of the design without it. */
+        data class Copied(val call: Call) : Extent
 
         /** Hug, the size of the component of a copy, or the size the caller gives the root. */
         data object Content : Extent
@@ -1043,9 +1819,27 @@ internal class PenpotComponentGenerator(
 
     // endregion
 
+    /**
+     * A color or a border of a layer of a field: its [base] value, and the ones that it has with
+     * the [focused] and the [error] drawings, null if they are the same.
+     */
+    private class StateValue(
+        val kind: Kind,
+        val base: String,
+        val focused: String?,
+        val error: String?,
+    ) {
+        enum class Kind {
+            Color,
+            Border,
+        }
+    }
+
     private inner class ComponentGeneration(
         private val component: PenpotComponent,
         private val functionNames: Map<String, String>,
+        /** How the generated components are called, by name, only for a calendar. */
+        private val calendarItems: Map<String, PenpotComponentApi>,
     ) {
 
         private val functionName: String = functionNames.getValue(component.name)
@@ -1062,6 +1856,9 @@ internal class PenpotComponentGenerator(
 
         /** It draws an icon, or its caller does in a list, with the [iconFunction]. */
         private var hasIcon: Boolean = false
+
+        /** It has a click, whose effects are in the file of [PenpotClickEffects]. */
+        private var hasClick: Boolean = component.marks.calendar != null
 
         private val propertyNames: List<String> =
             component.variants.flatMap { it.properties.keys }.distinct()
@@ -1080,8 +1877,79 @@ internal class PenpotComponentGenerator(
                     .any(::hasTranslucentFill)
         }
 
+        /**
+         * What the layers with each name are in the variants, as `text` and `icon`: a name with
+         * several ones needs a parameter for each.
+         */
+        private val layerKinds: Map<String, Set<String>> by lazy {
+            val kinds: MutableMap<String, MutableSet<String>> = mutableMapOf()
+            fun collect(shape: PenpotShape) {
+                val kind: String? =
+                    when {
+                        shape.component == null -> "text".takeIf { shape.type == "text" }
+                        shape.componentKind == PenpotComponentKind.Icon -> "icon"
+                        shape.componentKind == PenpotComponentKind.Image -> "image"
+                        else -> ContentKind
+                    }
+                if (kind != null) kinds.getOrPut(shape.name.trim(), ::mutableSetOf) += kind
+                if (shape.component == null && !shape.name.trim().endsWith(ListMark)) {
+                    shape.children.forEach(::collect)
+                }
+            }
+            component.variants.forEach { variant -> variant.root.children.forEach(::collect) }
+            kinds
+        }
+
+        /**
+         * The names of several layers of a variant that are in different boards, as the `title` of
+         * a header and the one of a footer: their parameters have the name of their board too, as
+         * `headerTitle`.
+         */
+        private val repeatedNames: Set<String> by lazy {
+            component.variants
+                .flatMap { variant ->
+                    val boards: MutableMap<String, MutableList<String>> = mutableMapOf()
+                    fun collect(board: PenpotShape) {
+                        if (board.name.trim().endsWith(ListMark)) return
+                        board.children.forEach { child ->
+                            if (child.component != null || child.type == "text") {
+                                boards.getOrPut(child.name.trim(), ::mutableListOf) +=
+                                    if (board === variant.root) "" else board.name.trim()
+                            }
+                            if (child.component == null) collect(child)
+                        }
+                    }
+                    collect(variant.root)
+                    boards.filterValues { it.size > 1 && it.distinct().size == it.size }.keys
+                }
+                .toSet()
+        }
+
         /** What the annotation of the component says, as `@clickable: button`. */
         private val marks: PenpotMarks = component.marks
+
+        /** Its variants that no caller chooses. */
+        private val drawnStates: PenpotDrawnStates = states.getValue(component.name)
+
+        /**
+         * The field is a copy of another one, as the one of a password, which its caller draws with
+         * its states.
+         */
+        private val hasFieldCopy: Boolean =
+            component.marks.textField == PenpotTextField.Password &&
+                component.variants.none { variant ->
+                    fun has(shape: PenpotShape): Boolean =
+                        (shape.type == "text" &&
+                            shape.name.trim().lowercase() in setOf(FieldValue, FieldPlaceholder)) ||
+                            shape.children.any(::has)
+                    has(variant.root)
+                }
+
+        /** The milliseconds of a change of the state of a field. */
+        private val stateDuration: String by lazy {
+            marks.focusedDuration?.let { "$theme.${PenpotTokenFolder.path(it)}.toInt()" }
+                ?: "${themePrefix}ClickMotion.In".also { hasClick = true }
+        }
 
         /** The components whose generated code this one uses. */
         private val uses: MutableSet<String> = mutableSetOf()
@@ -1109,38 +1977,122 @@ internal class PenpotComponentGenerator(
             selectedValues?.let { (property, values) -> variant.properties[property] in values }
                 ?: false
 
+        /** The variant property generated as a sealed interface, once the variants are built. */
+        private var sealed: SealedProperty? = null
+
+        /**
+         * The value of [sealed] whose code is being written, inside `with(purpose)`, where the
+         * `when` only tells its variants apart; null for the code of every variant.
+         */
+        private var scope: SealedValue? = null
+
+        /** A `when` of the variants was written inside [scope]. */
+        private var scopeVaries: Boolean = false
+
+        /**
+         * The variants of [scope] whose one call is being written, as they share it and the others
+         * don't; null for the code of all of them.
+         */
+        private var group: List<PenpotVariant>? = null
+
+        /** The variants whose code is being written, in the order of their values. */
+        private val scopeVariants: List<PenpotVariant>
+            get() = group ?: scope?.variants ?: component.variants
+
+        /** The variant properties that tell [scopeVariants] apart. */
+        private val scopeProperties: List<String>
+            get() {
+                val properties: List<String> = scope?.properties ?: propertyNames
+                val variants: List<PenpotVariant> = group ?: return properties
+                return properties.filter { property ->
+                    variants.map { it.properties[property] }.distinct().size > 1
+                }
+            }
+
+        /** The enum of [property] where the code is being written. */
+        private fun enumOf(property: String): String =
+            scope?.enums?.get(property) ?: enumName(property)
+
+        /** Writes the code of the variants of [value] with [write]. */
+        private fun <T> inScope(value: SealedValue, write: () -> T): T {
+            val previous: SealedValue? = scope
+            scope = value
+            try {
+                return write()
+            } finally {
+                scope = previous
+            }
+        }
+
+        /** Writes the only call of [variants] with [write]. */
+        private fun <T> inGroup(variants: List<PenpotVariant>, write: () -> T): T {
+            group = variants
+            try {
+                return write()
+            } finally {
+                group = null
+            }
+        }
+
+        /**
+         * The selection of [variant], as `selected == CalendarDaySelected.Yes`, where its code is
+         * written: inside the value of [sealed] that it has, if there is one.
+         */
+        private fun selectedOf(variant: PenpotVariant): String? {
+            val plan: SealedProperty = sealed ?: return selected
+            val (property: String, on: List<String>) = selectedValues ?: return null
+            val value: SealedValue = plan.valueAt(component.variants.indexOf(variant))
+            if (property !in value.properties)
+                return (variant.properties[property] in on).toString()
+            val inside: List<String> =
+                value.variants.mapNotNull { it.properties[property] }.distinct().filter { it in on }
+            return inside
+                .joinToString(" || ") {
+                    "${parameterName(property)} == ${value.enums.getValue(property)}.${entryName(it)}"
+                }
+                .ifEmpty { "false" }
+        }
+
         private fun enumName(property: String): String = "$functionName${property.toPascalName()}"
 
         private fun parameterName(property: String): String = property.toCamelName()
 
         private fun entryName(value: String): String = value.toPascalName()
 
-        private fun violation(rule: PenpotComponentRule, message: String) {
-            violations += PenpotComponentViolation(component.name, rule, message)
+        private fun violation(
+            rule: PenpotComponentRule,
+            message: String,
+            layer: List<String> = emptyList(),
+        ) {
+            violations += PenpotComponentViolation(component.name, rule, message, layer)
         }
 
         fun generate(): Generated? {
             checkName()
             checkVariants()
             checkMarks()
-            if (violations.isNotEmpty()) return null
+            // The layers of a component with another violation are checked too, unless its variants
+            // can't be told apart
+            val isReadable: Boolean =
+                component.variants.map { it.properties }.distinct().size ==
+                    component.variants.size &&
+                    component.variants.all { it.properties.keys == propertyNames.toSet() }
+            if (!isReadable) return null
 
-            val builds: List<VariantBuild> =
+            var builds: List<VariantBuild> =
                 component.variants.map { variant ->
                     VariantBuild(variant).apply { build() }
                 }
-            val messages: Map<String, List<VariantBuild>> =
+            val problems: Map<Problem, List<VariantBuild>> =
                 builds
                     .flatMap { build -> build.problems.map { it to build } }
-                    .groupBy({ it.first.second }, { it.second })
+                    .groupBy({ it.first }, { it.second })
                     .mapValues { (_, inVariants) -> inVariants.distinct() }
-            val rules: Map<String, PenpotComponentRule> =
-                builds.flatMap { it.problems }.associate { it.second to it.first }
-            messages.forEach { (message, inVariants) ->
+            problems.forEach { (problem, inVariants) ->
                 val where: String =
                     if (inVariants.size == builds.size || builds.size == 1) ""
                     else inVariants.joinToString(prefix = " (", postfix = ")") { it.label }
-                violation(rules.getValue(message), "$message$where")
+                violation(problem.rule, "${problem.message}$where", problem.layer)
             }
             if (marks.shadowFromImage && builds.none { it.usesImageColor }) {
                 violation(
@@ -1156,7 +2108,15 @@ internal class PenpotComponentGenerator(
                 builds
                     .firstNotNullOfOrNull { it.imagePhoto?.takeIf { _ -> it.usesImageColor } }
                     ?.name
-            val params: List<Param> =
+            sealed = sealedProperty(builds, photo)
+            // The selection of a variant is written inside the value of the sealed property
+            if (sealed != null && selectedValues != null) {
+                builds =
+                    component.variants.map { variant ->
+                        VariantBuild(variant).apply { build() }
+                    }
+            }
+            val merged: List<Param> =
                 mergeParams(builds)?.map { param ->
                     if (param.name != photo) param
                     else
@@ -1166,19 +2126,207 @@ internal class PenpotComponentGenerator(
                                     "of the shadows and glows of the component."
                         )
                 } ?: return null
+            val members: Map<SealedValue, List<Param>> = members(merged, builds)
+            val params: List<Param> = topLevel(merged)
             val body: String =
-                renderClickSources(builds) + renderImageColor(builds) + renderBody(builds)
+                renderClickSources(builds) +
+                    renderFieldFocus(builds) +
+                    renderImageColor(builds) +
+                    renderFocusManager(builds) +
+                    renderStates(builds) +
+                    body(builds)
+            val calendar: PenpotCalendarView? = marks.calendar
+            if (calendar != null) return calendar(calendar, params, builds, body)
             val component: PenpotMaterial3Component? = marks.material
             val official: PenpotMaterial3Call? =
                 if (component == null) null else official(component, builds, params) ?: return null
             return Generated(
                 functionName = functionName,
-                content = file(params, body, official),
+                content = file(params, members, body, official),
+                api = api(params, members, builds),
                 uses = uses,
                 hasIcon = hasIcon,
+                hasClick = hasClick,
                 official = component?.let { officialComponent(it, builds) },
             )
         }
+
+        /**
+         * A component marked with `@calendar`: the card of its design, with the days, or the
+         * months, that its dates give, and the composables that take them.
+         */
+        private fun calendar(
+            view: PenpotCalendarView,
+            params: List<Param>,
+            builds: List<VariantBuild>,
+            body: String,
+        ): Generated? {
+            val build: VariantBuild = builds.single()
+            val layers: PenpotCalendarLayers = requireNotNull(build.calendarLayers)
+            val style: PenpotCalendarStyle = requireNotNull(build.calendarStyle)
+            val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+            val item: PenpotComponentApi =
+                calendarItems[layers.component]
+                    ?: run {
+                        violation(
+                            PenpotComponentRule.Layers,
+                            "it draws `${layers.component}`, which is not generated: fix its " +
+                                "violations, or include it",
+                        )
+                        return null
+                    }
+            if (item.typeParameters.isNotEmpty()) {
+                violation(
+                    PenpotComponentRule.Lists,
+                    "it is `$mark`, but `${layers.component}` has a list, which a date can't " +
+                        "give: draw its layers without `[]`",
+                )
+                return null
+            }
+            // The number of a day is the text of its copies that is a number
+            val texts: List<PenpotShape> =
+                componentsByName[layers.component]?.variants.orEmpty().flatMap { texts(it.root) }
+            val number: String? =
+                texts
+                    .groupBy { it.name }
+                    .entries
+                    .firstOrNull { (_, same) -> same.any { it.isValue } }
+                    ?.key
+            if (number == null && view != PenpotCalendarView.Months) {
+                violation(
+                    PenpotComponentRule.Annotations,
+                    "it is `$mark`, but `${layers.component}` has no text with the number of " +
+                        "the day, as `24`: write one in its main",
+                )
+                return null
+            }
+            params
+                .filter { it.name in PenpotCalendarCode.Reserved || it.list != null }
+                .forEach { param ->
+                    violation(
+                        PenpotComponentRule.Names,
+                        if (param.list != null)
+                            "it is `$mark`, and it has the list `${param.list}` out of its days: " +
+                                "move it to another component"
+                        else
+                            "a layer is named `${param.name}`, as a parameter of a calendar: " +
+                                "rename it",
+                    )
+                }
+            if (violations.isNotEmpty()) return null
+            val itemParameters: List<PenpotCalendarParameter> =
+                PenpotCalendarParameter.of(view, item, number)
+            fun parameter(param: Param): PenpotCalendarCode.Parameter =
+                PenpotCalendarCode.Parameter(
+                    name = param.name,
+                    type = param.type,
+                    doc = param.doc,
+                    default = param.default,
+                    isText = param.type.removeSuffix("?") == "String",
+                )
+            val (required: List<Param>, optional: List<Param>) =
+                params.partition { it.default == null }
+            val code =
+                PenpotCalendarCode(
+                    name = functionName,
+                    penpotName = component.name,
+                    view = view,
+                    item = item,
+                    itemParameters = itemParameters,
+                    style = style,
+                    prefix = calendarPrefix,
+                    required = required.map(::parameter),
+                    optional = optional.map(::parameter),
+                    monthColorsType = build.monthColors?.let(::monthColorsType),
+                )
+            imports += code.imports
+            build.monthColors?.let { helpers += monthColors(it) }
+            imports += itemParameters.flatMap { it.parameter.imports }
+            params.forEach { imports += typeImports(it.type) }
+            uses += layers.component
+            val content: String = buildString {
+                appendLine(
+                    "// Generated by the Penpot Gradle plugin from the Penpot component `${component.name}`. " +
+                        "Do not edit it."
+                )
+                appendLine()
+                if (config.packageName.isNotBlank()) {
+                    appendLine("package ${config.packageName}")
+                    appendLine()
+                }
+                imports.forEach { appendLine("import $it") }
+                appendLine()
+                append(code.render(body))
+                helpers.forEach { helper ->
+                    appendLine()
+                    append(helper)
+                }
+            }
+            return Generated(
+                functionName = functionName,
+                content = content,
+                api =
+                    api(params, emptyMap(), builds)
+                        .copy(
+                            calendar =
+                                PenpotCalendarApi(
+                                    view = view,
+                                    years = code.years,
+                                    scaledWidth = code.scaledWidth,
+                                    item = item,
+                                    itemParameters = itemParameters,
+                                    texts =
+                                        params
+                                            .filter { it.type.removeSuffix("?") == "String" }
+                                            .map { it.name.removeSurrounding("`") }
+                                            .toSet(),
+                                )
+                        ),
+                uses = uses,
+                hasIcon = hasIcon,
+                hasClick = hasClick,
+                official = null,
+            )
+        }
+
+        /** The [function] of the color of a month, whose [colors] are in the order of the year. */
+        private fun monthColors(folder: String): String = buildString {
+            val tokens: List<String> =
+                tokensByName.keys
+                    .filter { it.startsWith("$folder.${PenpotMonthTokens.Names.first()}.") }
+                    .map { it.substringAfterLast(".") }
+                    .sorted()
+            fun name(token: String): String = token.toCamelName()
+            appendLine(
+                "/** The design's colors for [month], which fade to the ones of another month. */"
+            )
+            appendLine("@Composable")
+            appendLine(
+                "private fun ${PenpotCalendarCode.MonthColorsFunction}(month: Month): " +
+                    "${monthColorsType(folder)} {"
+            )
+            appendLine("    val colors: ${monthColorsType(folder)} =")
+            appendLine("        when (month) {")
+            PenpotMonthTokens.Names.forEach { month ->
+                val path: String = PenpotTokenFolder.path("$folder.$month")
+                appendLine("            Month.${month.uppercase()} -> $theme.$path")
+            }
+            appendLine("        }")
+            tokens.forEach {
+                appendLine("    val ${name(it)}: Color by animateColorAsState(colors.${name(it)})")
+            }
+            appendLine("    return remember(${tokens.joinToString { name(it) }}) {")
+            appendLine("        ${monthColorsType(folder)}(")
+            tokens.forEach { appendLine("            ${name(it)} = ${name(it)},") }
+            appendLine("        )")
+            appendLine("    }")
+            appendLine("}")
+        }
+
+        private fun texts(shape: PenpotShape): List<PenpotShape> =
+            shape.children
+                .filter { it.component == null }
+                .flatMap { if (it.type == "text") listOf(it) else texts(it) }
 
         private fun checkName() {
             when {
@@ -1227,11 +2375,24 @@ internal class PenpotComponentGenerator(
                 }
             variants.forEach { variant ->
                 variant.properties.forEach { (property, value) ->
-                    if (value.trim().lowercase() in InteractionStates) {
+                    val isFocused: Boolean =
+                        value.trim().equals(PenpotDrawnStates.Focused, ignoreCase = true)
+                    // With the mark, what is wrong is what [PenpotDrawnStates.problems] says
+                    val isMarked: Boolean =
+                        isFocused && marks.focused && drawnStates.problems.isNotEmpty()
+                    if (value.trim().lowercase() in InteractionStates && !isMarked) {
+                        val isField: Boolean = marks.textField != null && isFocused
+                        val fix: String =
+                            if (isField) {
+                                "add `${PenpotMarks.mark(PenpotMarks.Focused)}` to its " +
+                                    "annotation, so the field draws it, or remove it"
+                            } else {
+                                "remove it"
+                            }
                         violation(
                             PenpotComponentRule.Variants,
                             "the variant `$property=$value` is an interaction state: Compose " +
-                                "handles pressed, hover and focus, remove it",
+                                "handles pressed, hover and focus, $fix",
                         )
                     }
                 }
@@ -1270,9 +2431,10 @@ internal class PenpotComponentGenerator(
         /** The marks of the annotation are valid, and what they say can be generated. */
         private fun checkMarks() {
             val variants: List<PenpotVariant> = component.variants
-            val errors: List<String> = annotationErrors(component)
+            val errors: List<String> = annotationErrors(sourcesByName.getValue(component.name))
             errors.forEach { violation(PenpotComponentRule.Annotations, it) }
             if (errors.isNotEmpty()) return
+            checkStates()
 
             marks.material?.let { material ->
                 if (material3Group == null) {
@@ -1285,9 +2447,43 @@ internal class PenpotComponentGenerator(
                     )
                 }
             }
+            marks.calendar?.let { view ->
+                val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+                if (variants.size > 1) {
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "it is `$mark`, and it has ${variants.size} variants: draw one, as its " +
+                            "days have the variants",
+                    )
+                    return
+                }
+                listOf(
+                        PenpotMarks.Clickable to marks.clickable,
+                        PenpotMarks.Material to marks.material,
+                    )
+                    .filter { (_, value) -> value != null }
+                    .forEach { (other, _) ->
+                        violation(
+                            PenpotComponentRule.Annotations,
+                            "it is `$mark` and `${PenpotMarks.mark(other)}`: keep `$mark`, as its " +
+                                "days are clicked, not it",
+                        )
+                    }
+                val layers: PenpotCalendarLayers.Result =
+                    PenpotCalendarLayers.of(view, variants.single().root)
+                if (layers is PenpotCalendarLayers.Result.Wrong) {
+                    violation(PenpotComponentRule.Annotations, layers.message)
+                }
+            }
+            checkLayerMarks()
+            checkLines()
+            checkShrinks()
+            checkCollapses()
+            checkSpins()
             marks.notClickable.forEach(::checkNotClickable)
+            marks.notFocusable.forEach(::checkNotFocusable)
             val clickable: PenpotClickable? = marks.clickable
-            if (clickable == null && variants.any { "click" in it.root.interactions }) {
+            if (variants.any { "click" in it.root.interactions && it.marks.clickable == null }) {
                 violation(
                     PenpotComponentRule.Annotations,
                     "the root board has a click interaction, and the component isn't clickable: add " +
@@ -1295,6 +2491,17 @@ internal class PenpotComponentGenerator(
                         "remove the interaction",
                 )
             }
+            marks.navigate
+                ?.takeIf { clickable == null }
+                ?.let { screen ->
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "it is `${PenpotMarks.mark(PenpotMarks.Navigate, screen)}`, and the " +
+                            "component isn't clickable: add the line `@clickable`, or " +
+                            "`@clickable: button`, to its annotation, or write the link in the " +
+                            "name of the layer that is clicked",
+                    )
+                }
             val needsSelection: Boolean =
                 clickable != null && (clickable.isSelectable || clickable.isToggleable)
             if (needsSelection && selected == null) {
@@ -1304,6 +2511,353 @@ internal class PenpotComponentGenerator(
                     "it is `$mark`, which is selected or not, and no variant says it: add a " +
                         "variant property with the values `selected=yes` and `selected=no`, or " +
                         "another value of `${PenpotMarks.mark(PenpotMarks.Clickable)}`",
+                )
+            }
+        }
+
+        /**
+         * The variants of `@focused`, `@error` and `@scaled` are there, and the ones of a field
+         * only change what doesn't move its text.
+         */
+        private fun checkStates() {
+            drawnStates.problems.forEach { violation(PenpotComponentRule.Annotations, it) }
+            marks.focusedDuration?.let { token ->
+                if (tokensByName[token]?.type !in TokenKind.Float.types) {
+                    violation(
+                        PenpotComponentRule.Tokens,
+                        "the annotation has `${PenpotMarks.mark(PenpotMarks.Focused, token)}`, " +
+                            "which isn't a number token: write one with its milliseconds, or " +
+                            "only `${PenpotMarks.mark(PenpotMarks.Focused)}`",
+                    )
+                }
+            }
+            if (marks.textField == PenpotTextField.Code && drawnStates.api() != null) {
+                violation(
+                    PenpotComponentRule.Annotations,
+                    "it is a `${PenpotMarks.mark(PenpotMarks.TextField, marks.textField.value)}`, " +
+                        "whose cells have its states: remove " +
+                        "`${PenpotMarks.mark(PenpotMarks.Focused)}` and " +
+                        "`${PenpotMarks.mark(PenpotMarks.Error)}`",
+                )
+            }
+            marks.error
+                ?.takeIf { drawnStates.error.isNotEmpty() && !hasFieldCopy }
+                ?.let { text ->
+                    fun texts(shape: PenpotShape): List<PenpotShape> =
+                        if (shape.type == "text") listOf(shape) else shape.children.flatMap(::texts)
+                    val lacks: Boolean =
+                        drawnStates.error.any { state ->
+                            texts(state.drawn).none { it.name.trim() == text && !it.isHidden }
+                        }
+                    if (lacks) {
+                        violation(
+                            PenpotComponentRule.Annotations,
+                            "the annotation has `${PenpotMarks.mark(PenpotMarks.Error, text)}`, and " +
+                                "the variant with the error doesn't show a text `$text`: name it so",
+                        )
+                    }
+                }
+            (drawnStates.focused.map { it to null } + drawnStates.error.map { it to marks.error })
+                .forEach { (state, message) ->
+                    val changes: List<String> =
+                        state.changes(message, isOverCopy = hasFieldCopy) { default, drawn ->
+                            val states: PenpotDrawnStates? = states[drawn.component]
+                            states != null &&
+                                default.component == drawn.component &&
+                                states.properties(default.copyProperties) ==
+                                    states.properties(drawn.copyProperties)
+                        }
+                    if (changes.isEmpty()) return@forEach
+                    violation(
+                        PenpotComponentRule.Variants,
+                        "the variant ${state.label} changes ${changes.joinToString()}: the " +
+                            "states of a field only change its colors, its borders and " +
+                            "its message, so nothing moves while it is edited",
+                    )
+                }
+        }
+
+        /**
+         * A [board] marked with `@scroll: horizontal`, as [what] says, is a row of one line with a
+         * flex layout, whose layers hug their content or have a fixed width: one that fills it
+         * would take all the width that it scrolls.
+         */
+        private fun checkScrollingRow(board: PenpotShape, what: String) {
+            val mark: String = PenpotMarks.mark(PenpotMarks.Scroll, PenpotScroll.Horizontal.value)
+            val isRow: Boolean = board.layout == "flex" && board.flexDirection == "row"
+            when {
+                !isRow ->
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "$what is `$mark`, but it isn't a row with a flex layout: make it one, " +
+                            "or remove the mark",
+                    )
+                board.wrap == "wrap" ->
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "$what is `$mark`, but it wraps its layers, which never go out of it: " +
+                            "make it a row of one line, or remove the mark",
+                    )
+                else ->
+                    board.children
+                        .filter { it.horizontalSizing == "fill" }
+                        .forEach { layer ->
+                            violation(
+                                PenpotComponentRule.Annotations,
+                                "`${layer.name}` fills the width of $what, which is `$mark`: " +
+                                    "make it hug its content or give it a sizing token",
+                            )
+                        }
+            }
+        }
+
+        /**
+         * The marks in the names of the layers inside the main that aren't copies, as `@clickable`
+         * in `minus @clickable`, are valid: only `@clickable`, `@clickable: button` and `@scroll:
+         * horizontal`, on a board. A board that scrolls, the root with the mark in the annotation
+         * or a layer with the mark in its name, is a row of one line whose layers don't fill it.
+         */
+        private fun checkLayerMarks() {
+            fun layers(shape: PenpotShape): List<PenpotShape> =
+                shape.children.flatMap { listOf(it) + layers(it) }
+            component.variants.forEach { variant ->
+                if (marks.scroll != null) checkScrollingRow(variant.root, "the root board")
+                val ofRoot: List<String> = variant.root.layerMarks + variant.root.linkMarks
+                if (ofRoot.isNotEmpty()) {
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "the root board has ${ofRoot.joinToString(" and ") { "`$it`" }} " +
+                            "in its name: write the marks of a component in the annotation of its " +
+                            "main",
+                    )
+                }
+                layers(variant.root)
+                    .filter { it.layerMarks.isNotEmpty() }
+                    .distinctBy { it.name to it.layerMarks }
+                    .forEach { layer ->
+                        val errors: List<String> = PenpotMarks.ofLayer(layer.layerMarks).errors
+                        errors.forEach {
+                            violation(
+                                PenpotComponentRule.Annotations,
+                                "the layer `${layer.name}`: $it",
+                            )
+                        }
+                        val layerMarks: PenpotMarks = PenpotMarks.ofLayer(layer.layerMarks)
+                        val scrolls: Boolean = layerMarks.scroll != null
+                        val isBoard: Boolean = scrolls || layerMarks.clickable != null
+                        if (errors.isEmpty() && isBoard && layer.type != "frame") {
+                            val does: String = if (scrolls) "scrolls" else "is clicked"
+                            violation(
+                                PenpotComponentRule.Annotations,
+                                "the ${layer.type} `${layer.name}` is `${layer.layerMarks.first()}`, " +
+                                    "and only a board $does: put it in a board with the mark, or " +
+                                    "remove it",
+                            )
+                        }
+                        if (errors.isEmpty() && layer.type == "frame" && scrolls) {
+                            checkScrollingRow(layer, "the layer `${layer.name}`")
+                        }
+                    }
+                layers(variant.root)
+                    .distinctBy { it.name to it.linkMarks }
+                    .flatMap { layer ->
+                        PenpotMarks.ofLayer(layer.linkMarks).errors.map {
+                            "the layer `${layer.name}`: $it"
+                        }
+                    }
+                    .forEach { violation(PenpotComponentRule.Annotations, it) }
+                layers(variant.root)
+                    .filter { it.textMarks.isNotEmpty() }
+                    .distinctBy { it.name to it.textMarks }
+                    .flatMap { text ->
+                        PenpotMarks.ofText(text.textMarks).errors.map {
+                            "the text `${text.name}`: $it"
+                        }
+                    }
+                    .forEach { violation(PenpotComponentRule.Annotations, it) }
+            }
+        }
+
+        /**
+         * The text of each `@lines` of the annotation, or of the copies, is one of the component.
+         */
+        private fun checkLines() {
+            fun texts(shape: PenpotShape): List<PenpotShape> =
+                if (shape.type == "text") listOf(shape) else shape.children.flatMap(::texts)
+            // The lines of the texts of a field are what its user writes
+            val edited: Set<String> =
+                if (marks.textField == null) emptySet() else setOf(FieldValue, FieldPlaceholder)
+            val names: List<String> =
+                component.variants
+                    .flatMap { texts(it.root) }
+                    .map { it.name.trim() }
+                    .distinct()
+                    .filterNot { it.lowercase() in edited }
+            fun error(layer: String?): String? {
+                val written: String = names.joinToString(" or ") { "`$it`" }
+                return when {
+                    names.isEmpty() -> "it has no texts: remove the mark"
+                    layer == null && names.size > 1 ->
+                        "it has several texts: say which one, as " +
+                            "`${PenpotMarks.linesMark(count = 2, names.first())}`, with $written"
+                    layer != null && layer !in names -> "there is no text `$layer`: write $written"
+                    else -> null
+                }
+            }
+            marks.maxLines.forEach { lines ->
+                error(lines.layer)?.let {
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "the annotation has `${PenpotMarks.linesMark(lines.count, lines.layer)}`, " +
+                            "and $it",
+                    )
+                }
+            }
+            limitedTexts[component.name].orEmpty().forEach { layer ->
+                error(layer)?.let {
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "a copy has `${PenpotMarks.linesMark(count = 2, layer)}` in its name, or " +
+                            "another number of lines, and $it",
+                    )
+                }
+            }
+        }
+
+        /**
+         * The text of each `@shrink` is one of the component, and its smallest size, of a
+         * typography token, is smaller than its own one.
+         */
+        private fun checkShrinks() {
+            fun texts(shape: PenpotShape): List<PenpotShape> =
+                if (shape.type == "text") listOf(shape) else shape.children.flatMap(::texts)
+            val texts: List<PenpotShape> = component.variants.flatMap { texts(it.root) }
+            val edited: Set<String> =
+                if (marks.textField == null) emptySet() else setOf(FieldValue, FieldPlaceholder)
+            marks.shrinks.forEach { shrink ->
+                val found: List<PenpotShape> = texts.filter { it.name.trim() == shrink.layer }
+                val size: Double? = themes.fontSize(shrink.token)
+                val sizes: List<Double> = found.mapNotNull { text ->
+                    text.tokens["typography"]?.let(themes::fontSize)
+                }
+                val error: String? =
+                    when {
+                        found.isEmpty() ->
+                            "there is no text `${shrink.layer}`: write " +
+                                texts
+                                    .map { it.name.trim() }
+                                    .distinct()
+                                    .joinToString(" or ") {
+                                        "`$it`"
+                                    }
+                        shrink.layer.lowercase() in edited ->
+                            "`${shrink.layer}` is the text of a field, which keeps its size: " +
+                                "remove the mark"
+                        size == null ->
+                            "`${shrink.token}` isn't a typography token of the file: write one " +
+                                "whose size is the smallest one of the text"
+                        sizes.all { it <= size } ->
+                            "`${shrink.token}` has a size of ${size.format()}, and the text one of " +
+                                "${sizes.max().format()}: write a token with a smaller one"
+                        else -> null
+                    }
+                if (error != null) {
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "the annotation has " +
+                            "`${PenpotMarks.mark(PenpotMarks.Shrink, shrink.value)}`, and $error",
+                    )
+                }
+            }
+        }
+
+        /**
+         * The text of each `@collapse`, of the annotation or of the copies, is one of the
+         * component, next to an icon in a row, which is what the button is without the text.
+         */
+        private fun checkCollapses() {
+            fun rows(shape: PenpotShape): List<PenpotShape> =
+                (if (shape.hasFlow && shape.flexDirection == "row") listOf(shape)
+                else emptyList()) + shape.children.flatMap(::rows)
+            collapsedTexts[component.name].orEmpty().forEach { layer ->
+                val isNextToIcon: Boolean =
+                    component.variants.any { variant ->
+                        rows(variant.root).any { row -> collapsedNeighbor(row, layer) != null }
+                    }
+                if (!isNextToIcon) {
+                    val mark: String = PenpotMarks.mark(PenpotMarks.Collapse, layer)
+                    val place: String =
+                        if (marks.collapse == layer) "the annotation has `$mark`"
+                        else "a copy has `$mark` in its name"
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "$place, and there is no text `$layer` next to an icon in a row, which is " +
+                            "what is left without it: draw the icon, or remove the mark",
+                    )
+                }
+            }
+        }
+
+        /** What turns is seen turning: a ring or a circle of one color looks the same. */
+        private fun checkSpins() {
+            fun layers(shape: PenpotShape): List<PenpotShape> =
+                shape.children.flatMap { listOf(it) + layers(it) }
+            val mark: String = PenpotMarks.mark(PenpotMarks.Spin)
+            component.variants
+                .flatMap { variant ->
+                    listOfNotNull(variant.root.takeIf { marks.spins }) +
+                        layers(variant.root).filter {
+                            it.component == null && PenpotMarks.ofLayer(it.layerMarks).spins
+                        }
+                }
+                .filter { layer ->
+                    val radius: Double = minOf(layer.width, layer.height) / 2
+                    val isRound: Boolean =
+                        layer.width == layer.height &&
+                            (layer.type == "circle" ||
+                                RadiusKeys.all { (layer.radius[it] ?: 0.0) >= radius })
+                    isRound &&
+                        layer.children.isEmpty() &&
+                        layer.fills.none { "gradient" in it || "image" in it }
+                }
+                .map { it.name.trim() }
+                .distinct()
+                .forEach { layer ->
+                    violation(
+                        PenpotComponentRule.Annotations,
+                        "`$layer` is `$mark`, and it is a circle of one color, which looks the " +
+                            "same while it turns: draw an arc, as an icon, and mark it",
+                    )
+                }
+        }
+
+        /**
+         * The layer of `@not-focusable: <layer>` is a clicked board, the layers whose click is
+         * generated, or a copy of a component.
+         */
+        private fun checkNotFocusable(name: String) {
+            fun layers(shape: PenpotShape): List<PenpotShape> =
+                shape.children.flatMap { listOf(it) + layers(it) }
+            val found: List<PenpotShape> =
+                component.variants.flatMap { layers(it.root) }.filter { it.name.trim() == name }
+            val focusable: Boolean = found.any {
+                (it.clicked != null && it.type == "frame") ||
+                    (it.component != null && it.componentKind == PenpotComponentKind.Component)
+            }
+            val error: String? =
+                when {
+                    found.isEmpty() ->
+                        "there is no layer `$name`: write the name of the layer that the focus " +
+                            "skips, or remove the line"
+                    !focusable ->
+                        "the layer `$name` isn't a clicked board nor a copy of a component, so the focus " +
+                            "doesn't stop in it: remove the line"
+                    else -> null
+                }
+            if (error != null) {
+                violation(
+                    PenpotComponentRule.Annotations,
+                    "${PenpotMarks.mark(PenpotMarks.NotFocusable, name)}: $error",
                 )
             }
         }
@@ -1480,10 +3034,18 @@ internal class PenpotComponentGenerator(
                     ParamKind.OptionalLayer,
                     ParamKind.OptionalSlot -> true
                     ParamKind.Click -> name != "onClick"
-                    ParamKind.Style -> style.params.none { it.name == name }
+                    ParamKind.Style -> !isLayerStyle && style.params.none { it.name == name }
                     ParamKind.Variant,
                     ParamKind.Behavior -> false
                 }
+
+        /** The official component takes the style of a text, and not the corners of its layers. */
+        private fun PenpotMaterial3Call.uses(param: Param): Boolean =
+            Regex("\\b${Regex.escape(param.name)}\\b").containsMatchIn(body)
+
+        /** The style of a layer that a copy changes: see [styledLayers]. */
+        private val Param.isLayerStyle: Boolean
+            get() = kind == ParamKind.Style && PenpotLayerStyle.ofDoc(doc) != null
 
         /** The style of a text whose color is an argument of the official component. */
         private fun TextStyleCall.withoutColor(): String {
@@ -1497,7 +3059,6 @@ internal class PenpotComponentGenerator(
             val defaults: Map<String, String> =
                 mapOf(
                     "maxLines" to "Int.MAX_VALUE",
-                    "softWrap" to "true",
                     "overflow" to "TextOverflow.Clip",
                 )
             return texts
@@ -1615,6 +3176,169 @@ internal class PenpotComponentGenerator(
                 .distinct()
                 .joinToString("")
 
+        /**
+         * The variant property whose values have different parameters, generated as a sealed
+         * interface: the layers that only some of its values have, or another property that only
+         * changes in some of them, as `state` only in `purpose=status`. The one with fewer values
+         * goes first, and one whose values have every combination of what changes in them before
+         * the others; null if every property has the same parameters in all its values.
+         */
+        private fun sealedProperty(builds: List<VariantBuild>, photo: String?): SealedProperty? {
+            // An official component takes the enums, and a code draws its cells with them
+            if (marks.material != null || component.name in codeCellComponents) return null
+            val variants: List<PenpotVariant> = component.variants
+            fun valuesOf(property: String, indices: Iterable<Int>): List<String> =
+                indices.mapNotNull { variants[it].properties[property] }.distinct()
+            // The lists, how it behaves, the photo of the shadows and the slots whose default is
+            // the design's content, which reads the parameters of the composable, stay in it
+            val slots: Set<String> = builds.flatMap { it.slotDefaults.keys }.toSet()
+            fun movable(param: Param): Boolean =
+                param.kind != ParamKind.Variant &&
+                    param.kind != ParamKind.Behavior &&
+                    param.kind != ParamKind.Style &&
+                    param.list == null &&
+                    param.name != photo &&
+                    param.name !in slots
+            fun candidate(property: String): Pair<SealedProperty, Boolean>? {
+                val values: List<String> = valuesOf(property, variants.indices)
+                if (values.size < 2) return null
+                val groups: Map<String, List<Int>> = values.associateWith { value ->
+                    variants.indices.filter { variants[it].properties[property] == value }
+                }
+                val others: List<String> = propertyNames - property
+                val inside: Map<String, Map<String, List<String>>> =
+                    groups.mapValues { (_, indices) ->
+                        others.associateWith { valuesOf(it, indices) }
+                    }
+                fun inside(value: String, other: String): List<String> =
+                    inside.getValue(value).getValue(other)
+                val nested: Set<String> =
+                    others
+                        .filter { other ->
+                            values.map { inside(it, other).toSet() }.distinct().size > 1
+                        }
+                        .toSet()
+                val params: Map<String, Set<String>> = groups.mapValues { (_, indices) ->
+                    indices.flatMap { builds[it].params }.filter(::movable).map { it.name }.toSet()
+                }
+                val common: Set<String> = params.values.reduce(Set<String>::intersect)
+                if (nested.isEmpty() && params.values.all { it == common }) return null
+                val type: String = enumName(property)
+                // One enum for the values where a nested property changes the same way
+                val enums: Map<Pair<String, String>, String> =
+                    nested
+                        .flatMap { other ->
+                            val holders: List<String> = values.filter { inside(it, other).size > 1 }
+                            val shared: Boolean =
+                                holders.map { inside(it, other).toSet() }.distinct().size == 1
+                            holders.map { value ->
+                                val name: String =
+                                    if (shared) enumName(other)
+                                    else
+                                        "$functionName${value.toPascalName()}${other.toPascalName()}"
+                                (value to other) to name
+                            }
+                        }
+                        .toMap()
+                val sealedValues: List<SealedValue> = values.map { value ->
+                    val indices: List<Int> = groups.getValue(value)
+                    val changing: List<String> = others.filter { inside(value, it).size > 1 }
+                    SealedValue(
+                        value = value,
+                        type = "$type.${entryName(value)}",
+                        indices = indices,
+                        variants = indices.map(variants::get),
+                        properties = changing,
+                        nested = changing.filter { it in nested },
+                        enums = changing.associateWith { enums[value to it] ?: enumName(it) },
+                        params = params.getValue(value) - common,
+                    )
+                }
+                val isComplete: Boolean = sealedValues.all { sealedValue ->
+                    sealedValue.indices.size ==
+                        sealedValue.properties.fold(1) { product, other ->
+                            product * inside(sealedValue.value, other).size
+                        }
+                }
+                return SealedProperty(property, type, sealedValues) to isComplete
+            }
+            val candidates: List<Pair<SealedProperty, Boolean>> =
+                propertyNames
+                    .sortedBy { valuesOf(it, variants.indices).size }
+                    .mapNotNull(::candidate)
+            return (candidates.firstOrNull { it.second } ?: candidates.firstOrNull())?.first
+        }
+
+        /** The names of the parameters that the classes of the [sealed] property hold. */
+        private val sealedMembers: Set<String>
+            get() =
+                sealed
+                    ?.values
+                    ?.flatMap { value -> value.params + value.nested.map(::parameterName) }
+                    ?.toSet()
+                    .orEmpty()
+
+        /** The parameters of the composable: the [merged] ones that no class of [sealed] holds. */
+        private fun topLevel(merged: List<Param>): List<Param> {
+            val plan: SealedProperty = sealed ?: return merged
+            val property: String = parameterName(plan.property)
+            val members: Set<String> = sealedMembers
+            return merged.mapNotNull { param ->
+                when {
+                    param.kind == ParamKind.Variant && param.name == property ->
+                        param.copy(
+                            type = plan.type,
+                            doc =
+                                "the `${plan.property}` variant, with what only its variants have.",
+                        )
+                    param.name in members -> null
+                    else -> param
+                }
+            }
+        }
+
+        /** The fields of the class of each value of [sealed]: its nested properties and layers. */
+        private fun members(
+            merged: List<Param>,
+            builds: List<VariantBuild>,
+        ): Map<SealedValue, List<Param>> {
+            val plan: SealedProperty = sealed ?: return emptyMap()
+            return plan.values.associateWith { sealedValue ->
+                val scoped: List<VariantBuild> = sealedValue.indices.map(builds::get)
+                sealedValue.nested.map { property ->
+                    Param(
+                        name = parameterName(property),
+                        type = sealedValue.enums.getValue(property),
+                        kind = ParamKind.Variant,
+                        doc = "the `$property` variant.",
+                    )
+                } +
+                    merged
+                        .filter { it.name in sealedValue.params }
+                        .map { it.copy(default = memberDefault(sealedValue, it, scoped)) }
+            }
+        }
+
+        /**
+         * The design's value of a field of the class of [sealedValue], as the default of its
+         * parameter has it; none if it changes among the variants of the value, which its class
+         * can't tell apart.
+         */
+        private fun memberDefault(
+            sealedValue: SealedValue,
+            param: Param,
+            scoped: List<VariantBuild>,
+        ): String? {
+            val design: String =
+                scoped.firstNotNullOfOrNull { it.paramDefaults[param.name] } ?: return param.default
+            scopeVaries = false
+            val default: String =
+                inScope(sealedValue) {
+                    value(scoped.map { it.paramDefaults[param.name] ?: design })
+                }
+            return default.takeUnless { scopeVaries }
+        }
+
         private fun mergeParams(builds: List<VariantBuild>): List<Param>? {
             val variantParams: List<Param> = propertyNames.map { property ->
                 Param(
@@ -1645,10 +3369,12 @@ internal class PenpotComponentGenerator(
                     }
                 }
             }
-            // The design's value of a parameter that has one, as the weights of the columns
+            // The design's value of a parameter that has one, as the weights of the columns; the
+            // fields of a sealed class have the one of their variants
             builds
                 .flatMap { it.paramDefaults.keys }
                 .distinct()
+                .filterNot { it in sealedMembers }
                 .forEach { name ->
                     val param: Param = merged[name] ?: return@forEach
                     val design: String = builds.firstNotNullOf { it.paramDefaults[name] }
@@ -1772,18 +3498,87 @@ internal class PenpotComponentGenerator(
             val photo: String = using.firstNotNullOfOrNull { it.imagePhoto }?.name ?: return ""
             imports += listOf(Imports.Composable, Imports.Color, Imports.Painter)
             imports += "com.materialkolor.palette.rememberPainterThemeColor"
-            helpers += RememberImageColor
+            helpers += PenpotPictureGlow.RememberImageColor
             val read = "rememberImageColor($photo)"
             if (using.size == builds.size) return "    val $ImageColor: Color = $read\n"
             val condition: String =
-                using.joinToString(" || ") { build ->
-                    val test: String =
-                        build.variant.properties.entries.joinToString(" && ") { (property, value) ->
-                            "${parameterName(property)} == ${enumName(property)}.${entryName(value)}"
-                        }
-                    if (using.size > 1 && build.variant.properties.size > 1) "($test)" else test
-                }
+                if (sealed != null) value(builds.map { it.usesImageColor.toString() })
+                else
+                    using.joinToString(" || ") { build ->
+                        val test: String =
+                            build.variant.properties.entries.joinToString(" && ") {
+                                (property, value) ->
+                                "${parameterName(property)} == ${enumName(property)}.${entryName(value)}"
+                            }
+                        if (using.size > 1 && build.variant.properties.size > 1) "($test)" else test
+                    }
             return "    val $ImageColor: Color = if ($condition) $read else Color.Transparent\n"
+        }
+
+        /** The `FocusManager` that the keys of its fields move the focus with. */
+        private fun renderFocusManager(builds: List<VariantBuild>): String {
+            if (builds.none { it.usesFocusManager }) return ""
+            imports += PenpotKeyboard.FocusManagerImports
+            return PenpotKeyboard.FocusManagerLine
+        }
+
+        /** What gives the focus to a field from the click on its box: see [isFieldArea]. */
+        private fun renderFieldFocus(builds: List<VariantBuild>): String {
+            if (builds.none { it.usesFieldFocus }) return ""
+            imports += listOf(Imports.Remember, "androidx.compose.ui.focus.FocusRequester")
+            return "    val $FieldFocus: FocusRequester = remember { FocusRequester() }\n"
+        }
+
+        /**
+         * What a field changes with its focus and its error, as `labelStateColor`, over the value
+         * of its variant.
+         */
+        private fun renderStates(builds: List<VariantBuild>): String = buildString {
+            if (builds.any { it.usesFieldMessage }) {
+                imports += PenpotFieldMessage.HeightImports
+                appendLine(
+                    "    val ${PenpotFieldMessage.Height}: MutableIntState = " +
+                        "remember { mutableIntStateOf(0) }"
+                )
+            }
+            if (builds.any { it.usesFocus }) {
+                imports += PenpotFieldStates.FocusImports
+                appendLine(
+                    "    val ${PenpotFieldStates.IsFocused}: Boolean by " +
+                        "${PenpotFieldStates.Source}.collectIsFocusedAsState()"
+                )
+            }
+            builds
+                .flatMap { it.stateValues.keys }
+                .distinct()
+                .forEach { name ->
+                    val any: StateValue = builds.firstNotNullOf { it.stateValues[name] }
+                    val values: List<StateValue> = builds.map { it.stateValues[name] ?: any }
+                    fun of(read: (StateValue) -> String): String = value(values.map(read))
+                    val branches: List<String> =
+                        listOfNotNull(
+                            any.error?.let {
+                                "${PenpotFieldStates.Error} != null -> " +
+                                    of { it.error ?: it.base }
+                            },
+                            any.focused?.let {
+                                "${PenpotFieldStates.IsFocused} -> ${of { it.focused ?: it.base }}"
+                            },
+                            "else -> ${of { it.base }}",
+                        )
+                    val (type: String, function: String) =
+                        when (any.kind) {
+                            StateValue.Kind.Color -> "Color" to PenpotFieldStates.AnimatedColor
+                            StateValue.Kind.Border ->
+                                "BorderStroke?" to PenpotFieldStates.AnimatedBorder
+                        }
+                    appendLine("    val $name: $type =")
+                    appendLine("        $function(")
+                    appendLine("            when {")
+                    branches.forEach { appendLine("                $it") }
+                    appendLine("            }")
+                    appendLine("        )")
+                }
         }
 
         private fun renderClickSources(builds: List<VariantBuild>): String = buildString {
@@ -1797,59 +3592,180 @@ internal class PenpotComponentGenerator(
             }
         }
 
-        private fun renderBody(builds: List<VariantBuild>): String {
-            val roots: List<Call> = builds.map { requireNotNull(it.root) }
-            val merged: Call? =
-                if (roots.all { it.sameShape(roots.first()) }) merge(roots) else null
+        /**
+         * Each call of the body is in a function of its own, as the body is so long that the JVM
+         * can't have it in one method: 64 KB.
+         */
+        private var splits: Boolean = false
+
+        /** The body of the composable of [builds]: see [renderBody] and [splits]. */
+        private fun body(builds: List<VariantBuild>): String {
+            val body: String = renderBody(builds)
+            if (body.lines().size <= MaxBodyLines) return body
+            splits = true
+            return renderBody(builds)
+        }
+
+        /** The [call] of a branch at [indent], or in a function of its own: see [splits]. */
+        private fun StringBuilder.renderBranch(call: Call, indent: String) {
+            if (!splits) {
+                renderCall(call, indent = indent, isRoot = true, inline = true)
+                return
+            }
+            appendLine("{")
+            renderSplit(call, "$indent    ")
+            appendLine("$indent}")
+        }
+
+        private fun StringBuilder.renderSplit(call: Call, indent: String) {
+            appendLine("$indent@Composable")
+            appendLine("${indent}fun $SplitFunction() {")
+            renderCall(call, indent = "$indent    ", isRoot = true)
+            appendLine("$indent}")
+            appendLine("$indent$SplitFunction()")
+        }
+
+        /**
+         * The code of the [builds] of the variants whose code is written, at [indent]: one call if
+         * they can share it, else a `when` of the variant, with one call for the ones that share
+         * it; with a [sealed] property, a `when` of its value first, as `is
+         * CalendarDayPurpose.Status -> with(purpose) { … }`.
+         */
+        private fun renderBody(builds: List<VariantBuild>, indent: String = "    "): String {
+            val plan: SealedProperty? = sealed
+            if (plan != null && scope == null) {
+                return sealedWhen(plan, indent) { sealedValue, inner ->
+                    renderBody(sealedValue.indices.map(builds::get), inner)
+                }
+            }
+            val groups: MutableList<MutableList<Pair<PenpotVariant, Call>>> = mutableListOf()
+            builds.forEach { build ->
+                val root: Call = requireNotNull(build.root)
+                val group: MutableList<Pair<PenpotVariant, Call>> =
+                    groups.firstOrNull { (first) -> first.second.sameShape(root) }
+                        ?: mutableListOf<Pair<PenpotVariant, Call>>().also(groups::add)
+                group += build.variant to root
+            }
             return buildString {
-                if (merged != null) {
-                    renderCall(merged, indent = "    ", isRoot = true)
+                val shared: List<Call>? = groups.singleOrNull()?.map { it.second }
+                if (shared != null) {
+                    if (splits) renderSplit(merge(shared), indent)
+                    else renderCall(merge(shared), indent = indent, isRoot = true)
                 } else {
-                    appendLine("    ${whenHeader()} {")
-                    builds.forEachIndexed { index, build ->
-                        append("        ${branch(build.variant, index == builds.lastIndex)} -> ")
-                        renderCall(
-                            requireNotNull(build.root),
-                            indent = "        ",
-                            isRoot = true,
-                            inline = true,
+                    appendLine("$indent${whenHeader()} {")
+                    groups.forEachIndexed { index, group ->
+                        val variants: List<PenpotVariant> = group.map { it.first }
+                        val calls: List<Call> = group.map { it.second }
+                        append("$indent    ${branch(variants, index == groups.lastIndex)} -> ")
+                        renderBranch(
+                            calls.singleOrNull() ?: inGroup(variants) { merge(calls) },
+                            indent = "$indent    ",
                         )
                     }
-                    appendLine("    }")
+                    appendLine("$indent}")
                 }
             }
         }
 
+        /**
+         * A `when` of the value of the sealed property [plan], at [indent], with the code that
+         * [write] writes for the variants of each value inside it, where its class is the receiver
+         * and the code only tells its variants apart.
+         */
+        private fun sealedWhen(
+            plan: SealedProperty,
+            indent: String,
+            write: (SealedValue, String) -> String,
+        ): String = buildString {
+            val property: String = parameterName(plan.property)
+            appendLine("${indent}when ($property) {")
+            plan.values.forEach { sealedValue ->
+                val head: String =
+                    if (sealedValue.isObject) "${sealedValue.type} -> {"
+                    else "is ${sealedValue.type} -> with($property) {"
+                appendLine("$indent    $head")
+                append(inScope(sealedValue) { write(sealedValue, "$indent        ") })
+                appendLine("$indent    }")
+            }
+            appendLine("$indent}")
+        }
+
         private fun whenHeader(): String =
-            if (propertyNames.size == 1) "when (${parameterName(propertyNames.single())})"
+            if (scopeProperties.size == 1) "when (${parameterName(scopeProperties.single())})"
             else "when"
 
-        private fun branch(variant: PenpotVariant, isLast: Boolean): String =
-            if (propertyNames.size == 1) {
-                val property: String = propertyNames.single()
-                "${enumName(property)}.${entryName(variant.properties.getValue(property))}"
+        /** The branch of the [variants] that share a call. */
+        private fun branch(variants: List<PenpotVariant>, isLast: Boolean): String {
+            val branches: List<String> = variants.map { branch(it, isLast = false) }
+            return when {
+                variants.size == 1 -> branch(variants.single(), isLast)
+                scopeProperties.size == 1 -> branches.joinToString()
+                isLast -> "else"
+                else -> branches.joinToString(" || ") { "($it)" }
+            }
+        }
+
+        private fun branch(variant: PenpotVariant, isLast: Boolean): String {
+            val properties: List<String> = scopeProperties
+            return if (properties.size == 1) {
+                val property: String = properties.single()
+                "${enumOf(property)}.${entryName(variant.properties.getValue(property))}"
             } else if (isLast) {
                 "else"
-            } else {
+            } else if (scope == null && group == null) {
                 variant.properties.entries.joinToString(" && ") { (property, value) ->
                     "${parameterName(property)} == ${enumName(property)}.${entryName(value)}"
                 }
+            } else {
+                properties.joinToString(" && ") { property ->
+                    val value: String = variant.properties.getValue(property)
+                    "${parameterName(property)} == ${enumOf(property)}.${entryName(value)}"
+                }
             }
+        }
 
-        /** One value per variant, as a `when` if they differ. */
+        /**
+         * One value per variant whose code is written, as a `when` if they differ; with a [sealed]
+         * property, a `when` of its value first.
+         */
         private fun value(values: List<String>): String {
             if (values.distinct().size == 1) return values.first()
-            val variants: List<PenpotVariant> = component.variants
-            return if (propertyNames.size == 1) {
+            // A lambda without parameters is the block of the branch without parentheses
+            if (values.any(LambdaWithoutParameters::containsMatchIn)) {
+                return value(values.map { "($it)" })
+            }
+            val plan: SealedProperty? = sealed
+            if (plan != null && scope == null) {
+                val property: String = parameterName(plan.property)
                 val branches: String =
-                    variants.indices
-                        .groupBy { values[it] }
-                        .entries
-                        .joinToString("; ") { (value, indexes) ->
-                            indexes.joinToString { branch(variants[it], isLast = false) } +
-                                " -> $value"
-                        }
+                    plan.values.joinToString("; ") { sealedValue ->
+                        val inner: String =
+                            inScope(sealedValue) {
+                                value(sealedValue.indices.map(values::get))
+                            }
+                        if (sealedValue.isObject) "${sealedValue.type} -> $inner"
+                        else "is ${sealedValue.type} -> with($property) { $inner }"
+                    }
+                return "when ($property) { $branches }"
+            }
+            if (scope != null) scopeVaries = true
+            val variants: List<PenpotVariant> = scopeVariants
+            return if (scopeProperties.size == 1) {
+                val entries: List<Pair<String, List<Int>>> =
+                    variants.indices.groupBy { values[it] }.toList()
+                val branches: String =
+                    entries.withIndex().joinToString("; ") { (index, entry) ->
+                        val (value: String, indexes: List<Int>) = entry
+                        // The variants of a group aren't all the values of the property
+                        val isElse: Boolean = group != null && index == entries.lastIndex
+                        val names: String =
+                            if (isElse) "else"
+                            else indexes.joinToString { branch(variants[it], isLast = false) }
+                        "$names -> $value"
+                    }
                 "${whenHeader()} { $branches }"
+            } else if (variants.size > MostListedVariants) {
+                nestedValue(variants.indices.toList(), variants, values)
             } else {
                 val branches: String =
                     variants.indices.joinToString("; ") { index ->
@@ -1860,28 +3776,73 @@ internal class PenpotComponentGenerator(
         }
 
         /**
-         * The default of a slot marked with `()`: a lambda with the design's content of each
-         * variant, one call if they can share it, else a `when` of the variant, empty in the
-         * variants without the layer.
+         * The value of the variants at [indexes], as a `when` of the property that tells them apart
+         * best, with another one inside for the values of it that aren't enough: a component with
+         * many variants would be too long with a line for each one.
          */
-        private fun slotDefault(calls: List<Call?>): String {
+        private fun nestedValue(
+            indexes: List<Int>,
+            variants: List<PenpotVariant>,
+            values: List<String>,
+        ): String {
+            if (indexes.distinctBy(values::get).size == 1) return values[indexes.first()]
+            fun parts(property: String): Map<String, List<Int>> = indexes.groupBy {
+                variants[it].properties.getValue(property)
+            }
+            val property: String =
+                scopeProperties
+                    .filter { parts(it).size > 1 }
+                    .minBy { name -> parts(name).values.sumOf { it.distinctBy(values::get).size } }
+            val branches: List<Pair<List<String>, String>> =
+                parts(property)
+                    .map { (value, part) -> value to nestedValue(part, variants, values) }
+                    .groupBy({ it.second }, { "${enumOf(property)}.${entryName(it.first)}" })
+                    .map { (value, names) -> names to value }
+            if (branches.size == 1) return branches.single().second
+            val code: String =
+                branches.withIndex().joinToString("; ") { (index, branch) ->
+                    val (names: List<String>, value: String) = branch
+                    "${if (index == branches.lastIndex) "else" else names.joinToString()} -> $value"
+                }
+            return "when (${parameterName(property)}) { $code }"
+        }
+
+        /**
+         * The default of a slot marked with `()`, declared at [indent]: a lambda with the design's
+         * content of each variant, one call if they can share it, else a `when` of the variant,
+         * empty in the variants without the layer.
+         */
+        private fun slotDefault(calls: List<Call?>, indent: String = "    "): String =
+            "{\n${slotBody(calls, "$indent    ")}$indent}"
+
+        /** The statements of [slotDefault] at [indent]. */
+        private fun slotBody(calls: List<Call?>, indent: String): String = buildString {
             val present: List<Call> = calls.filterNotNull()
-            val variants: List<PenpotVariant> = component.variants
-            val body: String = buildString {
-                if (present.size == calls.size && present.all { it.sameShape(present.first()) }) {
-                    renderCall(merge(present), indent = "        ")
-                } else {
-                    appendLine("        ${whenHeader()} {")
+            val plan: SealedProperty? = sealed
+            when {
+                present.size == calls.size && present.all { it.sameShape(present.first()) } ->
+                    renderCall(merge(present), indent = indent)
+                plan != null && scope == null ->
+                    append(
+                        sealedWhen(plan, indent) { sealedValue, inner ->
+                            slotBody(sealedValue.indices.map(calls::get), inner)
+                        }
+                    )
+                // None of the variants of a value of the sealed property has the layer
+                present.isEmpty() -> Unit
+                else -> {
+                    if (scope != null) scopeVaries = true
+                    val variants: List<PenpotVariant> = scopeVariants
+                    appendLine("$indent${whenHeader()} {")
                     calls.forEachIndexed { index, call ->
                         val isLast: Boolean = index == calls.lastIndex
-                        append("            ${branch(variants[index], isLast)} -> ")
+                        append("$indent    ${branch(variants[index], isLast)} -> ")
                         if (call == null) appendLine("{}")
-                        else renderCall(call, indent = "            ", inline = true)
+                        else renderCall(call, indent = "$indent    ", inline = true)
                     }
-                    appendLine("        }")
+                    appendLine("$indent}")
                 }
             }
-            return "{\n$body    }"
         }
 
         private fun Call.sameShape(other: Call): Boolean =
@@ -1975,17 +3936,164 @@ internal class PenpotComponentGenerator(
 
         private fun Arg.inline(): String = if (name == null) text() else "$name = ${text()}"
 
-        private fun Call.inline(): String = "$function(${arguments.joinToString { it.inline() }})"
+        private fun Call.inline(): String =
+            if (!isBlock) "$function(${arguments.joinToString { it.inline() }})"
+            else
+                buildString {
+                    appendLine()
+                    appendLine("    $function(")
+                    arguments.forEach { appendLine("        ${it.inline()},") }
+                    appendLine("    )")
+                }
+
+        /** How the screens call the composable: its parameters, as [file] declares them. */
+        private fun api(
+            params: List<Param>,
+            members: Map<SealedValue, List<Param>>,
+            builds: List<VariantBuild>,
+        ): PenpotComponentApi {
+            val lists: List<String> = params.mapNotNull { it.list }.distinct()
+            val typeParameters: Map<String, String> =
+                lists.withIndex().associate { (index, list) ->
+                    list to if (lists.size == 1) "T" else "T${index + 1}"
+                }
+            fun parameter(param: Param): PenpotComponentParameter =
+                PenpotComponentParameter(
+                    name = param.name.removeSurrounding("`"),
+                    type =
+                        param.list?.let {
+                            param.type.replace(TypeParameter, typeParameters.getValue(it))
+                        } ?: param.type,
+                    kind = PenpotComponentParameter.Kind.valueOf(param.kind.name),
+                    doc = param.doc,
+                    hasDefault = param.default != null,
+                    default = param.default,
+                    // The ones of the drawings too, which the components import apart
+                    imports =
+                        typeImports(param.type).toSet() +
+                            DrawingTypeImports.filterKeys { name ->
+                                    Regex("\\b$name\\b").containsMatchIn(param.type)
+                                }
+                                .values,
+                )
+            fun variant(property: String, enum: String, variants: List<PenpotVariant>) =
+                PenpotComponentVariant(
+                    enum = enum,
+                    entries =
+                        variants
+                            .mapNotNull { it.properties[property] }
+                            .distinct()
+                            .associateWith(::entryName),
+                )
+            val plan: SealedProperty? = sealed
+            val nested: Set<String> = plan?.values?.flatMap { it.nested }?.toSet().orEmpty()
+            return PenpotComponentApi(
+                penpotName = component.name,
+                function = functionName,
+                marks = component.marks,
+                lines =
+                    component.variants
+                        .flatMap { texts(it.root) }
+                        .mapNotNull { text -> text.maxLines?.let { text.name.trim() to it } }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, lines) -> lines.max() },
+                typeParameters = typeParameters.values.toList(),
+                parameters = params.map(::parameter),
+                iconFunction = iconFunction,
+                isClicked = isClicked(component),
+                clickLooks =
+                    component.variants.associate { it.properties to clickLook(component, it) },
+                unclicked =
+                    if (isClicked(component))
+                        component.variants
+                            .filter { it.marks.clickable == null }
+                            .map { it.properties }
+                            .toSet()
+                    else emptySet(),
+                states = drawnStates.api(),
+                hasClicks = hasClicks(component),
+                fillsWidth = fillsWidth(component),
+                itemIcons =
+                    builds
+                        .flatMap { it.itemCopies.entries }
+                        .groupBy({ it.key.removeSurrounding("`") }, { it.value })
+                        .mapValues { (_, copies) ->
+                            copies
+                                .flatten()
+                                .filter { it.isIcon }
+                                // An item that is an icon itself is the layer ""
+                                .groupBy { it.layer.orEmpty() }
+                                .mapValues { (_, same) -> same.first().values }
+                        },
+                itemCopies =
+                    builds
+                        .flatMap { it.itemCopies.entries }
+                        .groupBy({ it.key.removeSurrounding("`") }, { it.value })
+                        .mapValues { (_, copies) ->
+                            copies
+                                .flatten()
+                                .filter { !it.isIcon && it.layer == null }
+                                .groupBy { it.component }
+                                .mapValues { (_, same) -> sameItemValues(same) }
+                                .filterValues { it.isNotEmpty() }
+                        }
+                        .filterValues { it.isNotEmpty() },
+                unspecified =
+                    builds
+                        .filter { it.unspecified.isNotEmpty() }
+                        .associate { it.variant.properties to it.unspecified },
+                variants =
+                    propertyNames
+                        .filter { it != plan?.property && it !in nested }
+                        .associateWith { variant(it, enumName(it), component.variants) },
+                sealed =
+                    plan
+                        ?.let {
+                            mapOf(
+                                it.property to
+                                    PenpotComponentSealed(
+                                        type = it.type,
+                                        values =
+                                            it.values.associate { sealedValue ->
+                                                sealedValue.value to
+                                                    PenpotComponentSealedValue(
+                                                        type = sealedValue.type,
+                                                        parameters =
+                                                            members
+                                                                .getValue(sealedValue)
+                                                                .map(::parameter),
+                                                        variants =
+                                                            sealedValue.nested.associateWith {
+                                                                property ->
+                                                                variant(
+                                                                    property,
+                                                                    sealedValue.enums.getValue(
+                                                                        property
+                                                                    ),
+                                                                    sealedValue.variants,
+                                                                )
+                                                            },
+                                                    )
+                                            },
+                                    )
+                            )
+                        }
+                        .orEmpty(),
+            )
+        }
 
         private fun file(
             params: List<Param>,
+            members: Map<SealedValue, List<Param>>,
             body: String,
             official: PenpotMaterial3Call?,
         ): String {
             official?.let { imports += it.imports }
             imports += Imports.Composable
             imports += Imports.Modifier
-            params.forEach { param -> imports += typeImports(param.type) }
+            (params + members.values.flatten()).forEach { param ->
+                imports += typeImports(param.type)
+            }
             val lists: List<String> = params.mapNotNull { it.list }.distinct()
             val typeParameters: Map<String, String> =
                 lists.withIndex().associate { (index, list) ->
@@ -2005,18 +4113,7 @@ internal class PenpotComponentGenerator(
                 }
                 imports.forEach { appendLine("import $it") }
                 appendLine()
-                propertyNames.forEach { property ->
-                    appendLine(
-                        "/** The `$property` variants of [$functionName], as Penpot names them. */"
-                    )
-                    appendLine("public enum class ${enumName(property)} {")
-                    component.variants
-                        .mapNotNull { it.properties[property] }
-                        .distinct()
-                        .forEach { appendLine("    ${entryName(it)},") }
-                    appendLine("}")
-                    appendLine()
-                }
+                append(variantTypes(members))
                 // Required, modifier, optional and the content slot, as Compose components
                 val trailing: Param? =
                     params
@@ -2040,8 +4137,10 @@ internal class PenpotComponentGenerator(
                 fun doc(param: Param) {
                     val unused: Boolean =
                         official != null &&
-                            param.name in style.params.map { it.name } &&
-                            param.name !in official.styles
+                            if (param.isLayerStyle) !official.uses(param)
+                            else
+                                param.name in style.params.map { it.name } &&
+                                    param.name !in official.styles
                     val note: String = if (unused) " Not used in `${theme?.theme}`." else ""
                     appendLine(" * @param ${param.name.removeSurrounding("`")} ${param.doc}$note")
                 }
@@ -2087,7 +4186,8 @@ internal class PenpotComponentGenerator(
                                 official.body.contains("${param.name} ==") ||
                                     official.body.contains("when (${param.name})")
                             ParamKind.Style ->
-                                param.name !in styles || param.name in official.styles
+                                if (param.isLayerStyle) official.uses(param)
+                                else param.name !in styles || param.name in official.styles
                             else -> true
                         }
                     }
@@ -2129,6 +4229,98 @@ internal class PenpotComponentGenerator(
             }
         }
 
+        /**
+         * The enum of each variant property, and the sealed interface of the [sealed] one, with the
+         * [members] of the class of each value and the enums of its nested properties.
+         */
+        private fun variantTypes(members: Map<SealedValue, List<Param>>): String = buildString {
+            fun enum(name: String, doc: String, values: List<String>) {
+                appendLine("/** $doc */")
+                appendLine("public enum class $name {")
+                values.forEach { appendLine("    ${entryName(it)},") }
+                appendLine("}")
+                appendLine()
+            }
+            val plan: SealedProperty? = sealed
+            val written: MutableSet<String> = mutableSetOf()
+            propertyNames.forEach { property ->
+                val holders: List<SealedValue> =
+                    plan?.values?.filter { property in it.nested }.orEmpty()
+                when {
+                    plan != null && property == plan.property -> sealedInterface(plan, members)
+                    holders.isNotEmpty() ->
+                        holders
+                            .groupBy { it.enums.getValue(property) }
+                            .filterKeys { it !in written }
+                            .forEach { (name, values) ->
+                                written += name
+                                val classes: String =
+                                    values.joinToString(" and ") { "[${it.type}]" }
+                                enum(
+                                    name = name,
+                                    doc =
+                                        "The `$property` variants of $classes, as Penpot names them.",
+                                    values =
+                                        values
+                                            .flatMap { it.variants }
+                                            .mapNotNull { it.properties[property] }
+                                            .distinct(),
+                                )
+                            }
+                    else ->
+                        enum(
+                            name = enumName(property),
+                            doc =
+                                "The `$property` variants of [$functionName], as Penpot names them.",
+                            values =
+                                component.variants
+                                    .mapNotNull { it.properties[property] }
+                                    .distinct(),
+                        )
+                }
+            }
+        }
+
+        /** The sealed interface of [plan], with a class for each value that holds its [members]. */
+        private fun StringBuilder.sealedInterface(
+            plan: SealedProperty,
+            members: Map<SealedValue, List<Param>>,
+        ) {
+            appendLine("/**")
+            appendLine(
+                " * The `${plan.property}` variants of [$functionName], as Penpot names them, each " +
+                    "one with what only its variants have."
+            )
+            appendLine(" */")
+            appendLine("public sealed interface ${plan.type} {")
+            plan.values.forEach { sealedValue ->
+                val fields: List<Param> = members.getValue(sealedValue)
+                val name: String = entryName(sealedValue.value)
+                val doc = "The `${plan.property}=${sealedValue.value}` variants."
+                appendLine()
+                if (fields.isEmpty()) {
+                    appendLine("    /** $doc */")
+                    appendLine("    public data object $name : ${plan.type}")
+                    return@forEach
+                }
+                appendLine("    /**")
+                appendLine("     * $doc")
+                appendLine("     *")
+                fields.forEach {
+                    appendLine("     * @property ${it.name.removeSurrounding("`")} ${it.doc}")
+                }
+                appendLine("     */")
+                appendLine("    public data class $name(")
+                fields.forEach { field ->
+                    val default: String = field.default?.let { " = $it" }.orEmpty()
+                    appendLine("        public val ${field.name}: ${field.type}$default,")
+                }
+                appendLine("    ) : ${plan.type}")
+            }
+            appendLine("}")
+            appendLine()
+        }
+
         /** The implementation of each theme, so another one has its own without a new API. */
         private fun implementations(all: List<Param>, official: List<Param>): String {
             val group: PenpotThemeGroup = requireNotNull(material3Group)
@@ -2162,7 +4354,10 @@ internal class PenpotComponentGenerator(
 
             val label: String = variant.label()
             val params: MutableList<Param> = mutableListOf()
-            val problems: MutableList<Pair<PenpotComponentRule, String>> = mutableListOf()
+            val problems: MutableList<Problem> = mutableListOf()
+
+            /** The layers of the variant down to the one that is drawing, by name. */
+            private val layerNames: MutableList<String> = mutableListOf()
             var root: Call? = null
 
             /** The texts and the icons that are parameters, by parameter. */
@@ -2193,8 +4388,89 @@ internal class PenpotComponentGenerator(
              */
             val clickSources: MutableMap<String, String> = mutableMapOf()
 
+            /** The space around the clicked layers whose neighbors are near. */
+            private val clickSpaces: MutableMap<PenpotShape, Call> = java.util.IdentityHashMap()
+
+            /**
+             * Finds the space of the clicked layers of a flex [board], up to their neighbors and to
+             * the edges of a board with a background.
+             */
+            private fun markClickSpaces(board: PenpotShape) {
+                if (board.layout != "flex") return
+                fun distance(
+                    key: String,
+                    value: Double?,
+                    shape: PenpotShape = board,
+                ): PenpotClickEffects.Distance =
+                    PenpotClickEffects.Distance(value ?: 0.0) {
+                        if (!shape.isSet(key, value ?: 0.0)) null
+                        else tokenReference(shape, shape.tokens[key], TokenKind.Dp, key)
+                    }
+                fun margin(shape: PenpotShape): List<PenpotClickEffects.Distance> = MarginKeys.map {
+                    distance(it, shape.margin[it], shape)
+                }
+                val isVertical: Boolean = board.flexDirection.startsWith("column")
+                val (gapKey: String, linesKey: String) =
+                    if (isVertical) "rowGap" to "columnGap" else "columnGap" to "rowGap"
+                val flow: List<PenpotShape> = board.children.filterNot { it.isAbsolute }
+                // What is left between the layers isn't known, unless one of them takes it all
+                val isFilled: Boolean = flow.any {
+                    (if (isVertical) it.verticalSizing else it.horizontalSizing) == "fill"
+                }
+                val gap: PenpotClickEffects.Distance? =
+                    distance(gapKey, board.gap[gapKey]).takeIf {
+                        it.value > 0.0 || isFilled || !board.justifyContent.startsWith("space-")
+                    }
+                flow.forEachIndexed { index, layer ->
+                    val main: PenpotComponent? = componentsByName[layer.component]
+                    val kind: PenpotClickEffects.Kind =
+                        when {
+                            layer === visibilityLayer -> PenpotClickEffects.Kind.Circle
+                            main != null ->
+                                if (isClicked(main)) clickLook(main, variantOf(layer, main)).kind
+                                else null
+                            layer.clicked != null -> clickLook(counterparts(layer)).kind
+                            else -> null
+                        } ?: return@forEachIndexed
+                    fun neighbor(at: Int, side: Int): PenpotClickEffects.Neighbor? =
+                        flow.getOrNull(at)?.let {
+                            PenpotClickEffects.Neighbor(hasClicks(it), margin(it)[side])
+                        }
+                    val spaces: List<Pair<String, String>> =
+                        PenpotClickEffects.spaces(
+                            PenpotClickEffects.Clicked(kind, layer.width, layer.height),
+                            PenpotClickEffects.Place(
+                                isVertical = isVertical,
+                                before = neighbor(index - 1, if (isVertical) 2 else 1),
+                                after = neighbor(index + 1, if (isVertical) 0 else 3),
+                                gap = gap,
+                                lines =
+                                    distance(linesKey, board.gap[linesKey]).takeIf {
+                                        board.wrap == "wrap"
+                                    },
+                                padding =
+                                    PaddingKeys.map { distance(it, board.padding[it]) }
+                                        .takeIf {
+                                            board.fills.isNotEmpty() || board.strokes.isNotEmpty()
+                                        },
+                                margin = margin(layer),
+                            ),
+                        )
+                    if (spaces.isEmpty()) return@forEachIndexed
+                    if (spaces.any { it.second == "0.dp" }) imports += Imports.Dp
+                    clickSpaces[layer] =
+                        Call(
+                            PenpotClickEffects.space(themePrefix),
+                            spaces.map { (side, code) -> Arg(side, code) },
+                        )
+                }
+            }
+
             /** The design's content of each slot marked with `()` in this variant, by parameter. */
             val slotDefaults: MutableMap<String, Call> = mutableMapOf()
+
+            /** The colors that each slot takes and this variant doesn't give: see [slotColors]. */
+            val unspecified: MutableMap<String, Set<String>> = mutableMapOf()
 
             /** The copies that the items of each list draw, by the parameter of the item. */
             val itemCopies: MutableMap<String, List<ItemCopy>> = mutableMapOf()
@@ -2209,6 +4485,53 @@ internal class PenpotComponentGenerator(
             private val conditions: MutableMap<PenpotShape, String> = mutableMapOf()
 
             private val paramLayers: MutableMap<String, String> = mutableMapOf()
+
+            /**
+             * The parameter of each picture that a blurred copy draws again: see [blurredCopies].
+             */
+            private val pictureParams: MutableMap<PenpotShape, String> = mutableMapOf()
+
+            /** The pictures that the glow behind them draws again: see [pictureGlow]. */
+            private val glowPictures: MutableSet<PenpotShape> = mutableSetOf()
+
+            /**
+             * The pictures that are a blurred copy of another one of this variant, as the glow
+             * behind a photo, by that picture: the same image, one blurred, or inside a blurred
+             * board, and the other one not. Both are always the same picture, so they share its
+             * parameter. With two pictures of the same image, which one it copies isn't known, so
+             * each one keeps its own.
+             */
+            private val blurredCopies: Map<PenpotShape, PenpotShape> by lazy {
+                val pictures: MutableList<Pair<PenpotShape, Boolean>> = mutableListOf()
+                fun collect(shape: PenpotShape, isInBlur: Boolean) {
+                    val isBlurred: Boolean = isInBlur || shape.blur?.type == LayerBlur
+                    if (isPicture(shape) && shape.componentKind != PenpotComponentKind.Icon) {
+                        pictures += shape to isBlurred
+                    }
+                    if (shape.component == null) {
+                        shape.children.forEach { collect(it, isBlurred) }
+                    }
+                }
+                collect(variant.root, isInBlur = false)
+                val (blurred, sharp) = pictures.partition { it.second }
+                blurred
+                    .mapNotNull { (copy) ->
+                        sharp
+                            .map { it.first }
+                            .filter { it.hasPictureOf(copy) }
+                            .distinctBy { it.name }
+                            .singleOrNull()
+                            ?.let { copy to it }
+                    }
+                    .toMap()
+            }
+
+            private fun PenpotShape.hasPictureOf(other: PenpotShape): Boolean {
+                if (component != null || other.component != null)
+                    return component == other.component
+                val image: JsonElement? = fills.firstNotNullOfOrNull { it["image"] }
+                return image != null && image == other.fills.firstNotNullOfOrNull { it["image"] }
+            }
 
             /** The copies reported as neither a list nor different parameters, once. */
             private val repeatedCopies: MutableSet<PenpotShape> = mutableSetOf()
@@ -2284,12 +4607,284 @@ internal class PenpotComponentGenerator(
                     }
                 }
 
+            /** The layers of a calendar, whose days its dates give. */
+            val calendarLayers: PenpotCalendarLayers? =
+                marks.calendar?.let { view ->
+                    (PenpotCalendarLayers.of(view, variant.root)
+                            as? PenpotCalendarLayers.Result.Found)
+                        ?.layers
+                }
+
+            /** The sizes and the gaps of the days of a calendar. */
+            var calendarStyle: PenpotCalendarStyle? = null
+
+            /** The folder of the colors that change with the month of a calendar. */
+            var monthColors: String? = null
+                private set
+
+            /** The names of the days of the week of a calendar, each one in its column. */
+            private fun calendarWeekdays(
+                shape: PenpotShape,
+                parent: Parent,
+                parentShape: PenpotShape?,
+            ): Call? {
+                imports += Imports.BasicText
+                val weekday: String = PenpotCalendarParameter.Weekday
+                fun label(text: PenpotShape): Call? {
+                    val textStyle: TextStyleCall = textStyle(text) ?: return null
+                    return Call(
+                        function = "BasicText",
+                        arguments =
+                            listOf(
+                                Arg("text", "$weekday(dayOfWeek)"),
+                                Arg("style", call = textStyle.call),
+                            ) + lineArguments(text, Parent.Row, shape),
+                        modifiers = listOf(baseline(text)),
+                    )
+                }
+                val marks: List<PenpotShape> = shape.children.filter { it.type != "text" }
+                if (marks.isNotEmpty()) {
+                    return markedWeekdays(shape, marks, parent, parentShape, ::label)
+                }
+                val label: Call = label(shape.children.first()) ?: return null
+                imports += listOf(Imports.Row, Imports.Box, Imports.Alignment)
+                return Call(
+                    function = "Row",
+                    modifiers = placement(shape, parent, parentShape),
+                    children =
+                        listOf(
+                            Call(
+                                function = "daysOfWeek(firstDayOfWeek).forEach",
+                                lambda = listOf("dayOfWeek"),
+                                children =
+                                    listOf(
+                                        Call(
+                                            function = "Box",
+                                            arguments =
+                                                listOf(Arg("contentAlignment", "Alignment.Center")),
+                                            modifiers =
+                                                listOf(Call("weight", listOf(Arg(null, "1f")))),
+                                            children = listOf(label),
+                                        )
+                                    ),
+                            )
+                        ),
+                )
+            }
+
+            /**
+             * The names of the days of the week, with the ones of the weekend in [marks], a board
+             * with both or one for each, whose background is behind both. The two halves of the
+             * design are only one here, so their stroke, which hides their joint, isn't drawn: it
+             * has the color of their fill.
+             */
+            private fun markedWeekdays(
+                shape: PenpotShape,
+                marks: List<PenpotShape>,
+                parent: Parent,
+                parentShape: PenpotShape?,
+                label: (PenpotShape) -> Call?,
+            ): Call? {
+                val mark: PenpotShape = marks.first()
+                val fills: List<String?> = marks.map { it.tokens["fill"] }.distinct()
+                if (marks.sumOf { it.children.size } != Weekend.size || fills.size > 1) {
+                    problem(
+                        PenpotComponentRule.Layers,
+                        "${shape.what()} has ${marks.sumOf { it.children.size }} days of the week " +
+                            "in boards: only the 2 days of the weekend have one, or one each " +
+                            "with the same fill, and the other 5 are out of it",
+                    )
+                    return null
+                }
+                if (
+                    marks.any {
+                        it.strokes.isNotEmpty() && it.tokens["strokeColor"] != fills.single()
+                    }
+                ) {
+                    problem(
+                        PenpotComponentRule.Unsupported,
+                        "${mark.what()} has a stroke of another color than its fill, which the " +
+                            "days of the week don't draw: remove it, or give it the color of the fill",
+                    )
+                    return null
+                }
+                if (marks.any { it.strokes.isNotEmpty() }) weekendStrokes += component.name
+                val hasHeight: Boolean = mark.verticalSizing == "fix"
+                val height: String =
+                    if (!hasHeight) "null"
+                    else {
+                        val token: String? = mark.tokens["height"]
+                        tokenReference(mark, token, TokenKind.Dp, "height") {
+                            "${mark.prefix()}height ${mark.height.format()} is fixed: make it hug " +
+                                "or apply a sizing token to its height"
+                        } ?: return null
+                    }
+                val plain: PenpotShape = shape.children.first { it.type == "text" }
+                val days: String = Weekend.joinToString()
+                val fill: Call =
+                    background(mark, shapeExpression = null)
+                        ?: run {
+                            problem(
+                                PenpotComponentRule.Layers,
+                                "${mark.what()} has no fill, which is what marks its days: add one, or " +
+                                    "take its texts out of it",
+                            )
+                            return null
+                        }
+                imports += "androidx.compose.foundation.layout.PaddingValues"
+                // Of two halves, the corners of the start of the first one are the ones of both
+                val corners: String =
+                    (if (marks.size == 1) designShape(mark)
+                    else if (!mark.isSet("r1", mark.radius["r1"] ?: 0.0)) null
+                    else
+                        tokenReference(mark, mark.tokens["r1"], TokenKind.Dp, "r1")?.let {
+                            imports += Imports.RoundedCornerShape
+                            "RoundedCornerShape($it)"
+                        })
+                        ?: "RoundedCornerShape(0.dp)"
+                            .also { imports += listOf(Imports.RoundedCornerShape, Imports.Dp) }
+                val markedLabel: Call = label(mark.children.first()) ?: return null
+                val content: List<Call> =
+                    listOf(
+                        Call("if (dayOfWeek in weekend)", children = listOf(markedLabel)),
+                        Call("else", children = listOf(label(plain) ?: return null)),
+                    )
+                return Call(
+                    function = "${calendarPrefix}CalendarWeekdays",
+                    arguments =
+                        listOf(
+                            Arg("firstDayOfWeek", "firstDayOfWeek"),
+                            Arg("weekend", "setOf($days)"),
+                            Arg("color", fill.arguments.first().value),
+                            Arg("shape", corners),
+                            Arg(
+                                "contentPadding",
+                                paddingValues(mark, mark.padding, PaddingKeys, what = "padding"),
+                            ),
+                            Arg("height", height),
+                        ),
+                    modifiers =
+                        placement(shape, parent, parentShape) +
+                            listOfNotNull(
+                                padding(shape, shape.padding, PaddingKeys, what = "padding")
+                            ),
+                    lambda = listOf("weekend", "dayOfWeek"),
+                    children = content,
+                )
+            }
+
+            /**
+             * The place of the days, or of the months, of a calendar, whose code its card takes.
+             */
+            private fun calendarContent(
+                layers: PenpotCalendarLayers,
+                parent: Parent,
+                parentShape: PenpotShape?,
+            ): Call? {
+                val view: PenpotCalendarView = marks.calendar ?: return null
+                val isMonths: Boolean = view == PenpotCalendarView.Months
+                val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+                fun gap(shape: PenpotShape, key: String): String? {
+                    val value: Double = shape.gap[key] ?: 0.0
+                    if (!shape.isSet(key, value)) return null
+                    return tokenReference(shape, shape.tokens[key], TokenKind.Dp, key) {
+                        "${shape.prefix()}the gap ${value.format()} has no token: " +
+                            hints.apply(PenpotTokenHints.Kind.Spacing, value)
+                    }
+                }
+                val content: PenpotShape = layers.content
+                val row: PenpotShape = layers.rows.first()
+                if (!isMonths) {
+                    layers.rows
+                        .filter { it.isSet("columnGap", it.gap["columnGap"] ?: 0.0) }
+                        .forEach {
+                            problem(
+                                PenpotComponentRule.Layout,
+                                "${it.what()} is a week of `$mark`, whose 7 days have equal " +
+                                    "columns: remove its gap, and spread its days",
+                            )
+                        }
+                }
+                val item: PenpotShape = layers.items.first()
+                val main: PenpotShape? =
+                    componentsByName[layers.component]?.variants?.firstOrNull()?.root
+                val width: String? = item.tokens["width"] ?: main?.tokens?.get("width")
+                val height: String? = item.tokens["height"] ?: main?.tokens?.get("height")
+                val isFixed: Boolean = item.horizontalSizing == "fix"
+                val minWidth: String? =
+                    item.tokens["layoutItemMinW"] ?: main?.tokens?.get("layoutItemMinW")
+                if (isMonths && minWidth == null) {
+                    problem(
+                        PenpotComponentRule.Sizes,
+                        "it is `$mark`, but a month has no minimum width, which says how many " +
+                            "fit in a row: apply a sizing token to the minimum width of the main " +
+                            "of `${layers.component}`",
+                    )
+                }
+                fun size(name: String?): String? = name?.let {
+                    tokenReference(item, it, TokenKind.Dp, "width")
+                }
+                val hasYears: Boolean = !isMonths && variant.root.tokens["layoutItemMinW"] != null
+                val scaled: PenpotShape? = drawnStates.scaled
+                if (hasYears && scaled != null && scaled.tokens["layoutItemMinW"] == null) {
+                    problem(
+                        PenpotComponentRule.Sizes,
+                        "its smaller drawing has no minimum width, which says how narrow a month " +
+                            "of a year can be: apply a sizing token to it",
+                    )
+                }
+                calendarStyle =
+                    PenpotCalendarStyle(
+                        rowGap = gap(if (layers.rows.size > 1) content else row, "rowGap"),
+                        columnGap = if (isMonths) gap(row, "columnGap") else null,
+                        itemWidth = if (isFixed) size(width) else null,
+                        itemRatio =
+                            when {
+                                // As high as wide, with any width
+                                width != null && width == height -> "1f"
+                                item.proportionLock && item.height > 0.0 && height == null ->
+                                    "${item.width.format()}f / ${item.height.format()}f"
+                                else -> null
+                            },
+                        itemMinWidth = size(minWidth.takeIf { isMonths }),
+                        minWidth = size(variant.root.tokens["layoutItemMinW"]),
+                        scaledWidth = size(drawnStates.scaled?.tokens?.get("layoutItemMinW")),
+                        columns =
+                            if (layers.rows.size > 1) row.children.size
+                            else PenpotCalendarLayers.MonthsOfYear,
+                    )
+                val modifiers: List<Call> =
+                    placement(content, parent, parentShape) +
+                        decoration(content, shapeOf(content)) +
+                        listOfNotNull(
+                            padding(content, content.padding, PaddingKeys, what = "padding")
+                        )
+                imports += Imports.Box
+                return Call(
+                    function = "Box",
+                    modifiers = modifiers,
+                    children = listOf(Call(PenpotCalendarCode.Content)),
+                )
+            }
+
             private fun styleDefault(name: String, value: () -> String) {
                 if (name !in styleDefaults) styleDefaults[name] = value()
             }
 
             fun build() {
                 checkTextField()
+                if (errorState != null) {
+                    behavior(
+                        variant.root,
+                        name = PenpotFieldStates.Error,
+                        type = "String?",
+                        default = "null",
+                        doc =
+                            "the message of the error that `${marks.error}` shows, or null without " +
+                                "one. The field is drawn with an error until it is null: when to " +
+                                "check its text is of its caller.",
+                    )
+                }
                 root = node(variant.root, Parent.Root, parentShape = null)
                 if (marks.shadowFromImage) root = root?.let(::shadowsFromImage)
             }
@@ -2301,6 +4896,143 @@ internal class PenpotComponentGenerator(
 
             /** Its drop shadows or gradients take the color of [imagePhoto]. */
             var usesImageColor: Boolean = false
+
+            /** Its keys move the focus, with the `FocusManager` of the composition. */
+            var usesFocusManager: Boolean = false
+
+            /** The drawings of this variant of a field with the focus and with an error. */
+            private val index: Int = component.variants.indexOf(variant)
+            private val focusedState: PenpotDrawnStates.State? =
+                if (hasFieldCopy) null else drawnStates.focused.getOrNull(index)
+            private val errorState: PenpotDrawnStates.State? =
+                if (hasFieldCopy) null else drawnStates.error.getOrNull(index)
+
+            /** What changes with those states, by the name that the code gives it. */
+            val stateValues: MutableMap<String, StateValue> = mutableMapOf()
+
+            /** What is over the copy of its field needs the height of its message. */
+            var usesFieldMessage: Boolean = false
+                private set
+
+            /** Something is drawn while the field has the focus. */
+            val usesFocus: Boolean
+                get() = focusedState != null
+
+            /** The names of the boards from the root to [shape], and its own one. */
+            private fun pathOf(
+                shape: PenpotShape,
+                from: PenpotShape = variant.root,
+            ): List<String>? {
+                if (shape === from) return emptyList()
+                return from.children.firstNotNullOfOrNull { child ->
+                    pathOf(shape, child)?.let { listOf(child.name) + it }
+                }
+            }
+
+            /**
+             * The name of the value of [shape] that changes with the states of a field, over
+             * [base], or null if [read] gives them the same one: [read] is what they change, and
+             * [write] its code.
+             */
+            private fun <T> stateValue(
+                shape: PenpotShape,
+                kind: StateValue.Kind,
+                read: (PenpotShape) -> T,
+                write: (PenpotShape) -> String?,
+                base: () -> String?,
+            ): String? {
+                if (focusedState == null && errorState == null) return null
+                val path: List<String> = pathOf(shape) ?: return null
+                fun changed(state: PenpotDrawnStates.State?): String? {
+                    val (default: PenpotShape, drawn: PenpotShape) =
+                        state?.layers(path) ?: return null
+                    return if (read(default) == read(drawn)) null else write(drawn)
+                }
+                val focused: String? = changed(focusedState)
+                val error: String? = changed(errorState)
+                if (focused == null && error == null) return null
+                val layer: String = if (shape === variant.root) "" else shape.name
+                val name: String = "$layer state ${kind.name}".trim().toCamelName()
+                val value = StateValue(kind, base() ?: return null, focused, error)
+                stateValues[name] = value
+                when (kind) {
+                    StateValue.Kind.Color -> {
+                        imports += PenpotFieldStates.ColorImports
+                        helpers += PenpotFieldStates.color(stateDuration)
+                    }
+                    StateValue.Kind.Border -> {
+                        imports += PenpotFieldStates.BorderImports
+                        helpers += PenpotFieldStates.border(stateDuration)
+                    }
+                }
+                return name
+            }
+
+            /**
+             * The color of [shape], which is [color] but in the states of a field that change it.
+             */
+            private fun stateColor(shape: PenpotShape, color: String): String {
+                fun token(shape: PenpotShape): String? =
+                    if (shape.component != null) shape.colors.singleOrNull()
+                    else shape.tokens["fill"]
+                return stateValue(
+                    shape,
+                    StateValue.Kind.Color,
+                    read = ::token,
+                    write = { tokenReference(it, token(it), TokenKind.Color, "fill") },
+                    base = { color },
+                ) ?: color
+            }
+
+            /**
+             * The border of [shape] if it changes with the states of a field, as
+             * `fieldStateBorder`, else null.
+             */
+            private fun stateBorder(shape: PenpotShape): String? {
+                fun stroke(shape: PenpotShape): String? =
+                    shape.strokes.singleOrNull().let { stroke ->
+                        if (stroke == null) "null"
+                        else borderStroke(shape, stroke, shape.tokens, shape.strokeWidthToken)
+                    }
+                return stateValue(
+                    shape,
+                    StateValue.Kind.Border,
+                    read = {
+                        listOf(it.strokes.size, it.tokens["strokeColor"], it.strokeWidthToken)
+                    },
+                    write = { drawn ->
+                        if (
+                            drawn.strokes.any {
+                                it.text("alignment").ifEmpty { "inner" } != "inner"
+                            }
+                        ) {
+                            problem(
+                                PenpotComponentRule.Unsupported,
+                                "${shape.prefix()}the border of a state of the field isn't inside " +
+                                    "of it: align it inside",
+                            )
+                        }
+                        stroke(drawn)
+                    },
+                    base = {
+                        if (shape === variant.root && style.border) {
+                            styleDefault("border") { stroke(shape) ?: "null" }
+                            "border"
+                        } else {
+                            // A copy changes the one without focus nor error
+                            copyBorder(shape) ?: stroke(shape)
+                        }
+                    },
+                )
+            }
+
+            /** [shape] is the text with the message of the error of a field. */
+            private fun isErrorText(shape: PenpotShape): Boolean =
+                errorState != null && shape.type == "text" && shape.name.trim() == marks.error
+
+            /** The box of its field gives it the focus: see [isFieldArea]. */
+            var usesFieldFocus: Boolean = false
+                private set
 
             /**
              * The drop shadows of [root], of a component marked with `@shadow-from-image`, in the
@@ -2364,7 +5096,7 @@ internal class PenpotComponentGenerator(
             }
 
             private fun problem(rule: PenpotComponentRule, message: String) {
-                problems += rule to message
+                problems += Problem(rule, message, layerNames.toList())
             }
 
             private fun PenpotShape.what(): String =
@@ -2390,26 +5122,17 @@ internal class PenpotComponentGenerator(
                 checkLayerName: Boolean = true,
                 default: String? = null,
             ): String? {
-                val parameter: String = name.toCamelName()
-                val layerName: String =
-                    shape.name.trim().removeSuffix(ListMark).removeSuffix(SlotMark).trim()
-                val generic: Boolean =
-                    checkLayerName && (GenericName.matches(layerName) || layerName.contains(" / "))
+                // A copy that keeps the name that Penpot gives it, as `Buttons / close`, is `close`
+                val parameter: String =
+                    if (name == shape.name) name.substringAfterLast(" / ").toCamelName()
+                    else name.toCamelName()
                 when {
                     // The name of a root is the one of its component
-                    generic && shape === variant.root -> {
+                    checkLayerName && shape === variant.root -> {
                         problem(
                             PenpotComponentRule.Names,
                             "the root board is a photo, so its parameter has no name: put the " +
                                 "photo in a layer inside it, named as its parameter, as `photo`",
-                        )
-                        return null
-                    }
-                    generic -> {
-                        problem(
-                            PenpotComponentRule.Names,
-                            "${shape.what()} has a generic name: name it as its parameter, as " +
-                                "`${exampleName(shape)}`",
                         )
                         return null
                     }
@@ -2476,18 +5199,69 @@ internal class PenpotComponentGenerator(
                     default = default,
                 )
 
-            private fun exampleName(shape: PenpotShape): String =
-                when {
-                    shape.component != null -> shape.component.substringAfterLast(" / ").trim()
-                    shape.type == "text" -> "title"
-                    else -> "photo"
+            /**
+             * The `Painter` parameter of the picture [shape], or the one of the picture that it is
+             * a blurred copy of: see [blurredCopies].
+             */
+            private fun painterParam(shape: PenpotShape, doc: (PenpotShape) -> String): String? {
+                val picture: PenpotShape = blurredCopies[shape] ?: shape
+                // The blurred copy is under its picture, so it comes first
+                if (picture !== shape && isOptionalPicture(picture)) nullableLayers += picture
+                val painter: String =
+                    pictureParams[picture]
+                        ?: param(
+                            picture,
+                            type = "Painter",
+                            kind = ParamKind.Value,
+                            doc = doc(picture),
+                            name = ownName(picture, "image"),
+                        )
+                        ?: return null
+                if (picture in blurredCopies.values || picture in glowPictures) {
+                    pictureParams[picture] = painter
                 }
+                conditions[picture]?.let { conditions[shape] = it }
+                return painter
+            }
+
+            /** What the parameter of the [picture] is. */
+            private fun pictureDoc(picture: PenpotShape): String {
+                val board: PenpotShape? = boardOf(picture)?.takeIf { croppingPhoto(it) === picture }
+                if (board == null) return "the image of `${picture.name}`."
+                val what: String = picture.component?.let { ", a copy of `$it`" }.orEmpty()
+                return "the image of `${picture.name}`$what, cropped to `${board.name}`."
+            }
+
+            /** A copy of the component hides [picture], or the board that it covers. */
+            private fun isOptionalPicture(picture: PenpotShape): Boolean {
+                val board: PenpotShape? = boardOf(picture)?.takeIf { croppingPhoto(it) === picture }
+                return listOfNotNull(picture, board).any {
+                    val name: String = it.name.trim()
+                    (it.isHidden || name in hiddenLayers[component.name].orEmpty()) &&
+                        optionalLayer(component.name, name) == OptionalLayer.Nullable
+                }
+            }
 
             // endregion
 
             // region nodes
 
             private fun node(shape: PenpotShape, parent: Parent, parentShape: PenpotShape?): Call? {
+                if (shape === variant.root) return drawn(shape, parent, parentShape)
+                layerNames += shape.name.trim()
+                return drawn(shape, parent, parentShape).also {
+                    layerNames.removeAt(layerNames.lastIndex)
+                }
+            }
+
+            private fun drawn(
+                shape: PenpotShape,
+                parent: Parent,
+                parentShape: PenpotShape?,
+            ): Call? {
+                if (isErrorText(shape) && shape.isHidden)
+                    return errorText(shape, parent, parentShape)
+                if (isOfOtherVariants(shape)) return null
                 if (shape !== variant.root) checkOptional(shape)
                 val call: Call? =
                     when {
@@ -2503,24 +5277,62 @@ internal class PenpotComponentGenerator(
                 return call?.let { Call("if ($condition)", children = listOf(it)) }
             }
 
-            /** Makes [shape] optional if a copy of the component hides it: see [hiddenLayers]. */
+            /**
+             * [shape] is hidden in this variant, another variant draws it, and no copy changes
+             * that, as the photo of a person in the variant without a person: this variant doesn't
+             * have it, so it isn't an optional parameter of it, and it stays one that the others
+             * need.
+             */
+            private fun isOfOtherVariants(shape: PenpotShape): Boolean {
+                val name: String = shape.name.trim()
+                if (!shape.isHidden || !hasOwnParameter(shape)) return false
+                val isChanged: Boolean =
+                    name in hiddenLayers[component.name].orEmpty() ||
+                        copiesByComponent[component.name].orEmpty().any { copy ->
+                            copy.layers.any { it.isShown && it.name.trim() == name }
+                        }
+                if (isChanged) return false
+                fun draws(board: PenpotShape): Boolean =
+                    board.children.any { child ->
+                        !child.isHidden && (child.name.trim() == name || draws(child))
+                    }
+                return component.variants.any { draws(it.root) }
+            }
+
+            /**
+             * Makes [shape] optional if a copy of the component hides it, see [hiddenLayers], or if
+             * the main hides it, [PenpotShape.isHidden], and only the copies that show it draw it:
+             * then it is left out by default, as a null text or a false `show` flag.
+             */
             private fun checkOptional(shape: PenpotShape) {
                 val name: String = shape.name.trim()
-                if (name !in hiddenLayers[component.name].orEmpty()) return
-                when (val optional: OptionalLayer = optionalLayer(component.name, name)) {
+                val isHidden: Boolean = shape.isHidden
+                if (!isHidden && name !in hiddenLayers[component.name].orEmpty()) return
+                val path: String = layerPath(shape).trim()
+                when (val optional: OptionalLayer = optionalLayer(component.name, path)) {
                     OptionalLayer.Nullable -> nullableLayers += shape
                     is OptionalLayer.Flag ->
                         param(
                                 shape,
                                 type = "Boolean",
                                 kind = ParamKind.OptionalLayer,
-                                doc = "if `$name` is drawn, as in the design by default.",
+                                doc =
+                                    if (isHidden)
+                                        "if `$name` is drawn, hidden in the design by default."
+                                    else "if `$name` is drawn, as in the design by default.",
                                 name = optional.parameter,
-                                default = "true",
+                                default = if (isHidden) "false" else "true",
                             )
                             ?.let { conditions[shape] = it }
-                    // The copy that hides it reports it
-                    is OptionalLayer.Required -> Unit
+                    is OptionalLayer.Required ->
+                        // The copy that hides it reports it
+                        if (isHidden) {
+                            problem(
+                                PenpotComponentRule.Layers,
+                                "${shape.what()} is hidden in the main, so it is optional, which " +
+                                    "it can't be, as ${optional.reason}: show it, or delete it",
+                            )
+                        }
                 }
             }
 
@@ -2568,7 +5380,10 @@ internal class PenpotComponentGenerator(
             private fun slotBox(content: Call, modifiers: List<Call>): Call {
                 if (modifiers.isEmpty()) return content
                 imports += Imports.Box
-                val isSized: Boolean = modifiers.any { it.function !in PositionFunctions }
+                val isSized: Boolean = modifiers.any {
+                    it.function !in PositionFunctions &&
+                        it.function != PenpotClickEffects.space(themePrefix)
+                }
                 return Call(
                     function = "Box",
                     arguments =
@@ -2583,11 +5398,36 @@ internal class PenpotComponentGenerator(
                 shape.name.trim().removeSuffix(SlotMark).trim()
 
             /**
-             * The name of the parameter of [shape] itself: its name, or for a layer marked as a
-             * slot, whose name is the slot's, its name and its [kind], as `value text`.
+             * The name of the parameter of [shape] itself: its name, with the one of its board if
+             * other layers have it too: see [repeatedNames]. A layer marked as a slot, whose name
+             * is the slot's, one with the name of a variant property, or of a layer of another
+             * [kind] in other variants, also has its kind, as `value text`.
              */
-            private fun ownName(shape: PenpotShape, kind: String): String =
-                if (shape in slotLayers) "${slotName(shape)} $kind" else shape.name
+            private fun ownName(shape: PenpotShape, kind: String): String {
+                if (shape in slotLayers) return "${slotName(shape)} $kind"
+                val name: String = layerPath(shape).replace(PathSeparator, " ")
+                val kinds: Set<String> = layerKinds[shape.name.trim()].orEmpty()
+                val isProperty: Boolean = propertyNames.any {
+                    it.toCamelName() == name.toCamelName()
+                }
+                val isOther: Boolean = kinds.size > 1 && kind != LayerKinds.first { it in kinds }
+                return if (isProperty || isOther) "$name $kind" else name
+            }
+
+            /**
+             * The name of [shape], as `title`, or with the one of its board, as `header › title`,
+             * if other layers have it too: see [repeatedNames].
+             */
+            private fun layerPath(shape: PenpotShape): String {
+                val name: String = shape.name
+                if (name.trim() !in repeatedNames) return name
+                fun board(of: PenpotShape): PenpotShape? =
+                    if (of.children.any { it === shape }) of
+                    else of.children.firstNotNullOfOrNull(::board)
+                val board: PenpotShape = board(variant.root) ?: return name
+                return if (board === variant.root) name
+                else "${board.name.trim()}$PathSeparator${name.trim()}"
+            }
 
             private fun vectorFix(): String =
                 "make it a copy of a component of the group `${config.iconsGroup}`, or " +
@@ -2693,10 +5533,10 @@ internal class PenpotComponentGenerator(
                 val modifiers: MutableList<Call> = mutableListOf()
                 modifiers += placement(shape, parent, parentShape)
                 val shapeExpression: String? = shapeOf(shape)
+                if (shape in nullableLayers) nullableLayers += photo
+                modifiers += click(shape, shapeExpression)
                 // The photo covers the board, its corners too
                 modifiers += decoration(shape, shapeExpression, shapeExpression, isCovered = true)
-                modifiers += click(shape, clipShape = null)
-                if (shape in nullableLayers) nullableLayers += photo
                 if (photo.component != null && photo.componentKind == PenpotComponentKind.Icon) {
                     return icon(
                         photo,
@@ -2705,14 +5545,7 @@ internal class PenpotComponentGenerator(
                         what = ", cropped to `${shape.name}`",
                     )
                 }
-                val what: String = photo.component?.let { ", a copy of `$it`" }.orEmpty()
-                val painter: String =
-                    param(
-                        photo,
-                        type = "Painter",
-                        kind = ParamKind.Value,
-                        doc = "the image of `${photo.name}`$what, cropped to `${shape.name}`.",
-                    ) ?: return null
+                val painter: String = painterParam(photo, ::pictureDoc) ?: return null
                 imports += listOf(Imports.Image, Imports.Painter, Imports.ContentScale)
                 return Call(
                     function = "Image",
@@ -2731,6 +5564,15 @@ internal class PenpotComponentGenerator(
                 parent: Parent,
                 parentShape: PenpotShape?,
             ): Call? {
+                calendarLayers?.let { layers ->
+                    if (shape === layers.weekdays) {
+                        return calendarWeekdays(shape, parent, parentShape)
+                    }
+                    if (shape === layers.content) {
+                        return calendarContent(layers, parent, parentShape)
+                    }
+                }
+                markClickSpaces(shape)
                 croppingPhoto(shape)?.let { photo ->
                     return croppedPhoto(shape, photo, parent, parentShape)
                 }
@@ -2784,7 +5626,7 @@ internal class PenpotComponentGenerator(
                 }
                 val modifiers: MutableList<Call> = mutableListOf()
                 modifiers += placement(shape, parent, parentShape)
-                intrinsicSize(shape)?.let { modifiers += it }
+                modifiers += intrinsicSizes(shape)
                 val shapeExpression: String? = shapeOf(shape)
                 // Penpot's clip content says if a board cuts its layers to its corners
                 val clips: Boolean =
@@ -2795,26 +5637,27 @@ internal class PenpotComponentGenerator(
                 // Its layers end under its border too, as a segment that fills the corner
                 val clip: String? =
                     if (clips) requireNotNull(fillShape(shape, shapeExpression)) else null
+                // The click is out of the clip of the board, as its effects can be larger
+                modifiers += click(shape, shapeExpression)
                 modifiers +=
                     decoration(shape, shapeExpression, clip, isCovered = reachesCorner(shape))
+                if (isFieldArea(shape) && component.name in overlaidFields) {
+                    modifiers += Call(PenpotFieldMessage.box(themePrefix))
+                }
+                if (isFieldArea(shape)) {
+                    usesFieldFocus = true
+                    helpers += FieldArea
+                    imports += FieldAreaImports
+                    modifiers +=
+                        Call(
+                            "fieldArea",
+                            listOf(Arg("focus", FieldFocus), Arg("enabled", "enabled")),
+                        )
+                }
                 if (!clips && shape.clipsContent && hasOverflow(shape)) {
                     imports += Imports.ClipToBounds
                     modifiers += Call("clipToBounds")
                 }
-                // The press is drawn in the corners of the board too. A board that shows its
-                // content
-                // out of them, as a badge, isn't clipped, so the press is a layer over it
-                val press: Call? =
-                    shapeExpression
-                        ?.takeIf { !shape.clipsContent && shape.children.isNotEmpty() && !isList }
-                        ?.let { press(shape, it) }
-                modifiers +=
-                    click(
-                        shape,
-                        clipShape = shapeExpression.takeIf { !clips && press == null },
-                        source = press?.let { clickSource(shape) },
-                    )
-
                 if (shape.layout != "flex" && isList && codeCells?.board !== shape) {
                     problem(
                         PenpotComponentRule.Lists,
@@ -2833,10 +5676,7 @@ internal class PenpotComponentGenerator(
                     return Call(
                         function = "Box",
                         modifiers = modifiers,
-                        children =
-                            (children + listOfNotNull(press)).takeIf {
-                                shape.children.isNotEmpty()
-                            },
+                        children = children.takeIf { shape.children.isNotEmpty() },
                     )
                 }
 
@@ -2854,7 +5694,10 @@ internal class PenpotComponentGenerator(
                         }
                     }
                 if (!checkFlowZIndex(shape)) return null
-                val wraps: Boolean = shape.wrap == "wrap"
+                // A single layer has nothing to wrap, and a line of Compose gives it no width to fill
+                val wraps: Boolean =
+                    shape.wrap == "wrap" &&
+                        (isList || shape.children.count { !it.isAbsolute } > 1)
                 // The modifiers of the board itself, without its padding, which is the flow's
                 val boardModifiers: List<Call> = modifiers.toList()
                 // The padding of a list scrolls with its items
@@ -2865,18 +5708,38 @@ internal class PenpotComponentGenerator(
                     styleDefault("contentPadding") {
                         paddingValues(shape, shape.padding, PaddingKeys, "padding")
                     }
-                    modifiers += Call("padding", listOf(Arg(null, "contentPadding")))
+                    modifiers += flowPadding(shape, isRow, "contentPadding")
                 } else if (shape.component == null && shape.name in style.paddingLayers) {
                     imports += Imports.Padding
                     val name: String = layerPaddingName(shape.name)
                     styleDefault(name) {
                         paddingValues(shape, shape.padding, PaddingKeys, "padding")
                     }
-                    modifiers += Call("padding", listOf(Arg(null, name)))
+                    modifiers += flowPadding(shape, isRow, name)
                 } else {
-                    padding(shape, shape.padding, keys = PaddingKeys, what = "padding")?.let {
-                        modifiers += it
+                    val parameter: String? = styleParameter(shape, PenpotLayerStyle.Padding)
+                    if (parameter == null) {
+                        padding(shape, shape.padding, keys = PaddingKeys, what = "padding")?.let {
+                            modifiers +=
+                                if (!paddingYields(shape, isRow)) it
+                                else {
+                                    imports += Imports.Padding
+                                    flowPadding(
+                                        shape,
+                                        isRow,
+                                        paddingValues(shape, shape.padding, PaddingKeys, "padding"),
+                                    )
+                                }
+                        }
+                    } else {
+                        imports += Imports.Padding
+                        val design: String =
+                            paddingValues(shape, shape.padding, PaddingKeys, "padding")
+                        modifiers += flowPadding(shape, isRow, "$parameter ?: $design")
                     }
+                }
+                if (isRow && !isList && shape.children.any(::isCollapsed)) {
+                    modifiers += Call(PenpotCollapse.row(themePrefix))
                 }
                 val arguments: MutableList<Arg> = mutableListOf()
                 arrangement(shape, isRow)?.let { arguments += it }
@@ -2899,10 +5762,13 @@ internal class PenpotComponentGenerator(
                         else -> "Column".also { imports += Imports.Column }
                     }
                 val childParent: Parent = if (isRow) Parent.Row else Parent.Column
+                // Layers with equal shares are placed by rounded edges, as Penpot does
+                val layoutFunction: String =
+                    if (isEqualRow(shape, isRow)) equalSharesRow() else function
                 codeCells
                     ?.takeIf { it.board === shape }
                     ?.let { cells ->
-                        val layout = Call(function, arguments, modifiers = flowFill(shape))
+                        val layout = Call(layoutFunction, arguments, modifiers = flowFill(shape))
                         return codeField(cells, layout, modifiers, childParent)
                     }
 
@@ -2931,18 +5797,42 @@ internal class PenpotComponentGenerator(
                             list = name,
                         ) ?: return null
                     itemCopies[item] = copies
-                    val itemCall = Call(item, listOf(Arg(null, "it")))
+                    val isSized: Boolean =
+                        childParent == Parent.Row &&
+                            !wraps &&
+                            shape.children.none { it.horizontalSizing == "fix" } &&
+                            PenpotSizedList(component.name, shape.name.trim()) in screenSizedLists
+                    // Its copies share its width between the items, so the list fills it with them
+                    val fills: Boolean =
+                        parent == Parent.Row && shape.horizontalSizing == PenpotItemSizes.Hug
+                    val forEach: Call =
+                        if (isSized)
+                            sizedItems(
+                                list = shape,
+                                items = items,
+                                item = item,
+                                modifiers = itemModifiers,
+                                isOptional =
+                                    PenpotItemSizes.isHuggedRow(component, shape.name.trim()),
+                            ) ?: return null
+                        else
+                            Call(
+                                function = "$items.forEach",
+                                children =
+                                    listOf(
+                                        slotBox(Call(item, listOf(Arg(null, "it"))), itemModifiers)
+                                    ),
+                            )
+                    if (isSized && fills) {
+                        val width =
+                            "if (${itemModifier(item)} == null) Modifier else Modifier.weight(1f)"
+                        modifiers.add(0, Call("then", listOf(Arg(null, width))))
+                    }
                     return Call(
-                        function = function,
+                        function = layoutFunction,
                         arguments = arguments,
                         modifiers = modifiers,
-                        children =
-                            listOf(
-                                Call(
-                                    function = "$items.forEach",
-                                    children = listOf(slotBox(itemCall, itemModifiers)),
-                                )
-                            ),
+                        children = listOf(forEach).map { it.withoutShare(layoutFunction) },
                     )
                 }
 
@@ -2950,13 +5840,19 @@ internal class PenpotComponentGenerator(
                     if (shape.layout == "grid") gridFlow(shape) ?: return null
                     else shape.children.filterNot { it.isAbsolute }
                 checkRepeatedCopies(shape)
-                val children: List<Call> = layers.mapNotNull { node(it, childParent, shape) }
+                val drawn: List<Pair<PenpotShape, Call>> = layers.mapNotNull { layer ->
+                    node(layer, childParent, shape)?.let { layer to it }
+                }
+                val children: List<Call> =
+                    (if (wraps) drawn.map { it.second }
+                    else withoutGap(shape, drawn, isRow, function, arguments))
+                        .map { it.withoutShare(layoutFunction) }
                 // A fill under other layers is a fraction of the whole track, which it measures
                 val isMeasured: Boolean = progressFill != null && progressFill.afterLayers
                 fun flow(modifiers: List<Call>): Call {
                     val layout =
                         Call(
-                            function = function,
+                            function = layoutFunction,
                             arguments = arguments,
                             modifiers = if (isMeasured) flowFill(shape) else modifiers,
                             children = children,
@@ -2969,38 +5865,248 @@ internal class PenpotComponentGenerator(
                         children = listOf(layout),
                     )
                 }
-                if (press == null && shape.children.none { it.isAbsolute }) return flow(modifiers)
+                if (shape.children.none { it.isAbsolute }) return flow(modifiers)
                 // The flow of the root has the minimum size of its `Box`: see [absoluteLayers]
                 val fill: List<Call> = if (shape === variant.root) emptyList() else flowFill(shape)
                 return absoluteLayers(
                     shape = shape,
                     boardModifiers = boardModifiers,
                     flow = flow(fill + modifiers.drop(boardModifiers.size)),
-                    press = press,
+                )
+            }
+
+            private fun itemModifier(item: String): String = "${item}Modifier"
+
+            /**
+             * The [items] of a [list] that is a row, drawn by [item], each one with the modifier
+             * that a parameter gives by its index, as its copies have other widths, and with the
+             * other [modifiers] of the design, as its height. An [isOptional] one is of a list that
+             * hugs its items in a variant, whose copies that give them other widths fill it:
+             * without it each variant draws its own widths.
+             */
+            private fun sizedItems(
+                list: PenpotShape,
+                items: String,
+                item: String,
+                modifiers: List<Call>,
+                isOptional: Boolean,
+            ): Call? {
+                val modifier: String =
+                    param(
+                        shape = list,
+                        type = if (isOptional) "($ItemModifierType)?" else ItemModifierType,
+                        kind = ParamKind.Style,
+                        doc =
+                            "the modifier of each item of the `${list.name}` list, by its index, " +
+                                "as its width: `Modifier.weight(1f)` shares the rest of the row." +
+                                if (isOptional) " With it the list fills the width." else "",
+                        name = itemModifier(item),
+                        checkLayerName = false,
+                    ) ?: return null
+                val weight: Call? = modifiers.firstOrNull { it.function == "weight" }
+                val designed = "Modifier${weight?.let { ".${it.inline()}" }.orEmpty()}"
+                paramDefaults[modifier] = if (isOptional) "null" else "{ $designed }"
+                val itemModifier: String =
+                    if (isOptional) "$modifier?.invoke(this, index) ?: $designed"
+                    else "$modifier(index)"
+                return Call(
+                    function = "$items.forEachIndexed",
+                    lambda = listOf("index", "each"),
+                    children =
+                        listOf(
+                            slotBox(
+                                content = Call(item, listOf(Arg(null, "each"))),
+                                modifiers =
+                                    listOf(Call("then", listOf(Arg(null, itemModifier)))) +
+                                        modifiers.filterNot { it === weight },
+                            )
+                        ),
                 )
             }
 
             /**
-             * The size across the flow of a board that hugs its layers when one of them fills it,
-             * as the height of a row with a divider as tall as the row: in Penpot the other layers
-             * decide it. `fillMaxHeight()` takes the height that the parent of the row has, up to
-             * the window's, so the row first has the intrinsic one of its content.
+             * The [layers] of a [board], and the one that leaves with its space, as the message of
+             * an error, or the text of a button marked with `@collapse`: it is in a [flow] of its
+             * own with the one next to it, without a gap, as the gap goes with it.
              */
-            private fun intrinsicSize(shape: PenpotShape): Call? {
-                if (!shape.hasFlow || shape.wrap == "wrap") return null
-                val isRow: Boolean = shape.flexDirection == "row"
-                val sizing: String = if (isRow) shape.verticalSizing else shape.horizontalSizing
-                if (sizing != "auto") return null
-                val parent: Parent = if (isRow) Parent.Row else Parent.Column
-                val fills: Boolean =
-                    shape.children.any { layer ->
-                        !layer.isAbsolute && fillsAxis(layer, horizontal = !isRow, parent)
+            private fun withoutGap(
+                board: PenpotShape,
+                layers: List<Pair<PenpotShape, Call>>,
+                isRow: Boolean,
+                flow: String,
+                arguments: List<Arg>,
+            ): List<Call> {
+                val calls: List<Call> = layers.map { it.second }
+                val index: Int = layers.indexOfFirst { (layer, _) ->
+                    if (isRow) isCollapsible(layer) else layer in animatedMessages
+                }
+                if (index < 0) return calls
+                val (layer: PenpotShape, call: Call) = layers[index]
+                val neighbor: PenpotShape? =
+                    if (isRow) collapsedNeighbor(board, layer.name.trim())
+                    else layers.getOrNull(index - 1)?.first
+                val next: Int = layers.indexOfFirst { it.first === neighbor }
+                if (next < 0) return calls
+                val gap: String? = flowGaps[board]
+                val condition: String? = conditions[neighbor]
+                val spaced: Call =
+                    if (isRow) {
+                        val added: List<Arg> =
+                            listOfNotNull(
+                                gap?.let { Arg("gap", it) },
+                                Arg("isBefore", "true").takeIf { next > index },
+                                condition?.let { Arg("hasIcon", it) },
+                            )
+                        call.withArguments(PenpotCollapse.text(themePrefix), added)
+                    } else {
+                        val value: String? =
+                            if (condition == null) gap
+                            else gap?.let { "if ($condition) $it else 0.dp" }
+                        call.withArguments(
+                            PenpotFieldStates.AnimatedMessage,
+                            listOfNotNull(value?.let { Arg("gap", it) }),
+                        )
                     }
-                if (!fills) return null
-                imports +=
-                    listOf(Imports.IntrinsicSize, if (isRow) Imports.Height else Imports.Width)
-                return if (isRow) Call("height", listOf(Arg(null, "IntrinsicSize.Min")))
-                else Call("width", listOf(Arg(null, "IntrinsicSize.Max")))
+                if (gap == null) return calls.map { if (it === call) spaced else it }
+                val pair: List<Call> =
+                    if (next < index) listOf(calls[next], spaced) else listOf(spaced, calls[next])
+                // The place of both in the board is the one of their flow
+                val places: Set<String> =
+                    setOf("weight", "align", if (isRow) "fillMaxHeight" else "fillMaxWidth")
+                val group =
+                    Call(
+                        function = flow,
+                        arguments =
+                            arguments.filter {
+                                it.name == "verticalAlignment" || it.name == "horizontalAlignment"
+                            },
+                        modifiers =
+                            pair
+                                .flatMap { drawn ->
+                                    if (drawn.isCondition()) drawn.children.orEmpty()
+                                    else listOf(drawn)
+                                }
+                                .flatMap { it.modifiers }
+                                .filter { it.function in places }
+                                .distinctBy { it.function },
+                        children = pair,
+                    )
+                val first: Int = minOf(index, next)
+                return calls.take(first) + group + calls.drop(first + 2)
+            }
+
+            /** A layer that is only drawn if something is true. */
+            private fun Call.isCondition(): Boolean = function.startsWith("if (")
+
+            /** The call to [name], this one or one of its modifiers, with the arguments [added]. */
+            private fun Call.withArguments(name: String, added: List<Arg>): Call =
+                when {
+                    function == name -> copy(arguments = arguments + added)
+                    isCondition() ->
+                        copy(children = children?.map { it.withArguments(name, added) })
+                    else ->
+                        copy(
+                            modifiers =
+                                modifiers.map {
+                                    if (it.function != name) it
+                                    else it.copy(arguments = it.arguments + added)
+                                }
+                        )
+                }
+
+            /** The texts under a field that its error shows, which take their space with them. */
+            private val animatedMessages: MutableSet<PenpotShape> =
+                java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+            /** The gap between the layers of each board, as it is in the code. */
+            private val flowGaps: MutableMap<PenpotShape, String> = java.util.IdentityHashMap()
+
+            /** [shape] is the text that a copy of the component hides in a narrow row. */
+            private fun isCollapsible(shape: PenpotShape): Boolean =
+                shape.type == "text" &&
+                    shape.name.trim() in collapsedTexts[component.name].orEmpty()
+
+            /**
+             * The sizes of a board that its content decides, and its layers measure:
+             * - Across its flow, of a board that hugs its layers when one of them fills it, as the
+             *   height of a row with a divider as tall as the row: in Penpot the other layers
+             *   decide it. `fillMaxHeight()` takes the height that the parent of the row has, up to
+             *   the window's, so the row first has the intrinsic one of its content. So does a
+             *   board that [grows][growsWithTexts] over its token, when a layer fills its height.
+             * - The width of a row that hugs its layers when one of them gives way (see
+             *   [yieldingLayers]): its `weight` is a part of the width of the row, which has none
+             *   in a parent that scrolls, as a row of chips, so the row first has its own one.
+             */
+            private fun intrinsicSizes(shape: PenpotShape): List<Call> {
+                val isRow: Boolean = shape.flexDirection == "row"
+                val isLine: Boolean = shape.hasFlow && shape.wrap != "wrap"
+                val sizing: String = if (isRow) shape.verticalSizing else shape.horizontalSizing
+                val parent: Parent = if (isRow) Parent.Row else Parent.Column
+                val fillsAcross: Boolean =
+                    isLine &&
+                        sizing == "auto" &&
+                        shape.children.any { layer ->
+                            !layer.isAbsolute && fillsAxis(layer, horizontal = !isRow, parent)
+                        }
+                val givesWay: Boolean =
+                    isLine &&
+                        isRow &&
+                        shape.horizontalSizing == "auto" &&
+                        shape.children.any { it in yieldingLayers }
+                // The field fills its box, which is as wide as its text when that is wider
+                val growsWithField: Boolean =
+                    holdsField(shape) &&
+                        shape.horizontalSizing == "fix" &&
+                        shape.tokens["width"] != null &&
+                        growsWithTexts(shape, horizontal = true)
+                val width: Boolean =
+                    (fillsAcross && !isRow) ||
+                        givesWay ||
+                        growsWithField ||
+                        growsWithFill(shape, horizontal = true)
+                val height: Boolean =
+                    (fillsAcross && isRow) || growsWithFill(shape, horizontal = false)
+                return listOfNotNull(
+                    Call("width", listOf(Arg(null, "IntrinsicSize.Max")))
+                        .takeIf { width }
+                        ?.also { imports += listOf(Imports.IntrinsicSize, Imports.Width) },
+                    Call("height", listOf(Arg(null, "IntrinsicSize.Min")))
+                        .takeIf { height }
+                        ?.also { imports += listOf(Imports.IntrinsicSize, Imports.Height) },
+                )
+            }
+
+            /**
+             * [shape] is larger than its token along one axis with its texts, and one of its layers
+             * fills it.
+             */
+            private fun growsWithFill(shape: PenpotShape, horizontal: Boolean): Boolean {
+                val sizing: String =
+                    if (horizontal) shape.horizontalSizing else shape.verticalSizing
+                val token: String? = shape.tokens[if (horizontal) "width" else "height"]
+                val isFixed: Boolean = sizing != "fill" && !hugs(shape, horizontal)
+                if (!isFixed || token == null || !growsWithTexts(shape, horizontal)) return false
+                return boardsOf(shape).any { board ->
+                    val parent: Parent =
+                        when {
+                            !board.hasFlow -> Parent.Box
+                            board.flexDirection == "row" -> Parent.Row
+                            else -> Parent.Column
+                        }
+                    // The flow of a board with layers over it fills it
+                    val overlaps: Boolean =
+                        board.hasFlow &&
+                            board !== variant.root &&
+                            (board.clicked != null || board.children.any { it.isAbsolute })
+                    overlaps ||
+                        board.children.any { layer ->
+                            fillsAxis(
+                                layer,
+                                horizontal = horizontal,
+                                parent = if (layer.isAbsolute) Parent.Box else parent,
+                            )
+                        }
+                }
             }
 
             /**
@@ -3029,8 +6135,7 @@ internal class PenpotComponentGenerator(
              * (see [inPaintOrder]), the absolute layers below the [flow], the flow, and the
              * absolute layers above it. They are placed as in a board without layout, from the
              * edges of the board; an absolute layer between the layers of the flow is a
-             * [PenpotComponentRule.Layout] problem, as Compose draws the flow as one layer. The
-             * [press] is over all of them.
+             * [PenpotComponentRule.Layout] problem, as Compose draws the flow as one layer.
              *
              * The size of the root can be its caller's, so its flow has the minimum size of the
              * `Box`, as if it was the root, and not the absolute layers, which are in a `Box` of
@@ -3040,7 +6145,6 @@ internal class PenpotComponentGenerator(
                 shape: PenpotShape,
                 boardModifiers: List<Call>,
                 flow: Call,
-                press: Call?,
             ): Call? {
                 val layers: List<PenpotShape> = shape.paintedChildren
                 val first: Int = layers.indexOfFirst { !it.isAbsolute }
@@ -3088,7 +6192,7 @@ internal class PenpotComponentGenerator(
                     arguments =
                         listOfNotNull(Arg("propagateMinConstraints", "true").takeIf { isRoot }),
                     modifiers = boardModifiers,
-                    children = nodes(below) + flow + nodes(above) + listOfNotNull(press),
+                    children = nodes(below) + flow + nodes(above),
                 )
             }
 
@@ -3441,24 +6545,39 @@ internal class PenpotComponentGenerator(
                             componentsByName[component]?.let(::rootStyle) ?: RootStyle()
                         val touched: List<String> =
                             if (item.overrides == null) emptyList() else touched(item)
-                        val values: Map<String, String?> = buildMap {
+                        val arguments: Map<String, PenpotItemArgument?> = buildMap {
                             style.params
                                 .filter { it.group != null && it.group in touched }
                                 .forEach { param ->
                                     put(
                                         param.name,
-                                        described { overrideValue(item, param, style) },
+                                        describedArgument { overrideValue(item, param, style) },
                                     )
                                 }
                             layerColors(item, style.contentColor).forEach { (layer, color) ->
                                 put(
                                     layer?.let(::layerColorName) ?: ContentColor,
-                                    described { colorReference(item, color) },
+                                    describedArgument { colorReference(item, color) },
                                 )
                             }
+                            layerChanges(item)
+                                .filter { it.hasToken }
+                                .forEach { change ->
+                                    put(
+                                        change.style.parameter(change.name),
+                                        describedArgument { changeValue(item, change) },
+                                    )
+                                }
                         }
                         listOf(
-                            ItemCopy(layer, component, isIcon = false, values, hiddenNames(item))
+                            ItemCopy(
+                                layer = layer,
+                                component = component,
+                                isIcon = false,
+                                values = arguments.mapValues { it.value?.code },
+                                hidden = hiddenNames(item),
+                                imports = arguments.mapValues { it.value?.imports.orEmpty() },
+                            )
                         )
                     }
                 }
@@ -3476,15 +6595,26 @@ internal class PenpotComponentGenerator(
              * The [value] of the design for the documentation, or null if it has none, as a color
              * without a token: it isn't a problem, and the code doesn't use its imports.
              */
-            private fun described(value: () -> String?): String? {
+            private fun described(value: () -> String?): String? = describedArgument(value)?.code
+
+            /**
+             * The [value] of the design that the caller gives a copy that it draws, with the
+             * imports that its code needs, even the ones that this component imports too; null if
+             * it has none. As [described], it isn't a problem, and this component doesn't import
+             * them.
+             */
+            private fun describedArgument(value: () -> String?): PenpotItemArgument? {
                 val reported: Int = problems.size
-                val usedImports: List<String> = imports.toList()
+                val usedImports: Set<String> = imports.toSet()
                 val usedHelpers: List<String> = helpers.toList()
-                val described: String? = value()
+                imports.clear()
+                val code: String? = value()
+                val needed: Set<String> = imports.toSet()
                 while (problems.size > reported) problems.removeAt(problems.lastIndex)
-                imports.retainAll(usedImports)
+                imports.clear()
+                imports += usedImports
                 helpers.retainAll(usedHelpers)
-                return described
+                return code?.let { PenpotItemArgument(it, needed) }
             }
 
             /**
@@ -3528,6 +6658,48 @@ internal class PenpotComponentGenerator(
                 return trimmed.replace(TrailingNumber, "").lowercase()
             }
 
+            /**
+             * The text with the message of the error, [shape], that the field only shows with one:
+             * as the variant with the error draws it.
+             */
+            private fun errorText(
+                shape: PenpotShape,
+                parent: Parent,
+                parentShape: PenpotShape?,
+            ): Call? {
+                val drawn: PenpotShape =
+                    pathOf(shape)?.let { errorState?.layers(it) }?.second ?: return null
+                val textStyle: TextStyleCall = textStyle(drawn) ?: return null
+                imports += Imports.BasicText
+                val text =
+                    Call(
+                        function = "BasicText",
+                        arguments =
+                            listOf(Arg("text", "it"), Arg("style", call = textStyle.call)) +
+                                lineArguments(shape, parent, parentShape),
+                        modifiers = placement(shape, parent, parentShape),
+                    )
+                animatedMessages += shape
+                return animatedMessage(PenpotFieldStates.Error, text)
+            }
+
+            /**
+             * The [text] of a field that shows a [message], which can be null or change with its
+             * error: see [PenpotFieldStates.message].
+             */
+            private fun animatedMessage(message: String, text: Call): Call {
+                imports += PenpotFieldStates.MessageImports
+                helpers += PenpotFieldStates.message(stateDuration)
+                val (place: List<Call>, own: List<Call>) =
+                    text.modifiers.partition { it.function == "weight" || it.function == "align" }
+                return Call(
+                    function = PenpotFieldStates.AnimatedMessage,
+                    arguments = listOf(Arg("message", message)),
+                    modifiers = place + own.filter { it.function == "fillMaxWidth" },
+                    children = listOf(text.copy(modifiers = own)),
+                )
+            }
+
             private fun text(shape: PenpotShape, parent: Parent, parentShape: PenpotShape?): Call? {
                 // The placeholder of a field with a value is drawn by the field
                 if (shape === placeholderLayer && valueLayer != null) return null
@@ -3536,6 +6708,7 @@ internal class PenpotComponentGenerator(
                 }
                 val modifiers: MutableList<Call> = mutableListOf()
                 modifiers += placement(shape, parent, parentShape)
+                modifiers += effects(shape)
                 val lineArguments: List<Arg> = lineArguments(shape, parent, parentShape)
                 val textStyle: TextStyleCall? = textStyle(shape)
                 val text: String =
@@ -3543,15 +6716,134 @@ internal class PenpotComponentGenerator(
                         shape,
                         type = "String",
                         kind = ParamKind.Value,
-                        doc = "the text of `${shape.name}`.",
+                        doc = "the text of `${layerPath(shape)}`.",
                         name = ownName(shape, "text"),
                     ) ?: return null
                 if (textStyle == null) return null
                 drawnTexts[text] = DrawnText(shape, textStyle, lineArguments)
                 imports += Imports.BasicText
+                val isMessage: Boolean = isErrorText(shape)
                 val arguments: List<Arg> =
-                    listOf(Arg("text", text), Arg("style", call = textStyle.call)) + lineArguments
-                return Call(function = "BasicText", arguments = arguments, modifiers = modifiers)
+                    listOf(
+                        Arg("text", if (isMessage) "it" else text),
+                        Arg("style", call = textStyle.call),
+                    ) + lineArguments + listOfNotNull(autoSize(shape, textStyle))
+                if (isCollapsible(shape)) {
+                    modifiers.add(
+                        0,
+                        Call(PenpotCollapse.text(themePrefix), listOf(Arg("text", text))),
+                    )
+                }
+                // A text that gets smaller to fit has the lines of a size that isn't known here
+                if (shrinkOf(shape) == null) {
+                    modifiers += baseline(shape)
+                }
+                if (shape.growType == "auto-width") {
+                    imports += PenpotTextWidth.Imports
+                    helpers += PenpotTextWidth.modifier(PenpotTextWidth.Function, "private")
+                    modifiers += Call(PenpotTextWidth.Function)
+                }
+                val line: List<Arg>? =
+                    if (shrinkOf(shape) != null) null
+                    else
+                        PenpotTextDecoration.arguments(
+                                themes,
+                                config.fonts,
+                                shape.tokens["typography"],
+                            )
+                            ?.map { (name, value) -> Arg(name, value) }
+                if (line != null) {
+                    imports += PenpotTextDecoration.Imports
+                    helpers +=
+                        PenpotTextDecoration.text(PenpotTextDecoration.Function, "private")
+                }
+                val drawn =
+                    Call(
+                        function = if (line == null) "BasicText" else PenpotTextDecoration.Function,
+                        arguments = arguments + line.orEmpty(),
+                        modifiers = modifiers,
+                    )
+                if (!isMessage) return drawn
+                // The message of the error takes the place of the text
+                if (shape in nullableLayers) {
+                    conditions -= shape
+                    animatedMessages += shape
+                }
+                return animatedMessage("${PenpotFieldStates.Error} ?: $text", drawn)
+            }
+
+            /**
+             * The sizes of a text that gets smaller to fit, as `@shrink: value = type.title` says:
+             * from its own one down to the one of that token.
+             */
+            private fun autoSize(shape: PenpotShape, textStyle: TextStyleCall): Arg? {
+                val shrink: PenpotShrink = shrinkOf(shape) ?: return null
+                val smallest: String =
+                    tokenReference(shape, shrink.token, TokenKind.Typography, "typography")
+                        ?: return null
+                val largest: String = textStyle.call.function.removeSuffix(".copy")
+                imports += "androidx.compose.foundation.text.TextAutoSize"
+                return Arg(
+                    "autoSize",
+                    call =
+                        Call(
+                            "TextAutoSize.StepBased",
+                            listOf(
+                                Arg("minFontSize", "$smallest.fontSize"),
+                                Arg("maxFontSize", "$largest.fontSize"),
+                            ),
+                        ),
+                )
+            }
+
+            private fun shrinkOf(shape: PenpotShape): PenpotShrink? =
+                marks.shrinks
+                    .firstOrNull { it.layer == shape.name.trim() }
+                    ?.takeIf { shrink ->
+                        // The text of another variant can be as small as its least size already
+                        val least: Double? = themes.fontSize(shrink.token)
+                        val size: Double? = shape.tokens["typography"]?.let(themes::fontSize)
+                        least == null || size == null || size > least
+                    }
+
+            /** The padding with the [values] of the board [shape]: see [PenpotYieldingPadding]. */
+            private fun flowPadding(shape: PenpotShape, isRow: Boolean, values: String): Call {
+                if (!paddingYields(shape, isRow)) return Call("padding", listOf(Arg(null, values)))
+                imports += PenpotYieldingPadding.Imports
+                helpers += PenpotYieldingPadding.Helper
+                return Call(PenpotYieldingPadding.Function, listOf(Arg(null, values)))
+            }
+
+            /** If [shape] is a row that centers a text as wide as its letters, with only layers. */
+            private fun paddingYields(shape: PenpotShape, isRow: Boolean): Boolean =
+                isRow &&
+                    shape.wrap != "wrap" &&
+                    shape.justifyContent == "center" &&
+                    ((shape.padding["p2"] ?: 0.0) > 0.0 || (shape.padding["p4"] ?: 0.0) > 0.0) &&
+                    shape.children.any { it.type == "text" && it.growType == "auto-width" } &&
+                    shape.children.none { child ->
+                        child.name.endsWith(ListMark) ||
+                            isCollapsed(child) ||
+                            child.type == "text" &&
+                                (isCollapsible(child) ||
+                                    shrinkOf(child) != null ||
+                                    child === valueLayer ||
+                                    child === placeholderLayer)
+                    }
+
+            /**
+             * Rests the letters of the text [shape] where Penpot does. One that [isCentered] can be in
+             * the middle of a taller box, which is a field's.
+             */
+            private fun baseline(shape: PenpotShape, isCentered: Boolean = false): Call {
+                imports += PenpotTextBaseline.Imports
+                helpers += PenpotTextBaseline.modifier(PenpotTextBaseline.Function, "private")
+                return Call(
+                    PenpotTextBaseline.Function,
+                    PenpotTextBaseline.arguments(themes, config.fonts, shape.tokens["typography"])
+                        .map { (name, value) -> Arg(name, value) } +
+                        listOfNotNull(Arg("isCentered", "true").takeIf { isCentered }),
+                )
             }
 
             /**
@@ -3565,10 +6857,12 @@ internal class PenpotComponentGenerator(
                 parent: Parent,
                 parentShape: PenpotShape?,
             ): Call? {
-                val modifiers: List<Call> = placement(shape, parent, parentShape)
-                val textStyle: TextStyleCall? = textStyle(shape)
+                val box: FieldBox? = fieldBox(shape, parent, parentShape)
+                val modifiers: List<Call> =
+                    placement(shape, parent, parentShape) + box?.size.orEmpty()
+                val textStyle: TextStyleCall? = textStyle(shape)?.let { it.aligned(box?.textAlign) }
                 val placeholderStyle: TextStyleCall? = placeholderLayer?.let {
-                    if (it === shape) textStyle else textStyle(it)
+                    if (it === shape) textStyle else textStyle(it)?.aligned(box?.textAlign)
                 }
                 val value: String =
                     param(
@@ -3589,6 +6883,8 @@ internal class PenpotComponentGenerator(
                         checkLayerName = false,
                     ) ?: return null
                 val placeholder: String? = placeholderLayer?.let { layer ->
+                    // The field is drawn before it
+                    if (layer !== shape) checkOptional(layer)
                     param(
                         layer,
                         type = "String",
@@ -3598,6 +6894,25 @@ internal class PenpotComponentGenerator(
                     ) ?: return null
                 }
                 val behavior: List<Arg> = textFieldBehavior(shape) ?: return null
+                // A copy marked in its name as `@text-field: multiline` wraps its text, and one
+                // marked as `@text-field` keeps it on one line
+                val singleLine: Arg =
+                    when (marks.textField) {
+                        PenpotTextField.Password -> Arg("singleLine", "true")
+                        else -> {
+                            val name: String =
+                                behavior(
+                                    shape,
+                                    name = "singleLine",
+                                    type = "Boolean",
+                                    default = "${marks.textField != PenpotTextField.Multiline}",
+                                    doc =
+                                        "if its text is on one line; false wraps it in as many " +
+                                            "lines as it needs.",
+                                ) ?: return null
+                            Arg("singleLine", name)
+                        }
+                    }
                 val transformation: String =
                     if (isPassword) passwordTransformation()
                     else
@@ -3608,26 +6923,50 @@ internal class PenpotComponentGenerator(
                             default = "VisualTransformation.None",
                             doc = "how the text is shown, as a date with its separators.",
                         ) ?: return null
-                val interactionSource: String = interactionSource(shape) ?: return null
+                val shown: Arg = styledParts(shape, transformation) ?: return null
+                val source: String = interactionSource(shape) ?: return null
+                // The field and its box know that it has the focus from the same interactions
+                val interactionSource: String =
+                    if (!usesFocus) source
+                    else
+                        PenpotFieldStates.Source.also {
+                            clickSources[it] = "$source ?: "
+                        }
+                // A copy marked in its name as `@select-on-focus` selects its text on focus
+                val selectOnFocus: String =
+                    behavior(
+                        shape,
+                        name = "selectOnFocus",
+                        type = "Boolean",
+                        default = "${marks.selectOnFocus}",
+                        doc =
+                            "if it selects all of its text when it gets the focus, so typing " +
+                                "replaces it.",
+                    ) ?: return null
+                val keys: List<Call> = keyCalls(shape, value, onValueChange) ?: return null
                 if (textStyle == null) return null
-                imports += listOf(Imports.BasicTextField, Imports.SolidColor)
-                val singleLine: Arg? =
-                    Arg("singleLine", "true").takeIf {
-                        marks.textField != PenpotTextField.Multiline
-                    }
+                imports += listOf(Imports.SolidColor)
+                imports += SelectableTextFieldImports
+                helpers += SelectableTextField
                 val arguments: MutableList<Arg> =
                     (listOf(
                             Arg("value", value),
                             Arg("onValueChange", onValueChange),
+                            Arg("selectOnFocus", selectOnFocus),
                             Arg("textStyle", call = textStyle.call),
                         ) +
                             behavior +
-                            listOfNotNull(singleLine) +
-                            Arg("visualTransformation", transformation) +
+                            singleLine +
+                            shown +
                             Arg("interactionSource", interactionSource) +
                             Arg("cursorBrush", "SolidColor(${textStyle.color})"))
                         .toMutableList()
                 if (placeholder != null && placeholderStyle != null) {
+                    // One that wraps in the design has all its lines in a field of one line too
+                    val lines: Int? = placeholderLayer?.let {
+                        designLines(it, parent, parentShape, checks = false)
+                    }
+                    val isOneLine: Arg = if (lines == 1) singleLine else Arg("singleLine", "false")
                     imports += PlaceholderDecorationImports
                     helpers += PlaceholderDecoration
                     arguments +=
@@ -3640,15 +6979,283 @@ internal class PenpotComponentGenerator(
                                         Arg("value", value),
                                         Arg("placeholder", placeholder),
                                         Arg("style", call = placeholderStyle.call),
+                                        isOneLine,
+                                        Arg(
+                                            "contentAlignment",
+                                            // The field is narrower than its place
+                                            box?.alignment
+                                                ?: when (alignment(shape)) {
+                                                    "TextAlign.Center" -> "Alignment.TopCenter"
+                                                    "TextAlign.End" -> "Alignment.TopEnd"
+                                                    else -> "Alignment.TopStart"
+                                                },
+                                        ),
                                     ),
+                                ),
+                        )
+                } else if (box != null) {
+                    imports += AlignedDecorationImports
+                    helpers += AlignedDecoration
+                    val space: PenpotClickEffects.Token = PenpotClickEffects.Token.SpaceY
+                    val sides: String =
+                        clickToken(space) ?: space.value.also { imports += Imports.Dp }
+                    arguments +=
+                        Arg(
+                            "decorationBox",
+                            call =
+                                Call(
+                                    "alignedDecoration",
+                                    listOf(Arg(null, box.alignment), Arg(null, sides)),
                                 ),
                         )
                 }
                 return Call(
-                    function = "BasicTextField",
+                    function = "SelectableTextField",
                     arguments = arguments,
-                    modifiers = modifiers,
+                    modifiers =
+                        modifiers +
+                            listOfNotNull(
+                                Call("focusRequester", listOf(Arg(null, FieldFocus)))
+                                    .takeIf { usesFieldFocus }
+                                    ?.also {
+                                        imports += "androidx.compose.ui.focus.focusRequester"
+                                    },
+                                if (errorState == null) null
+                                else {
+                                    imports += PenpotFieldStates.ErrorImports
+                                    helpers += PenpotFieldStates.ErrorSemantics
+                                    Call(
+                                        PenpotFieldStates.FieldError,
+                                        listOf(Arg(null, PenpotFieldStates.Error)),
+                                    )
+                                },
+                            ) +
+                            keys +
+                            baseline(
+                                shape,
+                                isCentered = box?.alignment in setOf(
+                                    "Alignment.Center",
+                                    "Alignment.CenterStart",
+                                    "Alignment.CenterEnd",
+                                ),
+                            ) +
+                            listOfNotNull(
+                                Call(PenpotTextWidth.CenterFunction)
+                                    .takeIf {
+                                        box?.alignment == "Alignment.Center" &&
+                                            shape.growType == "auto-width"
+                                    }
+                                    ?.also {
+                                        imports += PenpotTextWidth.Imports
+                                        helpers += PenpotTextWidth.Center
+                                    }
+                            ),
                 )
+            }
+
+            /**
+             * The [transformation] of the text of a field, with the words that its [value] has in
+             * another style in the design, whose texts are a parameter named after them; null with
+             * a problem.
+             */
+            private fun styledParts(value: PenpotShape, transformation: String): Arg? {
+                val name = "visualTransformation"
+                if (value.parts.isEmpty()) return Arg(name, transformation)
+                val parts: List<Arg> =
+                    value.parts
+                        .groupBy { it.name.trim() }
+                        .map { (name, words) ->
+                            // A word in a line has no alignment of its own
+                            fun PenpotShape.style(): Pair<Map<String, String>, Any> =
+                                tokens to textStyles.map { it - "textAlign" }
+                            val isMixed: Boolean = words.distinctBy { it.style() }.size > 1
+                            if (name in value.plainParts || isMixed) {
+                                problem(
+                                    PenpotComponentRule.Names,
+                                    "the words named `$name` of `${value.name}` have several " +
+                                        "styles: give the ones with another color or " +
+                                        "typography a name of their own, as `highlight`",
+                                )
+                                return null
+                            }
+                            val word: PenpotShape =
+                                words.firstOrNull { alignment(it) == null } ?: words.first()
+                            val style: TextStyleCall = textStyle(word) ?: return null
+                            val texts: String =
+                                behavior(
+                                    value,
+                                    name = name,
+                                    type = "List<String>",
+                                    default = "emptyList()",
+                                    doc = PenpotStyledValues.doc(name),
+                                ) ?: return null
+                            Arg(
+                                null,
+                                call =
+                                    Call(
+                                        "StyledWords",
+                                        listOf(
+                                            Arg("words", texts),
+                                            Arg("style", call = style.call),
+                                        ),
+                                    ),
+                            )
+                        }
+                imports += StyledValueImports
+                helpers += StyledValue
+                return Arg(
+                    name,
+                    call =
+                        Call(
+                            "StyledValue",
+                            listOf(
+                                Arg("transformation", transformation),
+                                Arg("parts", call = Call("listOf", parts)),
+                            ),
+                        ),
+                )
+            }
+
+            /**
+             * [board] is the box of the field, the nearest board around its text with a background,
+             * a border or corners in some variant: a click on its padding, or on an icon in it that
+             * isn't clicked, is a click on the field.
+             */
+            private fun isFieldArea(board: PenpotShape): Boolean {
+                val field: PenpotShape = valueLayer ?: placeholderLayer ?: return false
+                fun boxes(shape: PenpotShape): List<PenpotShape>? =
+                    if (field in shape.children) listOf(shape)
+                    else shape.children.firstNotNullOfOrNull(::boxes)?.let { it + shape }
+                val box: PenpotShape? =
+                    boxes(variant.root)?.firstOrNull { layer ->
+                        counterparts(layer).any(::isPainted)
+                    }
+                return box === board
+            }
+
+            /**
+             * The size and the alignment of a field that is alone in the row of its box and hugs
+             * its text, as the number of a stepper, or null for another one. A field as wide as its
+             * text changes its width as it is edited, and only a click on the text reaches it, so
+             * it takes the whole box, with the text where the row has it.
+             */
+            private fun fieldBox(
+                shape: PenpotShape,
+                parent: Parent,
+                parentShape: PenpotShape?,
+            ): FieldBox? {
+                if (parent != Parent.Row || parentShape == null) return null
+                if (!holdsField(parentShape)) return null
+                val (alignment: String, textAlign: String?) =
+                    when (parentShape.justifyContent) {
+                        "start" -> "Alignment.CenterStart" to null
+                        "center" -> "Alignment.Center" to "TextAlign.Center"
+                        "end" -> "Alignment.CenterEnd" to "TextAlign.End"
+                        else -> return null
+                    }
+                val height: String? =
+                    if (parentShape.padding.values.any { it > 0.0 }) null
+                    else
+                        described {
+                            (extent(parentShape, horizontal = false, Parent.Box) as? Extent.Minimum)
+                                ?.reference
+                        }
+                val minHeight: Call? = height?.let {
+                    imports += Imports.HeightIn
+                    Call("heightIn", listOf(Arg("min", it)))
+                }
+                return FieldBox(
+                    size = listOfNotNull(Call("weight", listOf(Arg(null, "1f"))), minHeight),
+                    alignment = alignment,
+                    textAlign = textAlign,
+                )
+            }
+
+            /** [board] is the box of a field, a row with only its text, as wide as it is. */
+            private fun holdsField(board: PenpotShape): Boolean {
+                val field: PenpotShape =
+                    board.children.filterNot { it.isAbsolute }.singleOrNull() ?: return false
+                return (field === valueLayer || field === placeholderLayer) &&
+                    field.horizontalSizing != "fill" &&
+                    board.hasFlow &&
+                    board.flexDirection == "row" &&
+                    board.horizontalSizing != "auto"
+            }
+
+            /** This style with [textAlign], unless the design aligns the text itself. */
+            private fun TextStyleCall.aligned(textAlign: String?): TextStyleCall {
+                if (textAlign == null || call.arguments.any { it.name == "textAlign" }) return this
+                imports += Imports.TextAlign
+                val arguments: List<Arg> = call.arguments + Arg("textAlign", textAlign)
+                return copy(call = Call(call.function, arguments))
+            }
+
+            /**
+             * What the keys of its `@key` marks do while the field has the focus, as
+             * `onKey(Key.DirectionUp, action = { … })`: they step its number between `minValue` and
+             * `maxValue`, move the focus, or call `onSubmit` or `onDismiss`.
+             */
+            private fun keyCalls(
+                shape: PenpotShape,
+                value: String,
+                onValueChange: String,
+            ): List<Call>? {
+                if (marks.keys.isEmpty()) return emptyList()
+                val actions: Set<PenpotKeyAction> = marks.keys.map { it.action }.toSet()
+                val steps: Boolean =
+                    PenpotKeyAction.Increment in actions || PenpotKeyAction.Decrement in actions
+                fun bound(name: String, default: String, doc: String): String? =
+                    if (!steps) name
+                    else behavior(shape, name = name, type = "Int", default = default, doc = doc)
+                fun callback(name: String, action: PenpotKeyAction, doc: String): String? =
+                    if (action !in actions) name
+                    else
+                        param(
+                            shape,
+                            type = "() -> Unit",
+                            kind = ParamKind.Click,
+                            doc = doc,
+                            name = name,
+                            checkLayerName = false,
+                        )
+                val field =
+                    PenpotKeyboard.Field(
+                        value = value,
+                        onValueChange = onValueChange,
+                        minValue =
+                            bound(
+                                PenpotKeyboard.MinValueParameter,
+                                PenpotKeyboard.MinValue,
+                                "the smallest number that its keys step down to.",
+                            ) ?: return null,
+                        maxValue =
+                            bound(
+                                PenpotKeyboard.MaxValueParameter,
+                                PenpotKeyboard.MaxValue,
+                                "the largest number that its keys step up to.",
+                            ) ?: return null,
+                        submit =
+                            "${callback(PenpotKeyboard.SubmitParameter, PenpotKeyAction.Submit, "called when a key of the field `${shape.name}` submits it.") ?: return null}()",
+                        dismiss =
+                            "${callback(PenpotKeyboard.DismissParameter, PenpotKeyAction.Dismiss, "called when a key of the field `${shape.name}` dismisses it.") ?: return null}()",
+                    )
+                if (PenpotKeyAction.Next in actions || PenpotKeyAction.Previous in actions) {
+                    usesFocusManager = true
+                }
+                helpers += PenpotKeyboard.OnKey
+                imports += PenpotKeyboard.OnKeyImports
+                return marks.keys.map { binding ->
+                    val action: PenpotKeyboard.Code = PenpotKeyboard.action(binding.action, field)
+                    imports += action.imports
+                    Call(
+                        "onKey",
+                        listOfNotNull(
+                            Arg(null, binding.key.code),
+                            Arg("shift", "true").takeIf { binding.key.shift },
+                            Arg("action", "{ ${action.code} }"),
+                        ),
+                    )
+                }
             }
 
             /**
@@ -3657,15 +7264,7 @@ internal class PenpotComponentGenerator(
              * the default keyboard: one with a search key, or one for passwords.
              */
             private fun textFieldBehavior(shape: PenpotShape): List<Arg>? {
-                val keyboard: String =
-                    when (marks.textField) {
-                        PenpotTextField.Search -> {
-                            imports += Imports.ImeAction
-                            "KeyboardOptions(imeAction = ImeAction.Search)"
-                        }
-                        PenpotTextField.Password -> passwordKeyboard()
-                        else -> "KeyboardOptions.Default"
-                    }
+                val keyboard: String = keyboard()
                 val options: List<ComposeOption> =
                     listOf(
                         ComposeOption(
@@ -3701,9 +7300,14 @@ internal class PenpotComponentGenerator(
                 }
             }
 
-            private fun passwordKeyboard(): String {
-                imports += Imports.KeyboardType
-                return "KeyboardOptions(keyboardType = KeyboardType.Password)"
+            /**
+             * The keyboard of the field, from its marks: one with a search key, one for passwords,
+             * and the action key of its `@enter`.
+             */
+            private fun keyboard(field: PenpotTextField? = marks.textField): String {
+                val options: PenpotKeyboard.Code = PenpotKeyboard.options(field, marks.enter)
+                imports += options.imports
+                return options.code
             }
 
             /**
@@ -3738,16 +7342,30 @@ internal class PenpotComponentGenerator(
                         checkLayerName = false,
                     ) ?: return null
                 imports += listOf(Imports.Toggleable, Imports.Role)
-                val toggle =
-                    Call(
-                        "toggleable",
-                        listOf(
-                            Arg("value", isVisible),
-                            Arg("role", "Role.Checkbox"),
-                            Arg("onValueChange", onChange),
-                        ),
+                hasClick = true
+                val toggle: Call =
+                    clickCall(
+                        shape = shape,
+                        shapeExpression = null,
+                        isRow = false,
+                        rises = false,
+                        enabled = "true",
+                        source = null,
+                        click =
+                            Call(
+                                "toggleable",
+                                listOf(
+                                    Arg("value", isVisible),
+                                    Arg("role", "Role.Checkbox"),
+                                    Arg("interactionSource", "null"),
+                                    Arg("indication", ClickEffectsName),
+                                    Arg("onValueChange", onChange),
+                                ),
+                            ),
                     )
-                return call.copy(modifiers = call.modifiers + toggle)
+                return call.copy(
+                    modifiers = listOfNotNull(clickSpaces[shape], toggle) + call.modifiers
+                )
             }
 
             /** The layers that a component marked as `@text-field` edits. */
@@ -3956,7 +7574,8 @@ internal class PenpotComponentGenerator(
                     imports += CodeCursorImports
                     val hasWidth: Boolean = cellModifiers.any {
                         it.function in WidthFunctions ||
-                            (it.function == "weight" && layout.function == "Row")
+                            (it.function == "weight" &&
+                                (layout.function == "Row" || layout.function == equalSharesRow()))
                     }
                     if (!hasWidth) {
                         imports += KeepSizeImports
@@ -4009,7 +7628,8 @@ internal class PenpotComponentGenerator(
                     lambda =
                         if (cells.hasCursor) listOf("isFocused", "isCursorShown")
                         else listOf("isFocused"),
-                    children = listOf(layout.copy(children = listOf(repeat))),
+                    children =
+                        listOf(layout.copy(children = listOf(repeat.withoutShare(layout.function)))),
                 )
             }
 
@@ -4059,9 +7679,11 @@ internal class PenpotComponentGenerator(
                 val color: String? =
                     token(shape, key = "fill", kind = TokenKind.Color) {
                             "${shape.what()} color${style["fill"]?.let { " $it" }.orEmpty()} has " +
-                                "no token: apply a color token to its fill"
+                                "no token: " +
+                                hints.applyColor(style["fill"]?.toString(), to = "its fill")
                         }
-                        ?.let { layerColor(shape, it) }
+                        ?.let { stateColor(shape, layerColor(shape, it)) }
+                        ?.let { styled(shape, PenpotLayerStyle.Color, it) }
                 style["textTransform"]
                     ?.takeUnless { it.isEmpty() || it == "none" }
                     ?.let { transform ->
@@ -4071,27 +7693,41 @@ internal class PenpotComponentGenerator(
                                 "has: write the text as it is shown",
                         )
                     }
-                style["textDecoration"]
-                    ?.takeUnless { it.isEmpty() || it == "none" }
-                    ?.let { decoration ->
+                val decoration: String? = style["textDecoration"]?.takeUnless(String::isEmpty)
+                val ofToken: Set<String> =
+                    if (typography == null) emptySet()
+                    else shape.tokens["typography"]?.let(themes::textDecorations).orEmpty()
+                // The code draws the one of the token
+                if (decoration != null && decoration !in ofToken) {
+                    if (decoration != "none") {
                         problem(
                             PenpotComponentRule.Tokens,
                             "${shape.what()} has the text decoration `$decoration`, which its " +
-                                "typography token doesn't have: remove it",
+                                "typography token doesn't have: remove it, or apply a token with it",
+                        )
+                    } else if (ofToken.isNotEmpty()) {
+                        problem(
+                            PenpotComponentRule.Tokens,
+                            "${shape.what()} has no text decoration, and its typography token has " +
+                                "`${ofToken.joinToString()}`: apply the token again, or another one",
                         )
                     }
+                }
                 if (typography == null || color == null) return null
                 val copyArguments: MutableList<Arg> = mutableListOf(Arg("color", color))
-                when (style["textAlign"]) {
-                    "center" -> "TextAlign.Center"
-                    "right" -> "TextAlign.End"
-                    "justify" -> "TextAlign.Justify"
-                    else -> null
-                }?.let { align ->
-                    imports += Imports.TextAlign
-                    copyArguments += Arg("textAlign", align)
-                }
-                return TextStyleCall(Call("$typography.copy", copyArguments), color)
+                val align: String? = alignment(shape)
+                if (align != null) imports += Imports.TextAlign
+                // The style that a copy gives to the text has its alignment too
+                val textStyle: String =
+                    styleParameter(shape, PenpotLayerStyle.Text)?.let { parameter ->
+                        val design: String =
+                            align?.let { "$typography.copy(textAlign = $it)" } ?: typography
+                        "($parameter ?: $design)"
+                    }
+                        ?: typography.also {
+                            align?.let { copyArguments += Arg("textAlign", it) }
+                        }
+                return TextStyleCall(Call("$textStyle.copy", copyArguments), color)
             }
 
             /**
@@ -4125,7 +7761,17 @@ internal class PenpotComponentGenerator(
             ): Call? {
                 val modifiers: MutableList<Call> = mutableListOf()
                 modifiers += coverOrPlacement(shape, parent, parentShape)
+                modifiers += if (shape.component == null) effects(shape) else copyEffects(shape)
                 val shapeExpression: String? = shapeOf(shape)
+                // Penpot crops the image of a fill to its layer, and the copy of a drawing only with
+                // the proportion lock: without it, the copy of another proportion is stretched. A
+                // blurred copy is cropped as its picture
+                val isCropped: Boolean =
+                    listOfNotNull(shape, blurredCopies[shape]).any {
+                        it.component == null || it.proportionLock || it in coverPictures
+                    } || covers(shape, parent, parentShape) || cropOf(shape) != null
+                val isStretched: Boolean = !isCropped && isStretched(shape)
+                modifiers += pictureShadows(shape, shapeExpression, isCropped || isStretched)
                 if (shapeExpression != null) {
                     imports += Imports.Clip
                     modifiers += Call("clip", listOf(Arg(null, shapeExpression)))
@@ -4135,13 +7781,8 @@ internal class PenpotComponentGenerator(
                     maskOf(shape)?.let { maskPaint(shape, it, shapeExpression) ?: return null }
                 mask?.let { modifiers += it.modifiers }
                 val painter: String =
-                    param(
-                        shape,
-                        type = "Painter",
-                        kind = ParamKind.Value,
-                        doc = mask?.doc(shape) ?: "the image of `${shape.name}`.",
-                        name = ownName(shape, "image"),
-                    ) ?: return null
+                    painterParam(shape) { picture -> mask?.doc(picture) ?: pictureDoc(picture) }
+                        ?: return null
                 imports += listOf(Imports.Image, Imports.Painter)
                 val arguments: MutableList<Arg> =
                     mutableListOf(Arg("painter", painter), Arg("contentDescription", "null"))
@@ -4149,22 +7790,37 @@ internal class PenpotComponentGenerator(
                     imports += Imports.ColorFilter
                     arguments += Arg("colorFilter", "ColorFilter.tint(${mask.color})")
                 }
-                // The image is cropped to the layer only with the proportion lock, else it fits
-                if (shape.proportionLock || covers(shape, parent, parentShape)) {
+                if (isCropped) {
+                    cropOf(shape)?.takeIf { it != 0.0 to 0.0 }?.let { (x, y) ->
+                        imports += Imports.BiasAlignment
+                        arguments +=
+                            Arg("alignment", "BiasAlignment(${bias(x)}, ${bias(y)})")
+                    }
                     imports += Imports.ContentScale
                     arguments += Arg("contentScale", "ContentScale.Crop")
+                } else if (isStretched) {
+                    imports += Imports.ContentScale
+                    arguments += Arg("contentScale", "ContentScale.FillBounds")
                 }
                 return Call(function = "Image", arguments = arguments, modifiers = modifiers)
             }
 
-            /** The colors of the image of a copy, if it is a mask: see [PenpotDrawing.mask]. */
-            private fun maskOf(shape: PenpotShape): PenpotMask? {
-                if (shape.componentKind != PenpotComponentKind.Image) return null
-                return drawings.images
-                    .firstOrNull { it.name == shape.component }
-                    ?.drawings
-                    ?.singleOrNull()
-                    ?.mask
+            /** The side from which the copy of a drawing crops it, null if it doesn't. */
+            private fun cropOf(shape: PenpotShape): Pair<Double, Double>? {
+                val drawn: JsonObject = shape.drawn ?: return null
+                val width: Double = shape.mainWidth?.takeIf { it > 0.0 } ?: return null
+                val height: Double = shape.mainHeight?.takeIf { it > 0.0 } ?: return null
+                return PenpotDrawnPicture.crop(drawn, shape.width, shape.height, width / height)
+            }
+
+            private fun bias(value: Double): String =
+                "${kotlin.math.round(value * 100) / 100}f".replace(".0f", "f")
+
+            /** If the copy of a drawing has another proportion than its main. */
+            private fun isStretched(shape: PenpotShape): Boolean {
+                val width: Double = shape.mainWidth?.takeIf { it > 0.0 } ?: return false
+                val height: Double = shape.mainHeight?.takeIf { it > 0.0 } ?: return false
+                return kotlin.math.abs(shape.width / width * height - shape.height) > SizeTolerance
             }
 
             /**
@@ -4189,7 +7845,7 @@ internal class PenpotComponentGenerator(
                     modifiers += Call("background", listOf(Arg("color", background)))
                 }
                 val border: String? =
-                    mask.border?.let { stroke ->
+                    mask.border?.takeUnless { shape.hidesStroke }?.let { stroke ->
                         val width: String =
                             tokenReference(shape, stroke.widthToken, TokenKind.Dp, "strokeWidth") {
                                 "$what the width of its stroke has no token: apply a border token"
@@ -4255,7 +7911,8 @@ internal class PenpotComponentGenerator(
                 }
                 val tint: String =
                     tokenReference(shape, color, TokenKind.Color, "fill")?.let {
-                        layerColor(shape, it)
+                        val design: String = stateColor(shape, layerColor(shape, it))
+                        styled(shape, PenpotLayerStyle.Color, design)
                     } ?: return null
                 val icon: String =
                     param(
@@ -4263,11 +7920,15 @@ internal class PenpotComponentGenerator(
                         type = "ImageVector",
                         kind = ParamKind.Value,
                         doc =
-                            "the icon of `${shape.name}`, a copy of `${shape.component}`" +
+                            "the icon of `${layerPath(shape)}`, a copy of `${shape.component}`" +
                                 "$what.",
                         name = ownName(shape, "icon"),
                     ) ?: return null
-                val stroke: String = iconStroke(shape, crop) ?: return null
+                val designStroke: String = iconStroke(shape, crop) ?: return null
+                val copiedStroke: String? = styleParameter(shape, PenpotLayerStyle.Stroke)
+                val stroke: String =
+                    if (copiedStroke == null) designStroke
+                    else "$copiedStroke ?: ${designStroke.ifEmpty { UnspecifiedDp }}"
                 val hasOwnStroke: Boolean = stroke.isNotEmpty()
                 drawnIcons[icon] =
                     DrawnIcon(
@@ -4372,14 +8033,20 @@ internal class PenpotComponentGenerator(
                     .distinct()
                     .joinToString()
 
-            /** The Boolean of each layer that the [copy] hides and has no parameter, as false. */
+            /**
+             * The Boolean of each layer that the [copy] hides and has no parameter, as false, and
+             * of each one hidden in its main that the copy shows, as true.
+             */
             private fun hiddenArguments(copy: PenpotShape): List<SlotArgument> =
                 copy.layers
-                    .filter { it.isHidden && it.component == null }
-                    .map { optionalLayer(copy.component.orEmpty(), it.name.trim()) }
-                    .filterIsInstance<OptionalLayer.Flag>()
-                    .distinct()
-                    .map { SlotArgument(it.parameter, "Boolean", "false") }
+                    .filter { (it.isHidden || it.isShown) && it.component == null }
+                    .mapNotNull { layer ->
+                        val optional: OptionalLayer =
+                            optionalLayer(copy.component.orEmpty(), layer.name.trim())
+                        if (optional !is OptionalLayer.Flag) return@mapNotNull null
+                        SlotArgument(optional.parameter, "Boolean", "${layer.isShown}")
+                    }
+                    .distinctBy { it.name }
 
             /**
              * The colors of the layers inside its component that the [copy] overrides, which its
@@ -4389,30 +8056,28 @@ internal class PenpotComponentGenerator(
                 val component: String = copy.component.orEmpty()
                 val showsAll: Boolean = checkHiddenLayers(listOf(copy))
                 val paddings: MutableList<SlotArgument> = mutableListOf()
-                val overrides: List<String> =
+                val changes: List<LayerChange> = layerChanges(copy)
+                val (passed: List<LayerChange>, raw: List<LayerChange>) =
+                    changes.partition { it.hasToken }
+                val overrides: List<Pair<PenpotComponentRule, String>> =
                     copy.layers.flatMap { layer ->
                         val what = "`${layer.name}`, a layer of `$component`"
-                        val passed: List<String> = buildList {
-                            if (followsShape(copy, layer, style)) add("radius-group")
-                            val padding: PenpotShape? = layer.overrides
-                            val overridesPadding: Boolean =
-                                "layout-padding" in layer.touched &&
-                                    layer.name in style.paddingLayers
-                            if (padding != null && overridesPadding) {
-                                add("layout-padding")
-                                paddings +=
-                                    SlotArgument(
-                                        layerPaddingName(layer.name),
-                                        "PaddingValues",
-                                        paddingValues(
-                                            copy,
-                                            padding.padding,
-                                            PaddingKeys,
-                                            "padding",
-                                            padding.tokens,
-                                        ),
-                                    )
-                            }
+                        val padding: PenpotShape? = layer.overrides
+                        val overridesPadding: Boolean =
+                            "layout-padding" in layer.touched && layer.name in style.paddingLayers
+                        if (padding != null && overridesPadding) {
+                            paddings +=
+                                SlotArgument(
+                                    layerPaddingName(layer.name),
+                                    "PaddingValues",
+                                    paddingValues(
+                                        copy,
+                                        padding.padding,
+                                        PaddingKeys,
+                                        "padding",
+                                        padding.tokens,
+                                    ),
+                                )
                         }
                         // A layer with the corners of the root that keeps its own in the copy
                         val keepsCorners: Boolean =
@@ -4420,36 +8085,65 @@ internal class PenpotComponentGenerator(
                                 "radius-group" !in layer.touched &&
                                 layer.overrides?.radius?.isNotEmpty() == true &&
                                 !followsShape(copy, layer, style, isTouched = false)
-                        listOfNotNull(
-                            (layer.touched - passed.toSet())
-                                .takeIf { it.isNotEmpty() }
-                                ?.joinToString { "`$it`" }
-                                ?.let { "overrides $it of $what" },
-                            ("keeps the corners of $what, which follows the corners of the " +
-                                    "root, while it gives the root others")
-                                .takeIf { keepsCorners },
-                            layer.size
-                                ?.takeUnless {
-                                    layer.covers && isCoverPicture(component, layer.name)
-                                }
-                                ?.let {
-                                    "gives the size ${it.format()} to $what, which is " +
-                                        layer.mainSize?.format().orEmpty()
-                                },
-                            layer.stroke?.let {
-                                "gives the stroke ${it.width.format()} to $what, which is " +
-                                    it.mainWidth.format()
-                            },
-                        )
+                        val own: List<PenpotLayerStyle> =
+                            raw.filter { it.layer === layer }.map { it.style }
+                        val withoutToken: List<String> =
+                            listOfNotNull(
+                                own.map { it.group }
+                                    .filter { it in layer.touched }
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.joinToString { "`$it`" }
+                                    ?.let { "overrides $it of $what" },
+                                layer.size
+                                    ?.takeIf {
+                                        own.any { it.group == PenpotComponents.SizeGroup }
+                                    }
+                                    ?.let {
+                                        "gives the size ${it.format()} to $what, which is " +
+                                            layer.mainSize?.format().orEmpty()
+                                    },
+                                layer.stroke
+                                    ?.takeIf { PenpotLayerStyle.Stroke in own }
+                                    ?.let {
+                                        "gives the stroke ${it.width.format()} to $what, which is " +
+                                            it.mainWidth.format()
+                                    },
+                            )
+                        val corners =
+                            "keeps the corners of $what, which follows the corners of the root, " +
+                                "while it gives the root others"
+                        withoutToken.map { PenpotComponentRule.Tokens to it } +
+                            listOf(PenpotComponentRule.Overrides to corners).filter { keepsCorners }
                     }
-                overrides.forEach {
+                overrides.forEach { (rule, what) ->
                     problem(
-                        PenpotComponentRule.Overrides,
-                        "${copy.what()} $it: reset it, or add a variant to `$component`",
+                        rule,
+                        "${copy.what()} $what: apply a token to it, reset it, or add a variant to " +
+                            "`$component`",
                     )
                 }
+                val styles: List<SlotArgument> =
+                    passed
+                        .groupBy { it.name to it.style }
+                        .map { (layer, changed) ->
+                            val (name: String, style: PenpotLayerStyle) = layer
+                            val values: List<String> = changed.map {
+                                changeValue(copy, it) ?: return null
+                            }
+                            // The layers with one name take one parameter
+                            if (
+                                values.distinct().size > 1 || changed.size < layersNamed(copy, name)
+                            ) {
+                                problem(
+                                    PenpotComponentRule.Names,
+                                    "${copy.prefix()}${PenpotLayerStyles.differ(component, name, style)}",
+                                )
+                                return null
+                            }
+                            SlotArgument(style.parameter(name), style.type, values.first())
+                        }
                 if (overrides.isNotEmpty() || !showsAll) return null
-                return paddings.sortedBy { it.name } +
+                return (paddings + styles).sortedBy { it.name } +
                     layerColors(copy, style.contentColor).map { (layer, color) ->
                         val value: String =
                             tokenReference(
@@ -4467,53 +8161,105 @@ internal class PenpotComponentGenerator(
             }
 
             /**
-             * The [layer] of the [copy] has the corners of the root of its component, which [style]
-             * gives to it as `shape`, and the copy gives both the same corners, the ones that it
-             * passes as `shape`: its corners are drawn by the parameter. [isTouched] says that it
-             * must override them.
+             * How many layers that the component of a [copy] draws have a [name], out of its
+             * copies.
              */
-            private fun followsShape(
-                copy: PenpotShape,
-                layer: PenpotLayerOverride,
-                style: RootStyle,
-                isTouched: Boolean = true,
-            ): Boolean {
-                if (layer.name !in style.shapeLayers) return false
-                if (isTouched && "radius-group" !in layer.touched) return false
-                val corners: PenpotShape = layer.overrides ?: return false
-                val root: PenpotShape = copy.overrides ?: return false
-                if ("radius-group" !in touched(copy)) return false
-                return RadiusKeys.all { key ->
-                    (corners.radius[key] ?: 0.0) == (root.radius[key] ?: 0.0) &&
-                        corners.tokens[key] == root.tokens[key]
+            private fun layersNamed(copy: PenpotShape, name: String): Int {
+                fun count(shape: PenpotShape): Int =
+                    shape.children
+                        .filter { it.component == null && !it.isHidden }
+                        .sumOf { (if (it.name.trim() == name) 1 else 0) + count(it) }
+                val component: PenpotComponent = componentsByName.getValue(copy.component.orEmpty())
+                return variantOf(component, copy)?.root?.let(::count) ?: 0
+            }
+
+            /** The code of the token that a [copy] gives to a layer of its component. */
+            private fun changeValue(copy: PenpotShape, change: LayerChange): String? {
+                val component: PenpotComponent = componentsByName.getValue(copy.component.orEmpty())
+                val stroke: PenpotStrokeOverride? = change.layer.stroke
+                if (change.style == PenpotLayerStyle.Stroke) {
+                    imports += Imports.DpType
+                    return if (stroke?.token == null) UnspecifiedDp
+                    else tokenReference(copy, stroke.token, TokenKind.Dp, "strokeWidth")
+                }
+                val values: PenpotShape = change.layer.overrides ?: return null
+                fun dp(key: String): String? =
+                    tokenReference(copy, values.tokens[key], TokenKind.Dp, key)
+                fun none(): String = "0.dp".also { imports += Imports.Dp }
+                return when (change.style) {
+                    PenpotLayerStyle.Width -> dp("width")
+                    PenpotLayerStyle.Height -> dp("height")
+                    PenpotLayerStyle.Spacing -> {
+                        val key: String = gapKey(component, copy, change.layer)
+                        if (key in values.tokens) dp(key) else none()
+                    }
+                    PenpotLayerStyle.Padding ->
+                        paddingValues(copy, values.padding, PaddingKeys, "padding", values.tokens)
+                    PenpotLayerStyle.Shape ->
+                        designShape(values, where = copy)
+                            ?: "RectangleShape".also { imports += Imports.RectangleShape }
+                    PenpotLayerStyle.Border -> {
+                        imports += Imports.BorderStroke
+                        val border: JsonObject? = values.strokes.singleOrNull()
+                        if (border == null) {
+                            imports += Imports.Color
+                            "BorderStroke(${none()}, Color.Transparent)"
+                        } else {
+                            borderStroke(copy, border, values.tokens, values.strokeWidthToken)
+                        }
+                    }
+                    PenpotLayerStyle.Text ->
+                        tokenReference(
+                                copy,
+                                values.tokens["typography"],
+                                TokenKind.Typography,
+                                "typography",
+                            )
+                            ?.let { text ->
+                                val align: String = alignment(values) ?: return@let text
+                                imports += Imports.TextAlign
+                                "$text.copy(textAlign = $align)"
+                            }
+                    PenpotLayerStyle.Glow -> {
+                        val shadows: List<PenpotShadow> =
+                            values.shadows.filterNot(PenpotShadow::isInner)
+                        shadowList(values, shadows, inner = false, ofPicture = true)
+                    }
+                    PenpotLayerStyle.Color,
+                    PenpotLayerStyle.Stroke -> null
                 }
             }
 
             private fun copy(shape: PenpotShape, parent: Parent, parentShape: PenpotShape?): Call? {
                 val component: String = shape.component.orEmpty()
+                if (!checkCopyMarks(shape)) return null
                 return when (shape.componentKind) {
                     PenpotComponentKind.Icon -> {
                         icon(
                             shape,
                             crop = covers(shape, parent, parentShape),
-                            modifiers = coverOrPlacement(shape, parent, parentShape),
+                            modifiers =
+                                coverOrPlacement(shape, parent, parentShape) + copyEffects(shape),
                         )
                     }
                     PenpotComponentKind.Image -> photo(shape, parent, parentShape)
                     PenpotComponentKind.Component -> {
                         customMark(shape)?.let { mark ->
-                            return customSlot(shape, mark, placement(shape, parent, parentShape))
+                            val modifiers: List<Call> =
+                                placement(shape, parent, parentShape) +
+                                    copyEffects(shape) +
+                                    listOfNotNull(notFocusable(shape))
+                            return customSlot(shape, mark, modifiers)
                         }
                         // The overrides of the root style of its component are its parameters
                         val targetStyle: RootStyle =
                             componentsByName[component]?.let(::rootStyle) ?: RootStyle()
-                        val touched: List<String> = touched(shape).filter { it in StyleOverrides }
-                        val passed: List<StyleParam> =
-                            if (shape.overrides == null) emptyList()
-                            else
-                                targetStyle.params.filter {
-                                    it.group != null && it.group in touched
-                                }
+                        // A hidden copy is drawn or not, which isn't its style: see [checkOptional]
+                        val touched: List<String> =
+                            touched(shape).filter {
+                                it in StyleOverrides && it != "visibility-group"
+                            }
+                        val passed: List<StyleParam> = passedStyles(shape, targetStyle)
                         val overrides: List<String> = touched - passed.mapNotNull { it.group }
                         if (overrides.isNotEmpty()) {
                             problem(
@@ -4526,16 +8272,33 @@ internal class PenpotComponentGenerator(
                         val values: List<String> = passed.map {
                             overrideValue(shape, it, targetStyle) ?: return null
                         }
-                        val modifiers: List<Call> = placement(shape, parent, parentShape)
+                        val modifiers: List<Call> =
+                            placement(shape, parent, parentShape) +
+                                copyEffects(shape) +
+                                listOfNotNull(
+                                    notFocusable(shape),
+                                    clickSpaces[shape],
+                                    fieldMessage(PenpotFieldMessage.measured(themePrefix)).takeIf {
+                                        shape === passwordCopy
+                                    },
+                                )
                         val styles: List<SlotArgument> =
                             passed.zip(values) { style, value ->
                                 SlotArgument(style.name, style.type, value)
                             } + (layerArguments(shape, targetStyle) ?: return null)
+                        val missing: List<SlotArgument> = missingStyles(shape) ?: return null
+                        val others: List<SlotArgument> = unspecifiedColors(shape, styles)
                         val notClicked: SlotArgument? = notClicked(shape)
                         val password: List<SlotArgument> = password(shape)
                         val hidden: List<SlotArgument> = hiddenArguments(shape)
                         val arguments: List<SlotArgument> =
-                            styles + listOfNotNull(notClicked) + password + hidden
+                            ((styles + others).sortedColors(shape) +
+                                    listOfNotNull(notClicked) +
+                                    password +
+                                    hidden +
+                                    missing)
+                                .inSlotOrder(shape)
+                        imports += arguments.mapNotNull { StyleImports[it.type.removeSuffix("?")] }
                         val type: String =
                             arguments.joinToString(
                                 prefix = "@Composable (",
@@ -4553,8 +8316,16 @@ internal class PenpotComponentGenerator(
                                     notClicked?.let {
                                         "a null `${it.name}`, as it isn't clicked"
                                     },
+                                    others.names()?.let {
+                                        "the $it that other variants override, unspecified here"
+                                    },
+                                    missing.names()?.let {
+                                        "the $it that other variants override, the design's here"
+                                    },
                                     password.names()?.let { "the $it of a password" },
-                                    hidden.names()?.let { "a false $it" },
+                                    hidden
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.joinToString { "a ${it.value} `${it.name}`" },
                                 )
                                 .joinToString()
                                 .let { if (it.isEmpty()) "" else ", which takes $it" }
@@ -4566,17 +8337,219 @@ internal class PenpotComponentGenerator(
                                 type = type,
                                 kind = ParamKind.Slot,
                                 doc =
-                                    "the content of `${shape.name}`, a copy of `$component`" +
-                                        "$without$takes.",
+                                    "the content of `${layerPath(shape)}`, a copy of " +
+                                        "`$component`$without$takes.",
+                                name = ownName(shape, ContentKind),
                             ) ?: return null
+                        if (others.isNotEmpty() || missing.isNotEmpty()) {
+                            unspecified[slot.removeSurrounding("`")] =
+                                (others + missing).map { it.name }.toSet()
+                        }
                         slotBox(Call(slot, arguments.map { Arg(null, it.value) }), modifiers)
                     }
                 }
             }
 
-            /** The mark of the project that the component of the [copy] has, as `heatmap`. */
+            /** The styles of [component] that the [copy] overrides, which its slot takes. */
+            private fun passedStyles(copy: PenpotShape, component: RootStyle): List<StyleParam> {
+                if (copy.overrides == null) return emptyList()
+                val touched: List<String> = touched(copy).filter { it in StyleOverrides }
+                return component.params.filter { it.group != null && it.group in touched }
+            }
+
+            /**
+             * The colors that the slot of [copy] takes in any variant, if some variants give
+             * others, as the `containerColor` of a status that only the rows with a band behind
+             * them override: its parameter has one type in all of them.
+             */
+            private fun slotColors(copy: PenpotShape): List<String> {
+                val name: String = copy.name.trim()
+                fun copies(shape: PenpotShape): List<PenpotShape> =
+                    listOf(shape).filter { it.component != null && it.name.trim() == name } +
+                        shape.children.flatMap(::copies)
+                return component.variants
+                    .flatMap { copies(it.root) }
+                    .map { other ->
+                        val style: RootStyle =
+                            componentsByName[other.component]?.let(::rootStyle) ?: RootStyle()
+                        passedStyles(other, style).filter { it.type == ColorType }.map { it.name } +
+                            layerColors(other, style.contentColor).map { (layer) ->
+                                layer?.let(::layerColorName) ?: ContentColor
+                            }
+                    }
+                    .distinct()
+                    .takeIf { it.size > 1 }
+                    ?.flatten()
+                    ?.distinct()
+                    .orEmpty()
+            }
+
+            /** A style that a slot takes, and the one of the design of the copy in it. */
+            private inner class SlotStyle(
+                val name: String,
+                val type: String,
+                val design: () -> String?,
+            )
+
+            /** The styles that a [copy] gives to its slot, besides its colors. */
+            private fun slotStyles(copy: PenpotShape): List<SlotStyle> {
+                val target: PenpotComponent = componentsByName[copy.component] ?: return emptyList()
+                val style: RootStyle = rootStyle(target)
+                val main: PenpotShape? = variantOf(target, copy)?.root
+                val ofRoot: List<SlotStyle> =
+                    passedStyles(copy, style)
+                        .filter { it.type != ColorType }
+                        .map { param ->
+                            SlotStyle(param.name, param.type) {
+                                overrideValue(copy, param, style, main)
+                            }
+                        }
+                val paddings: List<SlotStyle> =
+                    copy.layers
+                        .filter { "layout-padding" in it.touched && it.name in style.paddingLayers }
+                        .map { layer ->
+                            SlotStyle(layerPaddingName(layer.name), "PaddingValues") {
+                                mainLayer(target, copy, layer)?.let {
+                                    paddingValues(
+                                        copy,
+                                        it.padding,
+                                        PaddingKeys,
+                                        "padding",
+                                        it.tokens,
+                                    )
+                                }
+                            }
+                        }
+                val ofLayers: List<SlotStyle> =
+                    layerChanges(copy)
+                        .filter { it.hasToken }
+                        .map { SlotStyle(it.style.parameter(it.name), it.style.type) { "null" } }
+                val hidden: List<SlotStyle> =
+                    hiddenArguments(copy).map { flag ->
+                        SlotStyle(flag.name, flag.type) { "${flag.value != "true"}" }
+                    }
+                return ofRoot + paddings + ofLayers + hidden
+            }
+
+            /**
+             * The styles that the slot of [copy] takes in other variants and not in this one, whose
+             * values are the ones of the design: the slot has one type in all of them.
+             */
+            private fun missingStyles(copy: PenpotShape): List<SlotArgument>? {
+                val name: String = copy.name.trim()
+                fun copies(shape: PenpotShape): List<PenpotShape> =
+                    listOf(shape).filter {
+                        it.componentKind == PenpotComponentKind.Component && it.name.trim() == name
+                    } + shape.children.flatMap(::copies)
+                val own: Set<String> = slotStyles(copy).map { it.name }.toSet()
+                return component.variants
+                    .flatMap { copies(it.root) }
+                    .filter { it.component != null }
+                    .flatMap(::slotStyles)
+                    .distinctBy { it.name }
+                    .filter { it.name !in own }
+                    .map { SlotArgument(it.name, it.type, it.design() ?: return null) }
+            }
+
+            /** The [slotColors] of [copy] that aren't in its [styles], as `Color.Unspecified`. */
+            private fun unspecifiedColors(
+                copy: PenpotShape,
+                styles: List<SlotArgument>,
+            ): List<SlotArgument> {
+                val missing: List<String> = slotColors(copy) - styles.map { it.name }.toSet()
+                if (missing.isNotEmpty()) imports += Imports.Color
+                return missing.map { SlotArgument(it, ColorType, UnspecifiedColor) }
+            }
+
+            /**
+             * The arguments in one order in every variant of [copy], if one of them misses some.
+             */
+            private fun List<SlotArgument>.inSlotOrder(copy: PenpotShape): List<SlotArgument> {
+                val name: String = copy.name.trim()
+                fun copies(shape: PenpotShape): List<PenpotShape> =
+                    listOf(shape).filter {
+                        it.componentKind == PenpotComponentKind.Component && it.name.trim() == name
+                    } + shape.children.flatMap(::copies)
+                val styles: List<List<String>> =
+                    component.variants
+                        .flatMap { copies(it.root) }
+                        .filter { it.component != null }
+                        .map { other -> slotStyles(other).map { it.name } }
+                        .distinct()
+                if (styles.size <= 1) return this
+                val order: List<String> = styles.flatten().distinct().sorted()
+                return sortedBy { order.indexOf(it.name) }
+            }
+
+            /**
+             * The colors in the order of [slotColors] first, the same in every variant of [copy].
+             */
+            private fun List<SlotArgument>.sortedColors(copy: PenpotShape): List<SlotArgument> {
+                val order: List<String> = slotColors(copy)
+                if (order.isEmpty()) return this
+                val (colors: List<SlotArgument>, others: List<SlotArgument>) =
+                    partition { it.type == ColorType }
+                return colors.sortedBy { order.indexOf(it.name) } + others
+            }
+
+            /**
+             * `notFocusable()` for a clicked layer or a copy that the annotation marks as
+             * `@not-focusable: <layer>`, so the focus of the keyboard skips it.
+             */
+            private fun notFocusable(shape: PenpotShape): Call? {
+                if (shape.name.trim() !in marks.notFocusable) return null
+                helpers += NotFocusable
+                imports += NotFocusableImports
+                return Call("notFocusable")
+            }
+
+            /**
+             * The mark of the project that the component of the [copy] has, as `heatmap`, or the
+             * copy in its name, as `map @heatmap`.
+             */
             private fun customMark(copy: PenpotShape): String? =
                 componentsByName[copy.component]?.marks?.custom
+                    ?: PenpotMarks.ofCopy(copy.copyMarks, variant.customMarks).custom
+
+            /**
+             * If the marks in the name of a [copy], as `email @enter: next`, are valid: the screen
+             * that draws the copy in its slot does what they say, but `@spin`, which turns the
+             * slot. A copy of an icon only takes that one, and the one of an image, `@glow` too.
+             */
+            private fun checkCopyMarks(copy: PenpotShape): Boolean {
+                if (copy.copyMarks.isEmpty()) return true
+                val keys: Set<String> = PenpotMarks.keysOf(copy.copyMarks)
+                val (kind: String, taken: List<String>) =
+                    when (copy.componentKind) {
+                        PenpotComponentKind.Icon -> "an icon" to listOf(PenpotMarks.Spin)
+                        PenpotComponentKind.Image ->
+                            "an image" to listOf(PenpotMarks.Spin, PenpotMarks.Glow)
+                        PenpotComponentKind.Component -> "a component" to emptyList()
+                    }
+                if (taken.isNotEmpty() && keys.any { it !in taken }) {
+                    problem(
+                        PenpotComponentRule.Annotations,
+                        "${copy.what()} has ${copy.copyMarks.joinToString(" and ") { "`$it`" }} " +
+                            "in its name, but it is a copy of $kind, which only takes " +
+                            "${taken.joinToString(" and ") { "`${PenpotMarks.mark(it)}`" }}: " +
+                            "remove the others",
+                    )
+                    return false
+                }
+                if (taken.isEmpty() && PenpotMarks.Glow in keys) {
+                    problem(
+                        PenpotComponentRule.Annotations,
+                        "${copy.what()} has `${PenpotMarks.mark(PenpotMarks.Glow)}` in its name, " +
+                            "but its component, `${copy.component}`, draws its picture: write the " +
+                            "mark there, in the name of the picture, or remove it",
+                    )
+                    return false
+                }
+                val errors: List<String> =
+                    PenpotMarks.ofCopy(copy.copyMarks, variant.customMarks).errors
+                errors.forEach { problem(PenpotComponentRule.Annotations, "${copy.what()}: $it") }
+                return errors.isEmpty()
+            }
 
             /**
              * The [copy] of a component that is written by hand: a slot in the place of the copy,
@@ -4607,6 +8580,16 @@ internal class PenpotComponentGenerator(
                 return SlotArgument(name, type, "null")
             }
 
+            /**
+             * The [modifier] that keeps what is over the copy of the field of a password over its
+             * box, or null if its message never is under it.
+             */
+            private fun fieldMessage(modifier: String): Call? {
+                if (passwordCopy?.component !in overlaidFields) return null
+                usesFieldMessage = true
+                return Call(modifier, listOf(Arg(null, PenpotFieldMessage.Height)))
+            }
+
             /** What hides the text of the copy of a text field that a password has. */
             private fun password(copy: PenpotShape): List<SlotArgument> {
                 if (copy !== passwordCopy) return emptyList()
@@ -4616,7 +8599,11 @@ internal class PenpotComponentGenerator(
                         type = "VisualTransformation",
                         value = passwordTransformation(),
                     ),
-                    SlotArgument("keyboardOptions", "KeyboardOptions", passwordKeyboard()),
+                    SlotArgument(
+                        "keyboardOptions",
+                        "KeyboardOptions",
+                        keyboard(PenpotTextField.Password),
+                    ),
                 )
             }
 
@@ -4628,8 +8615,9 @@ internal class PenpotComponentGenerator(
                 shape: PenpotShape,
                 param: StyleParam,
                 targetStyle: RootStyle,
+                override: PenpotShape? = shape.overrides,
             ): String? {
-                val override: PenpotShape = shape.overrides ?: return null
+                if (override == null) return null
                 val tokens: Map<String, String> = override.tokens
                 when (param.name) {
                     "shadows",
@@ -4645,8 +8633,8 @@ internal class PenpotComponentGenerator(
                         if (gap == 0.0 && !canDiffer(tokens[gapKey]))
                             return "0.dp".also { imports += Imports.Dp }
                         return tokenReference(shape, tokens[gapKey], TokenKind.Dp, gapKey) {
-                            "${shape.prefix()}the gap ${gap.format()} has no token: apply a " +
-                                "spacing token to it"
+                            "${shape.prefix()}the gap ${gap.format()} has no token: " +
+                                hints.apply(PenpotTokenHints.Kind.Spacing, gap)
                         }
                     }
                 }
@@ -4705,6 +8693,16 @@ internal class PenpotComponentGenerator(
                             )
                             return null
                         }
+                        val strokeStyle: String = strokeStyle(shape)
+                        if (stroke.strokeStyle != strokeStyle) {
+                            problem(
+                                PenpotComponentRule.Unsupported,
+                                "${shape.prefix()}its stroke is `${stroke.strokeStyle}`, and the " +
+                                    "stroke of `${shape.component}` is `$strokeStyle`: give it " +
+                                    "the same style, or add a variant to its component",
+                            )
+                            return null
+                        }
                         borderStroke(shape, stroke, tokens, override.strokeWidthToken)
                     }
                     "radius-group" ->
@@ -4726,6 +8724,15 @@ internal class PenpotComponentGenerator(
                             ?: "inner"
                     }
                     ?.toSet() ?: setOf("inner")
+
+            /** The style of the stroke of the variant that a [copy] is of, `solid` without one. */
+            private fun strokeStyle(copy: PenpotShape): String =
+                componentsByName[copy.component]
+                    ?.let { variantOf(it, copy) }
+                    ?.root
+                    ?.strokes
+                    ?.singleOrNull()
+                    ?.strokeStyle ?: "solid"
 
             // endregion
 
@@ -4779,8 +8786,8 @@ internal class PenpotComponentGenerator(
                         modifiers += it
                     }
                 }
-                val width: Extent = extent(shape, horizontal = true, parent)
-                val height: Extent = extent(shape, horizontal = false, parent)
+                val width: Extent = copiedExtent(shape, horizontal = true, parent)
+                val height: Extent = copiedExtent(shape, horizontal = false, parent)
                 // An absolute layer of a flex board that fills it has the size of the flow, which
                 // it never sizes
                 val matchesFlow: Boolean =
@@ -4792,20 +8799,29 @@ internal class PenpotComponentGenerator(
                         !hasLimits(shape, horizontal = false)
                 modifiers +=
                     when {
-                        matchesFlow -> listOf(Call("matchParentSize"))
+                        matchesFlow ->
+                            listOfNotNull(
+                                Call("matchParentSize"),
+                                fieldMessage(PenpotFieldMessage.above(themePrefix)),
+                            )
                         slot ->
                             listOfNotNull(
                                 width.takeIf { it is Extent.Fill }?.call(horizontal = true),
                                 height.takeIf { it is Extent.Fill }?.call(horizontal = false),
                             )
                         else ->
-                            sizes(
-                                width = width,
-                                height = height,
-                                widthLimits = limits(shape, horizontal = true, width),
-                                heightLimits = limits(shape, horizontal = false, height),
-                            )
+                            defaultSize(shape, width, height)
+                                ?: sizes(
+                                    width = width,
+                                    height = height,
+                                    widthLimits = limits(shape, horizontal = true, width),
+                                    heightLimits = limits(shape, horizontal = false, height),
+                                )
                     }
+                val isCopy: Boolean = shape.component != null && shape !== variant.root
+                if (isCopy && !slot && height is Extent.Minimum) {
+                    modifiers += intrinsicSizes(shape)
+                }
                 modifiers += overflow(shape, parent, parentShape)
                 when (parent) {
                     Parent.Row ->
@@ -4829,8 +8845,83 @@ internal class PenpotComponentGenerator(
                     imports += Imports.Alignment
                     modifiers.add(0, Call("align", listOf(Arg(null, alignment))))
                 }
+                if (parent == Parent.Box && parentShape != null) {
+                    outsets(shape, parentShape)?.let { modifiers += it }
+                }
+                if (spins(shape)) {
+                    helpers += PenpotSpin.helper(functionName)
+                    imports += PenpotSpin.SpinImports
+                    modifiers += Call("spin")
+                }
                 return modifiers
             }
+
+            /**
+             * The sides that [shape] goes out of its [board] by along one axis, each one with the
+             * padding that has that distance, as `p1` for the glow of a photo that ends 6 lower: a
+             * layer at both edges, or out of them by a padding, whose token is the one of that
+             * distance, the one of the opposite side before any other. The band behind a row that
+             * is wider than it has both. It is drawn out of the board, as a shadow, and the board
+             * keeps its size.
+             */
+            private fun outset(
+                shape: PenpotShape,
+                board: PenpotShape,
+                horizontal: Boolean,
+            ): List<Outset> {
+                val isPlaced: Boolean = board.hasFlow && !shape.isAbsolute
+                if (isPlaced || !fillsAxis(shape, horizontal, Parent.Box)) return emptyList()
+                val near: Double = if (horizontal) shape.x else shape.y
+                val far: Double =
+                    if (horizontal) board.width - shape.width - near
+                    else board.height - shape.height - near
+                fun isNone(distance: Double): Boolean = kotlin.math.abs(distance) <= EdgeTolerance
+                fun padding(opposite: String, distance: Double): String? =
+                    (listOf(opposite) + PaddingSides).firstOrNull { key ->
+                        distance < -EdgeTolerance && isNone((shape.padding[key] ?: 0.0) + distance)
+                    }
+                val (first: String, last: String) = if (horizontal) "p4" to "p2" else "p1" to "p3"
+                val start: String? = padding(last, near)
+                val end: String? = padding(first, far)
+                val isPlacedBy: Boolean =
+                    (start != null || isNone(near)) && (end != null || isNone(far))
+                if (!isPlacedBy) return emptyList()
+                return listOfNotNull(
+                    start?.let { Outset(if (horizontal) "start" else "top", it) },
+                    end?.let { Outset(if (horizontal) "end" else "bottom", it) },
+                )
+            }
+
+            /** The `outset(bottom = …)` of a layer that goes out of its [board]: see [outset]. */
+            private fun outsets(shape: PenpotShape, board: PenpotShape): Call? {
+                val arguments: List<Arg> =
+                    listOf(true, false)
+                        .flatMap { outset(shape, board, horizontal = it) }
+                        .mapNotNull { outset ->
+                            val key: String = outset.padding
+                            val value: String = (shape.padding[key] ?: 0.0).format()
+                            tokenReference(shape, shape.tokens[key], TokenKind.Dp, key) {
+                                    "${shape.prefix()}padding $value has no token: " +
+                                        hints.apply(
+                                            PenpotTokenHints.Kind.Spacing,
+                                            shape.padding[key],
+                                        )
+                                }
+                                ?.let { Arg(outset.side, it) }
+                        }
+                if (arguments.isEmpty()) return null
+                imports += OutsetImports
+                helpers += OutsetHelper
+                return Call("outset", arguments)
+            }
+
+            /** [shape] turns, as `@spin` says in the annotation, for its root, or in its name. */
+            private fun spins(shape: PenpotShape): Boolean =
+                when {
+                    shape === variant.root -> marks.spins
+                    shape.component != null -> PenpotMarks.ofCopy(shape.copyMarks).spins
+                    else -> PenpotMarks.ofLayer(shape.layerMarks).spins
+                }
 
             /**
              * `wrapContentWidth(unbounded = true)` for a board that hugs its layers and is wider
@@ -4881,15 +8972,16 @@ internal class PenpotComponentGenerator(
              * tabs or chips, or they already don't fit in the design. The items that share the
              * width of the row always fit, the ones of a row that wraps go on in another line, and
              * the ones with a size token that fit in the design are a number of it, as the stars of
-             * a rating or the days of a week.
+             * a rating or the days of a week. A row marked with `@scroll: horizontal`, in the
+             * annotation of the main for its root or in the name of a layer, always scrolls them.
              */
             private fun scrolls(shape: PenpotShape): Boolean {
                 val isRow: Boolean = shape.layout == "flex" && shape.flexDirection == "row"
                 val isList: Boolean = shape.name.trim().endsWith(ListMark)
                 val items: List<PenpotShape> = shape.children
-                if (!isRow || !isList || shape.wrap == "wrap" || codeCells?.board === shape) {
-                    return false
-                }
+                if (!isRow || shape.wrap == "wrap" || codeCells?.board === shape) return false
+                if (scrollMark(shape) == PenpotScroll.Horizontal) return true
+                if (!isList) return false
                 // The official bar gives an equal part of its width to each item
                 if (marks.material == PenpotMaterial3Component.NavigationBar) return false
                 if (items.isEmpty() || items.any { it.horizontalSizing == "fill" }) return false
@@ -4899,6 +8991,15 @@ internal class PenpotComponentGenerator(
                 }
                 return boardOf(shape)?.let { hugsOutOf(shape, it, horizontal = true) } == true
             }
+
+            /**
+             * The `@scroll` mark of [shape]: the one of the annotation of the main for its root,
+             * the one in its name for a layer inside it, as `chips @scroll: horizontal`.
+             */
+            private fun scrollMark(shape: PenpotShape): PenpotScroll? =
+                if (shape === variant.root) marks.scroll
+                else if (shape.layerMarks.isEmpty()) null
+                else PenpotMarks.ofLayer(shape.layerMarks).takeIf { it.errors.isEmpty() }?.scroll
 
             /** The width of these items in the [list], with its gaps and its padding. */
             private fun List<PenpotShape>.contentWidth(list: PenpotShape): Double =
@@ -4926,25 +9027,44 @@ internal class PenpotComponentGenerator(
                 board: PenpotShape?,
             ): Call? {
                 val name: String = list.name.trim().removeSuffix(ListMark).trim()
-                // The design shows the end of a row that it aligns to it
-                val isAtEnd: Boolean =
-                    board != null &&
-                        hugsOutOf(list, board, horizontal = true) &&
-                        "end" ==
-                            if (parent == Parent.Row) board.justifyContent
-                            else list.alignSelf ?: board.alignItems
+                // The design shows the place of a row that it aligns to it
+                val place: String? =
+                    if (board == null || !hugsOutOf(list, board, horizontal = true)) {
+                        list.justifyContent.takeIf {
+                            list.children
+                                .filterNot { it.isAbsolute || it.isHidden }
+                                .contentWidth(list) - list.width > SizeTolerance
+                        }
+                    } else if (parent == Parent.Row) {
+                        board.justifyContent
+                    } else {
+                        list.alignSelf ?: board.alignItems
+                    }
+                val initial: String =
+                    if (place == "center") {
+                        imports += PenpotScrolledRow.CenteredImports
+                        helpers += PenpotScrolledRow.Centered
+                        PenpotScrolledRow.CenteredState
+                    } else {
+                        PenpotScrolledRow.state(isAtEnd = place == "end")
+                    }
                 val state: String =
                     behavior(
                         shape = list,
                         name = if (list === variant.root) "scroll state" else "$name scroll state",
                         type = "ScrollState",
-                        default =
-                            if (isAtEnd) "rememberScrollState(initial = Int.MAX_VALUE)"
-                            else "rememberScrollState()",
+                        default = initial,
                         doc =
-                            "the scroll of the `${list.name}` list, which only scrolls if its " +
-                                "items don't fit, as to bring one into view.",
+                            if (list.name.trim().endsWith(ListMark)) {
+                                "the scroll of the `${list.name}` list, which only scrolls if its " +
+                                    "items don't fit, as to bring one into view."
+                            } else {
+                                "the scroll of `${list.name}`, which only scrolls if its layers " +
+                                    "don't fit, as to bring one into view."
+                            },
                     ) ?: return null
+                // Each variant can show another place of the row
+                paramDefaults[state] = initial
                 imports += Imports.RememberScrollState
                 imports += ScrollIfWiderImports
                 helpers += ScrollIfWider
@@ -5035,6 +9155,15 @@ internal class PenpotComponentGenerator(
                 heightLimits: Call?,
             ): List<Call> {
                 val limited: Boolean = widthLimits != null || heightLimits != null
+                if (width is Extent.Minimum && height is Extent.Minimum && !limited) {
+                    imports += Imports.SizeIn
+                    val arguments: List<Arg> =
+                        listOf(
+                            Arg("minWidth", width.reference),
+                            Arg("minHeight", height.reference),
+                        )
+                    return listOf(Call("sizeIn", arguments))
+                }
                 if (width is Extent.Token && height is Extent.Token && !limited) {
                     imports += Imports.Size
                     val arguments: List<Arg> =
@@ -5057,6 +9186,7 @@ internal class PenpotComponentGenerator(
              */
             private fun limited(extent: Extent, limits: Call?, horizontal: Boolean): List<Call> {
                 val size: Call? = extent.call(horizontal)
+                if (extent is Extent.Shrink) return listOfNotNull(size, limits)
                 if (limits == null || size?.function != "weight") return listOfNotNull(limits, size)
                 val fill = Extent.Fill(Call(if (horizontal) "fillMaxWidth" else "fillMaxHeight"))
                 return listOfNotNull(
@@ -5065,6 +9195,84 @@ internal class PenpotComponentGenerator(
                     fill.call(horizontal),
                 )
             }
+
+            /**
+             * The size of the root when it grows with its texts: a copy can give it a smaller one,
+             * as a button of 48 of a main of 56, so its token is the minimum only without another
+             * from its caller, as `defaultMinSize(minHeight = …)`. Null for another size.
+             */
+            private fun defaultSize(
+                shape: PenpotShape,
+                width: Extent,
+                height: Extent,
+            ): List<Call>? {
+                if (shape !== variant.root || height !is Extent.Minimum) return null
+                imports += Imports.DefaultMinSize
+                val minWidth: Arg? =
+                    (width as? Extent.Minimum)?.let { Arg("minWidth", it.reference) }
+                val size =
+                    Call(
+                        "defaultMinSize",
+                        listOfNotNull(minWidth, Arg("minHeight", height.reference)),
+                    )
+                val fixedWidth: Call? =
+                    if (minWidth != null) null else width.call(horizontal = true)
+                return listOfNotNull(fixedWidth, size)
+            }
+
+            /** The parameters of the styles that the copies change, by layer. */
+            private val styleParameters: MutableMap<Pair<String, PenpotLayerStyle>, String> =
+                mutableMapOf()
+
+            /**
+             * The parameter of the [style] of [shape] if a copy of the component changes it for
+             * another token, as `titleColor`, null without it. The ones of the root are the ones of
+             * [RootStyle].
+             */
+            private fun styleParameter(shape: PenpotShape, style: PenpotLayerStyle): String? {
+                val layer: String = shape.name.trim()
+                val ofRoot: RootStyle = this@ComponentGeneration.style
+                val isOfRoot: Boolean =
+                    (style == PenpotLayerStyle.Color && layer in ofRoot.layerColors) ||
+                        (style == PenpotLayerStyle.Padding && layer in ofRoot.paddingLayers)
+                if (
+                    shape === variant.root ||
+                        isOfRoot ||
+                        PenpotStyledLayer(component.name, layer, style) !in styledLayers
+                ) {
+                    return null
+                }
+                // The layers with one name are one for the copy that changes them
+                styleParameters[layer to style]?.let {
+                    return it
+                }
+                val name: String =
+                    param(
+                        shape = shape,
+                        type = style.type,
+                        kind = ParamKind.Style,
+                        doc = style.doc(layer),
+                        name = style.parameter(layer),
+                        checkLayerName = false,
+                        default = "null",
+                    ) ?: return null
+                styleParameters[layer to style] = name
+                imports += StyleImports.getValue(style.type.removeSuffix("?"))
+                return name
+            }
+
+            /**
+             * The [design] value of the [style] of [shape], or the one that a copy gives it, as
+             * `lineHeight ?: SampleTheme.size.row`.
+             */
+            private fun styled(
+                shape: PenpotShape,
+                style: PenpotLayerStyle,
+                design: String,
+            ): String = styleParameter(shape, style)?.let { "$it ?: $design" } ?: design
+
+            private fun sizeStyle(horizontal: Boolean): PenpotLayerStyle =
+                if (horizontal) PenpotLayerStyle.Width else PenpotLayerStyle.Height
 
             /** [shape] has a minimum or a maximum size in Penpot along one axis. */
             private fun hasLimits(shape: PenpotShape, horizontal: Boolean): Boolean =
@@ -5091,9 +9299,12 @@ internal class PenpotComponentGenerator(
                     val what: String = if (name == "min") "minimum" else "maximum"
                     return tokenReference(shape, shape.tokens[key], TokenKind.Dp, key) {
                             "${shape.prefix()}its $what $dimension ${value.format()} has no token: " +
-                                "apply a sizing token to it"
+                                hints.apply(PenpotTokenHints.Kind.Size, value)
                         }
-                        ?.let { Arg(name, it) }
+                        ?.let {
+                            val isLeast: Boolean = name == "min"
+                            Arg(name, if (isLeast) styled(shape, sizeStyle(horizontal), it) else it)
+                        }
                 }
                 val min: Arg? =
                     if (horizontal) limit(shape.minWidth, "layoutItemMinW", "min")
@@ -5133,7 +9344,16 @@ internal class PenpotComponentGenerator(
                             imports += Imports.Height
                             Call("height", listOf(Arg(null, reference)))
                         }
+                    is Extent.Minimum -> {
+                        imports += if (horizontal) Imports.WidthIn else Imports.HeightIn
+                        Call(
+                            if (horizontal) "widthIn" else "heightIn",
+                            listOf(Arg("min", reference)),
+                        )
+                    }
+                    Extent.Shrink -> Call("weight", listOf(Arg(null, "1f"), Arg("fill", "false")))
                     is Extent.Ratio -> call.also { imports += Imports.AspectRatio }
+                    is Extent.Copied -> call
                     Extent.Content -> null
                 }
 
@@ -5162,8 +9382,6 @@ internal class PenpotComponentGenerator(
                 if (shape in reportedFills) return Extent.Content
                 val dimension: String = if (horizontal) "width" else "height"
                 val value: Double = if (horizontal) shape.width else shape.height
-                val sizing: String =
-                    if (horizontal) shape.horizontalSizing else shape.verticalSizing
                 val fills: Boolean = fillsAxis(shape, horizontal, parent)
                 if (fills) {
                     val weighted: Boolean =
@@ -5173,24 +9391,31 @@ internal class PenpotComponentGenerator(
                     val function: String = if (horizontal) "fillMaxWidth" else "fillMaxHeight"
                     return Extent.Fill(Call(function))
                 }
-                val hugs: Boolean =
-                    when {
-                        shape.type == "text" ->
-                            shape.growType == "auto-width" ||
-                                (!horizontal && shape.growType == "auto-height")
-                        // Penpot hugs the layers of a layout: a board without one has a fixed size
-                        else -> sizing == "auto" && (shape.component != null || shape.hasFlow)
-                    }
-                if (hugs) return Extent.Content
+                if (hugs(shape, horizontal)) {
+                    val givesWay: Boolean =
+                        horizontal && parent == Parent.Row && shape in yieldingLayers
+                    return if (givesWay) Extent.Shrink else Extent.Content
+                }
                 aspectRatio(shape, horizontal, parent)?.let {
                     return it
                 }
                 val token: String? = shape.tokens[dimension]
+                // Its height is its least one too, over which it grows with its texts
+                val isLeast: Boolean =
+                    !horizontal &&
+                        token != null &&
+                        token == shape.tokens["layoutItemMinH"] &&
+                        shape.maxHeight == null &&
+                        shape.type == "frame" &&
+                        drawsText(shape)
+                if (isLeast) return Extent.Content
                 if (token != null) {
                     val reference: String =
                         tokenReference(shape, token, TokenKind.Dp, dimension)
                             ?: return Extent.Content
-                    return Extent.Token(reference)
+                    val size: String = styled(shape, sizeStyle(horizontal), reference)
+                    return if (growsWithTexts(shape, horizontal)) Extent.Minimum(size)
+                    else Extent.Token(size)
                 }
                 if (hasLimits(shape, horizontal)) return Extent.Content
                 // The height of a fixed text is its lines: see [fixedLines]
@@ -5267,12 +9492,167 @@ internal class PenpotComponentGenerator(
             }
 
             /**
+             * The [extent] of [shape], or the size that a copy gives it where the design has none,
+             * as `then(figuresWidth?.let { Modifier.width(it) } ?: Modifier.weight(1f))`. A size
+             * token, or the least one, is the default of that size: see [styled].
+             */
+            private fun copiedExtent(
+                shape: PenpotShape,
+                horizontal: Boolean,
+                parent: Parent,
+            ): Extent {
+                val extent: Extent = extent(shape, horizontal, parent)
+                val hasLeast: Boolean =
+                    if (horizontal) shape.hasMinimum("layoutItemMinW", shape.minWidth)
+                    else shape.hasMinimum("layoutItemMinH", shape.minHeight)
+                if (extent is Extent.Token || extent is Extent.Minimum || hasLeast) return extent
+                val parameter: String =
+                    styleParameter(shape, sizeStyle(horizontal)) ?: return extent
+                val size: String =
+                    when {
+                        horizontal -> "width(it)".also { imports += Imports.Width }
+                        // Its texts can need more, as with a larger font
+                        growsWithTexts(shape, horizontal = false) ->
+                            "heightIn(min = it)".also { imports += Imports.HeightIn }
+                        else -> "height(it)".also { imports += Imports.Height }
+                    }
+                val design: String =
+                    extent.call(horizontal)?.let { "Modifier.${it.inline()}" } ?: "Modifier"
+                val value = "$parameter?.let { Modifier.$size } ?: $design"
+                return Extent.Copied(Call("then", listOf(Arg(null, value))))
+            }
+
+            /** [shape] has the size of its content along one axis. */
+            private fun hugs(shape: PenpotShape, horizontal: Boolean): Boolean {
+                val sizing: String =
+                    if (horizontal) shape.horizontalSizing else shape.verticalSizing
+                return when {
+                    shape.type == "text" ->
+                        shape.growType == "auto-width" ||
+                            (!horizontal && shape.growType == "auto-height")
+                    // Penpot hugs the layers of a layout: a board without one has a fixed size
+                    else -> sizing == "auto" && (shape.component != null || shape.hasFlow)
+                }
+            }
+
+            /**
+             * The layer of each row of one line that gives way when they don't fit, so none of them
+             * is cut: it takes the width that the others leave, up to its own, and its texts end
+             * with an ellipsis or wrap. It is the first one with a text that wraps in some copy,
+             * else the first one without a value, as an amount or a count, which stay whole, else
+             * the first one. The last layer of a row already takes what the ones before it leave.
+             * No layer gives way in a row that scrolls, with a layer that fills it, which does, or
+             * in a row of equals: see [PenpotTextLines.areEquals].
+             */
+            private val yieldingLayers: Set<PenpotShape> by lazy {
+                allLayers().mapNotNull(::yieldingLayer).toSet()
+            }
+
+            private fun yieldingLayer(row: PenpotShape): PenpotShape? {
+                val isRow: Boolean =
+                    row.layout == "flex" && row.flexDirection == "row" && row.wrap != "wrap"
+                if (!isRow || row.component != null || scrolls(row)) return null
+                if (row.name.trim().endsWith(ListMark) || codeCells?.board === row) return null
+                val flow: List<PenpotShape> = row.children.filterNot { it.isAbsolute }
+                if (flow.any { it.horizontalSizing == "fill" }) return null
+                val texts: List<PenpotShape> = flow.filter {
+                    hugs(it, horizontal = true) && drawsText(it)
+                }
+                if (PenpotTextLines.areEquals(texts.map { it.component })) return null
+                fun wraps(layer: PenpotShape): Boolean =
+                    if (layer.type == "text") wrapsInCopies(layer)
+                    else layer.component == null && layer.children.any(::wraps)
+                val yielding: PenpotShape =
+                    texts.firstOrNull(::wraps)
+                        ?: texts.firstOrNull { !drawsValue(it) }
+                        ?: texts.firstOrNull()
+                        ?: return null
+                return yielding.takeIf { it !== flow.last() }
+            }
+
+            /**
+             * [shape], fixed with a token along one axis, is at least that large, and grows with
+             * its texts, which would be cut with a larger font: the height of a board with texts,
+             * and the width too of a badge, as wide as it is high, and of the box of a number that
+             * is edited, as the one of a stepper: see [holdsField]. Not one whose picture, or whose
+             * layer that fills its height, has the size that the texts leave, nor a copy smaller
+             * than its main with place for its texts at any font scale: see [holdsLargeTexts].
+             */
+            private fun growsWithTexts(shape: PenpotShape, horizontal: Boolean): Boolean {
+                if (shape.type != "frame" || !drawsText(shape)) return false
+                if (hasLimits(shape, horizontal = true) || hasLimits(shape, horizontal = false)) {
+                    return false
+                }
+                val isSquare: Boolean = shape.tokens["width"] == shape.tokens["height"]
+                if (horizontal && !isSquare && !holdsField(shape)) return false
+                if (!horizontal && holdsLargeTexts(shape)) return false
+                return boardsOf(shape).none { board ->
+                    val isColumn: Boolean =
+                        board.layout == "flex" && board.flexDirection == "column"
+                    isPicture(board) ||
+                        board.children.any { layer ->
+                            isProgressFill(layer) ||
+                                fillsWithPicture(layer) ||
+                                (isColumn && !layer.isAbsolute && layer.verticalSizing == "fill")
+                        }
+                }
+            }
+
+            /**
+             * [shape] is a copy smaller than its main, as a button of 40 of a main of 56, that has
+             * place for its texts, of one line, with the largest font scale: its size is exact. As
+             * a minimum one, a row that measures its layers first would take the one of the main.
+             */
+            private fun holdsLargeTexts(shape: PenpotShape): Boolean {
+                val main: Double = shape.mainHeight ?: return false
+                if (shape.component == null || shape === variant.root) return false
+                if (shape.height >= main - SizeTolerance) return false
+                return boardsOf(shape).all { board -> largeHeight(board) <= shape.height }
+            }
+
+            /** The height that [shape] needs for its texts with the largest font scale. */
+            private fun largeHeight(shape: PenpotShape): Double {
+                if (shape.type == "text") {
+                    val style: Map<String, String> = shape.textStyles.firstOrNull().orEmpty()
+                    val fontSize: Double = style["fontSize"]?.toDoubleOrNull() ?: 0.0
+                    return LargestFontScale * shape.lines * fontSize * lineHeight(style)
+                }
+                if (shape.component != null && shape !== variant.root && !drawsText(shape))
+                    return 0.0
+                val flow: List<PenpotShape> = shape.children.filterNot { it.isAbsolute }
+                val heights: List<Double> = flow.map(::largeHeight)
+                val isColumn: Boolean = shape.layout == "flex" && shape.flexDirection == "column"
+                val padding: Double = listOf("p1", "p3").sumOf { shape.padding[it] ?: 0.0 }
+                return padding + if (isColumn) heights.sum() else heights.maxOrNull() ?: 0.0
+            }
+
+            /**
+             * The boards that draw [shape]: itself, or the mains of its component if it is a copy.
+             */
+            private fun boardsOf(shape: PenpotShape): List<PenpotShape> =
+                if (shape.component == null || shape === variant.root) listOf(shape)
+                else componentsByName[shape.component]?.variants.orEmpty().map { it.root }
+
+            /** [layer] is a picture without a height of its own, or a board that one fills. */
+            private fun fillsWithPicture(layer: PenpotShape): Boolean {
+                val hasHeight: Boolean =
+                    layer.verticalSizing == "fix" && layer.tokens["height"] != null
+                if (hasHeight || hugs(layer, horizontal = false)) return false
+                return isPicture(layer) ||
+                    boardsOf(layer).any { board ->
+                        isPicture(board) || board.children.any(::fillsWithPicture)
+                    }
+            }
+
+            /**
              * The size of [component] along one axis is fixed without a token, so it is its
              * caller's (see [extent]), and a copy of it with that size has to say it. One that
-             * isn't generated, as it is drawn by hand, decides its own.
+             * isn't generated, as it is drawn by hand, decides its own, and so does an official
+             * component of Material 3, marked with `@material`, whose size is Material's.
              */
             private fun leavesSize(component: String, horizontal: Boolean): Boolean =
                 componentsByName[component]
+                    ?.takeIf { it.marks.material == null }
                     ?.variants
                     .orEmpty()
                     .filterNot { it.marks.isSkipped }
@@ -5315,7 +9695,15 @@ internal class PenpotComponentGenerator(
                         else -> null
                     }
                 val fixes: List<String> =
-                    listOfNotNull(fill, hug, "apply a sizing token to its $dimension")
+                    listOfNotNull(
+                        fill,
+                        hug,
+                        hints.apply(
+                            PenpotTokenHints.Kind.Size,
+                            if (horizontal) shape.width else shape.height,
+                            to = "its $dimension",
+                        ),
+                    )
                 return if (fixes.size == 1) fixes.single()
                 else fixes.dropLast(1).joinToString() + " or " + fixes.last()
             }
@@ -5433,7 +9821,7 @@ internal class PenpotComponentGenerator(
             }
 
             private fun lineHeight(style: Map<String, String>): Double =
-                style["lineHeight"]?.toDoubleOrNull() ?: DefaultLineHeight
+                style["lineHeight"]?.toDoubleOrNull() ?: PenpotTextLines.DefaultLineHeight
 
             /**
              * The text [shape] is one line in a [board] whose height is a token, without the place
@@ -5452,17 +9840,180 @@ internal class PenpotComponentGenerator(
             }
 
             /**
-             * How a text takes its lines, from how it grows in Penpot: auto width is one line of
-             * the width of its content, a maximum width wraps it, auto height wraps it in all the
-             * lines it needs, unless its [board] [hasOnlyOneLine], and fixed cuts it with an
-             * ellipsis at its [fixedLines].
+             * The copies that draw [shape] on several lines, in any variant where it grows as in
+             * this one: the variants of a checkbox wrap its label together, but the one line of an
+             * overline doesn't follow a hint whose main already wraps.
+             */
+            private fun wrappedCopies(shape: PenpotShape): List<PenpotWrappedText> {
+                fun texts(board: PenpotShape): List<PenpotShape> =
+                    board.children.flatMap {
+                        if (it.type == "text") listOf(it) else texts(it)
+                    }
+                return wrappedTexts[component.name].orEmpty().filter { copy ->
+                    copy.layer == shape.name.trim() &&
+                        component.variants
+                            .filter { it.properties == copy.properties }
+                            .flatMap { texts(it.root) }
+                            .any { it.name.trim() == copy.layer && it.growType == shape.growType }
+                }
+            }
+
+            /**
+             * A copy of the component draws [shape], of auto width, on several lines, or its main.
+             */
+            private fun wrapsInCopies(shape: PenpotShape): Boolean =
+                shape.type == "text" &&
+                    shape.growType == "auto-width" &&
+                    (shape.lines > 1 || wrappedCopies(shape).isNotEmpty())
+
+            /**
+             * Why [shape], as wide as its text in the main, can't wrap as its copies do, and what
+             * to do in Penpot, or null if it can: a board around it is in a row that scrolls, or
+             * where another layer has the width that it leaves, which it would take whole. A board
+             * with a width of its own bounds it, and a layer that gives way in its row (see
+             * [yieldingLayers]) takes only what the others leave.
+             */
+            private fun oneLineReason(shape: PenpotShape, board: PenpotShape?): String? {
+                if (hasOnlyOneLine(shape, board) && !grows(board)) return tightBoard(board)
+                var layer: PenpotShape = shape
+                while (true) {
+                    val row: PenpotShape = boardOf(layer) ?: return null
+                    val hasOwnWidth: Boolean =
+                        layer !== shape && layer.horizontalSizing == "fix" && row.hasFlow
+                    if (hasOwnWidth || row.layout == "grid" || layer.isAbsolute) return null
+                    if (row.layout == "flex" && row.flexDirection == "row" && row.wrap != "wrap") {
+                        if (scrolls(row)) {
+                            return "${row.what()} scrolls its layers, which gives it no width: " +
+                                "make the text of the copy hug"
+                        }
+                        if (layer.horizontalSizing == "fill") return null
+                        val other: PenpotShape? =
+                            row.children.firstOrNull { other ->
+                                other !== layer &&
+                                    !other.isAbsolute &&
+                                    (other.horizontalSizing == "fill" || other in yieldingLayers)
+                            }
+                        if (other != null) {
+                            return "it would take the width of ${other.what()} in ${row.what()}: " +
+                                "make ${layer.what()} fill the width of its row in the main" +
+                                if (layer === shape) ", with auto height" else ""
+                        }
+                    }
+                    layer = row
+                }
+            }
+
+            /** The height of [board] grows with its texts: see [growsWithTexts]. */
+            private fun grows(board: PenpotShape?): Boolean =
+                board != null && growsWithTexts(board, horizontal = false)
+
+            private fun tightBoard(board: PenpotShape?): String =
+                "${board?.what() ?: "its board"} has the height of one line: make it hug, or " +
+                    "shorten the text of the copy"
+
+            /**
+             * A text of [lines] in this variant that its main or a copy of it draws on more is a
+             * [PenpotComponentRule.Sizes] problem, as the code would cut it, for that [reason].
+             */
+            private fun checkCut(shape: PenpotShape, lines: Int, reason: String) {
+                val copy: PenpotWrappedText = mostLines(shape)
+                if (copy.lines <= lines) return
+                problem(
+                    PenpotComponentRule.Sizes,
+                    "${shape.what()} is cut to $lines ${if (lines == 1) "line" else "lines"}, " +
+                        "and it has ${copy.lines} in `${copy.place}`: $reason",
+                )
+            }
+
+            /** The copy of this variant that draws [shape] on the most lines, or its main. */
+            private fun mostLines(shape: PenpotShape): PenpotWrappedText {
+                val main =
+                    PenpotWrappedText(
+                        component = component.name,
+                        properties = variant.properties,
+                        layer = shape.name,
+                        lines = shape.lines,
+                        place = component.name,
+                    )
+                val copies: List<PenpotWrappedText> =
+                    wrappedCopies(shape).filter {
+                        it.properties == variant.properties
+                    }
+                return (copies + main).maxBy { it.lines }
+            }
+
+            /**
+             * The most lines of [shape] before its ellipsis that a mark says, as `@lines: 2` in its
+             * name, or in the annotation, with the name of the text if it has several ones; null
+             * without a mark.
+             */
+            private fun markedLines(shape: PenpotShape): Int? =
+                shape.maxLines
+                    ?: marks.maxLines.firstOrNull { it.layer == shape.name.trim() }?.count
+                    ?: marks.maxLines.firstOrNull { it.layer == null }?.count
+
+            /**
+             * A copy says the most lines of [shape] with `@lines` in its name, by its name or as
+             * the only text of the component, so they are a parameter.
+             */
+            private fun isLimitedByCopies(shape: PenpotShape): Boolean {
+                val layers: Set<String?> = limitedTexts[component.name].orEmpty()
+                return shape.name.trim() in layers ||
+                    (null in layers && allLayers().count { it.type == "text" } == 1)
+            }
+
+            /**
+             * How a text takes its lines, so none is cut in silence, and what `maxLines` is:
+             * - The lines of an `@lines` mark, with an ellipsis: see [markedLines].
+             * - One of auto width is one line, with an ellipsis where it doesn't fit, unless a
+             *   maximum width, its line breaks or a copy that draws it on several lines wrap it, as
+             *   a label in a narrow screen: see [oneLineReason].
+             * - One of auto height wraps in all the lines it needs, unless its [board]
+             *   [hasOnlyOneLine]: then it is one line with an ellipsis.
+             * - A fixed one has an ellipsis at its [fixedLines].
+             *
+             * They are a parameter, as `titleMaxLines`, if a copy says others.
              */
             private fun lineArguments(
                 shape: PenpotShape,
                 parent: Parent,
                 board: PenpotShape?,
             ): List<Arg> {
-                val oneLine: List<Arg> = listOf(Arg("maxLines", "1"), Arg("softWrap", "false"))
+                // One that gets smaller to fit is on one line, unless its mark says more
+                val marked: Int? = markedLines(shape) ?: if (shrinkOf(shape) != null) 1 else null
+                val isLimited: Boolean = isLimitedByCopies(shape)
+                val lines: Int? = marked ?: designLines(shape, parent, board, checks = !isLimited)
+                val maxLines: String =
+                    if (!isLimited) lines?.toString() ?: return emptyList()
+                    else {
+                        val name: String =
+                            param(
+                                shape,
+                                type = "Int",
+                                kind = ParamKind.Style,
+                                doc =
+                                    "the most lines of `${shape.name.trim()}`, which ends with an " +
+                                        "ellipsis if it has more, the design's by default.",
+                                name = "${shape.name.trim()} max lines",
+                                checkLayerName = false,
+                            ) ?: return emptyList()
+                        paramDefaults[name] = lines?.toString() ?: "Int.MAX_VALUE"
+                        name
+                    }
+                imports += Imports.TextOverflow
+                return listOf(Arg("maxLines", maxLines), Arg("overflow", "TextOverflow.Ellipsis"))
+            }
+
+            /**
+             * The most lines of a text by how it grows in Penpot, or null for one that wraps in all
+             * the ones it needs. With [checks], a text that has more in a copy is a problem.
+             */
+            private fun designLines(
+                shape: PenpotShape,
+                parent: Parent,
+                board: PenpotShape?,
+                checks: Boolean,
+            ): Int? {
                 return when (shape.growType) {
                     "auto-width" -> {
                         if (fillsAxis(shape, horizontal = true, parent)) {
@@ -5473,19 +10024,39 @@ internal class PenpotComponentGenerator(
                                     "it, or to fixed to cut it with an ellipsis",
                             )
                         }
-                        if (shape.maxWidth != null) emptyList() else oneLine
+                        when {
+                            shape.maxWidth != null -> null
+                            !wrapsInCopies(shape) -> 1
+                            else -> {
+                                val reason: String? = oneLineReason(shape, board)
+                                if (reason != null && checks) checkCut(shape, lines = 1, reason)
+                                if (reason == null) null else 1
+                            }
+                        }
                     }
                     "fixed" ->
-                        fixedLines(shape)
-                            ?.let { lines ->
-                                imports += Imports.TextOverflow
-                                listOf(
-                                    Arg("maxLines", "$lines"),
-                                    Arg("overflow", "TextOverflow.Ellipsis"),
+                        fixedLines(shape)?.also { lines ->
+                            val most: Int = mostLines(shape).lines
+                            if (checks)
+                                checkCut(
+                                    shape,
+                                    lines,
+                                    "its main has a fixed height, which cuts it with an " +
+                                        "ellipsis: set the main to auto height, the copy to " +
+                                        "the height of the main, or write `" +
+                                        PenpotMarks.linesMark(most, shape.name.trim()) +
+                                        "` in the name of the copy",
                                 )
+                        }
+                    else ->
+                        when {
+                            !hasOnlyOneLine(shape, board) -> null
+                            grows(board) -> if (mostLines(shape).lines > 1) null else 1
+                            else -> {
+                                if (checks) checkCut(shape, lines = 1, tightBoard(board))
+                                1
                             }
-                            .orEmpty()
-                    else -> if (hasOnlyOneLine(shape, board)) oneLine else emptyList()
+                        }
                 }
             }
 
@@ -5495,7 +10066,7 @@ internal class PenpotComponentGenerator(
              * Penpot constraints, as Penpot resizes it: the edge of each one, where it is at no
              * distance, its center, or both edges, which it fills. Any other place is a
              * [PenpotComponentRule.Layout] problem, as a distance needs a token, which only the
-             * padding of a layout has.
+             * padding of a layout has: see also [outset].
              */
             private fun boxAlignment(shape: PenpotShape, parent: PenpotShape): String? {
                 val axes: List<AxisPlacement> =
@@ -5504,7 +10075,10 @@ internal class PenpotComponentGenerator(
                         axisPlacement(shape, parent, horizontal = false),
                     )
                 val distances: List<Distance> =
-                    axes.filter { it.constraint == null }.flatMap { it.distances }
+                    axes
+                        .zip(listOf(true, false).map { outset(shape, parent, horizontal = it) })
+                        .filter { (axis, outset) -> axis.constraint == null && outset.isEmpty() }
+                        .flatMap { (axis) -> axis.distances }
                 fun List<Distance>.text(): String {
                     val texts: List<String> = map {
                         val side: String =
@@ -5525,7 +10099,17 @@ internal class PenpotComponentGenerator(
                 if (distances.isNotEmpty()) {
                     val fix: String =
                         if (distances.any { it.value < 0 && it.from != BoardCenter }) {
-                            "move it to the edge, or inside the board"
+                            val paddings: List<String> =
+                                PaddingSides.filter { shape.tokens[it] != null }
+                                    .mapNotNull { shape.padding[it]?.format() }
+                                    .distinct()
+                            // A layer has no token for its place, so its padding is the one of it
+                            "move it to the edge, or make it stick out as much as one of its " +
+                                "paddings with a token" +
+                                if (paddings.isEmpty()) ""
+                                else
+                                    ", which ${if (paddings.size == 1) "is" else "are"} " +
+                                        paddings.joinToString(" and ")
                         } else {
                             "put it in an `overlay` board over ${parent.what()}, with the " +
                                 "constraints Left & Right and Top & Bottom at 0 from its edges, a " +
@@ -5671,7 +10255,7 @@ internal class PenpotComponentGenerator(
                         } else
                             tokenReference(shape, tokens[key], TokenKind.Dp, key) {
                                 "${shape.prefix()}$what $side ${value.format()} has no token: " +
-                                    "apply a spacing token to it"
+                                    hints.apply(PenpotTokenHints.Kind.Spacing, value)
                             }
                     }
                 val references: List<String> = sides.filterNotNull()
@@ -5701,8 +10285,8 @@ internal class PenpotComponentGenerator(
                     if (!shape.isSet(gapKey, gapValue)) null
                     else
                         tokenReference(shape, shape.tokens[gapKey], TokenKind.Dp, gapKey) {
-                            "${shape.prefix()}the gap ${gapValue.format()} has no token: apply " +
-                                "a spacing token to it"
+                            "${shape.prefix()}the gap ${gapValue.format()} has no token: " +
+                                hints.apply(PenpotTokenHints.Kind.Spacing, gapValue)
                         } ?: return null
                 // The root of a component that takes its spacing spaces its layers by it
                 val gap: String? =
@@ -5711,7 +10295,14 @@ internal class PenpotComponentGenerator(
                             designGap ?: "0.dp".also { imports += Imports.Dp }
                         }
                         "spacing"
-                    } else designGap
+                    } else {
+                        styleParameter(shape, PenpotLayerStyle.Spacing)?.let {
+                            if (designGap == null) imports += Imports.Dp
+                            "$it ?: ${designGap ?: "0.dp"}"
+                        } ?: designGap
+                    }
+                if (gap != null && !shape.justifyContent.startsWith("space")) flowGaps[shape] = gap
+                if (isEqualRow(shape, isRow)) return equalShares(gap)
                 val argument: String = if (isRow) "horizontalArrangement" else "verticalArrangement"
                 val value: String? =
                     when (shape.justifyContent) {
@@ -5750,6 +10341,62 @@ internal class PenpotComponentGenerator(
             }
 
             /**
+             * If the layers of the row [shape] share all of its width, in more than two parts, with
+             * nothing that a `Row` has and the layout of the shares doesn't: a layer aligned on its
+             * own, or a list whose items get their width from the code that calls it.
+             */
+            private fun isEqualRow(shape: PenpotShape, isRow: Boolean): Boolean {
+                if (!isRow || shape.justifyContent != "start" || shape.wrap == "wrap") return false
+                val layers: List<PenpotShape> =
+                    shape.children.filterNot { it.isAbsolute || it.isHidden }
+                val isSizedList: Boolean =
+                    shape.name.trim().endsWith(ListMark) &&
+                        shape.children.none { it.horizontalSizing == "fix" } &&
+                        PenpotSizedList(component.name, shape.name.trim()) in screenSizedLists
+                return layers.size > 2 &&
+                    !isSizedList &&
+                    layers.all {
+                        it.horizontalSizing == "fill" &&
+                            it.maxWidth == null &&
+                            it.alignSelf !in setOf("start", "center", "end") &&
+                            kotlin.math.abs(it.width - layers.first().width) < 0.1
+                    }
+            }
+
+            /** The row of the layers with equal shares, which is a function of this file. */
+            private fun equalSharesRow(): String = "$functionName${EqualSharesClass}Row"
+
+            /** The arguments of the row of the layers with equal shares, with the [gap] between them. */
+            private fun equalShares(gap: String?): Arg {
+                if (gap == null) imports += Imports.Dp
+                imports += EqualSharesImports
+                helpers += EqualShares.replace(EqualSharesClass, "$functionName$EqualSharesClass")
+                return Arg("spacing", gap ?: "0.dp")
+            }
+
+            /**
+             * This layer of the row [layout] without the weight that a `Row` needs to share its
+             * width: the row of equal shares gives each layer its part. It is looked for in what
+             * only repeats or hides the layers.
+             */
+            private fun Call.withoutShare(layout: String): Call {
+                if (layout != equalSharesRow()) return this
+                val passes: Boolean =
+                    function == "repeat" ||
+                        function.endsWith(".forEach") ||
+                        function.endsWith(".forEachIndexed") ||
+                        isCondition()
+                if (passes) return copy(children = children?.map { it.withoutShare(layout) })
+                return copy(
+                    modifiers =
+                        modifiers.filterNot { modifier ->
+                            modifier.function == "weight" &&
+                                modifier.arguments.map(Arg::value) == listOf("1f")
+                        }
+                )
+            }
+
+            /**
              * An [arrangement] that spreads the layers, with the [gap] as the minimum space between
              * them, as in Penpot: Compose's ones have none, so a layer that fills the rest, or a
              * long text, would touch the next one.
@@ -5770,13 +10417,25 @@ internal class PenpotComponentGenerator(
                 if (!shape.isSet(gapKey, gapValue)) return null
                 val gap: String =
                     tokenReference(shape, shape.tokens[gapKey], TokenKind.Dp, gapKey) {
-                        "${shape.prefix()}the gap ${gapValue.format()} has no token: apply a " +
-                            "spacing token to it"
+                        "${shape.prefix()}the gap ${gapValue.format()} has no token: " +
+                            hints.apply(PenpotTokenHints.Kind.Spacing, gapValue)
                     } ?: return null
                 imports += Imports.Arrangement
+                // Penpot stretches the lines to the board, so its layers are at its end or center
+                val sizing: String? =
+                    if (isRow) shape.verticalSizing else shape.horizontalSizing
+                val side: String? =
+                    when (shape.alignItems.takeIf { sizing != PenpotItemSizes.Hug }) {
+                        "end" -> if (isRow) "Alignment.Bottom" else "Alignment.End"
+                        "center" ->
+                            if (isRow) "Alignment.CenterVertically"
+                            else "Alignment.CenterHorizontally"
+                        else -> null
+                    }
+                if (side != null) imports += Imports.Alignment
                 return Arg(
                     if (isRow) "verticalArrangement" else "horizontalArrangement",
-                    "Arrangement.spacedBy($gap)",
+                    "Arrangement.spacedBy(${listOfNotNull(gap, side).joinToString()})",
                 )
             }
 
@@ -5789,6 +10448,14 @@ internal class PenpotComponentGenerator(
                             else "Alignment.CenterHorizontally"
                         "end" -> if (isRow) "Alignment.Bottom" else "Alignment.End"
                         else -> {
+                            // Each layer already fills the board, so nothing is left to stretch
+                            val parent: Parent = if (isRow) Parent.Row else Parent.Column
+                            val areFilled: Boolean =
+                                shape.alignItems == "stretch" &&
+                                    shape.children
+                                        .filterNot { it.isAbsolute }
+                                        .all { fillsAxis(it, horizontal = !isRow, parent) }
+                            if (areFilled) return null
                             problem(
                                 PenpotComponentRule.Unsupported,
                                 "${shape.prefix()}align items `${shape.alignItems}` is not " +
@@ -5809,15 +10476,20 @@ internal class PenpotComponentGenerator(
             private fun shapeOf(shape: PenpotShape): String? {
                 val followsRoot: Boolean =
                     shape === variant.root ||
-                        (shape.component == null && shape.name in style.shapeLayers)
+                        ((shape.component == null || isImage(shape)) &&
+                            shape.name in style.shapeLayers)
                 if (followsRoot && style.shape) {
                     styleDefault("shape") {
-                        designShape(variant.root)
+                        designShape(clickedCorners())
                             ?: "RectangleShape".also { imports += Imports.RectangleShape }
                     }
-                    return "shape"
+                    return styled(shape, PenpotLayerStyle.Shape, "shape")
                 }
-                return designShape(shape)
+                val design: String? = designShape(shape)
+                return styleParameter(shape, PenpotLayerStyle.Shape)?.let {
+                    if (design == null) imports += Imports.RectangleShape
+                    "$it ?: ${design ?: "RectangleShape"}"
+                } ?: design
             }
 
             /**
@@ -5908,8 +10580,8 @@ internal class PenpotComponentGenerator(
                     if (!shape.isSet(key, value)) "0"
                     else
                         tokenReference(where, shape.tokens[key], TokenKind.Dp, key) {
-                            "${where.prefix()}the radius ${value.format()} has no token: apply a " +
-                                "radius token to it"
+                            "${where.prefix()}the radius ${value.format()} has no token: " +
+                                hints.apply(PenpotTokenHints.Kind.Radius, value)
                         }
                 }
                 val values: List<String> = corners.filterNotNull()
@@ -5925,22 +10597,11 @@ internal class PenpotComponentGenerator(
             }
 
             /**
-             * Layer blur, opacity, drop shadows, fill, inner shadows and stroke, in that order, as
-             * Penpot draws them: each modifier draws under the next ones. Compose's `alpha` clips
-             * the layer to its bounds, so it goes inside the blur, which spreads out of them: the
-             * blur of a translucent layer is the translucent blur of the layer.
+             * The blur and the opacity of a [shape], in that order: Compose's `alpha` clips the
+             * layer to its bounds, so it goes inside the blur, which spreads out of them: the blur
+             * of a translucent layer is the translucent blur of the layer.
              */
-            /**
-             * The decoration of a layer, its blur, opacity, shadows, fill and border, and [clip],
-             * the shape that it cuts its layers to. If a layer reaches a corner, [isCovered], the
-             * fill and the layers are cut together, see [clipOnce].
-             */
-            private fun decoration(
-                shape: PenpotShape,
-                shapeExpression: String?,
-                clip: String? = null,
-                isCovered: Boolean = false,
-            ): List<Call> {
+            private fun effects(shape: PenpotShape): List<Call> {
                 val modifiers: MutableList<Call> = mutableListOf()
                 shape.blur?.let { blur -> blur(shape, blur)?.let { modifiers += it } }
                 if (shape.isSet("opacity", shape.opacity, nothing = 1.0)) {
@@ -5953,6 +10614,40 @@ internal class PenpotComponentGenerator(
                             modifiers += Call("alpha", listOf(Arg(null, opacity)))
                         }
                 }
+                return modifiers
+            }
+
+            /**
+             * The [effects] that a [copy] has and its main doesn't, in its place, as the opacity of
+             * a disabled button. The ones that its component draws can't be changed out of it.
+             */
+            private fun copyEffects(copy: PenpotShape): List<Call> {
+                val changes: List<String> =
+                    listOfNotNull(copy.mainEffects?.let { "$it of" }) +
+                        copy.layerEffects.map { "$it in" }
+                changes.forEach { what ->
+                    problem(
+                        PenpotComponentRule.Overrides,
+                        "${copy.what()} changes $what `${copy.component}`, which draws it: reset " +
+                            "it, or add a variant to `${copy.component}`",
+                    )
+                }
+                return if (copy.mainEffects == null) effects(copy) else emptyList()
+            }
+
+            /**
+             * The decoration of a layer, its [effects], drop shadows, fill, inner shadows and
+             * border, in that order, as Penpot draws them, as each modifier draws under the next
+             * ones, and [clip], the shape that it cuts its layers to. If a layer reaches a corner,
+             * [isCovered], the fill and the layers are cut together, see [clipOnce].
+             */
+            private fun decoration(
+                shape: PenpotShape,
+                shapeExpression: String?,
+                clip: String? = null,
+                isCovered: Boolean = false,
+            ): List<Call> {
+                val modifiers: MutableList<Call> = effects(shape).toMutableList()
                 fun shapeArgument(): String =
                     shapeExpression ?: "RectangleShape".also { imports += Imports.RectangleShape }
                 val shadowToken: String? = shape.tokens["shadow"]
@@ -5966,11 +10661,15 @@ internal class PenpotComponentGenerator(
                         hasTokenShadow(shape, inner = true)
                 val takesShadows: Boolean =
                     shape === variant.root && (style.shadows || style.innerShadows)
+                val glow: PenpotGlow? = glowOf(shape)
+                if (glow != null) {
+                    pictureGlow(shape, glow, shapeArgument(), crops = true)?.let { modifiers += it }
+                }
                 if (takesShadows) {
                     // The root of a component that takes its shadows draws them
                     val (inner: List<PenpotShadow>, drop: List<PenpotShadow>) =
                         shape.shadows.partition { it.isInner }
-                    if (style.shadows) {
+                    if (style.shadows && glow == null) {
                         styleDefault("shadows") { shadowList(shape, drop, inner = false) }
                         modifiers += dropShadowsCall(outside, shapeArgument())
                     }
@@ -5981,7 +10680,9 @@ internal class PenpotComponentGenerator(
                 } else if (hasShadow && shadowToken != null && isShadowLayers(shadowToken)) {
                     // A shadow token of several layers draws its drop and inner lists
                     tokenReference(shape, shadowToken, TokenKind.Shadow, "shadow")?.let { layers ->
-                        modifiers += dropShadowsCall(outside, shapeArgument(), "$layers.drop")
+                        if (glow == null) {
+                            modifiers += dropShadowsCall(outside, shapeArgument(), "$layers.drop")
+                        }
                         innerShadows += innerShadowsCall(shapeArgument(), "$layers.inner")
                     }
                 } else if (hasShadow && shadowToken != null) {
@@ -5993,6 +10694,7 @@ internal class PenpotComponentGenerator(
                         when {
                             inner ->
                                 innerShadows += shadowCall(inner = true, shapeArgument(), shadow)
+                            glow != null -> Unit
                             outside ->
                                 modifiers +=
                                     dropShadowsCall(outside, shapeArgument(), "listOf($shadow)")
@@ -6000,8 +10702,9 @@ internal class PenpotComponentGenerator(
                         }
                     }
                 } else {
-                    val (inner: List<PenpotShadow>, drop: List<PenpotShadow>) =
+                    val (inner: List<PenpotShadow>, drops: List<PenpotShadow>) =
                         shape.shadows.partition { it.isInner }
+                    val drop: List<PenpotShadow> = if (glow == null) drops else emptyList()
                     if (outside && drop.isNotEmpty()) {
                         val shadows: String = shadowList(shape, drop, inner = false)
                         modifiers += dropShadowsCall(outside, shapeArgument(), shadows)
@@ -6017,11 +10720,13 @@ internal class PenpotComponentGenerator(
                         innerShadows += shadowCall(inner = true, shapeArgument(), shadow)
                     }
                 }
+                val bounds: Call? = clickBounds(shape, shapeExpression)
                 val together: Boolean = clip != null && isCovered
                 val fill: Call? = background(shape, shapeExpression.takeIf { !together })
                 if (together && clip != null && fill != null) {
                     // The border is over the fill and the layers, out of the cut
                     modifiers += border(shape, shapeExpression)
+                    bounds?.let { modifiers += it }
                     modifiers += clipOnce(clip)
                     modifiers += fill
                     modifiers += innerShadows
@@ -6030,11 +10735,129 @@ internal class PenpotComponentGenerator(
                 fill?.let { modifiers += it }
                 modifiers += innerShadows
                 modifiers += border(shape, shapeExpression)
+                bounds?.let { modifiers += it }
                 if (clip != null) {
                     imports += Imports.Clip
                     modifiers += Call("clip", listOf(Arg(null, clip)))
                 }
                 return modifiers
+            }
+
+            /** The `@glow` of [shape], in the annotation of the main or in its name. */
+            private fun glowOf(shape: PenpotShape): PenpotGlow? =
+                when {
+                    shape === variant.root -> marks.glow
+                    shape.component != null -> PenpotMarks.ofCopy(shape.copyMarks).glow
+                    else -> PenpotMarks.ofLayer(shape.layerMarks).glow
+                }
+
+            /**
+             * The drop shadows of a picture, [shape], or its [glowOf], with the corners of its copy.
+             */
+            private fun pictureShadows(
+                shape: PenpotShape,
+                shapeExpression: String?,
+                isCropped: Boolean,
+            ): List<Call> {
+                val glow: PenpotGlow? = glowOf(shape)
+                val drop: List<PenpotShadow> = shape.shadows.filterNot { it.isInner }
+                if (glow == null && drop.isEmpty() && !hasTokenShadow(shape, inner = false)) {
+                    return emptyList()
+                }
+                val outline: String =
+                    shapeExpression ?: "RectangleShape".also { imports += Imports.RectangleShape }
+                if (glow != null) {
+                    return listOfNotNull(pictureGlow(shape, glow, outline, isCropped))
+                }
+                val shadows: String = shadowList(shape, drop, inner = false)
+                return listOf(dropShadowsCall(outside = false, outline, shadows))
+            }
+
+            /**
+             * The [glow] of the picture of [shape], which is itself or the only one in it, with the
+             * drop shadows of the design, whose color isn't used: see [PenpotPictureGlow].
+             */
+            private fun pictureGlow(
+                shape: PenpotShape,
+                glow: PenpotGlow,
+                outline: String,
+                crops: Boolean,
+            ): Call? {
+                val mark: String = PenpotMarks.mark(PenpotMarks.Glow, glow.value)
+                val what = "${shape.what()} is `$mark`"
+                val drop: List<PenpotShadow> = shape.shadows.filterNot { it.isInner }
+                val takesShadows: Boolean = shape === variant.root && style.shadows
+                if (!takesShadows && drop.isEmpty() && !hasTokenShadow(shape, inner = false)) {
+                    problem(
+                        PenpotComponentRule.Annotations,
+                        "$what, and it has no drop shadow, which gives the glow its offset, blur " +
+                            "and opacity: add one to it, or remove the mark",
+                    )
+                    return null
+                }
+                fun pictures(layer: PenpotShape): List<PenpotShape> =
+                    if (isPicture(layer)) listOf(layer)
+                    else if (layer.component != null) emptyList()
+                    else layer.children.flatMap(::pictures)
+                val pictures: List<PenpotShape> = pictures(shape).filter {
+                    it !in blurredCopies &&
+                        (it.component == null || it.componentKind != PenpotComponentKind.Icon)
+                }
+                val picture: PenpotShape? = pictures.singleOrNull()
+                if (picture == null) {
+                    val found: String =
+                        if (pictures.isEmpty()) "it has no picture"
+                        else
+                            "it has the pictures " +
+                                pictures.joinToString(" and ") { "`${it.name}`" }
+                    problem(
+                        PenpotComponentRule.Annotations,
+                        "$what, and $found: write the mark in the name of the picture that glows, " +
+                            "with its shadow, or remove it",
+                    )
+                    return null
+                }
+                if (maskOf(picture) != null) {
+                    problem(
+                        PenpotComponentRule.Unsupported,
+                        "$what, and its image, `${picture.component}`, is a mask, which the theme " +
+                            "paints with one color: remove the mark, and apply a shadow token to it",
+                    )
+                    return null
+                }
+                glowPictures += picture
+                if (isOptionalPicture(picture)) nullableLayers += picture
+                val painter: String = painterParam(picture, ::pictureDoc) ?: return null
+                val design: String = shadowList(shape, drop, inner = false, ofPicture = true)
+                if (takesShadows) styleDefault("shadows") { design }
+                imports += PenpotPictureGlow.Imports
+                helpers += PenpotPictureGlow.RememberImageColor
+                helpers += PenpotPictureGlow.helper("private", themePrefix)
+                return Call(
+                    PenpotPictureGlow.Function,
+                    listOf(
+                        Arg("image", painter),
+                        Arg("shape", outline),
+                        Arg(
+                            "shadows",
+                            if (takesShadows) "shadows"
+                            else styled(shape, PenpotLayerStyle.Glow, design),
+                        ),
+                        Arg("reflects", "${glow == PenpotGlow.Reflection}"),
+                        Arg("crops", "$crops"),
+                    ),
+                )
+            }
+
+            /** The edges of a layer with a background for the effects of the clicks inside it. */
+            private fun clickBounds(shape: PenpotShape, shapeExpression: String?): Call? {
+                if (!isAnythingClicked || !isSeen(shape)) return null
+                if (shape.children.none(::mayHaveClicks)) return null
+                hasClick = true
+                return Call(
+                    PenpotClickEffects.bounds(themePrefix),
+                    listOfNotNull(shapeExpression?.let { Arg("shape", it) }),
+                )
             }
 
             /**
@@ -6056,7 +10879,7 @@ internal class PenpotComponentGenerator(
              * − 0.5) / 0.57735.
              */
             private fun blur(shape: PenpotShape, blur: PenpotBlur): Call? {
-                if (blur.type != "layer-blur") {
+                if (blur.type != LayerBlur) {
                     problem(
                         PenpotComponentRule.Unsupported,
                         "${shape.prefix()}the blur `${blur.type}` is not supported: use a layer " +
@@ -6091,7 +10914,11 @@ internal class PenpotComponentGenerator(
              * A shadow without a token: `Shadow(…)` with its values. Penpot's blur is the blur
              * radius, as in the shadow tokens.
              */
-            private fun shadow(shape: PenpotShape, layer: PenpotShadow): String? {
+            private fun shadow(
+                shape: PenpotShape,
+                layer: PenpotShadow,
+                ofPicture: Boolean = false,
+            ): String? {
                 // Compose shrinks a rectangle and equal corners by a negative spread, not a path
                 val corners: List<Double> = RadiusKeys.map { shape.radius[it] ?: 0.0 }
                 if (
@@ -6107,6 +10934,10 @@ internal class PenpotComponentGenerator(
                             "equal corners, or a spread of 0 or more",
                     )
                     return null
+                }
+                if (ofPicture) {
+                    imports += PenpotPictureGlow.shadowImports(layer)
+                    return PenpotPictureGlow.shadow(layer)
                 }
                 val color: String =
                     rawColor(layer.color, layer.opacity)
@@ -6135,12 +10966,14 @@ internal class PenpotComponentGenerator(
             /**
              * `listOf(…)` of the shadow [layers] of [shape], the top one first: its shadow token,
              * which is one shadow, or a `Shadow(…)` for each layer; `emptyList()` without layers.
+             * The ones [ofPicture] take its color, so they are without the one of the design.
              */
             private fun shadowList(
                 shape: PenpotShape,
                 layers: List<PenpotShadow>,
                 inner: Boolean,
                 tokens: Map<String, String> = shape.tokens,
+                ofPicture: Boolean = false,
             ): String {
                 val token: String? = tokens["shadow"]
                 if (layers.isEmpty() && !hasTokenShadow(shape, inner)) return "emptyList()"
@@ -6156,7 +10989,7 @@ internal class PenpotComponentGenerator(
                 }
                 imports += Imports.Shadow
                 return layers
-                    .mapNotNull { shadow(shape, it) }
+                    .mapNotNull { shadow(shape, it, ofPicture) }
                     .joinToString(prefix = "listOf(", postfix = ")")
             }
 
@@ -6233,7 +11066,11 @@ internal class PenpotComponentGenerator(
                 // The argument, `color` or `brush`, and its value
                 val value: Pair<String, String>? =
                     when {
-                        fill == null -> null
+                        // A copy can give it a color
+                        fill == null ->
+                            styleParameter(shape, PenpotLayerStyle.Color)?.let {
+                                "color" to "$it ?: Color.Transparent"
+                            }
                         // The glow of a photo is a layer, as a default can't read its color
                         fill.containsKey("gradient") &&
                             marks.shadowFromImage &&
@@ -6253,12 +11090,19 @@ internal class PenpotComponentGenerator(
                         else -> {
                             val color: String = fill.text("color")
                             tokenReference(shape, shape.tokens["fill"], TokenKind.Color, "fill") {
-                                    "${shape.prefix()}the fill $color has no token: apply a " +
-                                        "color token to it"
+                                    "${shape.prefix()}the fill $color has no token: " +
+                                        hints.applyColor(color)
                                 }
                                 ?.let { color ->
                                     val isRoot: Boolean = shape === variant.root
-                                    "color" to if (isRoot) color else layerColor(shape, color)
+                                    "color" to
+                                        if (isRoot) color
+                                        else
+                                            styled(
+                                                shape,
+                                                PenpotLayerStyle.Color,
+                                                stateColor(shape, layerColor(shape, color)),
+                                            )
                                 }
                         }
                     }
@@ -6283,7 +11127,8 @@ internal class PenpotComponentGenerator(
                     return Call(
                         "background",
                         listOfNotNull(
-                            Arg(if (brush) "brush" else "color", style.containerName),
+                            if (brush) Arg("brush", style.containerName)
+                            else Arg("color", stateColor(shape, style.containerName)),
                             fillShape?.let { Arg("shape", it) },
                         ),
                     )
@@ -6311,48 +11156,54 @@ internal class PenpotComponentGenerator(
             private fun fillShape(shape: PenpotShape, shapeExpression: String?): String? {
                 if (shapeExpression == null) return null
                 val stroke: JsonObject? = shape.strokes.singleOrNull()
-                val isInner: Boolean =
-                    stroke?.text("alignment").orEmpty().ifEmpty { "inner" } == "inner"
-                if (!isInner) return shapeExpression
+                val alignment: String =
+                    stroke?.text("alignment").orEmpty().ifEmpty { "inner" }
+                if (alignment !in FillInsets) return shapeExpression
+                // The fill shows between its dashes
+                if (stroke != null && stroke.strokeStyle != "solid") return shapeExpression
                 fun isOpaque(token: String?): Boolean =
                     token != null && !themes.canBeTranslucent(token)
                 val border: String =
-                    if (shape === variant.root && style.border) {
-                        val colors: List<String?> =
-                            component.variants.map { it.root.tokens["strokeColor"] } +
-                                copiesByComponent[component.name].orEmpty().map {
-                                    it.overrides?.tokens?.get("strokeColor")
-                                }
-                        if (colors.none(::isOpaque)) return shapeExpression
-                        "border"
-                    } else {
-                        val isSolid: Boolean =
-                            stroke?.text("style").orEmpty().ifEmpty { "solid" } == "solid"
-                        if (stroke == null || !isSolid || !isOpaque(shape.tokens["strokeColor"])) {
-                            return shapeExpression
+                    stateBorder(shape)
+                        ?: copyBorder(shape)
+                        ?: if (shape === variant.root && style.border) {
+                            val colors: List<String?> =
+                                component.variants.map { it.root.tokens["strokeColor"] } +
+                                    copiesByComponent[component.name].orEmpty().map {
+                                        it.overrides?.tokens?.get("strokeColor")
+                                    }
+                            if (colors.none(::isOpaque)) return shapeExpression
+                            "border"
+                        } else {
+                            if (stroke == null || !isOpaque(shape.tokens["strokeColor"])) {
+                                return shapeExpression
+                            }
+                            // `border` reports the tokens that the stroke misses
+                            val color: String =
+                                tokenReference(
+                                    shape,
+                                    shape.tokens["strokeColor"],
+                                    TokenKind.Color,
+                                    "strokeColor",
+                                ) ?: return shapeExpression
+                            val width: String =
+                                tokenReference(
+                                    shape,
+                                    shape.strokeWidthToken,
+                                    TokenKind.Dp,
+                                    "strokeWidth",
+                                ) ?: return shapeExpression
+                            imports += Imports.BorderStroke
+                            "BorderStroke($width, $color)"
                         }
-                        // `border` reports the tokens that the stroke misses
-                        val color: String =
-                            tokenReference(
-                                shape,
-                                shape.tokens["strokeColor"],
-                                TokenKind.Color,
-                                "strokeColor",
-                            ) ?: return shapeExpression
-                        val width: String =
-                            tokenReference(
-                                shape,
-                                shape.strokeWidthToken,
-                                TokenKind.Dp,
-                                "strokeWidth",
-                            ) ?: return shapeExpression
-                        imports += Imports.BorderStroke
-                        "BorderStroke($width, $color)"
-                    }
                 imports += FillShapeImports
                 // A class of each file, as private classes of a package can't share a name
-                val shapeClass = "$functionName$FillShapeClass"
-                helpers += FillShape.replace(FillShapeClass, shapeClass)
+                val isOuter: Boolean = alignment == "outer"
+                val shapeClass: String =
+                    functionName + (if (isOuter) "Outer" else "") + FillShapeClass
+                helpers +=
+                    FillShape.replace(FillShapeClass, shapeClass)
+                        .replace(FillInsets.getValue("inner"), FillInsets.getValue(alignment))
                 return "$shapeClass($shapeExpression, $border)"
             }
 
@@ -6460,37 +11311,58 @@ internal class PenpotComponentGenerator(
                 val alignment: String = stroke?.text("alignment")?.ifEmpty { null } ?: "inner"
                 fun shapeArgument(): String =
                     shapeExpression ?: "RectangleShape".also { imports += Imports.RectangleShape }
+                stateBorder(shape)?.let {
+                    return listOf(borderHelper("inner", it, shapeArgument()))
+                }
                 if (shape === variant.root && style.border) {
                     styleDefault("border") {
                         stroke?.let {
                             borderStroke(shape, it, shape.tokens, shape.strokeWidthToken)
                         } ?: "null"
                     }
+                    if (stroke != null && stroke.isInnerDashes) {
+                        imports += dashesImports(stroke) + Imports.BorderStroke
+                        helpers += dashes(stroke).ofBorder()
+                        return listOf(
+                            Call(
+                                "${stroke.strokeStyle}Border",
+                                listOf(Arg(null, "border"), Arg(null, shapeArgument())),
+                            )
+                        )
+                    }
                     return listOf(borderHelper(alignment, "border", shapeArgument()))
                 }
+                copyBorder(shape)?.let {
+                    return listOf(borderHelper(alignment, it, shapeArgument()))
+                }
                 if (stroke == null) return emptyList()
-                val strokeStyle: String = stroke.text("style").ifEmpty { "solid" }
-                if (strokeStyle == "dashed") {
+                stroke.child(PenpotSideBorder.Key)?.let { sides ->
+                    return listOfNotNull(sideBorder(shape, stroke, sides, alignment))
+                }
+                val strokeStyle: String = stroke.strokeStyle
+                if (strokeStyle in DashStyles) {
                     if (alignment != "inner") {
                         problem(
                             PenpotComponentRule.Unsupported,
-                            "${shape.prefix()}the dashed stroke is `$alignment`: align it inside",
+                            "${shape.prefix()}the $strokeStyle stroke is `$alignment`: align it inside",
                         )
                         return emptyList()
                     }
                     val (width: String, color: String) =
                         strokeTokens(shape, stroke, shape.tokens, shape.strokeWidthToken)
                             ?: return emptyList()
-                    imports += DashedBorderImports
+                    imports += dashesImports(stroke)
+                    val helper: String = dashes(stroke)
+                    val helperOrNone: String = helper.orNoneAtZero()
                     if (canBeHairline(shape.strokeWidthToken)) {
-                        helpers -= DashedBorder
-                        helpers += DashedBorderOrNone
-                    } else if (DashedBorderOrNone !in helpers) {
-                        helpers += DashedBorder
+                        helpers -= helper
+                        helpers += helperOrNone
+                    } else if (helperOrNone !in helpers) {
+                        helpers += helper
                     }
                     return listOf(
                         Call(
-                            "dashedBorder",
+                            "${strokeStyle}Border",
                             listOf(
                                 Arg("width", width),
                                 Arg("color", color),
@@ -6521,6 +11393,63 @@ internal class PenpotComponentGenerator(
                 return listOf(borderHelper(alignment, border, shapeArgument()))
             }
 
+            /** The `sideBorder(color = …, bottom = …)` of a stroke of some [sides] of [shape]. */
+            private fun sideBorder(
+                shape: PenpotShape,
+                stroke: JsonObject,
+                sides: JsonObject,
+                alignment: String,
+            ): Call? {
+                val isSquare: Boolean = shape.radius.values.all { it == 0.0 }
+                val isSolid: Boolean = stroke.text("style").ifEmpty { "solid" } == "solid"
+                if (alignment != "inner" || !isSolid || !isSquare) {
+                    problem(
+                        PenpotComponentRule.Unsupported,
+                        "${shape.prefix()}its stroke has another width at each side: make it " +
+                            "solid, inside and with square corners, or give the four sides one " +
+                            "width",
+                    )
+                    return null
+                }
+                val color: String =
+                    tokenReference(
+                        shape,
+                        shape.tokens["strokeColor"],
+                        TokenKind.Color,
+                        "strokeColor",
+                    ) {
+                        "${shape.prefix()}the stroke ${stroke.text("color")} has no token: " +
+                            hints.applyColor(stroke.text("color"))
+                    } ?: return null
+                val widths: List<Arg> =
+                    PenpotSideBorder.drawn(sides).map { (key, width) ->
+                        val side: String = PenpotSideBorder.Sides.getValue(key)
+                        val token: String =
+                            tokenReference(shape, shape.tokens[key], TokenKind.Dp, key) {
+                                "${shape.prefix()}the stroke width ${width.format()} at its $side " +
+                                    "has no token: " +
+                                    hints.apply(PenpotTokenHints.Kind.Border, width)
+                            } ?: return null
+                        Arg(side, token)
+                    }
+                imports += PenpotSideBorder.Imports
+                helpers += PenpotSideBorder.modifier("sideBorder", "private")
+                return Call("sideBorder", listOf(Arg("color", color)) + widths)
+            }
+
+            /**
+             * The border of [shape] if a copy changes it, over the one of the design; else null.
+             */
+            private fun copyBorder(shape: PenpotShape): String? {
+                val parameter: String =
+                    styleParameter(shape, PenpotLayerStyle.Border) ?: return null
+                val stroke: JsonObject = shape.strokes.singleOrNull() ?: return parameter
+                val design: String =
+                    borderStroke(shape, stroke, shape.tokens, shape.strokeWidthToken)
+                        ?: return parameter
+                return "$parameter ?: $design"
+            }
+
             /** `innerBorder`, `outerBorder` or `centerBorder`, which draw a `BorderStroke?`. */
             private fun borderHelper(alignment: String, border: String, shape: String): Call {
                 imports += Imports.BorderStroke
@@ -6548,15 +11477,21 @@ internal class PenpotComponentGenerator(
                 return Call(function, listOf(Arg(null, border), Arg(null, shape)))
             }
 
-            /** `BorderStroke(width, color)` of a solid stroke, with its tokens. */
+            /**
+             * `BorderStroke(width, color)` of a stroke, with its tokens. One that isn't solid is
+             * only the border of a root, which draws its dashes, or of a copy of it.
+             */
             private fun borderStroke(
                 shape: PenpotShape,
                 stroke: JsonObject,
                 tokens: Map<String, String>,
                 widthToken: String?,
             ): String? {
-                val strokeStyle: String = stroke.text("style").ifEmpty { "solid" }
-                if (strokeStyle != "solid") {
+                val strokeStyle: String = stroke.strokeStyle
+                val isDrawn: Boolean =
+                    shape.component != null ||
+                        shape === variant.root && style.border && stroke.isInnerDashes
+                if (strokeStyle != "solid" && !isDrawn) {
                     problem(
                         PenpotComponentRule.Unsupported,
                         "${shape.prefix()}the stroke is `$strokeStyle`, and only a solid one is " +
@@ -6584,7 +11519,7 @@ internal class PenpotComponentGenerator(
                 tokens: Map<String, String>,
                 widthToken: String?,
             ): Pair<String, String>? {
-                val strokeStyle: String = stroke.text("style").ifEmpty { "solid" }
+                val strokeStyle: String = stroke.strokeStyle
                 if (stroke.containsKey("gradient")) {
                     problem(
                         PenpotComponentRule.Unsupported,
@@ -6593,44 +11528,40 @@ internal class PenpotComponentGenerator(
                     )
                     return null
                 }
-                if (strokeStyle != "solid" && strokeStyle != "dashed") {
+                if (strokeStyle !in setOf("solid", "dashed", "dotted")) {
                     problem(
                         PenpotComponentRule.Unsupported,
-                        "${shape.prefix()}the stroke is `$strokeStyle`, and only solid and dashed " +
-                            "ones are supported: use one of them",
+                        "${shape.prefix()}the stroke is `$strokeStyle`, and only solid, dashed " +
+                            "and dotted ones are supported: use one of them",
                     )
                 }
                 val width: Double = (stroke["width"] as? JsonPrimitive)?.doubleOrNull ?: 1.0
                 val color: String? =
                     tokenReference(shape, tokens["strokeColor"], TokenKind.Color, "strokeColor") {
-                        "${shape.prefix()}the stroke ${stroke.text("color")} has no token: apply a " +
-                            "color token to it"
+                        "${shape.prefix()}the stroke ${stroke.text("color")} has no token: " +
+                            hints.applyColor(stroke.text("color"))
                     }
                 val widthReference: String? =
                     tokenReference(shape, widthToken, TokenKind.Dp, "strokeWidth") {
-                        "${shape.prefix()}the stroke width ${width.format()} has no token: apply a " +
-                            "border width token to it"
+                        "${shape.prefix()}the stroke width ${width.format()} has no token: " +
+                            hints.apply(PenpotTokenHints.Kind.Border, width)
                     }
                 if (color == null || widthReference == null) return null
                 return widthReference to color
             }
 
             /**
-             * A click. A component marked as `@clickable` calls a nullable lambda, and it isn't
-             * clickable without it: `combinedClickable`, `selectable` for one of several, as a tab,
-             * or `toggleable` for one that is on or off, with the role of the mark for
-             * accessibility, the parameters of Compose and the indication of the theme,
-             * `LocalIndication`. A layer inside with a click interaction in Penpot is `clickable`.
-             * [clipShape] is the shape that the press is drawn in, if the layer isn't clipped yet.
-             * With a [source], another layer draws it: see [press].
+             * A click, with the effects of [PenpotClickEffects] in the corners of
+             * [shapeExpression]. A component marked as `@clickable` calls a nullable lambda, and it
+             * isn't clickable without it: `combinedClickable`, `selectable` for one of several, as
+             * a tab, or `toggleable` for one that is on or off, with the role of the mark for
+             * accessibility and the parameters of Compose. A layer inside with a click interaction
+             * in Penpot is `clickable`. It goes before the decoration of the layer, whose clip
+             * would cut the effects.
              */
-            private fun click(
-                shape: PenpotShape,
-                clipShape: String?,
-                source: String? = null,
-            ): List<Call> {
-                if (shape !== variant.root) return layerClick(shape, clipShape, source)
-                val clickable: PenpotClickable = marks.clickable ?: return emptyList()
+            private fun click(shape: PenpotShape, shapeExpression: String?): List<Call> {
+                if (shape !== variant.root) return layerClick(shape, shapeExpression)
+                val clickable: PenpotClickable = variant.marks.clickable ?: return emptyList()
                 val (name: String, type: String) = callback(clickable)
                 val lambda: String =
                     param(
@@ -6653,7 +11584,7 @@ internal class PenpotComponentGenerator(
                     }
                 val enabled: String =
                     behavior(shape, "enabled", "Boolean", "true", "if a click does something.")
-                        ?: return emptyList()
+                        ?.let { if (isDisabled) "false" else it } ?: return emptyList()
                 val hasOptions: Boolean = !clickable.isSelectable && !clickable.isToggleable
                 val options: List<Arg> =
                     ClickOptions.filter { hasOptions }
@@ -6679,75 +11610,43 @@ internal class PenpotComponentGenerator(
                     }
                 val state: Arg? =
                     when {
-                        clickable.isToggleable -> Arg("value", selected.orEmpty())
-                        clickable.isSelectable -> Arg("selected", selected.orEmpty())
+                        clickable.isToggleable -> Arg("value", selectedOf(variant).orEmpty())
+                        clickable.isSelectable -> Arg("selected", selectedOf(variant).orEmpty())
                         else -> null
                     }
+                val rises: Boolean = rises(component.variants.map { it.root }, clickable)
+                val source: String =
+                    if (!rises) interactionSource
+                    else "clickSource".also { clickSources[it] = "$interactionSource ?: " }
                 val arguments: List<Arg> =
                     listOfNotNull(state, Arg("enabled", enabled), role) +
                         options +
-                        Arg("interactionSource", source ?: interactionSource) +
-                        listOfNotNull(source?.let { Arg("indication", "null") }) +
+                        Arg("interactionSource", source) +
+                        Arg("indication", ClickEffectsName) +
                         Arg(if (clickable.isToggleable) "onValueChange" else "onClick", lambda)
-                if (clipShape != null) imports += Imports.Clip
-                val clip: String = clipShape?.let { ".clip($it)" }.orEmpty()
-                val click: String = buildString {
-                    appendLine()
-                    appendLine("    if ($lambda == null) Modifier")
-                    appendLine("    else")
-                    appendLine("        Modifier$clip.$function(")
-                    arguments.forEach { appendLine("            ${it.inline()},") }
-                    appendLine("        )")
-                }
-                return listOf(Call("then", listOf(Arg(null, click))))
+                val call: Call =
+                    clickCall(
+                        shape = shape,
+                        shapeExpression = shapeExpression,
+                        isRow =
+                            clickable.isToggleable ||
+                                clickable.isSelectable ||
+                                component.variants.none { it.root.horizontalSizing == "auto" },
+                        rises = rises,
+                        enabled = enabled,
+                        source = interactionSource,
+                        click = Call(function, arguments),
+                        lambda = lambda,
+                    )
+                return listOfNotNull(call, rise(source, enabled, shapeExpression).takeIf { rises })
             }
 
             /**
-             * The layer that draws the press of a click on [shape], over its content and in its
-             * corners, [shapeExpression], for a board that doesn't clip its content: Compose draws
-             * the indication of a click over the content with one clip for both. Null if it isn't
-             * clickable.
+             * A layer of a component with a click interaction in Penpot, a button, or with
+             * `@clickable` in its name, as `minus @clickable: button`.
              */
-            private fun press(shape: PenpotShape, shapeExpression: String): Call? {
-                val isRoot: Boolean = shape === variant.root
-                val isClickable: Boolean =
-                    if (isRoot) marks.clickable != null else "click" in shape.interactions
-                if (!isClickable) return null
-                val source: String = clickSource(shape)
-                clickSources[source] = if (isRoot) "interactionSource ?: " else ""
-                imports +=
-                    listOf(
-                        Imports.Box,
-                        Imports.Clip,
-                        Imports.Indication,
-                        Imports.LocalIndication,
-                    )
-                return Call(
-                    function = "Box",
-                    modifiers =
-                        listOf(
-                            Call("matchParentSize"),
-                            Call("clip", listOf(Arg(null, shapeExpression))),
-                            Call(
-                                "indication",
-                                listOf(Arg(null, source), Arg(null, "LocalIndication.current")),
-                            ),
-                        ),
-                )
-            }
-
-            /** The name of the interaction source of the click on [shape]. */
-            private fun clickSource(shape: PenpotShape): String =
-                if (shape === variant.root) "clickSource"
-                else "${shape.name} click source".toCamelName()
-
-            /** A layer of a component with a click interaction in Penpot. */
-            private fun layerClick(
-                shape: PenpotShape,
-                clipShape: String?,
-                source: String?,
-            ): List<Call> {
-                if ("click" !in shape.interactions) return emptyList()
+            private fun layerClick(shape: PenpotShape, shapeExpression: String?): List<Call> {
+                val clicked: PenpotClickable = shape.clicked ?: return emptyList()
                 val lambda: String =
                     param(
                         shape,
@@ -6756,20 +11655,258 @@ internal class PenpotComponentGenerator(
                         doc = "called on a click on `${shape.name}`.",
                         name = "on ${shape.name} click",
                     ) ?: return emptyList()
-                imports += listOf(Imports.Clickable, Imports.Role)
-                if (clipShape != null) imports += Imports.Clip
+                imports += Imports.Clickable
+                val role: Arg? =
+                    clicked.role?.let {
+                        imports += Imports.Role
+                        Arg("role", "Role.$it")
+                    }
+                val rises: Boolean = rises(counterparts(shape), clicked)
+                val source: String =
+                    if (!rises) "null"
+                    else "${shape.name} click source".toCamelName().also { clickSources[it] = "" }
+                val enabled: String = (!isDisabled).toString()
+                val call: Call =
+                    clickCall(
+                        shape = shape,
+                        shapeExpression = shapeExpression,
+                        isRow = shape.horizontalSizing != "auto",
+                        rises = rises,
+                        enabled = enabled,
+                        source = null,
+                        click =
+                            Call(
+                                "clickable",
+                                listOfNotNull(
+                                    Arg("enabled", enabled),
+                                    role,
+                                    Arg("interactionSource", source),
+                                    Arg("indication", ClickEffectsName),
+                                    Arg("onClick", lambda),
+                                ),
+                            ),
+                    )
                 return listOfNotNull(
-                    clipShape?.let { Call("clip", listOf(Arg(null, it))) },
+                    notFocusable(shape),
+                    clickSpaces[shape],
+                    call,
+                    rise(source, enabled, shapeExpression).takeIf { rises },
+                )
+            }
+
+            /** The variant is a disabled one, as `state=disabled`, so its clicks do nothing. */
+            private val isDisabled: Boolean =
+                variant.properties.values.any { it.trim().equals("disabled", ignoreCase = true) }
+
+            /**
+             * The [click] on [shape] with its effects: what they cover, and the colors under and
+             * over them. With a [lambda] it is only clicked if it isn't null, and else it still has
+             * the effects of its [source], as the ones of a calendar whose column is clicked.
+             */
+            private fun clickCall(
+                shape: PenpotShape,
+                shapeExpression: String?,
+                isRow: Boolean,
+                rises: Boolean,
+                enabled: String,
+                source: String?,
+                click: Call,
+                lambda: String? = null,
+            ): Call {
+                hasClick = true
+                val same: List<PenpotShape> = counterparts(shape)
+                val look: PenpotClickEffects.Look = clickLook(same)
+                val kind: PenpotClickEffects.Kind = look.kind
+                val corners: String =
+                    when {
+                        kind == PenpotClickEffects.Kind.Circle -> "null"
+                        // A row without corners of its own has the ones of the effects
+                        kind == PenpotClickEffects.Kind.Around -> shapeExpression ?: "null"
+                        shapeExpression != null -> shapeExpression
+                        same.any(::isPainted) ->
+                            designShape(clickedCorners(shape))
+                                ?: "RectangleShape".also { imports += Imports.RectangleShape }
+                        else -> "null"
+                    }
+                val code: String = buildString {
+                    appendLine("{ $ClickEffectsName ->")
+                    if (lambda != null) {
+                        appendLine("            if ($lambda == null) null")
+                        appendLine("            else")
+                    }
+                    val indent: String = if (lambda != null) "                " else "            "
+                    appendLine("${indent}Modifier.${click.function}(")
+                    click.arguments.forEach { appendLine("$indent    ${it.inline()},") }
+                    appendLine("$indent)")
+                    append("        }")
+                }
+                val effects =
                     Call(
-                        "clickable",
-                        listOfNotNull(
-                            source?.let { Arg("interactionSource", it) },
-                            source?.let { Arg("indication", "null") },
-                            Arg("role", "Role.Button"),
-                            Arg("onClick", lambda),
-                        ),
+                        function = PenpotClickEffects.click(themePrefix),
+                        arguments =
+                            listOfNotNull(
+                                Arg("enabled", enabled),
+                                Arg("kind", PenpotClickEffects.kind(themePrefix, kind)),
+                                Arg("content", clickContent(shape)),
+                                Arg("container", clickContainer(shape)),
+                                Arg("shape", corners),
+                                Arg("isRow", "true").takeIf {
+                                    isRow && kind == PenpotClickEffects.Kind.Around
+                                },
+                                *look.flags.map { Arg(it, "true") }.toTypedArray(),
+                                Arg("rises", "true").takeIf { rises },
+                                source?.let { Arg("source", it) },
+                                // A branch of a `when` with braces would be a block
+                                Arg("click", if (sealed == null) code else "($code)"),
+                            ),
+                        isBlock = true,
+                    )
+                return Call("then", listOf(Arg(null, call = effects)))
+            }
+
+            /** The shadow of a button that rises on a hover, under its background. */
+            private fun rise(source: String, enabled: String, shapeExpression: String?): Call =
+                Call(
+                    "then",
+                    listOf(
+                        Arg(
+                            null,
+                            call =
+                                Call(
+                                    PenpotClickEffects.rise(themePrefix),
+                                    listOf(
+                                        Arg(null, source),
+                                        Arg("enabled", enabled),
+                                        Arg(
+                                            "shape",
+                                            shapeExpression
+                                                ?: "RectangleShape"
+                                                    .also {
+                                                        imports += Imports.RectangleShape
+                                                    },
+                                        ),
+                                    ),
+                                ),
+                        )
                     ),
                 )
+
+            /**
+             * If the clicked [layers], the ones of each variant, are a button with a solid fill
+             * that stands out of the surface and no stroke, which rises on a hover: a shade over
+             * its color wouldn't be seen. One that has a selected state is an option, and one with
+             * almost the color of the surface, as a chip, shows the shade as the other layers.
+             */
+            private fun rises(layers: List<PenpotShape>, clickable: PenpotClickable): Boolean =
+                clickable == PenpotClickable.Button &&
+                    selectedValues == null &&
+                    layers.all { layer ->
+                        val fill: String? = layer.tokens["fill"]
+                        layer.strokes.isEmpty() &&
+                            layer.fills.none { it.containsKey("gradient") } &&
+                            fill != null &&
+                            !themes.canBeTranslucent(fill) &&
+                            standsOut(fill)
+                    }
+
+            /** The color token [fill] is seen over the surface in every theme. */
+            private fun standsOut(fill: String): Boolean {
+                val surface: String = PenpotClickEffects.Token.Backdrop.token
+                val contrast: Double = themes.contrast(fill, surface) ?: return true
+                return contrast >= FilledContrast
+            }
+
+            /** [shape] in each variant that only differs in its state, by its name. */
+            private fun counterparts(shape: PenpotShape): List<PenpotShape> =
+                if (shape === variant.root) stateVariants(component, variant).map { it.root }
+                else
+                    stateVariants(component, variant)
+                        .flatMap { layers(it.root) }
+                        .filter { it.component == null && it.name == shape.name }
+                        .ifEmpty { listOf(shape) }
+
+            /**
+             * The layer whose corners the effects of a click on [shape] have: its own ones, or the
+             * ones of its most similar variant that has them, first a selected one, as the option
+             * of a menu that only has a background once it is selected.
+             */
+            private fun clickedCorners(shape: PenpotShape = variant.root): PenpotShape {
+                val isClicked: Boolean =
+                    if (shape === variant.root) variant.marks.clickable != null
+                    else shape.clicked != null
+                val isOwn: Boolean =
+                    hasCorners(shape) || shape.fills.isNotEmpty() || shape.strokes.isNotEmpty()
+                if (!isClicked || isOwn) return shape
+                return component.variants
+                    .flatMap { other ->
+                        val layers: List<PenpotShape> =
+                            if (shape === variant.root) listOf(other.root)
+                            else layers(other.root).filter { it.name == shape.name }
+                        layers.filter(::hasCorners).map { other to it }
+                    }
+                    .maxByOrNull { (other, _) ->
+                        val same: Int =
+                            other.properties.count { (key, value) ->
+                                variant.properties[key] == value
+                            }
+                        same * 2 + if (isSelected(other)) 1 else 0
+                    }
+                    ?.second ?: shape
+            }
+
+            /**
+             * The color of the content of a clicked [shape], which is the one of its effects: the
+             * one of its largest text, or of its first icon.
+             */
+            private fun clickContent(shape: PenpotShape): String {
+                fun inside(layer: PenpotShape): List<PenpotShape> =
+                    if (layer.isHidden) emptyList()
+                    else listOf(layer) + layer.children.flatMap(::inside)
+                val layers: List<PenpotShape> = inside(shape)
+                fun PenpotShape.number(key: String): Double =
+                    textStyles.firstOrNull()?.get(key)?.toDoubleOrNull() ?: 0.0
+                val text: PenpotShape? =
+                    layers
+                        .filter { it.type == "text" && it.component == null }
+                        .filter { it.tokens["fill"] != null }
+                        .sortedWith(
+                            compareByDescending<PenpotShape> { it.number("fontSize") }
+                                .thenByDescending { it.number("fontWeight") }
+                        )
+                        .firstOrNull()
+                val icon: PenpotShape? = layers.firstOrNull {
+                    it.componentKind == PenpotComponentKind.Icon &&
+                        it.colors.singleOrNull()?.startsWith("#") == false
+                }
+                val (layer: PenpotShape, token: String) =
+                    text?.let { it to it.tokens.getValue("fill") }
+                        ?: icon?.let { it to it.colors.single() }
+                        ?: (shape to OnSurface)
+                if (layer === shape && layer.type != "text" && layer.component == null) {
+                    imports += Imports.Color
+                    return if (OnSurface in tokensByName) themeReference(OnSurface)
+                    else "Color.Unspecified"
+                }
+                val color: String =
+                    tokenReference(layer, token, TokenKind.Color, "fill")
+                        ?: return "Color.Unspecified"
+                return layerColor(layer, color)
+            }
+
+            /** The color of the background of a clicked [shape], under its effects. */
+            private fun clickContainer(shape: PenpotShape): String {
+                if (shape === variant.root && style.container == "Color") return "containerColor"
+                imports += Imports.Color
+                val fill: String? = shape.tokens["fill"].takeIf { shape.type != "text" }
+                return when {
+                    shape.component != null || shape.fills.isEmpty() -> "Color.Transparent"
+                    fill == null || shape.fills.any { it.containsKey("gradient") } ->
+                        "Color.Unspecified"
+                    else ->
+                        tokenReference(shape, fill, TokenKind.Color, "fill")?.let {
+                            layerColor(shape, it)
+                        } ?: "Color.Unspecified"
+                }
             }
 
             /**
@@ -6828,11 +11965,45 @@ internal class PenpotComponentGenerator(
                     )
                     return null
                 }
-                val path: List<String> = tokenName.split(".")
-                val group: String = path.first().toCamelName()
-                val property: String = path.drop(1).joinToString(".").toCamelName()
-                return "$theme.$group.$property"
+                if (kind == TokenKind.Color && marks.calendar == PenpotCalendarView.Month) {
+                    PenpotMonthTokens.of(tokenName)?.let {
+                        return monthReference(shape, it)
+                    }
+                }
+                return themeReference(tokenName)
             }
+
+            /** How the card reads a color that changes with the month: see [monthColors]. */
+            private fun monthReference(shape: PenpotShape, tokens: PenpotMonthTokens): String? {
+                val missing: List<String> = tokens.names.filter { tokensByName[it] == null }
+                if (missing.isNotEmpty()) {
+                    problem(
+                        PenpotComponentRule.Tokens,
+                        "${shape.prefix()}its color is the one of a month, `${tokens.pattern}`, " +
+                            "but there is no ${missing.joinToString(" nor ") { "`$it`" }}: add it",
+                    )
+                    return null
+                }
+                val folder: String = monthColors ?: tokens.folder.also { monthColors = it }
+                if (folder != tokens.folder || monthColorsType(folder) == null) {
+                    problem(
+                        PenpotComponentRule.Tokens,
+                        if (folder != tokens.folder) {
+                            "${shape.prefix()}its color is one of the months of " +
+                                "`${tokens.folder}`, and others are of `$folder`: use one folder"
+                        } else {
+                            "${shape.prefix()}its color is the one of a month, " +
+                                "`${tokens.pattern}`, but the folders of `$folder` don't have " +
+                                "the same color tokens: give them all the same ones"
+                        },
+                    )
+                    return null
+                }
+                return "${PenpotCalendarCode.MonthColors}.${tokens.name.toCamelName()}"
+            }
+
+            private fun themeReference(tokenName: String): String =
+                "$theme.${PenpotTokenFolder.path(tokenName)}"
 
             // endregion
         }
@@ -7114,7 +12285,144 @@ internal class PenpotComponentGenerator(
             "androidx.compose.ui.unit.Dp",
         )
 
-    /** The shape of a fill under an inner border. */
+    /**
+     * The row of layers with equal shares of its width. Penpot rounds each edge of the parts, and a
+     * `Row` each size, so its last part would end some pixels before the edge.
+     */
+    private val EqualShares: String =
+        """
+        |/**
+        | * A row whose layers share its width in equal parts, with [spacing] between them. Each edge
+        | * is rounded to a pixel on its own, as Penpot does, so the parts can differ by a pixel and
+        | * the last one ends at the edge of the row.
+        | */
+        |@Composable
+        |private fun EqualSharesRow(
+        |    spacing: Dp,
+        |    modifier: Modifier = Modifier,
+        |    verticalAlignment: Alignment.Vertical = Alignment.Top,
+        |    content: @Composable () -> Unit,
+        |) {
+        |    Layout(
+        |        content = content,
+        |        modifier = modifier,
+        |        measurePolicy = EqualSharesPolicy(spacing, verticalAlignment),
+        |    )
+        |}
+        |
+        |private data class EqualSharesPolicy(
+        |    val spacing: Dp,
+        |    val verticalAlignment: Alignment.Vertical,
+        |) : MeasurePolicy {
+        |
+        |    override fun MeasureScope.measure(
+        |        measurables: List<Measurable>,
+        |        constraints: Constraints,
+        |    ): MeasureResult {
+        |        val gap: Float = spacing.toPx()
+        |        // Without a width to share, each part is as wide as its widest layer
+        |        val total: Int =
+        |            if (constraints.hasBoundedWidth) constraints.maxWidth
+        |            else contentWidth(measurables, gap) { it.maxIntrinsicWidth(constraints.maxHeight) }
+        |        val placeables: List<Placeable> =
+        |            measurables.mapIndexed { index, measurable ->
+        |                val (start: Int, end: Int) = edges(index, measurables.size, total, gap)
+        |                val width: Int = (end - start).coerceAtLeast(0)
+        |                measurable.measure(
+        |                    Constraints(
+        |                        minWidth = width,
+        |                        maxWidth = width,
+        |                        maxHeight = constraints.maxHeight,
+        |                    )
+        |                )
+        |            }
+        |        val height: Int =
+        |            (placeables.maxOfOrNull { it.height } ?: 0)
+        |                .coerceIn(constraints.minHeight, constraints.maxHeight)
+        |        return layout(total.coerceIn(constraints.minWidth, constraints.maxWidth), height) {
+        |            placeables.forEachIndexed { index, placeable ->
+        |                val (start: Int, _) = edges(index, placeables.size, total, gap)
+        |                placeable.placeRelative(start, verticalAlignment.align(placeable.height, height))
+        |            }
+        |        }
+        |    }
+        |
+        |    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        height: Int,
+        |    ): Int = contentWidth(measurables, spacing.toPx()) { it.minIntrinsicWidth(height) }
+        |
+        |    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        height: Int,
+        |    ): Int = contentWidth(measurables, spacing.toPx()) { it.maxIntrinsicWidth(height) }
+        |
+        |    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        width: Int,
+        |    ): Int = partsHeight(measurables, width) { part, size -> part.minIntrinsicHeight(size) }
+        |
+        |    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        width: Int,
+        |    ): Int = partsHeight(measurables, width) { part, size -> part.maxIntrinsicHeight(size) }
+        |
+        |    /** The width of the row for the widest layer in each part: [of] gives each layer's. */
+        |    private fun contentWidth(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        gap: Float,
+        |        of: (IntrinsicMeasurable) -> Int,
+        |    ): Int =
+        |        (measurables.maxOfOrNull(of) ?: 0) * measurables.size +
+        |            (gap * (measurables.size - 1).coerceAtLeast(0)).roundToInt()
+        |
+        |    /** The height of the row for the tallest layer in a part of [width]: [of] gives each layer's. */
+        |    private fun IntrinsicMeasureScope.partsHeight(
+        |        measurables: List<IntrinsicMeasurable>,
+        |        width: Int,
+        |        of: (IntrinsicMeasurable, Int) -> Int,
+        |    ): Int {
+        |        val gap: Float = spacing.toPx()
+        |        return measurables
+        |            .mapIndexed { index, measurable ->
+        |                val (start: Int, end: Int) = edges(index, measurables.size, width, gap)
+        |                of(measurable, (end - start).coerceAtLeast(0))
+        |            }
+        |            .maxOrNull() ?: 0
+        |    }
+        |
+        |    /** The edges of the part [index] of [count] in [total] pixels, each one rounded alone. */
+        |    private fun edges(index: Int, count: Int, total: Int, gap: Float): Pair<Int, Int> {
+        |        val step: Double = (total + gap.toDouble()) / count.coerceAtLeast(1)
+        |        val start: Int = (index * step).roundToInt()
+        |        val end: Int = ((index + 1) * step - gap).roundToInt()
+        |        return start to end
+        |    }
+        |}
+        |"""
+            .trimMargin()
+
+    private val EqualSharesClass: String = "EqualShares"
+
+    private val EqualSharesImports: List<String> =
+        listOf(
+            "androidx.compose.runtime.Composable",
+            "androidx.compose.ui.Alignment",
+            "androidx.compose.ui.Modifier",
+            "androidx.compose.ui.layout.IntrinsicMeasurable",
+            "androidx.compose.ui.layout.IntrinsicMeasureScope",
+            "androidx.compose.ui.layout.Layout",
+            "androidx.compose.ui.layout.Measurable",
+            "androidx.compose.ui.layout.MeasurePolicy",
+            "androidx.compose.ui.layout.MeasureResult",
+            "androidx.compose.ui.layout.MeasureScope",
+            "androidx.compose.ui.layout.Placeable",
+            "androidx.compose.ui.unit.Constraints",
+            "androidx.compose.ui.unit.Dp",
+            "kotlin.math.roundToInt",
+        )
+
+    /** The shape of a fill under an inner or an outer border. */
     private val FillShape: String =
         """
         |/** [shape] up to the middle of an opaque [border], so the fill doesn't show around it. */
@@ -7153,6 +12461,45 @@ internal class PenpotComponentGenerator(
             .trimMargin()
 
     private val FillShapeClass: String = "FillShape"
+
+    /** How far in the middle of a border is, by its alignment: an outer one is out of the shape. */
+    private val FillInsets: Map<String, String> =
+        mapOf(
+            "inner" to "val inset = with(density) { border.width.toPx() } / 2f",
+            "outer" to "val inset = -with(density) { border.width.toPx() } / 2f",
+        )
+
+    /** Draws a layer out of its board: see `outset` of the generator. */
+    private val OutsetHelper: String =
+        """
+        |/** Makes a layer larger than its place, which it goes out of by these sides, as in Penpot. */
+        |private fun Modifier.outset(
+        |    start: Dp = 0.dp,
+        |    top: Dp = 0.dp,
+        |    end: Dp = 0.dp,
+        |    bottom: Dp = 0.dp,
+        |): Modifier = layout { measurable, constraints ->
+        |    val horizontal: Int = (start + end).roundToPx()
+        |    val vertical: Int = (top + bottom).roundToPx()
+        |    val placeable: Placeable = measurable.measure(constraints.offset(horizontal, vertical))
+        |    val width: Int = (placeable.width - horizontal).coerceAtLeast(0)
+        |    val height: Int = (placeable.height - vertical).coerceAtLeast(0)
+        |    layout(width, height) { placeable.placeRelative(-start.roundToPx(), -top.roundToPx()) }
+        |}
+        |"""
+            .trimMargin()
+
+    private val PaddingSides: List<String> = listOf("p1", "p2", "p3", "p4")
+
+    private val OutsetImports: List<String> =
+        listOf(
+            "androidx.compose.ui.Modifier",
+            "androidx.compose.ui.layout.Placeable",
+            "androidx.compose.ui.layout.layout",
+            "androidx.compose.ui.unit.Dp",
+            "androidx.compose.ui.unit.dp",
+            "androidx.compose.ui.unit.offset",
+        )
 
     /** Cuts a fill and the layers over it to a shape once: see `clipOnce` of the generator. */
     private val ClipOnce: String =
@@ -7213,7 +12560,8 @@ internal class PenpotComponentGenerator(
 
     /**
      * A dashed inner stroke, which `border` can't draw, inside the outline of the shape, with
-     * dashes and gaps of 10, as Penpot draws them.
+     * dashes and gaps of 10 more than the stroke, as Penpot draws them. A layer smaller than the stroke, as one measured
+     * at zero before it has content, has no inside for it, so it draws none.
      */
     private val DashedBorder: String =
         """
@@ -7222,7 +12570,9 @@ internal class PenpotComponentGenerator(
         |    drawWithContent {
         |        drawContent()
         |        val stroke: Float = width.toPx()
-        |        val dash: Float = 10.dp.toPx()
+        |        // Nothing is inside a layer smaller than its stroke
+        |        if (size.width < stroke || size.height < stroke) return@drawWithContent
+        |        val dash: Float = stroke + 10.dp.toPx()
         |        inset(stroke / 2) {
         |            drawOutline(
         |                outline = shape.createOutline(size, layoutDirection, this),
@@ -7234,11 +12584,77 @@ internal class PenpotComponentGenerator(
         |"""
             .trimMargin()
 
-    /** [DashedBorder] for a width that is 0 in some theme, which would be a hairline. */
-    private val DashedBorderOrNone: String =
-        DashedBorder.replace(
-            "    drawWithContent {",
-            "    if (width == 0.dp) this else drawWithContent {",
+    /**
+     * [DashedBorder] or [DottedBorder] for a width that is 0 in some theme, which would be a
+     * hairline.
+     */
+    private fun String.orNoneAtZero(): String =
+        replace("    drawWithContent {", "    if (width == 0.dp) this else drawWithContent {")
+
+    /**
+     * A dotted inner stroke, as Penpot draws it: round dots as wide as twice the stroke, at the
+     * width and 5 more from one to the next, of which only the half inside the outline is seen.
+     */
+    private val DottedBorder: String =
+        """
+        |/** Draws a dotted inner stroke, which `border` can't. */
+        |private fun Modifier.dottedBorder(width: Dp, color: Color, shape: Shape): Modifier =
+        |    drawWithContent {
+        |        drawContent()
+        |        val stroke: Float = width.toPx()
+        |        // Nothing is inside a layer smaller than its stroke
+        |        if (size.width < stroke || size.height < stroke) return@drawWithContent
+        |        val outline: Outline = shape.createOutline(size, layoutDirection, this)
+        |        val dots: PathEffect = PathEffect.dashPathEffect(floatArrayOf(0f, stroke + 5.dp.toPx()))
+        |        clipPath(Path().apply { addOutline(outline) }) {
+        |            drawOutline(
+        |                outline = outline,
+        |                color = color,
+        |                style = Stroke(width = stroke * 2, cap = StrokeCap.Round, pathEffect = dots),
+        |            )
+        |        }
+        |    }
+        |"""
+            .trimMargin()
+
+    private val DashStyles: Set<String> = setOf("dashed", "dotted")
+
+    private val JsonObject.strokeStyle: String
+        get() = text("style").ifEmpty { "solid" }
+
+    /** The stroke has dashes or dots inside the outline, the ones that a helper draws. */
+    private val JsonObject.isInnerDashes: Boolean
+        get() = strokeStyle in DashStyles && text("alignment").ifEmpty { "inner" } == "inner"
+
+    /** The helper that draws the dashes of a [stroke]. */
+    private fun dashes(stroke: JsonObject): String =
+        if (stroke.strokeStyle == "dotted") DottedBorder else DashedBorder
+
+    private fun dashesImports(stroke: JsonObject): List<String> =
+        if (stroke.strokeStyle == "dotted") DottedBorderImports else DashedBorderImports
+
+    /** [DashedBorder] or [DottedBorder] with the `border` that a root takes. */
+    private fun String.ofBorder(): String =
+        replace("(width: Dp, color: Color, shape: Shape)", "(border: BorderStroke?, shape: Shape)")
+            .replace("    drawWithContent {", "    if (border == null) this else drawWithContent {")
+            .replace("width.toPx()", "border.width.toPx()")
+            .replace("color = color", "brush = border.brush")
+
+    private val DottedBorderImports: List<String> =
+        listOf(
+            "androidx.compose.ui.draw.drawWithContent",
+            "androidx.compose.ui.graphics.Color",
+            "androidx.compose.ui.graphics.Outline",
+            "androidx.compose.ui.graphics.Path",
+            "androidx.compose.ui.graphics.PathEffect",
+            "androidx.compose.ui.graphics.Shape",
+            "androidx.compose.ui.graphics.StrokeCap",
+            "androidx.compose.ui.graphics.addOutline",
+            "androidx.compose.ui.graphics.drawOutline",
+            "androidx.compose.ui.graphics.drawscope.Stroke",
+            "androidx.compose.ui.graphics.drawscope.clipPath",
+            "androidx.compose.ui.unit.Dp",
+            "androidx.compose.ui.unit.dp",
         )
 
     private val DashedBorderImports: List<String> =
@@ -7416,19 +12832,85 @@ internal class PenpotComponentGenerator(
     /** The placeholder of a text field, shown while its value is empty. */
     private val PlaceholderDecoration: String =
         """
-        |/** Shows [placeholder] in [style] while [value] is empty, as the empty field of the design. */
+        |/**
+        | * Shows [placeholder] in [style] while [value] is empty, as the empty field of the design: on one
+        | * line, with an ellipsis if it doesn't fit, or on all the ones it needs without [singleLine].
+        | */
         |private fun placeholderDecoration(
         |    value: String,
-        |    placeholder: String,
+        |    placeholder: String?,
         |    style: TextStyle,
+        |    singleLine: Boolean,
+        |    contentAlignment: Alignment,
         |): @Composable (innerTextField: @Composable () -> Unit) -> Unit = { innerTextField ->
-        |    Box {
-        |        if (value.isEmpty()) BasicText(text = placeholder, style = style)
+        |    Box(contentAlignment = contentAlignment) {
+        |        if (value.isEmpty() && placeholder != null) {
+        |            BasicText(
+        |                text = placeholder,
+        |                style = style,
+        |                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        |                overflow = TextOverflow.Ellipsis,
+        |            )
+        |        }
         |        innerTextField()
         |    }
         |}
         |"""
             .trimMargin()
+
+    /** The `FocusRequester` of the field of a component, for the clicks on its box. */
+    private val FieldFocus: String = "fieldFocus"
+
+    /** The box of a field, whose padding is clicked as its text. */
+    private val FieldArea: String =
+        """
+        |/** A click on the box of a field, out of its text, gives it the [focus]. */
+        |private fun Modifier.fieldArea(focus: FocusRequester, enabled: Boolean): Modifier =
+        |    if (!enabled) this
+        |    else
+        |        pointerHoverIcon(PointerIcon.Text).pointerInput(focus) {
+        |            detectTapGestures { focus.requestFocus() }
+        |        }
+        |"""
+            .trimMargin()
+
+    private val FieldAreaImports: List<String> =
+        listOf(
+            "androidx.compose.foundation.gestures.detectTapGestures",
+            "androidx.compose.ui.Modifier",
+            "androidx.compose.ui.focus.FocusRequester",
+            "androidx.compose.ui.input.pointer.PointerIcon",
+            "androidx.compose.ui.input.pointer.pointerHoverIcon",
+            "androidx.compose.ui.input.pointer.pointerInput",
+        )
+
+    /** The text of a field that is larger than it, as the number of a stepper in its box. */
+    private val AlignedDecoration: String =
+        """
+        |/**
+        | * The text at [alignment] in its field, which is larger, so a click around it reaches it, with
+        | * the space [sides] at its sides, as with a large font.
+        | */
+        |private fun alignedDecoration(
+        |    alignment: Alignment,
+        |    sides: Dp,
+        |): @Composable (innerTextField: @Composable () -> Unit) -> Unit = { innerTextField ->
+        |    Box(modifier = Modifier.padding(horizontal = sides), contentAlignment = alignment) {
+        |        innerTextField()
+        |    }
+        |}
+        |"""
+            .trimMargin()
+
+    private val AlignedDecorationImports: List<String> =
+        listOf(
+            "androidx.compose.foundation.layout.Box",
+            "androidx.compose.foundation.layout.padding",
+            "androidx.compose.runtime.Composable",
+            "androidx.compose.ui.Alignment",
+            "androidx.compose.ui.Modifier",
+            "androidx.compose.ui.unit.Dp",
+        )
 
     /** A parameter of a Compose modifier or composable that the generated one also takes. */
     private class ComposeOption(
@@ -7682,12 +13164,241 @@ internal class PenpotComponentGenerator(
             "androidx.compose.ui.text.input.TextFieldValue",
         )
 
+    /**
+     * The text field of a component marked as `@text-field`: Compose's one, with its cursor at the
+     * end when a click on its text doesn't give it the focus, or all of its text selected with
+     * `selectOnFocus`, as `@select-on-focus` says; and as high empty as with a text.
+     */
+    private val SelectableTextField: String =
+        """
+        |/**
+        | * A `BasicTextField` whose cursor is at the end when it gets the focus without a click on its
+        | * text, as from the code, from the keyboard or from its padding, and after its caller changes
+        | * [value] while it is there.
+        | *
+        | * With [selectOnFocus], as `@select-on-focus` says, it selects all of its text then, and keeps
+        | * it selected while its caller changes [value], so typing replaces it. The click that gives it
+        | * the focus selects all of it too, and the next one places the cursor; dragging from the first
+        | * one selects a part, as usual.
+        | */
+        |@Composable
+        |private fun SelectableTextField(
+        |    value: String,
+        |    onValueChange: (String) -> Unit,
+        |    selectOnFocus: Boolean,
+        |    textStyle: TextStyle,
+        |    enabled: Boolean,
+        |    readOnly: Boolean,
+        |    keyboardOptions: KeyboardOptions,
+        |    keyboardActions: KeyboardActions,
+        |    singleLine: Boolean,
+        |    visualTransformation: VisualTransformation,
+        |    interactionSource: MutableInteractionSource?,
+        |    cursorBrush: Brush,
+        |    modifier: Modifier = Modifier,
+        |    decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
+        |) {
+        |    var state: TextFieldValue by remember {
+        |        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+        |    }
+        |    var isFocused: Boolean by remember { mutableStateOf(false) }
+        |    var isFocusClick: Boolean by remember { mutableStateOf(false) }
+        |    val field: TextFieldValue =
+        |        when {
+        |            state.text == value -> state
+        |            isFocused && selectOnFocus -> TextFieldValue(value, TextRange(0, value.length))
+        |            state.selection.end == state.text.length ->
+        |                state.copy(text = value, selection = TextRange(value.length))
+        |            else -> state.copy(text = value)
+        |        }
+        |    SideEffect { if (field != state) state = field }
+        |    BasicTextField(
+        |        value = field,
+        |        onValueChange = { new ->
+        |            state =
+        |                if (selectOnFocus && isFocusClick && new.text == field.text) {
+        |                    new.copy(selection = TextRange(0, new.text.length))
+        |                } else {
+        |                    new
+        |                }
+        |            if (new.text != value) onValueChange(new.text)
+        |        },
+        |        modifier =
+        |            modifier
+        |                .onFocusChanged { focus ->
+        |                    if (focus.isFocused && !isFocused && (selectOnFocus || !isFocusClick)) {
+        |                        val end: Int = field.text.length
+        |                        state = field.copy(selection = TextRange(if (selectOnFocus) 0 else end, end))
+        |                    }
+        |                    isFocused = focus.isFocused
+        |                }
+        |                .pointerInput(Unit) {
+        |                    while (true) {
+        |                        awaitPointerEventScope {
+        |                            val down = awaitFirstDown(false, PointerEventPass.Initial)
+        |                            isFocusClick = !isFocused
+        |                            do {
+        |                                val event = awaitPointerEvent(PointerEventPass.Initial)
+        |                                val moved = event.changes.any {
+        |                                    (it.position - down.position).getDistance() > viewConfiguration.touchSlop
+        |                                }
+        |                                if (moved) isFocusClick = false
+        |                            } while (event.changes.any { it.pressed })
+        |                        }
+        |                        // The field places its cursor after this, in the same event
+        |                        withFrameNanos {}
+        |                        isFocusClick = false
+        |                    }
+        |                },
+        |        enabled = enabled,
+        |        readOnly = readOnly,
+        |        // A field cuts its text at the height of its line, as the end of a `g` in a low one
+        |        textStyle =
+        |            if (singleLine) textStyle.copy(lineHeight = TextUnit.Unspecified) else textStyle,
+        |        keyboardOptions = keyboardOptions,
+        |        keyboardActions = keyboardActions,
+        |        singleLine = singleLine,
+        |        visualTransformation = visualTransformation,
+        |        interactionSource = interactionSource,
+        |        cursorBrush = cursorBrush,
+        |        decorationBox = { innerTextField ->
+        |            decorationBox { if (singleLine) TextLine(textStyle, innerTextField) else innerTextField() }
+        |        },
+        |    )
+        |}
+        |
+        |/** The [text] of a field of one line, in the middle of a line of [style]: Compose makes it higher. */
+        |@Composable
+        |private fun TextLine(style: TextStyle, text: @Composable () -> Unit) {
+        |    Layout(content = text) { measurables, constraints ->
+        |        val lineHeight: Float =
+        |            when {
+        |                style.lineHeight.isSp -> style.lineHeight.toPx()
+        |                style.lineHeight.isEm && style.fontSize.isSp ->
+        |                    style.lineHeight.value * style.fontSize.toPx()
+        |                else -> 0f
+        |            }
+        |        // The rounding of a line, as 15.9999, isn't another pixel
+        |        val height: Int = ceil(lineHeight - 0.01f).toInt()
+        |        val isLine: Boolean = height > 0 && height in constraints.minHeight..constraints.maxHeight
+        |        val placeable: Placeable =
+        |            measurables
+        |                .first()
+        |                .measure(
+        |                    if (isLine) constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        |                    else constraints
+        |                )
+        |        layout(placeable.width, if (isLine) height else placeable.height) {
+        |            placeable.place(0, if (isLine) (height - placeable.height) / 2 else 0)
+        |        }
+        |    }
+        |}
+        |"""
+            .trimMargin()
+
+    private val SelectableTextFieldImports: List<String> =
+        listOf(
+            "androidx.compose.foundation.gestures.awaitFirstDown",
+            "androidx.compose.ui.input.pointer.PointerEventPass",
+            "androidx.compose.ui.input.pointer.pointerInput",
+            "androidx.compose.runtime.withFrameNanos",
+            "androidx.compose.ui.layout.Layout",
+            "androidx.compose.ui.layout.Placeable",
+            "androidx.compose.ui.unit.Constraints",
+            "kotlin.math.ceil",
+            "androidx.compose.foundation.interaction.MutableInteractionSource",
+            "androidx.compose.foundation.text.BasicTextField",
+            "androidx.compose.foundation.text.KeyboardActions",
+            "androidx.compose.foundation.text.KeyboardOptions",
+            "androidx.compose.runtime.Composable",
+            "androidx.compose.runtime.SideEffect",
+            "androidx.compose.runtime.getValue",
+            "androidx.compose.runtime.mutableStateOf",
+            "androidx.compose.runtime.remember",
+            "androidx.compose.runtime.setValue",
+            "androidx.compose.ui.Modifier",
+            "androidx.compose.ui.focus.onFocusChanged",
+            "androidx.compose.ui.graphics.Brush",
+            "androidx.compose.ui.text.TextRange",
+            "androidx.compose.ui.text.TextStyle",
+            "androidx.compose.ui.text.input.TextFieldValue",
+            "androidx.compose.ui.text.input.VisualTransformation",
+            "androidx.compose.ui.unit.TextUnit",
+        )
+
+    /** The modifier of a layer that the focus skips, as `@not-focusable` says. */
+    private val NotFocusable: String =
+        """
+        |/** The focus of the keyboard skips it, which is still clicked, as `@not-focusable` says. */
+        |private fun Modifier.notFocusable(): Modifier = focusProperties { canFocus = false }
+        |"""
+            .trimMargin()
+
+    private val NotFocusableImports: List<String> =
+        listOf("androidx.compose.ui.Modifier", "androidx.compose.ui.focus.focusProperties")
+
+    private val StyledValueImports: List<String> =
+        listOf(
+            "androidx.compose.ui.text.AnnotatedString",
+            "androidx.compose.ui.text.TextStyle",
+            "androidx.compose.ui.text.buildAnnotatedString",
+            "androidx.compose.ui.text.input.TransformedText",
+            "androidx.compose.ui.text.input.VisualTransformation",
+        )
+
+    /** The words of the value of a field in a style of their own, while it is edited. */
+    private val StyledValue: String =
+        """
+        |/** The [words] of the text of a field that the design draws in another [style]. */
+        |private data class StyledWords(val words: List<String>, val style: TextStyle) {
+        |
+        |    /** Where the words are in [text], as whole words. */
+        |    fun rangesIn(text: String): List<IntRange> = words.filter(String::isNotEmpty).flatMap { word ->
+        |        val ranges: MutableList<IntRange> = mutableListOf()
+        |        var start: Int = text.indexOf(word)
+        |        while (start >= 0) {
+        |            val end: Int = start + word.length
+        |            val follows: Boolean =
+        |                start > 0 && text[start - 1].isLetterOrDigit() && word.first().isLetterOrDigit()
+        |            val goesOn: Boolean =
+        |                end < text.length && text[end].isLetterOrDigit() && word.last().isLetterOrDigit()
+        |            if (!follows && !goesOn) ranges += start until end
+        |            start = text.indexOf(word, startIndex = end)
+        |        }
+        |        ranges
+        |    }
+        |}
+        |
+        |/** The text of a field with its [parts] in their own style, which it keeps while it is edited. */
+        |private data class StyledValue(
+        |    val transformation: VisualTransformation,
+        |    val parts: List<StyledWords>,
+        |) : VisualTransformation {
+        |
+        |    override fun filter(text: AnnotatedString): TransformedText {
+        |        val shown: TransformedText = transformation.filter(text)
+        |        val styled: AnnotatedString = buildAnnotatedString {
+        |            append(shown.text)
+        |            for (part: StyledWords in parts) {
+        |                for (range: IntRange in part.rangesIn(shown.text.text)) {
+        |                    addStyle(part.style.toSpanStyle(), range.first, range.last + 1)
+        |                }
+        |            }
+        |        }
+        |        return TransformedText(styled, shown.offsetMapping)
+        |    }
+        |}
+        |"""
+            .trimMargin()
+
     private val PlaceholderDecorationImports: List<String> =
         listOf(
             "androidx.compose.foundation.layout.Box",
             "androidx.compose.foundation.text.BasicText",
             "androidx.compose.runtime.Composable",
+            "androidx.compose.ui.Alignment",
             "androidx.compose.ui.text.TextStyle",
+            "androidx.compose.ui.text.style.TextOverflow",
         )
 
     private val HazeBlurImports: List<String> =
@@ -7708,6 +13419,8 @@ internal class PenpotComponentGenerator(
             "Dp" to "androidx.compose.ui.unit.Dp",
             "PaddingValues" to "androidx.compose.foundation.layout.PaddingValues",
             "ScrollState" to "androidx.compose.foundation.ScrollState",
+            "RowScope" to "androidx.compose.foundation.layout.RowScope",
+            "Shadow" to Imports.Shadow,
             "Shape" to "androidx.compose.ui.graphics.Shape",
             "KeyboardActions" to "androidx.compose.foundation.text.KeyboardActions",
             "KeyboardOptions" to "androidx.compose.foundation.text.KeyboardOptions",
@@ -7716,30 +13429,18 @@ internal class PenpotComponentGenerator(
             "VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
         )
 
+    /** The types of the icons and the images, for the callers of the components. */
+    private val DrawingTypeImports: Map<String, String> =
+        mapOf(
+            "ImageVector" to "androidx.compose.ui.graphics.vector.ImageVector",
+            "Painter" to "androidx.compose.ui.graphics.painter.Painter",
+        )
+
     /** The functions that draw the drop shadows of a component that takes them, by default. */
     private val DropShadowsFunctions: Set<String> = setOf("dropShadows", "outerDropShadows")
 
     /** The most vivid color of the photo of a component marked with `@shadow-from-image`. */
     private val ImageColor: String = "imageColor"
-
-    /**
-     * The helper that reads the most vivid color of a photo. MaterialKolor's
-     * `rememberPainterThemeColor` reads it off the main thread and returns its fallback until then;
-     * a color that it reads is opaque, so the transparent fallback says that there is none yet.
-     */
-    private val RememberImageColor: String =
-        """
-        |/**
-        | * The most vivid color of [image]: the one that Material Color Utilities' Score picks from
-        | * it, as Android picks the one of a wallpaper, read off the main thread. It is
-        | * [Color.Transparent] until it is read, without an image, or if the image has no vivid color.
-        | */
-        |@Composable
-        |private fun rememberImageColor(image: Painter?): Color =
-        |    if (image == null) Color.Transparent
-        |    else rememberPainterThemeColor(painter = image, fallback = Color.Transparent)
-        |"""
-            .trimMargin()
 
     /** The helper that draws the drop shadows of a photo in its color, with their opacity. */
     private val ShadowsInImageColor: String =
@@ -7795,8 +13496,21 @@ internal class PenpotComponentGenerator(
             "com.materialkolor.hct.Hct",
         )
 
+    /** The import of the type of each style that a layer or a slot takes. */
+    private val StyleImports: Map<String, String> =
+        mapOf(
+            "BorderStroke" to Imports.BorderStroke,
+            "Color" to Imports.Color,
+            "Dp" to Imports.DpType,
+            "List<Shadow>" to Imports.Shadow,
+            "PaddingValues" to Imports.PaddingValues,
+            "Shape" to Imports.Shape,
+            "TextStyle" to Imports.TextStyle,
+        )
+
     private object Imports {
         const val Alignment = "androidx.compose.ui.Alignment"
+        const val BiasAlignment = "androidx.compose.ui.BiasAlignment"
         const val Alpha = "androidx.compose.ui.draw.alpha"
         const val Arrangement = "androidx.compose.foundation.layout.Arrangement"
         const val AspectRatio = "androidx.compose.foundation.layout.aspectRatio"
@@ -7804,7 +13518,6 @@ internal class PenpotComponentGenerator(
         const val BasicText = "androidx.compose.foundation.text.BasicText"
         const val Border = "androidx.compose.foundation.border"
         const val BorderStroke = "androidx.compose.foundation.BorderStroke"
-        const val BasicTextField = "androidx.compose.foundation.text.BasicTextField"
         const val Color = "androidx.compose.ui.graphics.Color"
         const val DpOffset = "androidx.compose.ui.unit.DpOffset"
         const val InnerShadow = "androidx.compose.ui.draw.innerShadow"
@@ -7819,8 +13532,6 @@ internal class PenpotComponentGenerator(
         const val CircleShape = "androidx.compose.foundation.shape.CircleShape"
         const val Clickable = "androidx.compose.foundation.clickable"
         const val CombinedClickable = "androidx.compose.foundation.combinedClickable"
-        const val ImeAction = "androidx.compose.ui.text.input.ImeAction"
-        const val KeyboardType = "androidx.compose.ui.text.input.KeyboardType"
         const val PasswordVisualTransformation =
             "androidx.compose.ui.text.input.PasswordVisualTransformation"
         const val VisualTransformation = "androidx.compose.ui.text.input.VisualTransformation"
@@ -7839,6 +13550,8 @@ internal class PenpotComponentGenerator(
         const val FlowRow = "androidx.compose.foundation.layout.FlowRow"
         const val Height = "androidx.compose.foundation.layout.height"
         const val HeightIn = "androidx.compose.foundation.layout.heightIn"
+        const val SizeIn = "androidx.compose.foundation.layout.sizeIn"
+        const val DefaultMinSize = "androidx.compose.foundation.layout.defaultMinSize"
         const val Image = "androidx.compose.foundation.Image"
         const val ImageVector = "androidx.compose.ui.graphics.vector.ImageVector"
         const val Indication = "androidx.compose.foundation.indication"
@@ -7851,6 +13564,7 @@ internal class PenpotComponentGenerator(
         const val Padding = "androidx.compose.foundation.layout.padding"
         const val Painter = "androidx.compose.ui.graphics.painter.Painter"
         const val RectangleShape = "androidx.compose.ui.graphics.RectangleShape"
+        const val TextStyle = "androidx.compose.ui.text.TextStyle"
         const val RoundedCornerShape = "androidx.compose.foundation.shape.RoundedCornerShape"
         const val Shape = "androidx.compose.ui.graphics.Shape"
         const val Row = "androidx.compose.foundation.layout.Row"
@@ -7867,8 +13581,57 @@ internal class PenpotComponentGenerator(
     private companion object {
         const val TypeParameter: String = "%T"
 
+        /** The parameter with the effects of a click, its indication. */
+        const val ClickEffectsName: String = "effects"
+
+        /** The color of the content of a clicked layer without texts nor icons. */
+        const val OnSurface: String = "color.on-surface"
+
+        /** A clicked layer without texts is an icon if it is at most this wide for its height. */
+        const val IconRatio: Double = 1.25
+
+        /** The longest side of a layer that is only an icon, whose click is a circle. */
+        const val IconSize: Double = 56.0
+
+        /** The least space above and below the content of a row that ends at the lines of a list. */
+        const val ListedPadding: Double = 12.0
+
+        /** The most height of a line between the rows of a list. */
+        const val LineSize: Double = 2.0
+
+        /** The names of the properties whose values are states of the same layer. */
+        val StateProperties: Set<String> =
+            setOf("state", "selected", "active", "checked", "current", "enabled", "disabled")
+
+        /** The values that are states of the same layer, in a property with any name. */
+        val StateValues: Set<String> =
+            setOf("selected", "unselected", "active", "inactive", "checked", "unchecked", "disabled")
+
+        /** The padding of a layer without a background that already has space for its effects. */
+        const val ClickPadding: Double = 8.0
+
         /** The style parameter of the color of the texts and the icons. */
         const val ContentColor: String = "contentColor"
+
+        /** The type of the colors that a slot takes, and one that the design doesn't give. */
+        const val ColorType: String = "Color"
+
+        /** The type of the modifier of each item of a list that is a row. */
+        /** The start of a lambda, as `{ Modifier }`, which isn't `{ effects -> … }`. */
+        val LambdaWithoutParameters: Regex = Regex("""^\{(?!\s*\w+(, \w+)* ->)""")
+
+        const val ItemModifierType: String = "@Composable RowScope.(index: Int) -> Modifier"
+        /** Between the name of a board and the one of a layer inside it. */
+        const val PathSeparator: String = " › "
+
+        /** What a copy of a component is, as a parameter. */
+        const val ContentKind: String = "content"
+
+        /** What a layer is, the first one with the name of the layer as its parameter. */
+        val LayerKinds: List<String> = listOf(ContentKind, "text", "icon", "image")
+
+        const val UnspecifiedColor: String = "Color.Unspecified"
+        const val UnspecifiedDp: String = "Dp.Unspecified"
 
         /** How many values of a parameter the documentation of an item says, and how long. */
         const val MaxItemValues: Int = 2
@@ -7888,7 +13651,13 @@ internal class PenpotComponentGenerator(
 
         /** The modifiers of a layer in its parent that don't give it a size. */
         val PositionFunctions: Set<String> =
-            setOf("align", "padding", "wrapContentWidth", "wrapContentHeight")
+            setOf("align", "padding", "outset", "wrapContentWidth", "wrapContentHeight", "spin")
+
+        /**
+         * The least contrast with the surface of the fill of a button that rises: a tint of a chip
+         * has less, and the lightest color of a main button, as a yellow, has more.
+         */
+        const val FilledContrast: Double = 1.3
 
         /** The end of the name of a board that is a list, as `trips[]`. */
         const val ListMark: String = "[]"
@@ -7920,9 +13689,6 @@ internal class PenpotComponentGenerator(
         /** The number at the end of a layer name, as in `cell 2`. */
         val TrailingNumber: Regex = Regex("[\\s_-]*\\d+$")
 
-        /** Penpot's line height of a text without one, as a multiple of its font size. */
-        const val DefaultLineHeight: Double = 1.2
-
         /** The error of a number of the components file, which has two decimals. */
         const val RoundingError: Double = 0.005
 
@@ -7940,6 +13706,10 @@ internal class PenpotComponentGenerator(
 
         /** The longest arguments that a call without modifier keeps in one line. */
         const val InlineLength: Int = 60
+
+        /** The most lines of the body of a composable whose calls are all in it. */
+        const val MaxBodyLines: Int = 1_000
+        const val SplitFunction: String = "Variant"
 
         /** The arguments before `modifier`: what the call shows, as a text or an image. */
         val LeadingArguments: Set<String> =
@@ -7962,7 +13732,13 @@ internal class PenpotComponentGenerator(
         /** The justifications of a flex layout that space its layers by its gap. */
         val SpacedJustifications: Set<String> = setOf("start", "center", "end")
 
+        /** With more variants, a value of each one is a `when` of each property. */
+        const val MostListedVariants: Int = 8
+
         const val FieldValue: String = "value"
+        /** The largest font scale of Android's settings. */
+        const val LargestFontScale: Double = 2.0
+
         const val FieldPlaceholder: String = "placeholder"
 
         /** The layer of a password that shows its text, and the parameter that says if it does. */
@@ -7972,6 +13748,9 @@ internal class PenpotComponentGenerator(
         /** The variant values of a selected, checked or active component. */
         val SelectedValues: Set<String> =
             setOf("selected", "active", "checked", "on", "true", "yes")
+
+        /** The blur of a layer and all it draws, the only one that Compose draws. */
+        const val LayerBlur: String = "layer-blur"
 
         /** Compose's blur: σ = [BlurSigmaScale] × radius + [BlurSigmaOffset]. */
         const val BlurSigmaScale: Double = 0.57735
@@ -8002,7 +13781,7 @@ internal class PenpotComponentGenerator(
         /** The names Penpot gives new layers, as `Text`, `Rectangle 2` or `Board`. */
         val GenericName: Regex =
             Regex(
-                "^(text|rectangle|ellipse|board|frame|group|path|image|vector|line|curve|bool|" +
+                "^(text|rectangle|ellipse|board|frame|group|path|vector|line|curve|bool|" +
                     "component|layer|copy of .*|.* copy)( \\d+)?$|^\\d*$",
                 RegexOption.IGNORE_CASE,
             )

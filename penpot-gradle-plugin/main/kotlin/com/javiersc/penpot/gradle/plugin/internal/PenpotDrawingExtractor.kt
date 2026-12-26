@@ -10,10 +10,14 @@ import kotlinx.serialization.json.contentOrNull
  * from its top left corner, in the units of its size: its boards, rectangles, ellipses and groups
  * are paths too, and the gradients are in the units of the drawing. What an `ImageVector` can't
  * draw, as a blur or a photo, is in [PenpotDrawing.unsupported].
+ *
+ * The drop shadow of the board of an image, [isImage], isn't part of its drawing: it is around it,
+ * and each copy of the image has it and draws it, or its `@glow`.
  */
 internal class PenpotDrawingExtractor(
     private val objects: JsonObject,
     private val rootId: String,
+    private val isImage: Boolean = false,
 ) {
 
     private val unsupported: MutableList<String> = mutableListOf()
@@ -118,6 +122,9 @@ internal class PenpotDrawingExtractor(
         }
     }
 
+    /** The fills of the group that is being read, for its shapes without one. */
+    private var inheritedFills: List<JsonObject> = emptyList()
+
     fun extract(): Shape? {
         val root: JsonObject = objects[rootId] as? JsonObject ?: return null
         origin = PenpotPoint(root.double("x") ?: 0.0, root.double("y") ?: 0.0)
@@ -136,12 +143,12 @@ internal class PenpotDrawingExtractor(
 
     private fun layers(shape: JsonObject, isRoot: Boolean = false): List<Layer> {
         if (shape.isTrue("hidden")) return emptyList()
-        checkEffects(shape)
+        checkEffects(shape, isRoot)
         val attributes: JsonObject = shape["svgAttrs"] as? JsonObject ?: JsonObject(emptyMap())
         val layers: List<Layer> =
             when (shape.string("type")) {
-                "frame" -> board(shape, attributes, isRoot)
-                "group" -> group(shape)
+                "frame" -> inside(emptyList()) { board(shape, attributes, isRoot) }
+                "group" -> inside(groupFills(shape)) { group(shape) }
                 "path",
                 "bool" -> path(shape, attributes)
                 "rect",
@@ -162,11 +169,17 @@ internal class PenpotDrawingExtractor(
         return withOpacity(shape, layers, opacity)
     }
 
-    private fun checkEffects(shape: JsonObject) {
+    private fun checkEffects(shape: JsonObject, isRoot: Boolean) {
         val effects: List<String> = buildList {
             val blur: JsonObject? = shape["blur"] as? JsonObject
             if (blur != null && !blur.isTrue("hidden")) add("a blur")
-            if (shape.objects("shadow").any { !it.isTrue("hidden") }) add("a shadow")
+            val shadows: List<JsonObject> =
+                shape.objects("shadow").filter { shadow ->
+                    val isOfCopies: Boolean =
+                        isImage && isRoot && shadow.string("style") == DropShadow
+                    !shadow.isTrue("hidden") && !isOfCopies
+                }
+            if (shadows.isNotEmpty()) add("a shadow")
             val blendMode: String = shape.string("blendMode") ?: "normal"
             if (blendMode != "normal") add("the blend mode `$blendMode`")
         }
@@ -335,7 +348,10 @@ internal class PenpotDrawingExtractor(
     /** The fills of a shape: Penpot's first one is on top. */
     private fun fills(shape: JsonObject, path: PenpotPath, attributes: JsonObject): List<Layer> {
         val opacity: Double = attributes.string("fillOpacity")?.toDoubleOrNull() ?: 1.0
-        val fills: List<JsonObject> = shape.objects("fills")
+        val own: List<JsonObject> = shape.objects("fills")
+        val isInherited: Boolean =
+            own.isEmpty() && shape.string("type") != "frame" && attributes.string("fill") == null
+        val fills: List<JsonObject> = if (isInherited) inheritedFills else own
         val paints: List<PenpotPaint> =
             if (fills.isEmpty()) {
                 listOfNotNull(svgFill(shape, path, attributes, opacity))
@@ -357,6 +373,34 @@ internal class PenpotDrawingExtractor(
             }
         val isEvenOdd: Boolean = attributes.string("fillRule") == "evenodd"
         return paints.map { PathLayer(path, isEvenOdd, fill = it) }
+    }
+
+    /** The [layers] of a board or a group whose shapes without a fill take [fills]. */
+    private fun inside(fills: List<JsonObject>, layers: () -> List<Layer>): List<Layer> {
+        val outer: List<JsonObject> = inheritedFills
+        inheritedFills = fills
+        return layers().also { inheritedFills = outer }
+    }
+
+    /**
+     * What the shapes without a fill in the group [shape] are painted with: its fills or, as Penpot
+     * does in the group of an imported SVG without them, its SVG fill or an opaque black.
+     */
+    private fun groupFills(shape: JsonObject): List<JsonObject> {
+        val attributes: JsonObject? = shape["svgAttrs"] as? JsonObject
+        val fills: List<JsonObject> = shape.objects("fills")
+        if (fills.isNotEmpty() || attributes == null) return fills
+        val color: String? = attributes.string("fill")?.trim()?.takeUnless { it == "none" }
+        if (color != null && Reference.containsMatchIn(color)) return emptyList()
+        val opacity: String? = attributes.string("fillOpacity").takeIf { color != null }
+        return listOf(
+            JsonObject(
+                mapOf(
+                    "fillColor" to JsonPrimitive(color ?: "#000000"),
+                    "fillOpacity" to JsonPrimitive(opacity?.toDoubleOrNull() ?: 1.0),
+                )
+            )
+        )
     }
 
     /**
@@ -499,13 +543,7 @@ internal class PenpotDrawingExtractor(
                 miter =
                     attributes.string("strokeMiterlimit")?.toDoubleOrNull()?.takeIf { it != 4.0 },
             )
-        val dashes: List<Double> =
-            penpotDashes(style, width, stroke)
-                ?: attributes
-                    .string("strokeDasharray")
-                    .orEmpty()
-                    .split(Regex("[\\s,]+"))
-                    .mapNotNull(String::toDoubleOrNull)
+        val dashes: List<Double> = penpotDashes(style, width, stroke).orEmpty()
         fun line(path: PenpotPath, stroke: PenpotDrawnStroke): PathLayer =
             PathLayer(if (dashes.isEmpty()) path else path.dashed(dashes), stroke = stroke)
         return when {
@@ -520,7 +558,7 @@ internal class PenpotDrawingExtractor(
     /**
      * The dashes and gaps that Penpot draws for a dashed, dotted or mixed [stroke] of [width], as
      * its renderer computes them (`calculate-dasharray` in `app.main.ui.shapes.attrs`), or null for
-     * a solid one, which draws the dashes of its SVG, if any. An `ImageVector` has no path effect,
+     * a solid one, even with a `stroke-dasharray` left from its SVG, which Penpot ignores. An `ImageVector` has no path effect,
      * so the path is cut into the dashes.
      */
     private fun penpotDashes(style: String, width: Double, stroke: JsonObject): List<Double>? =
@@ -641,6 +679,7 @@ internal class PenpotDrawingExtractor(
 
     private companion object {
 
+        const val DropShadow: String = "drop-shadow"
         const val Photo: String = "is a photo: only vectors are drawn"
 
         const val AmbiguousPaintOrder: String =

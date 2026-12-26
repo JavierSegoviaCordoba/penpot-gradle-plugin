@@ -1,0 +1,136 @@
+{
+  "components": {
+    "Inputs / quantity": [
+      {
+        "annotation": "A number that the arrows step.\n@text-field\n@select-on-focus\n@not-focusable: minus\n@key: arrow-up = increment\n@key: arrow-down = decrement",
+        "properties": {},
+        "root": {
+          "name": "quantity",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "minus",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "interactions": [
+                "click"
+              ],
+              "children": [
+                {
+                  "name": "sign",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / tag": [
+      {
+        "annotation": "A tag that isn't a field.\n@select-on-focus\n@key: escape = dismiss\n@not-focusable: label",
+        "properties": {},
+        "root": {
+          "name": "tag",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / code": [
+      {
+        "annotation": "A field with a wrong key.\n@text-field\n@enter: next\n@key: enter = submit\n@key: arrow-up = increment\n@key: arrow-up = decrement\n@key: space = next",
+        "properties": {},
+        "root": {
+          "name": "code",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / chip": [
+      {
+        "annotation": "A chip whose label the focus skips.\n@not-focusable: label",
+        "properties": {},
+        "root": {
+          "name": "chip",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

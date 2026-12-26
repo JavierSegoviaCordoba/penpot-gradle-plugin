@@ -1,0 +1,130 @@
+{
+  "components": {
+    "Inputs / tag": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "tag",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 16,
+            "p3": 12,
+            "p4": 16
+          },
+          "r1": 10,
+          "r2": 10,
+          "r3": 10,
+          "r4": 10,
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.md",
+            "p3": "space.sm",
+            "p4": "space.md",
+            "r1": "radius.md",
+            "r2": "radius.md",
+            "r3": "radius.md",
+            "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Feedback / progress": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "progress",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "fix",
+          "width": 200,
+          "height": 48,
+          "fills": [
+            {
+              "color": "#1C2B33",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "height": "size.md"
+          },
+          "children": [
+            {
+              "name": "fill",
+              "type": "rect",
+              "width": 50,
+              "height": 48,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fill",
+              "fills": [
+                {
+                  "color": "#C8323C",
+                  "opacity": 1
+                }
+              ],
+              "appliedTokens": {
+                "fill": "color.danger"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / field": [
+      {
+        "annotation": "@text-field",
+        "properties": {},
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

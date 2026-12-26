@@ -1,0 +1,162 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Home",
+      "width": "narrow",
+      "root": {
+        "name": "Home [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "chips",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "children": [
+              {
+                "name": "fixed chip",
+                "type": "frame",
+                "width": 120,
+                "height": 40,
+                "layoutItemHSizing": "fix",
+                "layoutItemVSizing": "auto",
+                "copy": {
+                  "component": "Inputs / chip",
+                  "group": "Inputs",
+                  "mainWidth": 120,
+                  "mainHeight": 40
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Chip"
+                  }
+                ]
+              },
+              {
+                "name": "filling chip",
+                "type": "frame",
+                "width": 120,
+                "height": 40,
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "copy": {
+                  "component": "Inputs / chip",
+                  "group": "Inputs",
+                  "mainWidth": 120,
+                  "mainHeight": 40
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Chip"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "Sample screens",
+      "screen": "Home",
+      "width": "wide",
+      "root": {
+        "name": "Home [wide]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "chips",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "children": [
+              {
+                "name": "fixed chip",
+                "type": "frame",
+                "width": 120,
+                "height": 40,
+                "layoutItemHSizing": "fix",
+                "layoutItemVSizing": "auto",
+                "copy": {
+                  "component": "Inputs / chip",
+                  "group": "Inputs",
+                  "mainWidth": 120,
+                  "mainHeight": 40
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Chip"
+                  }
+                ]
+              },
+              {
+                "name": "filling chip",
+                "type": "frame",
+                "width": 120,
+                "height": 40,
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "copy": {
+                  "component": "Inputs / chip",
+                  "group": "Inputs",
+                  "mainWidth": 120,
+                  "mainHeight": 40
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Chip"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "components": {
+    "Inputs / chip": [
+      {
+        "name": "Inputs / chip",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "row",
+        "width": 120,
+        "height": 40,
+        "layoutItemHSizing": "fix",
+        "layoutItemVSizing": "auto",
+        "copy": {
+          "component": "Inputs / chip",
+          "group": "Inputs"
+        },
+        "children": [
+          {
+            "name": "label",
+            "type": "text",
+            "growType": "auto-width"
+          }
+        ]
+      }
+    ]
+  },
+  "images": {}
+}

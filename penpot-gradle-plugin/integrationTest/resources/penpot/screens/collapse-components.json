@@ -1,0 +1,53 @@
+{
+  "components": {
+    "Inputs / button": [
+      {
+        "annotation": "@clickable: button",
+        "properties": {},
+        "root": {
+          "name": "button",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutAlignItems": "center",
+          "layoutJustifyContent": "center",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutGap": {
+            "columnGap": 12,
+            "rowGap": 0
+          },
+          "appliedTokens": {
+            "columnGap": "space.sm"
+          },
+          "children": [
+            {
+              "name": "icon",
+              "type": "frame",
+              "component": "Icons / icon",
+              "componentKind": "icon",
+              "colors": [
+                "color.ink"
+              ],
+              "width": 24,
+              "height": 24,
+              "mainWidth": 24,
+              "mainHeight": 24
+            },
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

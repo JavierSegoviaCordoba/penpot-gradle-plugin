@@ -1,0 +1,463 @@
+{
+  "components": {
+    "Inputs / field": [
+      {
+        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "properties": {
+          "state": "default"
+        },
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "appliedTokens": {
+            "rowGap": "space.sm"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "box",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutAlignItems": "center",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 320,
+              "height": 48,
+              "strokes": [
+                {
+                  "alignment": "inner",
+                  "color": "#C8D2DA",
+                  "style": "solid",
+                  "width": 1
+                }
+              ],
+              "fills": [
+                {
+                  "color": "#FFFFFF",
+                  "opacity": 1
+                }
+              ],
+              "appliedTokens": {
+                "height": "size.md",
+                "fill": "color.surface",
+                "strokeColor": "color.line",
+                "strokeWidthTop": "border.thin",
+                "strokeWidthRight": "border.thin",
+                "strokeWidthBottom": "border.thin",
+                "strokeWidthLeft": "border.thin"
+              },
+              "children": [
+                {
+                  "name": "value",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "hidden": true
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "properties": {
+          "state": "focused"
+        },
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "appliedTokens": {
+            "rowGap": "space.sm"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "box",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutAlignItems": "center",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 320,
+              "height": 48,
+              "strokes": [
+                {
+                  "alignment": "inner",
+                  "color": "#C8D2DA",
+                  "style": "solid",
+                  "width": 2
+                }
+              ],
+              "fills": [
+                {
+                  "color": "#FFFFFF",
+                  "opacity": 1
+                }
+              ],
+              "appliedTokens": {
+                "height": "size.md",
+                "fill": "color.surface",
+                "strokeColor": "color.primary",
+                "strokeWidthTop": "border.medium",
+                "strokeWidthRight": "border.medium",
+                "strokeWidthBottom": "border.medium",
+                "strokeWidthLeft": "border.medium"
+              },
+              "children": [
+                {
+                  "name": "value",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              },
+              "hidden": true
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "properties": {
+          "state": "error"
+        },
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "appliedTokens": {
+            "rowGap": "space.sm"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.danger",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "box",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutAlignItems": "center",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 320,
+              "height": 48,
+              "strokes": [
+                {
+                  "alignment": "inner",
+                  "color": "#C8D2DA",
+                  "style": "solid",
+                  "width": 2
+                }
+              ],
+              "fills": [
+                {
+                  "color": "#FFFFFF",
+                  "opacity": 1
+                }
+              ],
+              "appliedTokens": {
+                "height": "size.md",
+                "fill": "color.surface",
+                "strokeColor": "color.danger",
+                "strokeWidthTop": "border.medium",
+                "strokeWidthRight": "border.medium",
+                "strokeWidthBottom": "border.medium",
+                "strokeWidthLeft": "border.medium"
+              },
+              "children": [
+                {
+                  "name": "value",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.danger",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / password": [
+      {
+        "annotation": "@text-field: password\n@focused\n@error: message",
+        "properties": {
+          "state": "default"
+        },
+        "root": {
+          "name": "password",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 320,
+          "height": 80,
+          "children": [
+            {
+              "name": "field",
+              "type": "frame",
+              "component": "Inputs / field",
+              "componentKind": "component",
+              "properties": {
+                "state": "default"
+              },
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto"
+            },
+            {
+              "name": "overlay",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutJustifyContent": "end",
+              "layoutAlignItems": "end",
+              "layoutItemAbsolute": true,
+              "constraintsH": "leftright",
+              "constraintsV": "topbottom",
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 80,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix",
+              "appliedTokens": {
+                "p2": "space.md",
+                "p3": "space.md"
+              },
+              "children": [
+                {
+                  "name": "visibility",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "@text-field: password\n@focused\n@error: message",
+        "properties": {
+          "state": "focused"
+        },
+        "root": {
+          "name": "password",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 320,
+          "height": 80,
+          "children": [
+            {
+              "name": "field",
+              "type": "frame",
+              "component": "Inputs / field",
+              "componentKind": "component",
+              "properties": {
+                "state": "focused"
+              },
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto"
+            },
+            {
+              "name": "overlay",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutJustifyContent": "end",
+              "layoutAlignItems": "end",
+              "layoutItemAbsolute": true,
+              "constraintsH": "leftright",
+              "constraintsV": "topbottom",
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 80,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix",
+              "appliedTokens": {
+                "p2": "space.md",
+                "p3": "space.md"
+              },
+              "children": [
+                {
+                  "name": "visibility",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "@text-field: password\n@focused\n@error: message",
+        "properties": {
+          "state": "error"
+        },
+        "root": {
+          "name": "password",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 320,
+          "height": 80,
+          "children": [
+            {
+              "name": "field",
+              "type": "frame",
+              "component": "Inputs / field",
+              "componentKind": "component",
+              "properties": {
+                "state": "error"
+              },
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto"
+            },
+            {
+              "name": "overlay",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutJustifyContent": "end",
+              "layoutAlignItems": "end",
+              "layoutItemAbsolute": true,
+              "constraintsH": "leftright",
+              "constraintsV": "topbottom",
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 80,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix",
+              "appliedTokens": {
+                "p2": "space.md",
+                "p3": "space.sm"
+              },
+              "children": [
+                {
+                  "name": "visibility",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

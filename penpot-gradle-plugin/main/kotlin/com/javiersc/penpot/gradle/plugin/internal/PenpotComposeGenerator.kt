@@ -39,20 +39,27 @@ internal data class PenpotGeneratedCode(
     val warnings: List<String>,
 )
 
-internal class PenpotGenerationException(message: String) : RuntimeException(message)
+/** What is wrong in the design, each problem in [messages]. */
+internal class PenpotGenerationException(val messages: List<String>) :
+    RuntimeException(
+        messages.singleOrNull()
+            ?: messages.joinToString("\n", prefix = "${messages.size} problems:\n") { "  - $it" }
+    ) {
+    constructor(message: String) : this(listOf(message))
+}
 
 internal fun penpotFail(message: String): Nothing = throw PenpotGenerationException(message)
 
 private fun fail(message: String): Nothing = penpotFail(message)
 
 /** What a Penpot token becomes in Compose. */
-private enum class Kind(val kotlinType: String) {
-    Color("Color"),
+private enum class Kind(val kotlinType: String, val slots: Int = 1) {
+    Color("Color", slots = 2),
     Dp("Dp"),
-    Sp("TextUnit"),
+    Sp("TextUnit", slots = 2),
     FontWeight("FontWeight"),
     FontFamily("FontFamily"),
-    TextUnit("TextUnit"),
+    TextUnit("TextUnit", slots = 2),
     Float("Float"),
     TextStyle("TextStyle"),
     Shadow("Shadow"),
@@ -85,7 +92,21 @@ private enum class Kind(val kotlinType: String) {
     }
 }
 
+/** The most slots of the parameters of a constructor in the JVM, see [Kind.slots]. */
+private const val MaxSlots: Int = 255
+
+/** The slots of `this`, and of the parameter that Kotlin adds with inline classes. */
+private const val OwnSlots: Int = 2
+
+/** The group of the colors, and the ones of the selected text. */
+private const val ColorGroup: String = "color"
+private const val SelectionColor: String = "selection"
+private const val SelectionHandleColor: String = "selectionHandle"
+
 private object Imports {
+    const val TextSelection = "androidx.compose.foundation.text.selection.TextSelectionColors"
+    const val LocalTextSelection =
+        "androidx.compose.foundation.text.selection.LocalTextSelectionColors"
     const val Color = "androidx.compose.ui.graphics.Color"
     const val Shadow = "androidx.compose.ui.graphics.shadow.Shadow"
     const val Dp = "androidx.compose.ui.unit.Dp"
@@ -197,8 +218,12 @@ private data class ThemeToken(
     val token: PenpotToken,
     val kind: Kind,
     val group: String,
+    /** Its folders and its name, as `month.april.frame`. */
     val property: String,
-)
+) {
+    /** The [property] as one name, as `monthAprilFrame`, which the slots of Material 3 compare. */
+    val flatName: String = token.name.substringAfter(".").toCamelName().removeSurrounding("`")
+}
 
 /**
  * How to read a theme instance or a token value: its [name] alone, or a call if it depends on the
@@ -217,7 +242,13 @@ private class Instance(name: String, scope: Scope, val arguments: String) : Valu
 private data class ClassInstances(
     val relevant: List<Int>,
     val instances: Map<List<PenpotTheme>, Instance>,
+    /** The class of the instances. */
+    val type: String,
+    /** The instances of the folders inside it, which its ones read. */
+    val inside: List<ClassInstances>,
 )
+
+private typealias TokenFolder = PenpotTokenFolder<Kind>
 
 /** A top-level token value, which reads the ones of [references] in its [expression]. */
 private class Declaration(
@@ -270,6 +301,9 @@ internal class PenpotComposeGenerator(
     private val warnings: MutableList<String> = mutableListOf()
     private val imports: MutableSet<String> = sortedSetOf()
 
+    /** What is wrong in the tokens, by what it is of, as each combination of the themes has it. */
+    private val problems: MutableMap<String, String> = linkedMapOf()
+
     private val name: String = config.name.toPascalName()
     private val fontsClass: String = "${name}FontFamilies"
     private val shadowLayersClass: String = "${name}ShadowLayers"
@@ -315,23 +349,64 @@ internal class PenpotComposeGenerator(
         names.distinct().sorted().associateWith { it.toCamelName() }
     }
 
+    /** The theme of the tokens. It fails with everything that is wrong in them. */
     fun generate(): PenpotGeneratedCode {
         val themeTokens: Map<PenpotThemeCombination, List<ThemeToken>> =
             combinations.associateWith(::themeTokens)
         val groups: Map<String, Map<String, Kind>> = checkGroups(themeTokens)
-        if (groups.isEmpty()) fail("The Penpot file has no tokens that Compose can use")
-        checkNames(groups)
+        if (groups.isEmpty()) problem("The Penpot file has no tokens that Compose can use")
+        val folders: List<TokenFolder> = groups.mapNotNull { (group, properties) ->
+            attempt { PenpotTokenFolder.of(name, group, properties) }
+        }
+        checkNames(groups, folders)
+        folders.flatMap { it.all() }.forEach(::checkSlots)
+        if (problems.isEmpty()) {
+            val code: PenpotGeneratedCode? = attempt { code(themeTokens, groups, folders) }
+            if (code != null && problems.isEmpty()) return code
+        }
+        // The code stops at the first wrong value, so each token is read alone to find all of them
+        themeTokens.values.flatten().forEach { themeToken ->
+            resolving.clear()
+            attempt { read(themeToken.token, themeToken.kind, Scope()) }
+        }
+        throw PenpotGenerationException(problems.values.distinct())
+    }
 
+    /** Keeps a problem of [subject], which each combination of the themes can find again. */
+    private fun problem(message: String, subject: String = message) {
+        problems.putIfAbsent(subject, message)
+    }
+
+    /** What [block] gives, or null, keeping its problem, if it fails. */
+    private fun <T : Any> attempt(block: () -> T): T? =
+        try {
+            block()
+        } catch (exception: PenpotGenerationException) {
+            exception.messages.forEach { problem(it) }
+            null
+        }
+
+    private fun code(
+        themeTokens: Map<PenpotThemeCombination, List<ThemeToken>>,
+        groups: Map<String, Map<String, Kind>>,
+        folders: List<TokenFolder>,
+    ): PenpotGeneratedCode {
         // Top-level values initialize in file order, so the token values go before the theme
         // instances that read them, and each token value after the ones it references.
         val classInstances: Map<String, ClassInstances> =
-            groups.keys.associateWith { group -> classInstances(group, themeTokens) }
+            groups.keys.zip(folders).toMap().mapValues { (group, folder) ->
+                val tokens: Map<PenpotThemeCombination, List<ThemeToken>> =
+                    themeTokens.mapValues { (_, list) ->
+                        list.filter { it.group == group }
+                    }
+                classInstances(folder, tokens)
+            }
         val instances: String = buildString { appendInstances(classInstances) }
         val body: String = buildString {
             appendThemeObject(groups)
             appendThemeEnums()
             appendTheme(themeTokens, classInstances)
-            appendGroupClasses(groups)
+            appendGroupClasses(folders)
             appendLocals(groups)
             if (families.isNotEmpty()) appendFontsClass()
             appendBases()
@@ -405,24 +480,26 @@ internal class PenpotComposeGenerator(
             val kind: Kind = kindOrWarn(token) ?: return@mapNotNull null
             val path: List<String> = token.name.split(".")
             if (path.size < 2) {
-                fail(
+                problem(
                     "The Penpot token `${token.name}` of `${token.set}` has no group: name it " +
                         "with a group first, as `color.${token.name}`"
                 )
+                return@mapNotNull null
             }
             val numbered: String? = path.firstOrNull { it.first().isDigit() }
             if (numbered != null) {
-                fail(
+                problem(
                     "The Penpot token `${token.name}` of `${token.set}` has a name that starts " +
                         "with a number, `$numbered`: rename it in Penpot, as `space.md` " +
                         "instead of `space.4`"
                 )
+                return@mapNotNull null
             }
             ThemeToken(
                 token = token,
                 kind = kind,
                 group = path.first(),
-                property = path.drop(1).joinToString(".").toCamelName(),
+                property = PenpotTokenFolder.path(path.drop(1).joinToString(".")),
             )
         }
     }
@@ -439,11 +516,13 @@ internal class PenpotComposeGenerator(
         if (previous.type == token.type) return
         fun themesOf(set: String): String =
             combination.themes.filter { set in it.sets }.joinToString(" and ") { "`${it.name}`" }
-        fail(
-            "The Penpot token `${token.name}` is a `${previous.type}` in `${previous.set}` " +
-                "(theme ${themesOf(previous.set)}) and a `${token.type}` in `${token.set}` " +
-                "(theme ${themesOf(token.set)}), which are selected together " +
-                "(${combination.label}): give both the same type, or different names"
+        problem(
+            subject = "type of ${token.name}",
+            message =
+                "The Penpot token `${token.name}` is a `${previous.type}` in `${previous.set}` " +
+                    "(theme ${themesOf(previous.set)}) and a `${token.type}` in `${token.set}` " +
+                    "(theme ${themesOf(token.set)}), which are selected together " +
+                    "(${combination.label}): give both the same type, or different names",
         )
     }
 
@@ -469,20 +548,24 @@ internal class PenpotComposeGenerator(
                 .groupBy { it.group to it.property }
                 .filterValues { it.size > 1 }
                 .forEach { (key, clashing) ->
-                    fail(
-                        "The Penpot tokens ${clashing.joinToString { "`${it.token.name}`" }} " +
-                            "of the themes ${combination.label} have the same Kotlin name " +
-                            "`${key.first}.${key.second}`"
+                    problem(
+                        subject = "name of ${key.first}.${key.second}",
+                        message =
+                            "The Penpot tokens ${clashing.joinToString { "`${it.token.name}`" }} " +
+                                "of the themes ${combination.label} have the same Kotlin name " +
+                                "`${key.first}.${key.second}`",
                     )
                 }
             list.forEach { themeToken ->
                 val properties = groups.getOrPut(themeToken.group) { sortedMapOf() }
                 val previous: Kind? = properties.put(themeToken.property, themeToken.kind)
                 if (previous != null && previous != themeToken.kind) {
-                    fail(
-                        "The Penpot token `${themeToken.token.name}` is a `${previous.type}`" +
-                            " in some themes and a `${themeToken.kind.type}` in " +
-                            combination.label
+                    problem(
+                        subject = "type of ${themeToken.token.name}",
+                        message =
+                            "The Penpot token `${themeToken.token.name}` is a `${previous.type}`" +
+                                " in some themes and a `${themeToken.kind.type}` in " +
+                                combination.label,
                     )
                 }
             }
@@ -493,9 +576,11 @@ internal class PenpotComposeGenerator(
                 properties.keys.filter { (group to it) !in present }.map { "$group.$it" }
             }
             if (missing.isNotEmpty()) {
-                fail(
-                    "The Penpot themes ${combination.label} have no tokens for " +
-                        "${missing.joinToString()}, which other themes have"
+                problem(
+                    subject = "missing ${missing.joinToString()}",
+                    message =
+                        "The Penpot themes ${combination.label} have no tokens for " +
+                            "${missing.joinToString()}, which other themes have",
                 )
             }
         }
@@ -503,7 +588,10 @@ internal class PenpotComposeGenerator(
     }
 
     /** The generated names that must not clash, at the top level and in the composable. */
-    private fun checkNames(groups: Map<String, Map<String, Kind>>) {
+    private fun checkNames(
+        groups: Map<String, Map<String, Kind>>,
+        folders: List<TokenFolder>,
+    ) {
         val drawings: List<Pair<String, String>> =
             listOfNotNull(
                 ("icon" to "the icons").takeIf { config.hasIcons },
@@ -517,7 +605,10 @@ internal class PenpotComposeGenerator(
                         groups.values.any { Kind.ShadowLayers in it.values }
                     }
                 ) +
-                groups.keys.map { groupClass(it) to "the `$it` token class" } +
+                folders
+                    .flatMap { it.all() }
+                    .distinctBy { it.className to it.sharedName() }
+                    .map { it.className to "the `${it.sharedName()}` token class" } +
                 themeGroups.map { enumName(it) to "the `${it.name}` theme enum" }
         val composable: List<Pair<String, String>> =
             listOf("content" to "the content", "fontFamilies" to "the font families") +
@@ -533,7 +624,7 @@ internal class PenpotComposeGenerator(
                 .groupBy({ it.first }, { it.second })
                 .filterValues { it.size > 1 }
                 .forEach { (kotlinName, owners) ->
-                    fail(
+                    problem(
                         "${owners.joinToString(" and ").replaceFirstChar(Char::uppercaseChar)} " +
                             "have the same Kotlin name `$kotlinName`: rename one in Penpot"
                     )
@@ -547,29 +638,63 @@ internal class PenpotComposeGenerator(
      * other groups are.
      */
     private fun classInstances(
-        group: String,
-        themeTokens: Map<PenpotThemeCombination, List<ThemeToken>>,
+        folder: TokenFolder,
+        tokens: Map<PenpotThemeCombination, List<ThemeToken>>,
     ): ClassInstances {
-        val groupTokens: Map<PenpotThemeCombination, List<ThemeToken>> =
-            themeTokens.mapValues { (_, list) ->
-                list.filter { it.group == group }.sortedBy { it.property }
+        fun List<ThemeToken>.inFolder(name: String): List<ThemeToken> = filter {
+            it.property.startsWith("$name.")
+        }
+            .map { it.copy(property = it.property.removePrefix("$name.")) }
+        // Each folder has its own instances, so only what a theme changes is in several ones
+        val inside: Map<String, ClassInstances> =
+            folder.folders.mapValues { (name, child) ->
+                classInstances(child, tokens.mapValues { (_, list) -> list.inFolder(name) })
             }
-        fun arguments(list: List<ThemeToken>, scope: Scope): String =
-            list.joinToString(separator = "") {
-                "    ${it.property} = ${read(it.token, it.kind, scope)},\n"
+        fun arguments(combination: PenpotThemeCombination, scope: Scope): String = buildString {
+            tokens
+                .getValue(combination)
+                .filter { it.property in folder.tokens }
+                .sortedBy { it.property }
+                .forEach { appendLine("    ${it.property} = ${read(it.token, it.kind, scope)},") }
+            inside.forEach { (name, child) ->
+                val selected: List<PenpotTheme> = child.relevant.map { combination.themes[it] }
+                val instance: Instance = child.instances.getValue(selected)
+                appendLine("    $name = ${read(instance, scope)},")
             }
+        }
         val relevant: List<Int> =
-            themes.relevantGroups(groupTokens.mapValues { (_, list) -> arguments(list, Scope()) })
+            themes.relevantGroups(combinations.associateWith { arguments(it, Scope()) })
         val instances: Map<List<PenpotTheme>, Instance> =
             combinations
                 .groupBy { combination -> relevant.map { combination.themes[it] } }
                 .mapValues { (selected, list) ->
                     val scope = Scope(fixed = relevant.zip(selected).toMap())
-                    val arguments: String = arguments(groupTokens.getValue(list.first()), scope)
-                    Instance(instanceName(selected, group), scope, arguments)
+                    val arguments: String = arguments(list.first(), scope)
+                    Instance(instanceName(selected, folder), scope, arguments)
                 }
-        return ClassInstances(relevant = relevant, instances = instances)
+        return ClassInstances(
+            relevant = relevant,
+            instances = instances,
+            type = folder.className,
+            inside = inside.values.toList(),
+        )
     }
+
+    /** The constructor of [folder] can't have more parameters than the JVM allows. */
+    private fun checkSlots(folder: TokenFolder) {
+        val slots: Int = OwnSlots + folder.tokens.values.sumOf { it.slots } + folder.folders.size
+        if (slots <= MaxSlots) return
+        problem(
+            "The Penpot folder `${folder.name}` has ${folder.tokens.size} tokens, which are too " +
+                "many for a class: they take $slots slots of its constructor, and the JVM has " +
+                "$MaxSlots. Group some of them in folders in Penpot, as " +
+                "`${folder.name}.map.${folder.tokens.keys.first()}`"
+        )
+    }
+
+    /** The folder, or for one that shares its class, the pattern of all of them. */
+    private fun TokenFolder.sharedName(): String =
+        if (isShared) "${path.dropLast(1).joinToString(".")}.*" else name
 
     // endregion
 
@@ -587,8 +712,12 @@ internal class PenpotComposeGenerator(
 
     private fun themeEntry(theme: PenpotTheme): String = theme.entryName
 
-    private fun instanceName(selected: List<PenpotTheme>, group: String): String =
-        selected.joinToString("") { themeEntry(it) }.ifEmpty { "Default" } + groupClass(group)
+    private fun instanceName(selected: List<PenpotTheme>, folder: TokenFolder): String =
+        selected.joinToString("") { themeEntry(it) }.ifEmpty { "Default" } +
+            name +
+            folder.path.joinToString("") {
+                it.removeSurrounding("`").replaceFirstChar(Char::uppercaseChar)
+            }
 
     /** The name of [value]: a function's starts in lowercase. */
     private fun kotlinName(value: Value): String =
@@ -767,28 +896,72 @@ internal class PenpotComposeGenerator(
         }
         activeGroup?.let { appendLine("        Local${enumName(it)} provides ${parameter(it)},") }
         appendLine("    ) {")
+        val content: String = appendTextSelection(classInstances.keys, themeTokens)
         val material3: PenpotMaterial3Config? = config.material3
-        if (material3 != null) appendMaterial3(material3, themeTokens)
-        else appendLine("        content()")
+        if (material3 != null) appendMaterial3(material3, themeTokens, content)
+        else appendLine("        $content")
         appendLine("    }")
         appendLine("}")
         appendLine()
     }
 
-    private fun StringBuilder.appendGroupClasses(groups: Map<String, Map<String, Kind>>) {
+    /**
+     * The colors of the selected text of the tokens `color.selection`, its background, and
+     * `color.selection-handle`, its handles, or the ones of Compose without them; and the call of
+     * the content with them. They go inside `MaterialTheme`, which has its own.
+     */
+    private fun StringBuilder.appendTextSelection(
+        groups: Set<String>,
+        themeTokens: Map<PenpotThemeCombination, List<ThemeToken>>,
+    ): String {
+        val colors: Set<String> =
+            themeTokens
+                .getValue(combinations.first())
+                .filter { it.group == ColorGroup && it.kind == Kind.Color }
+                .map { it.property }
+                .toSet()
+        if (ColorGroup !in groups || SelectionColor !in colors) return "content()"
+        imports += listOf(Imports.Remember, Imports.LocalTextSelection, Imports.TextSelection)
+        val color: String = groupProperty(ColorGroup)
+        val handle: String =
+            if (SelectionHandleColor in colors) "$color.$SelectionHandleColor"
+            else "$color.$SelectionColor.copy(alpha = 1f)"
+        appendLine("        val textSelectionColors = remember($color) {")
+        appendLine("            TextSelectionColors(")
+        appendLine("                handleColor = $handle,")
+        appendLine("                backgroundColor = $color.$SelectionColor,")
+        appendLine("            )")
+        appendLine("        }")
+        return "CompositionLocalProvider(LocalTextSelectionColors provides textSelectionColors, " +
+            "content = content)"
+    }
+
+    private fun StringBuilder.appendGroupClasses(folders: List<TokenFolder>) {
         imports += Imports.Immutable
-        groups.forEach { (group, properties) ->
-            appendLine("/** The `$group` tokens of a $name theme. */")
-            appendLine("@Immutable")
-            appendLine("public class ${groupClass(group)} internal constructor(")
-            properties.forEach { (property, kind) ->
-                importsFor(kind)
-                appendLine("    public val $property: ${kind.type},")
+        val all: List<TokenFolder> = folders.flatMap { it.all() }
+        all.distinctBy { it.className }
+            .sortedBy { it.className }
+            .forEach { folder ->
+                val shared: String = folder.sharedName()
+                appendLine(
+                    if (shared == folder.name) "/** The `$shared` tokens of a $name theme. */"
+                    else
+                        "/** The tokens of each folder of `${shared.removeSuffix(".*")}` in a " +
+                            "$name theme, as `${folder.name}`. */"
+                )
+                appendLine("@Immutable")
+                appendLine("public class ${folder.className} internal constructor(")
+                folder.tokens.forEach { (property, kind) ->
+                    importsFor(kind)
+                    appendLine("    public val $property: ${kind.type},")
+                }
+                folder.folders.forEach { (property, inside) ->
+                    appendLine("    public val $property: ${inside.className},")
+                }
+                appendLine(")")
+                appendLine()
             }
-            appendLine(")")
-            appendLine()
-        }
-        if (groups.values.any { Kind.ShadowLayers in it.values }) appendShadowLayersClass()
+        if (all.any { Kind.ShadowLayers in it.tokens.values }) appendShadowLayersClass()
     }
 
     private fun StringBuilder.appendShadowLayersClass() {
@@ -811,8 +984,10 @@ internal class PenpotComposeGenerator(
     }
 
     private fun StringBuilder.appendInstances(classInstances: Map<String, ClassInstances>) {
-        classInstances.forEach { (group, instances) ->
-            val type: String = groupClass(group)
+        fun append(instances: ClassInstances) {
+            // The values initialize in order, so the ones that others read go first
+            instances.inside.forEach(::append)
+            val type: String = instances.type
             instances.instances.values.forEach { instance ->
                 appendLine("${signature(instance, visibility = "private", type = type)} $type(")
                 append(instance.arguments)
@@ -820,6 +995,7 @@ internal class PenpotComposeGenerator(
                 appendLine()
             }
         }
+        classInstances.values.forEach(::append)
     }
 
     private fun StringBuilder.appendLocals(groups: Map<String, Map<String, Kind>>) {
@@ -904,8 +1080,8 @@ internal class PenpotComposeGenerator(
     }
 
     /** Reads [value] from [scope], which needs the same themes and fonts. */
-    private fun read(value: Declaration, scope: Scope): String {
-        scope.references += value
+    private fun read(value: Value, scope: Scope): String {
+        if (value is Declaration) scope.references += value
         if (!value.isFunction) return value.name
         val arguments: List<String> =
             value.groups.map { index ->
@@ -1309,6 +1485,7 @@ internal class PenpotComposeGenerator(
     private fun StringBuilder.appendMaterial3(
         material3: PenpotMaterial3Config,
         themeTokens: Map<PenpotThemeCombination, List<ThemeToken>>,
+        content: String,
     ) {
         imports += Imports.MaterialTheme
         val reference: List<ThemeToken> = themeTokens.getValue(combinations.first())
@@ -1387,7 +1564,13 @@ internal class PenpotComposeGenerator(
             appendLine("        }")
             arguments += "shapes = materialShapes"
         }
-        appendLine("        MaterialTheme(${arguments.joinToString()}) { content() }")
+        if (content == "content()") {
+            appendLine("        MaterialTheme(${arguments.joinToString()}) { content() }")
+        } else {
+            appendLine("        MaterialTheme(${arguments.joinToString()}) {")
+            appendLine("            $content")
+            appendLine("        }")
+        }
     }
 
     /**
@@ -1406,16 +1589,16 @@ internal class PenpotComposeGenerator(
         val result: MutableMap<String, Slot> = linkedMapOf()
         exceptions.forEach { (tokenName, slot) ->
             if (slot !in slots) {
-                fail(
+                problem(
                     "`$slot` is not a Material 3 $category slot; the slots are ${slots.joinToString()}"
                 )
             }
-            val token: ThemeToken =
-                candidates.firstOrNull { it.token.name == tokenName }
-                    ?: fail(
-                        "The Penpot token `$tokenName` doesn't exist or is not a $category token"
-                    )
-            result[slot] = Slot(token.group, token.property)
+            val token: ThemeToken? = candidates.firstOrNull { it.token.name == tokenName }
+            if (token == null) {
+                problem("The Penpot token `$tokenName` doesn't exist or is not a $category token")
+            } else {
+                result[slot] = Slot(token.group, token.property)
+            }
         }
         val excepted: Set<String> = exceptions.keys
         slots
@@ -1424,8 +1607,7 @@ internal class PenpotComposeGenerator(
                 val exact: ThemeToken? = candidates.firstOrNull {
                     it.token.name !in excepted &&
                         it.group == Material3Group &&
-                        it.property.removeSurrounding("`") ==
-                            "$prefix${slot.replaceFirstChar(Char::uppercaseChar)}"
+                        it.flatName == "$prefix${slot.replaceFirstChar(Char::uppercaseChar)}"
                 }
                 if (exact != null) result[slot] = Slot(exact.group, exact.property)
             }
@@ -1435,12 +1617,12 @@ internal class PenpotComposeGenerator(
                 val matches: List<ThemeToken> = candidates.filter {
                     it.token.name !in excepted &&
                         it.group != Material3Group &&
-                        it.property.removeSurrounding("`").expandSizes() == slot
+                        it.flatName.expandSizes() == slot
                 }
                 when {
                     matches.size == 1 -> result[slot] = Slot(matches[0].group, matches[0].property)
                     matches.size > 1 ->
-                        fail(
+                        problem(
                             "The Penpot tokens ${matches.joinToString { "`${it.token.name}`" }} " +
                                 "match the Material 3 $category `$slot`: choose one with an exception"
                         )

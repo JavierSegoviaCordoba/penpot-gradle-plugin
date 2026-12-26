@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 13 503 503'%3E%3Cstyle%3Esvg{color:%2315181f}@media(prefers-color-scheme:dark){svg{color:%23eceef3}}%3C/style%3E%3Cmask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='512' height='512'%3E%3Cpath d='M0 0H512V512H0Z' fill='%23fff'/%3E%3Cpath transform='translate(322 365) rotate(45) scale(1.15)' d='M-34-150H34V160H-34Z' stroke='%23000' stroke-width='46' stroke-linejoin='round' fill='%23000'/%3E%3Cpath transform='translate(322 365) rotate(45) scale(1.15)' d='M-34-150H34V160H-34Z' fill='%23000'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Cpath transform='translate(-30 14) scale(18.2)' fill='currentColor' d='M7.654 0 5.13 3.554v2.01L2.934 6.608l-0.02 -0.009v13.109l8.563 4.045L12 24l0.523 -0.247 8.563 -4.045V6.6l-0.017 0.008 -2.196 -1.045V3.555l-0.077 -0.108L16.349 0.001l-2.524 3.554v0.004L11.989 0.973l-1.823 2.566 -0.065 -0.091zm0.447 2.065 0.976 1.374H6.232l0.964 -1.358zm8.694 0 0.976 1.374h-2.845l0.965 -1.358zm-4.36 0.971 0.976 1.375h-2.845l0.965 -1.359zM5.962 4.132h1.35v4.544l-1.35 -0.638Zm2.042 0h1.343v5.506l-1.343 -0.635zm6.652 0h1.35V9l-1.35 0.637V4.132zm2.042 0h1.343v3.905l-1.343 0.634zm-6.402 0.972h1.35v5.62l-1.35 -0.638zm2.042 0h1.343v4.993l-1.343 0.634zm6.534 1.493 1.188 0.486 -1.188 0.561zM5.13 6.6v1.047l-1.187 -0.561ZM3.96 8.251l7.517 3.55v10.795l-7.516 -3.55zm16.08 0v10.794l-7.517 3.55V11.802z'/%3E%3C/g%3E%3Cg transform='translate(322 365) rotate(45) scale(1.15)' stroke='currentColor' stroke-width='17' stroke-linejoin='round'%3E%3Cpath d='M-34-150H34V160H-34Z' fill='%235cd9b1'/%3E%3Cpath d='M-34-150H34V-72H-34Z' fill='%23ffd35c'/%3E%3C/g%3E%3Cpath d='M478 84Q478 120 514 120Q478 120 478 156Q478 120 442 120Q478 120 478 84Z' fill='%23ffd35c' stroke='currentColor' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M400 84Q400 108 424 108Q400 108 400 132Q400 108 376 108Q400 108 400 84Z' fill='%23ffd35c' stroke='currentColor' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M490 188Q490 212 514 212Q490 212 490 236Q490 212 466 212Q490 212 490 188Z' fill='%23ffd35c' stroke='currentColor' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Penpot Fixes</title>
+<style>
+PENPOT_REPORT_STYLE
+main { grid-template-rows:auto auto 1fr auto auto }
+main > header { grid-row:1 }
+.tools { grid-row:2 }
+.stage { grid-row:3 }
+.changes { grid-row:4 }
+.command { grid-row:5 }
+#list { overflow-x:hidden }
+.kind { margin:14px 12px 4px; font-size:12px; opacity:.7 }
+.fix > i { width:16px; flex:none }
+</style>
+</head>
+<body>
+<aside>
+  <div class="top">
+    <div class="head"><h1><span id="home"></span></h1><button id="theme"></button></div>
+    <div class="sum" id="sum"></div>
+    <div class="filters" id="picks"><button id="every">Select all</button><button id="none">Select none</button></div>
+  </div>
+  <nav id="list"></nav>
+</aside>
+<main>
+  <header><div><div class="path" id="path"></div><h2 id="name"></h2><div class="path" id="what"></div><p id="why"></p></div><div id="axes"></div></header>
+  <div class="tools"><div class="seg" id="modes"></div></div>
+  <div class="stage" id="stage"></div>
+  <div class="changes" id="changes"></div>
+  <div class="command" id="command"><code></code><button class="copy">Copy</button></div>
+</main>
+<script id="data" type="application/json">PENPOT_FIXES_DATA</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), F = D.faults, $ = id => document.getElementById(id)
+const LOGO = decodeURIComponent(document.querySelector('link[rel=icon]').href.split(',').slice(1).join(',')).replace(/<style>.*?<.style>/, '')
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c])
+const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`
+const MOON = icon('<path fill="currentColor" d="M14 9.6A6.3 6.3 0 1 1 6.4 2 5.6 5.6 0 0 0 14 9.6Z"/>'), SUN = icon('<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.4M8 13.6V15M1 8h1.4M13.6 8H15M3 3l1 1M12 12l1 1M13 3l-1 1M4 12l-1 1"/>')
+const MODES = { side:['Side', icon('<rect x="1.5" y="3" width="5.5" height="10" rx="1.2"/><rect x="9" y="3" width="5.5" height="10" rx="1.2"/>')], swipe:['Swipe', icon('<path d="M8 1.5v13M5 5.5 2.5 8 5 10.5M11 5.5 13.5 8 11 10.5"/>')] }
+const canFix = f => f.fix && !f.why, can = F.filter(canFix), S = { mode:'side', look:0, picked:new Set(can.filter(f => !f.ask).map(f => f.id)) }
+const lookName = l => l.split('/').pop(), layers = f => f.layer.split(' > ')
+const KINDS = [['Penpot fixes them', f => canFix(f) && !f.ask], ['You decide', f => canFix(f) && f.ask], ['By hand', f => !canFix(f)]]
+
+S.id = KINDS.flatMap(([, is]) => F.filter(is))[0]?.id
+
+function list() {
+  $('sum').innerHTML = F.length ? `<strong>${S.picked.size}</strong> of ${can.length} fixes selected · ${F.length - can.length} by hand` : 'The design has no faults'
+  $('picks').style.display = can.length < 2 ? 'none' : ''
+  $('list').innerHTML = KINDS.map(([name, is]) => {
+    const some = F.filter(is)
+    return some.length ? `<p class="kind">${name} · ${some.length}</p>` + some.map(f => `<div class="fix" aria-current="${f.id === S.id}">${canFix(f) ? `<input type="checkbox" data-pick="${esc(f.id)}" aria-label="Fix ${esc(f.id)}" ${S.picked.has(f.id) ? 'checked' : ''}>` : '<i></i>'}<button data-id="${esc(f.id)}"><b>${esc(layers(f).at(-1))}</b><small>${esc(layers(f)[0])}</small></button></div>`).join('') : ''
+  }).join('')
+  // Without names it writes the ones that need no decision
+  const all = can.filter(f => !f.ask), same = S.picked.size === all.length && all.every(f => S.picked.has(f.id))
+  document.querySelector('#command code').textContent = S.picked.size ? D.command + (same ? '' : ' --only=' + can.filter(f => S.picked.has(f.id)).map(f => f.id).join(',')) : 'Select at least one fix'
+  document.querySelector('.copy').disabled = !S.picked.size
+  $('command').style.display = can.length ? '' : 'none'
+}
+function show() {
+  const f = F.find(x => x.id === S.id)
+  if (!f) { $('name').textContent = 'No faults'; $('stage').innerHTML = '<p class="empty">The design follows every rule.</p>'; for (const c of ['.tools', '#changes', '#command']) document.querySelector(c).style.display = 'none'; return }
+  const looks = Object.keys(f.before), look = looks[Math.min(S.look, looks.length - 1)], before = f.before[look], after = f.after[look]
+  $('path').textContent = [f.file, ...layers(f).slice(0, -1)].filter(Boolean).join(' › '); $('name').textContent = layers(f).at(-1); $('what').textContent = f.problem
+  $('why').textContent = f.why ? `It can't be fixed here: ${f.why}` : canFix(f) ? '' : f.warning ? "It isn't finished yet, so it is only a warning" : f.file ? 'Fix it by hand in Penpot' : 'Fix it by hand'
+  $('axes').innerHTML = looks.length > 1 ? `<div class="seg">${looks.map((l, i) => `<button data-look="${i}" aria-pressed="${l === look}">${esc(lookName(l))}</button>`).join('')}</div>` : ''
+  document.querySelector('.tools').style.display = after ? '' : 'none'
+  $('modes').innerHTML = Object.entries(MODES).map(([m, [name, i]]) => `<button data-mode="${m}" aria-pressed="${m === S.mode}">${i}${name}</button>`).join('')
+  $('changes').innerHTML = `<span><b>${esc(f.id)}</b></span>` + (f.fix ? `<span>${f.ask ? 'You decide: ' : ''}${esc(f.fix)}</span>` : '') + (f.ask && canFix(f) ? `<span><code>${esc(D.command)} --only=${esc(f.id)}</code></span>` : '')
+  const box = (src, over = '') => `<div class="box ${over ? 'swipe' : ''}" style="--at:50%"><img src="${esc(src)}" alt="">${over}</div>`
+  $('stage').innerHTML = !before ? '<p class="empty">It has no picture.</p>' : '<div class="views">' + (S.mode === 'side' || !after
+    ? `<figure><figcaption>Before</figcaption>${box(before)}</figure>` + (after ? `<figure><figcaption>After</figcaption>${box(after)}</figure>` : '')
+    : `<figure>${box(before, `<img class="over" src="${esc(after)}" alt=""><hr><span class="tag l">Before</span><span class="tag r">After</span>`)}</figure>`) + '</div>'
+  fit()
+}
+/** As big as the place lets, up to four times. */
+function fit() {
+  const stage = $('stage'), boxes = [...stage.querySelectorAll('.box')]
+  boxes.forEach(b => { const img = b.firstElementChild, size = () => {
+    const w = img.naturalWidth / D.scale, h = img.naturalHeight / D.scale, k = Math.min(4, (stage.clientWidth - 60 - 28 * (boxes.length - 1)) / boxes.length / w, (stage.clientHeight - 100) / h)
+    b.style.width = w * k + 'px'; b.style.height = h * k + 'px' }
+    img.complete && img.naturalWidth ? size() : img.onload = size })
+}
+function theme(dark) { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; $('theme').innerHTML = dark ? MOON : SUN; $('theme').title = dark ? 'Light mode' : 'Dark mode'; $('theme').setAttribute('aria-label', $('theme').title) }
+const select = id => { S.id = id; list(); show() }
+
+$('home').innerHTML = LOGO + 'Penpot Fixes'
+$('theme').onclick = () => theme(document.documentElement.dataset.theme !== 'dark')
+$('every').onclick = () => { S.picked = new Set(can.map(f => f.id)); list() }
+$('none').onclick = () => { S.picked = new Set(); list() }
+$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) select(b.dataset.id) }
+$('list').onchange = e => { const id = e.target.dataset.pick; e.target.checked ? S.picked.add(id) : S.picked.delete(id); select(id); document.querySelector(`[data-pick="${id}"]`).focus() }
+$('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) { S.mode = b.dataset.mode; show() } }
+$('axes').onclick = e => { const b = e.target.closest('[data-look]'); if (b) { S.look = +b.dataset.look; show() } }
+$('stage').onpointermove = $('stage').onpointerdown = e => { const b = e.target.closest('.swipe'); if (!b || e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = b.getBoundingClientRect(); b.style.setProperty('--at', Math.max(0, Math.min(100, 100 * (e.clientX - r.left) / r.width)) + '%') }
+document.querySelector('.copy').onclick = async e => {
+  const code = document.querySelector('#command code')
+  try { await navigator.clipboard.writeText(code.textContent) } catch { getSelection().selectAllChildren(code); document.execCommand('copy') }
+  e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1500)
+}
+onkeydown = e => { const d = { ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1 }[e.key], all = KINDS.flatMap(([, is]) => F.filter(is)), i = all.findIndex(f => f.id === S.id) + d; if (d && all[i]) { e.preventDefault(); select(all[i].id) } }
+onresize = fit
+theme(matchMedia('(prefers-color-scheme:dark)').matches)
+list(); show()
+</script>
+</body>
+</html>

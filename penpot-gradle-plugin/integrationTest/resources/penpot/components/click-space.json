@@ -1,0 +1,61 @@
+{
+  "components": {
+    "Headers / back header": [
+      {
+        "annotation": "A link over a title.",
+        "properties": {},
+        "root": {
+          "name": "back header",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "back",
+              "type": "frame",
+              "width": 60,
+              "height": 20,
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "interactions": [
+                "click"
+              ],
+              "children": [
+                {
+                  "name": "label",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "title",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "layoutItemMargin": {
+                "m1": 12
+              },
+              "appliedTokens": {
+                "m1": "space.sm",
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

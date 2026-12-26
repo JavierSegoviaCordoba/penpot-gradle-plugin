@@ -1,0 +1,131 @@
+{
+  "components": {
+    "Menus / option": [
+      {
+        "annotation": "@clickable: button",
+        "properties": {},
+        "root": {
+          "name": "option",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Menus / menu": [
+      {
+        "annotation": "The options of a menu.",
+        "properties": {},
+        "root": {
+          "name": "menu",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "options[]",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "column",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "option",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "component": "Menus / option",
+                  "componentKind": "component"
+                },
+                {
+                  "name": "option 2",
+                  "type": "frame",
+                  "layout": "flex",
+                  "layoutFlexDir": "row",
+                  "layoutItemHSizing": "fill",
+                  "layoutItemVSizing": "auto",
+                  "component": "Menus / option",
+                  "componentKind": "component"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / tag": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "tag",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 16,
+            "p3": 12,
+            "p4": 16
+          },
+          "r1": 10,
+          "r2": 10,
+          "r3": 10,
+          "r4": 10,
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.md",
+            "p3": "space.sm",
+            "p4": "space.md",
+            "r1": "radius.md",
+            "r2": "radius.md",
+            "r3": "radius.md",
+            "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

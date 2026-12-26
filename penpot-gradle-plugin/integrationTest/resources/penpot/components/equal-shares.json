@@ -1,0 +1,67 @@
+{
+  "components": {
+    "Inputs / code": [
+      {
+        "annotation": "Three boxes that share the width.",
+        "properties": {},
+        "root": {
+          "name": "code",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "width": 332,
+          "height": 48,
+          "layoutGap": {
+            "columnGap": 16
+          },
+          "appliedTokens": {
+            "columnGap": "space.md"
+          },
+          "children": [
+            {
+              "name": "first",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 100,
+              "height": 48,
+              "appliedTokens": {
+                "height": "size.md"
+              }
+            },
+            {
+              "name": "second",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 100,
+              "height": 48,
+              "appliedTokens": {
+                "height": "size.md"
+              }
+            },
+            {
+              "name": "third",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "fix",
+              "width": 100,
+              "height": 48,
+              "appliedTokens": {
+                "height": "size.md"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

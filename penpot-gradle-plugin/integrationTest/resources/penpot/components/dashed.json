@@ -1,0 +1,36 @@
+{
+  "components": {
+    "Inputs / dropzone": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "dropzone",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "strokes": [{ "alignment": "inner", "color": "#1C2B33", "opacity": 1, "style": "dashed", "width": 1 }],
+          "appliedTokens": {
+            "strokeColor": "color.ink",
+            "strokeWidthTop": "border.thin",
+            "strokeWidthRight": "border.thin",
+            "strokeWidthBottom": "border.thin",
+            "strokeWidthLeft": "border.thin"
+          },
+          "children": [
+            {
+              "name": "title",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

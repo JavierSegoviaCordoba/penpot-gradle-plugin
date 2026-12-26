@@ -1,0 +1,512 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "History",
+      "marks": ["@entry"],
+      "width": "narrow",
+      "root": {
+        "name": "History [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "filters",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 400,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "filter all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "filter food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "filter home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ],
+            "marks": [
+              "@scroll: horizontal"
+            ]
+          },
+          {
+            "name": "kinds",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 200,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "kind all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "kind food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "kind home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ]
+          },
+          {
+            "name": "people",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 200,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "person all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "person food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "person home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ],
+            "showContent": true
+          }
+        ]
+      }
+    },
+    {
+      "file": "Sample screens",
+      "screen": "History",
+      "marks": ["@entry"],
+      "width": "wide",
+      "root": {
+        "name": "History [wide]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "filters",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 400,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "filter all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "filter food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "filter home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ],
+            "marks": [
+              "@scroll: horizontal"
+            ]
+          },
+          {
+            "name": "kinds",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 200,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "kind all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "kind food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "kind home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ]
+          },
+          {
+            "name": "people",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "nowrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "width": 200,
+            "height": 40,
+            "layoutGap": {
+              "columnGap": 12,
+              "rowGap": 12
+            },
+            "appliedTokens": {
+              "columnGap": "space.sm",
+              "rowGap": "space.sm"
+            },
+            "children": [
+              {
+                "name": "person all",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "All"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "person food",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Food"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              },
+              {
+                "name": "person home",
+                "type": "frame",
+                "width": 80,
+                "height": 40,
+                "copy": {
+                  "component": "Inputs / tag",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Home"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ],
+            "showContent": true
+          }
+        ]
+      }
+    }
+  ],
+  "components": {},
+  "images": {}
+}

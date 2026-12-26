@@ -1,12 +1,21 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** A component of the group of the icons or the images, with the drawings of its variants. */
-internal data class PenpotDrawnComponent(val name: String, val drawings: List<PenpotDrawing>)
+internal data class PenpotDrawnComponent(val name: String, val drawings: List<PenpotDrawing>) {
+
+    /**
+     * The colors that the theme paints all of its [drawings] with, if they are masks: the variants
+     * of a mask, as the sizes of a QR code, have one parameter, which is painted once. The ones
+     * with other colors are drawn with their own.
+     */
+    val mask: PenpotMask? = drawings.map { it.mask }.distinct().singleOrNull()
+}
 
 /** The icons and the images of a Penpot file. */
 internal data class PenpotDrawings(
@@ -138,7 +147,39 @@ internal data class PenpotDrawnGradient(
 
 internal data class PenpotDrawnStop(val offset: Double, val color: String, val opacity: Double)
 
-/** The drawings in the committed components file: how they are written and read. */
+/**
+ * The stops as Compose and Android need them to paint the gradient of Penpot. Between two stops with
+ * another color and another opacity, Penpot mixes the colors as they are, and they mix them by their
+ * opacity, which gives more of the opaque one: some stops between them keep the mix of Penpot.
+ */
+internal fun List<PenpotDrawnStop>.painted(): List<PenpotDrawnStop> =
+    flatMapIndexed { index, stop ->
+        val next: PenpotDrawnStop? = getOrNull(index + 1)
+        if (next == null || next.color == stop.color || next.opacity == stop.opacity) {
+            listOf(stop)
+        } else {
+            List(MixedStops) { step ->
+                val share: Double = step.toDouble() / MixedStops
+                PenpotDrawnStop(
+                    offset = stop.offset + (next.offset - stop.offset) * share,
+                    color = mix(stop.color, next.color, share),
+                    opacity = stop.opacity + (next.opacity - stop.opacity) * share,
+                )
+            }
+        }
+    }
+
+/** The color at a [share] of the way from the hexadecimal [start] to [end]. */
+private fun mix(start: String, end: String, share: Double): String =
+    listOf(1, 3, 5).joinToString(separator = "", prefix = "#") { at ->
+        val from: Int = start.substring(at, at + 2).toInt(16)
+        val to: Int = end.substring(at, at + 2).toInt(16)
+        (from + (to - from) * share).roundToInt().toString(16).padStart(2, '0')
+    }
+
+private const val MixedStops: Int = 8
+
+/** The drawings in the JSON of the components: how they are written and read. */
 internal object PenpotDrawingsJson {
 
     fun write(drawing: PenpotDrawing): JsonObject =

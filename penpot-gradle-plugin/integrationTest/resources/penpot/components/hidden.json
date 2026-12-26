@@ -1,0 +1,73 @@
+{
+  "components": {
+    "Navigation / sidebar": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "sidebar",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "logo",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
+            },
+            {
+              "name": "subtitle",
+              "type": "text",
+              "hidden": true,
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
+            },
+            {
+              "name": "badge",
+              "type": "rect",
+              "hidden": true,
+              "width": 48,
+              "height": 48,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix",
+              "fills": [{ "color": "#C8323C", "opacity": 1 }],
+              "appliedTokens": { "fill": "color.danger", "width": "size.md", "height": "size.md" }
+            }
+          ]
+        }
+      }
+    ],
+    "Navigation / shell": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "shell",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "sidebar",
+              "type": "frame",
+              "component": "Navigation / sidebar",
+              "componentKind": "component",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "layers": [{ "name": "badge", "shown": true }]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

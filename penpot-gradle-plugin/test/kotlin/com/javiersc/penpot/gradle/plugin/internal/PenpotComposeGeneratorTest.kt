@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -114,10 +115,152 @@ internal class PenpotComposeGeneratorTest {
     }
 
     @Test
+    fun `the folders of the tokens are groups of the theme 1`() {
+        val code: String =
+            generate(
+                    tokens(
+                        "color.surface" to "color",
+                        "color.map.ink-700" to "color",
+                        "color.month.april.frame" to "color",
+                        "color.month.april.weekend" to "color",
+                        "color.month.may.frame" to "color",
+                        "color.month.may.weekend" to "color",
+                        "size.avatar.md" to "sizing",
+                        "size.chat.thread.md" to "sizing",
+                        "size.control.md" to "sizing",
+                    )
+                )
+                .content
+        with(code) {
+            shouldContain(
+                "public class SampleColor internal constructor(\n" +
+                    "    public val surface: Color,\n" +
+                    "    public val map: SampleColorMap,\n" +
+                    "    public val month: SampleColorMonth,\n)"
+            )
+            shouldContain("    public val ink700: Color,\n")
+            // The months have the same tokens, so they share one class
+            shouldContain(
+                "    public val april: SampleColorMonthItem,\n" +
+                    "    public val may: SampleColorMonthItem,\n"
+            )
+            Regex("class SampleColorMonth\\w*").findAll(this).count().shouldBe(2)
+            // The avatars and the controls also have the same ones, but not all the sizes do
+            shouldContain("    public val avatar: SampleSizeAvatar,\n")
+            shouldContain("    public val control: SampleSizeControl,\n")
+            shouldContain("    public val thread: SampleSizeChatThread,\n")
+        }
+    }
+
+    @Test
+    fun `a token and a folder with the same name are a problem 1`() {
+        shouldThrow<PenpotGenerationException> {
+                generate(tokens("color.week-day" to "color", "color.weekDay.today" to "color"))
+            }
+            .message
+            .shouldContain("`color.weekDay`")
+    }
+
+    @Test
+    fun `all that is wrong in the tokens is told at once 1`() {
+        fun token(type: String, value: String): String =
+            """{"${'$'}type": "$type", "${'$'}value": "$value"}"""
+        shouldThrow<PenpotGenerationException> {
+                generate(
+                    """
+                    {
+                      "base": {
+                        "ink": ${token("color", "#1C2B33")},
+                        "space": {"4": ${token("spacing", "4")}, "md": ${token("spacing", "big")}},
+                        "color": {
+                          "primary": ${token("color", "teal-ish")},
+                          "text": ${token("color", "{color.missing}")},
+                          "link": ${token("color", "{color.primary}")}
+                        }
+                      },
+                      "${'$'}metadata": {"tokenSetOrder": ["base"]}
+                    }
+                    """
+                )
+            }
+            .messages
+            .shouldContainExactlyInAnyOrder(
+                "The Penpot token `ink` of `base` has no group: name it with a group first, as `color.ink`",
+                "The Penpot token `space.4` of `base` has a name that starts with a number, `4`: rename it in Penpot, as `space.md` instead of `space.4`",
+                "`big` of `space.md` is not a number",
+                "`teal-ish` is not a color the Penpot Gradle plugin can read",
+                "The Penpot token `color.text` of `base` references `{color.missing}`, which doesn't exist",
+            )
+    }
+
+    @Test
+    fun `a folder with more tokens than a class can have is a problem 1`() {
+        fun colors(count: Int, folder: String): Array<Pair<String, String>> =
+            Array(count) { "color.${folder}c$it" to "color" }
+        // A color takes 2 of the 255 slots of a constructor, which has 2 of its own
+        generate(tokens(*colors(126, folder = ""))).content.shouldContain("val c125: Color")
+        generate(tokens(*colors(120, folder = ""), *colors(120, folder = "map.")))
+            .content
+            .shouldContain("public val map: SampleColorMap,\n")
+        shouldThrow<PenpotGenerationException> { generate(tokens(*colors(127, folder = ""))) }
+            .message
+            .shouldContain("The Penpot folder `color` has 127 tokens, which are too many")
+    }
+
+    @Test
+    fun `the color of the selected text 1`() {
+        generate(fixture("theme")).content.shouldNotContain("LocalTextSelectionColors")
+        with(
+            generate(tokens("color.selection" to "color", "color.selection-handle" to "color"))
+                .content
+        ) {
+            shouldContain("LocalTextSelectionColors provides ")
+            shouldContain("backgroundColor = color.selection")
+            shouldContain("handleColor = color.selectionHandle")
+        }
+    }
+
+    /** The JSON of [tokens], the type of each one by its name. */
+    private fun tokens(vararg tokens: Pair<String, String>): String {
+        fun json(tokens: List<Pair<List<String>, String>>): String =
+            tokens
+                .groupBy { it.first.first() }
+                .entries
+                .joinToString(prefix = "{", postfix = "}") { (name, inside) ->
+                    val type: String? = inside.singleOrNull { it.first.size == 1 }?.second
+                    val nested: List<Pair<List<String>, String>> =
+                        inside.filter { it.first.size > 1 }.map { it.first.drop(1) to it.second }
+                    val own: String? = type?.let {
+                        val value: String = if (it == "color") "#1C2B33" else "8"
+                        """"${'$'}type": "$it", "${'$'}value": "$value""""
+                    }
+                    val folders: String? =
+                        nested.takeIf { it.isNotEmpty() }?.let(::json)?.removeSurrounding("{", "}")
+                    """"$name": {${listOfNotNull(own, folders).joinToString()}}"""
+                }
+        val base: String = json(tokens.map { (name, type) -> name.split(".") to type })
+        return """{"base": $base, "${'$'}metadata": {"tokenSetOrder": ["base"]}}"""
+    }
+
+    @Test
     fun `token visibility 1`() {
         generate(fixture("theme"), visibility = "internal")
             .content
             .shouldContain("internal val BaseSpaceSm: Dp =\n")
+    }
+
+    @Test
+    fun `the decoration of a typography is in its text style 1`() {
+        val tokens: String =
+            fixture("typography")
+                .replace(
+                    """"lineHeights": "145%"""",
+                    """"lineHeights": "145%", "textDecoration": "line-through"""",
+                )
+        with(generate(tokens).content) {
+            shouldContain("textDecoration = TextDecoration.LineThrough")
+            shouldContain("import androidx.compose.ui.text.style.TextDecoration\n")
+        }
     }
 
     @Test

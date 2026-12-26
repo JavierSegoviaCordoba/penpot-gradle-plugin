@@ -1,0 +1,73 @@
+{
+  "components": {
+    "Inputs / quantity": [
+      {
+        "annotation": "A number that the arrows step.\n@text-field\n@select-on-focus\n@not-focusable: minus\n@key: arrow-up = increment\n@key: arrow-down = decrement",
+        "properties": {},
+        "root": {
+          "name": "quantity",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "minus",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "interactions": [
+                "click"
+              ],
+              "children": [
+                {
+                  "name": "sign",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "box",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutJustifyContent": "center",
+              "layoutAlignItems": "center",
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix",
+              "width": 64,
+              "height": 48,
+              "appliedTokens": {
+                "width": "size.md",
+                "height": "size.md"
+              },
+              "children": [
+                {
+                  "name": "value",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

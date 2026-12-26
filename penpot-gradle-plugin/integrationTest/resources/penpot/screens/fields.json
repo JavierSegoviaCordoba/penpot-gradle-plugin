@@ -1,0 +1,97 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Report",
+      "width": "narrow",
+      "root": {
+        "name": "Report [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "fields",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "wrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "children": [
+              {
+                "name": "subject",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": "Late check-in"
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              },
+              {
+                "name": "status",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": "Waiting for the guest to answer"
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "marks": [
+                  "@text-field: multiline"
+                ],
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              },
+              {
+                "name": "notes",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": " "
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "components": {},
+  "images": {}
+}

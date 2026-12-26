@@ -15,6 +15,26 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
+/** The Penpot groups of the [icons] and of the [images], the ones of the settings. */
+internal data class PenpotDrawingGroups(
+    val icons: String = PenpotComponents.DefaultIconsGroup,
+    val images: String = PenpotComponents.DefaultImagesGroup,
+) {
+
+    /**
+     * The group of a component by its [path], as the files of the design have it: the icons and the
+     * images are in `Icons` and `Images`, whatever their groups are called, and nothing else is.
+     */
+    fun of(path: String): String =
+        when (val group: String = path.substringBefore("/").trim()) {
+            icons.trim() -> PenpotComponents.DefaultIconsGroup
+            images.trim() -> PenpotComponents.DefaultImagesGroup
+            PenpotComponents.DefaultIconsGroup,
+            PenpotComponents.DefaultImagesGroup -> ""
+            else -> group
+        }
+}
+
 /** What a Penpot component is for the generator. */
 internal enum class PenpotComponentKind(val key: String) {
     /** A UI component, generated as a composable. */
@@ -35,8 +55,13 @@ internal enum class PenpotComponentKind(val key: String) {
 /** A Penpot component, with one variant per component of its variant group. */
 internal data class PenpotComponent(val name: String, val variants: List<PenpotVariant>) {
 
-    /** The marks of its annotation, which are the same in every variant. */
-    val marks: PenpotMarks = variants.firstOrNull()?.marks ?: PenpotMarks(null)
+    /**
+     * The marks of its annotation, which are the same in every variant, but `@clickable`: the
+     * ones of the first variant that has it, as the others can be left without a click.
+     */
+    val marks: PenpotMarks =
+        (variants.firstOrNull { it.marks.clickable != null } ?: variants.firstOrNull())?.marks
+            ?: PenpotMarks(null)
 }
 
 /**
@@ -66,7 +91,58 @@ internal data class PenpotVariant(
 /** A shape of a component, with the properties the generator reads. */
 internal class PenpotShape(private val json: JsonObject) {
 
-    val name: String = json.string("name").orEmpty()
+    private val written = PenpotLinkMarks(json.string("name").orEmpty())
+
+    /**
+     * The links in the name of the layer, as `@navigate: Payments · Card`, which the screens have.
+     */
+    val linkMarks: List<String> = written.marks
+
+    /** The marks in the name of a copy, as `email @enter: next`, which aren't its name. */
+    private val copyName: PenpotCopyMarks? =
+        if (json.string("component") != null) PenpotCopyMarks(written.name) else null
+
+    /**
+     * The marks in the name of a layer that is neither a copy nor a text, as `minus @clickable`,
+     * which aren't its name.
+     */
+    private val layerName: PenpotCopyMarks? =
+        if (json.string("component") == null && json.string("type") != "text") {
+            PenpotCopyMarks(written.name)
+        } else {
+            null
+        }
+
+    /** The mark in the name of a text, as `title @lines: 2`, which isn't its name. */
+    private val textName: PenpotTextMarks? =
+        if (json.string("component") == null && json.string("type") == "text") {
+            PenpotTextMarks(written.name)
+        } else {
+            null
+        }
+
+    val name: String = copyName?.name ?: layerName?.name ?: textName?.name ?: written.name
+
+    /**
+     * The marks in the name of a layer inside a main that isn't a copy, as `@clickable`; read them
+     * with [PenpotMarks.ofLayer].
+     */
+    val layerMarks: List<String> = layerName?.marks.orEmpty()
+
+    /**
+     * The marks in the name of a copy, which say what only it is, as `@enter: next`; read them with
+     * [PenpotMarks.ofCopy].
+     */
+    val copyMarks: List<String> = copyName?.marks.orEmpty()
+
+    /**
+     * The mark in the name of a text, as `@lines: 2`; read it with [PenpotMarks.ofText], or its
+     * lines with [maxLines].
+     */
+    val textMarks: List<String> = textName?.marks.orEmpty()
+
+    /** The most lines of a text, from the mark in its name, or null without it. */
+    val maxLines: Int? = textName?.lines
     val type: String = json.string("type").orEmpty()
     val width: Double = json.double("width") ?: 0.0
     val height: Double = json.double("height") ?: 0.0
@@ -114,6 +190,10 @@ internal class PenpotShape(private val json: JsonObject) {
     val horizontalConstraint: String = json.string("constraintsH") ?: "left"
     val verticalConstraint: String = json.string("constraintsV") ?: "top"
 
+    /** A copy without the stroke of its main, which its component draws with the layers. */
+    val hidesStroke: Boolean =
+        ((json["overrides"] as? JsonObject)?.get("strokes") as? JsonArray)?.isEmpty() == true
+
     /** Penpot's proportion lock: the layer keeps its aspect ratio when it is resized. */
     val proportionLock: Boolean = json.boolean("proportionLock") == true
 
@@ -121,6 +201,18 @@ internal class PenpotShape(private val json: JsonObject) {
     val clipsContent: Boolean = type == "frame" && json.boolean("showContent") != true
 
     val growType: String? = json.string("growType")
+
+    /** The lines that Penpot draws of a text. */
+    val lines: Int = json.double(PenpotTextLines.Key)?.toInt() ?: 1
+
+    /** The words of the value of a field in a style of their own: see [PenpotStyledValues]. */
+    val parts: List<PenpotShape> = json.objects(PenpotStyledValues.Parts).map(::PenpotShape)
+
+    /** The names of the other words of that value. */
+    val plainParts: List<String> = json.strings(PenpotStyledValues.Plain)
+
+    /** The text of the design is a value, as an amount: see [PenpotTextLines.isValue]. */
+    val isValue: Boolean = json.boolean(PenpotTextLines.ValueKey) == true
     val textStyles: List<Map<String, String>> =
         json["textStyles"]?.let { styles ->
             (styles as? JsonArray).orEmpty().mapNotNull { style ->
@@ -173,6 +265,12 @@ internal class PenpotShape(private val json: JsonObject) {
     val shadows: List<PenpotShadow> = json.objects("shadows").map(::PenpotShadow)
     val opacity: Double = json.double("opacity") ?: 1.0
 
+    /** `the opacity` or `the blur` of the main of a copy that the copy changes, or null. */
+    val mainEffects: String? = json.string(PenpotLayerEffects.OfMainKey)
+
+    /** What a copy changes of the effects of its layers, as `the opacity of `glow``. */
+    val layerEffects: List<String> = json.strings(PenpotLayerEffects.OfLayersKey)
+
     /** The layer blur and its type, as `layer-blur`, or null without one. */
     val blur: PenpotBlur? = (json["blur"] as? JsonObject)?.let(::PenpotBlur)
     val interactions: List<String> =
@@ -180,13 +278,38 @@ internal class PenpotShape(private val json: JsonObject) {
             (it as? JsonPrimitive)?.contentOrNull
         }
 
+    /**
+     * How a layer inside a main is clicked: as a button with a click interaction in Penpot, or, a
+     * board, with a link in its name, as `back @navigate: Home`; or as the `@clickable` mark in its
+     * name says, as `minus @clickable: button`. Null if it isn't, or if its marks aren't valid.
+     */
+    val clicked: PenpotClickable? =
+        when {
+            "click" in interactions -> PenpotClickable.Button
+            layerMarks.isEmpty() && linkMarks.isEmpty() -> null
+            else ->
+                PenpotMarks.ofLayer(layerMarks).takeIf { it.errors.isEmpty() }?.clickable
+                    ?: PenpotClickable.Button.takeIf {
+                        layerName != null && linkMarks.isNotEmpty() && type == "frame"
+                    }
+        }
+
     /** The component of a copy, by full name, and what it is. */
     val component: String? = json.string("component")
     val componentKind: PenpotComponentKind = PenpotComponentKind.of(json.string("componentKind"))
 
+    /** The variant of a copy. */
+    val copyProperties: Map<String, String> =
+        (json["properties"] as? JsonObject).orEmpty().mapValues { (_, value) ->
+            (value as? JsonPrimitive)?.contentOrNull.orEmpty()
+        }
+
     /** The size of the main of a copy: a copy with the same size inherits it. */
     val mainWidth: Double? = json.double("mainWidth")
     val mainHeight: Double? = json.double("mainHeight")
+
+    /** The box of the drawing of a copy that doesn't fill it: see [PenpotDrawnPicture]. */
+    val drawn: JsonObject? = json[PenpotDrawnPicture.Key] as? JsonObject
     val touched: List<String> =
         (json["touched"] as? JsonArray).orEmpty().mapNotNull {
             (it as? JsonPrimitive)?.contentOrNull
@@ -204,11 +327,20 @@ internal class PenpotShape(private val json: JsonObject) {
     /** The stroke of the copy of an icon, or null if it is in proportion to its size. */
     val iconStroke: PenpotIconStroke? = (json["iconStroke"] as? JsonObject)?.let(::PenpotIconStroke)
 
+    /** The properties of the variant that a copy is of. */
+    val copiedVariant: Map<String, String> =
+        (json["variant"] as? JsonObject).orEmpty().mapValues {
+            (it.value as? JsonPrimitive)?.contentOrNull.orEmpty()
+        }
+
     /**
      * The layers of the component of a copy that have another style in the copy; see
      * [PenpotLayerOverride].
      */
     val layers: List<PenpotLayerOverride> = json.objects("layers").map(::PenpotLayerOverride)
+
+    /** The texts inside of a copy with more lines than in their main, as a label that wraps. */
+    val wrappedTexts: List<JsonObject> = json.objects("wrappedTexts")
 
     /**
      * The style a copy overrides, with values that differ from its main: its fills, strokes,
@@ -231,8 +363,34 @@ internal class PenpotShape(private val json: JsonObject) {
                 .toMap()
         }
 
+    /**
+     * The layer is hidden in the main of its component, so only the copies that show it draw it: it
+     * is optional, left out by default.
+     */
+    val isHidden: Boolean = json.boolean("hidden") == true
+
     /** The children in the order of Penpot's layers panel, the one of the flow of a layout. */
     val children: List<PenpotShape> = json.objects("children").map(::PenpotShape)
+
+    /**
+     * What [other], this layer in a state of its component, has different, without its layers, its
+     * colors, its border and the text that it says, out of the [ignored] keys.
+     */
+    fun changesIn(other: PenpotShape, ignored: Set<String>): List<String> {
+        fun tokens(shape: PenpotShape): Map<String, String> =
+            shape.tokens.filterKeys { it != "fill" && !it.startsWith("stroke") }
+        fun values(shape: PenpotShape): Map<String, JsonElement> =
+            shape.json.filterKeys { it !in StateKeys && it !in ignored }
+        fun <T> different(one: Map<String, T>, two: Map<String, T>): List<String> =
+            (one.keys + two.keys).filter { one[it] != two[it] }
+        val textStyles: Boolean =
+            textStyles.map { it - "fill" } != other.textStyles.map { it - "fill" }
+        return (different(tokens(this), tokens(other)) +
+                different(values(this), values(other)) +
+                listOfNotNull("textStyles".takeIf { textStyles }))
+            .distinct()
+            .sorted()
+    }
 
     /** The children from the bottom to the top, as Penpot paints them. */
     val paintedChildren: List<PenpotShape> =
@@ -245,12 +403,17 @@ internal class PenpotShape(private val json: JsonObject) {
  * A layer inside a copy of a component, by its [name] in the component: its [color] if it overrides
  * it, a token or a value without one, the one of the component, [mainColor], the other style groups
  * that it overrides, its [size] if it isn't its [mainSize] in the component, the [stroke] of an
- * icon if it is another one, and if it [isHidden]. A text or an icon without them keeps its style.
- * A hidden layer of a copy inside of the copy has the [component] of that one. Its [overrides] are
- * the values of its corners and its padding that a component can take as parameters.
+ * icon if it is another one, and if it [isHidden], or [isShown] when its main hides it. A text or
+ * an icon without them keeps its style. A hidden layer of a copy inside of the copy has the
+ * [component] of that one. Its [overrides] are the values of its corners and its padding that a
+ * component can take as parameters.
  */
 internal class PenpotLayerOverride(json: JsonObject) {
-    val name: String = json.string("name").orEmpty()
+    val name: String =
+        PenpotCopyMarks(
+                PenpotTextMarks(PenpotLinkMarks(json.string("name").orEmpty()).name).name
+            )
+            .name
     val color: String? = json.string("color")
     val mainColor: String? = json.string("mainColor")
     val touched: List<String> = json.strings("touched")
@@ -259,11 +422,16 @@ internal class PenpotLayerOverride(json: JsonObject) {
     val stroke: PenpotStrokeOverride? = (json["stroke"] as? JsonObject)?.let(::PenpotStrokeOverride)
     val overrides: PenpotShape? = (json["overrides"] as? JsonObject)?.let(::PenpotShape)
 
-    /** A resized copy of an image that covers the board that clips it, as [size] says. */
+    /** A resized copy of an image that covers its board, as [size] says. */
     val covers: Boolean = json.boolean("covers") == true
 
     val isHidden: Boolean = json.boolean("hidden") == true
+
+    /** The layer is hidden in its main, and the copy shows it. */
+    val isShown: Boolean = json.boolean("shown") == true
     val component: String? = json.string("component")
+
+    val isPicture: Boolean = json.string("type") == "image"
 
     /** A text or an icon, which has the content color of the component. */
     val isContent: Boolean = json.string("type") in setOf("text", "icon")
@@ -284,6 +452,10 @@ internal class PenpotIconStroke(json: JsonObject) {
 internal class PenpotStrokeOverride(json: JsonObject) {
     val width: Double = json.double("width") ?: 0.0
     val mainWidth: Double = json.double("mainWidth") ?: 0.0
+    val token: String? = json.string("token")
+
+    /** The one of a resized icon that is scaled with its size, over the own one of its main. */
+    val isScaled: Boolean = json.boolean("scaled") == true
 }
 
 /** The size of a layer. */
@@ -327,6 +499,27 @@ internal class PenpotBlur(json: JsonObject) {
     val value: Double = json.double("value") ?: 0.0
 }
 
+/** What a state of a component can change of a layer, or the size that its texts give it. */
+private val StateKeys: Set<String> =
+    setOf(
+        "appliedTokens",
+        "children",
+        "colors",
+        "fills",
+        "height",
+        "layoutPadding",
+        "lines",
+        "name",
+        "strokes",
+        "text",
+        "textStyles",
+        "touched",
+        "value",
+        "width",
+        "x",
+        "y",
+    )
+
 private fun JsonObject.boolean(key: String): Boolean? = (get(key) as? JsonPrimitive)?.booleanOrNull
 
 private fun JsonObject.numbers(key: String): Map<String, Double> =
@@ -337,7 +530,7 @@ private fun JsonObject.numbers(key: String): Map<String, Double> =
         ?.toMap() ?: emptyMap()
 
 /**
- * The committed form of the components of a Penpot file: what the generator needs from `get-file`,
+ * The form of the components of a Penpot file: what the generator needs from `get-file`,
  * sorted, so a diff only shows what changed in the components.
  */
 internal object PenpotComponents {
@@ -430,8 +623,9 @@ internal object PenpotComponents {
      * Keeps from a Penpot file, as `get-file` answers it in JSON, the UI components, their
      * annotations and the shapes of their main instances, with only the properties the generator
      * reads, and the drawings of the icons and the images, the components in the groups
-     * [iconsGroup] and [imagesGroup]. Hidden layers and prototype hotspots (`hotspot · …`) are
-     * dropped, and the texts are not kept, only their styles.
+     * [iconsGroup] and [imagesGroup]. Prototype hotspots (`hotspot · …`) are dropped, the layers
+     * hidden in a main are kept with `hidden`, as they are optional in their component, and the
+     * texts are not kept, only their styles.
      */
     fun extract(
         fileJson: String,
@@ -505,6 +699,20 @@ internal object PenpotComponents {
                                 put("properties", JsonObject(properties))
                                 put("root", shape)
                                 annotation?.let { put("annotation", JsonPrimitive(it)) }
+                                val marks = PenpotMarks(annotation)
+                                PenpotRawValues.of(
+                                        root = root,
+                                        glows = marks.glow != null || marks.shadowFromImage,
+                                        objects = objects,
+                                        mains = allObjects,
+                                        isIcon = { kinds[it] == PenpotComponentKind.Icon },
+                                        isImage = { kinds[it] == PenpotComponentKind.Image },
+                                        scrolls = { id ->
+                                            PenpotMarks(components[id]?.let(::annotation)).scroll !=
+                                                null
+                                        },
+                                    )
+                                    ?.let { put(PenpotRawValues.Key, it) }
                                 if (PenpotMarks(annotation).textField == PenpotTextField.Code) {
                                     extractor.cellTexts(objects, root)?.let { put("cellTexts", it) }
                                 }
@@ -535,7 +743,17 @@ internal object PenpotComponents {
                 )
                 .filterValues { it.isNotEmpty() }
                 .mapValues { it.value.sorted(decimals = 3) }
-        return print(JsonObject(output.sorted().asObject("the components") + drawings))
+        val copies: Map<String, JsonElement> =
+            mapOf(
+                PenpotComponentFiles.Copies to
+                    PenpotScreensExtractor.mains(
+                        file,
+                        PenpotDrawingGroups(iconsGroup, imagesGroup),
+                    )
+            )
+        val all: Map<String, JsonElement> =
+            output.sorted().asObject("the components") + copies + drawings
+        return print(JsonObject(all.toSortedMap()))
     }
 
     /**
@@ -559,9 +777,10 @@ internal object PenpotComponents {
             .forEach { component ->
                 val objects: JsonObject = objectsOf(component) ?: return@forEach
                 val root: String = component.string("mainInstanceId") ?: return@forEach
-                val drawn: PenpotDrawingExtractor.Shape =
-                    PenpotDrawingExtractor(objects, root).extract() ?: return@forEach
                 val isIcon: Boolean = kind == PenpotComponentKind.Icon
+                val drawn: PenpotDrawingExtractor.Shape =
+                    PenpotDrawingExtractor(objects, root, isImage = !isIcon).extract()
+                        ?: return@forEach
                 val shape: PenpotDrawingExtractor.Shape =
                     if (isIcon) drawn.withoutColor() else drawn
                 val properties: Map<String, String> = properties(component)
@@ -599,7 +818,7 @@ internal object PenpotComponents {
     private fun annotation(component: JsonObject): String? =
         component.string("annotation")?.trim()?.takeIf(String::isNotEmpty)
 
-    /** The icons and the images of the committed JSON, sorted by name. */
+    /** The icons and the images of the JSON, sorted by name. */
     fun parseDrawings(json: String, customMarks: Set<String> = emptySet()): PenpotDrawings {
         val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
         fun drawn(key: String): List<PenpotDrawnComponent> =
@@ -622,26 +841,25 @@ internal object PenpotComponents {
         return PenpotDrawings(icons = drawn("icons"), images = drawn("images"))
     }
 
-    /**
-     * A component of the committed JSON is marked with `@shadow-from-image`, read from the
-     * annotations alone, as the build adds a library for it before the components are generated.
-     */
-    fun usesShadowFromImage(json: String): Boolean {
-        val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
-        val components: JsonObject =
-            root["components"]?.asObject("components") ?: JsonObject(emptyMap())
-        return components.values.any { variants ->
-            (variants as? JsonArray).orEmpty().any { variant ->
-                PenpotMarks((variant as? JsonObject)?.string("annotation")).shadowFromImage
-            }
-        }
+    /** [shape] without the layers hidden in it. */
+    private fun withoutHidden(shape: JsonObject): JsonObject {
+        val children: List<JsonObject> =
+            shape.objects("children").filter { it.boolean("hidden") != true }.map(::withoutHidden)
+        return if ("children" !in shape) shape
+        else JsonObject(shape + ("children" to JsonArray(children)))
     }
 
     /**
-     * The components of the committed JSON, sorted by name, with the [customMarks] of the build in
-     * their annotations.
+     * The components of the JSON, sorted by name, with the [customMarks] of the build in
+     * their annotations. The layers hidden in the main of a component are optional in it, see
+     * [PenpotShape.isHidden], except in an official Material one. [typography] gives the typography
+     * token of a style: see [PenpotStrongWords].
      */
-    fun parse(json: String, customMarks: Set<String> = emptySet()): List<PenpotComponent> {
+    fun parse(
+        json: String,
+        customMarks: Set<String> = emptySet(),
+        typography: (JsonObject) -> String? = { null },
+    ): List<PenpotComponent> {
         val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
         val components: JsonObject =
             root["components"]?.asObject("components") ?: JsonObject(emptyMap())
@@ -653,6 +871,13 @@ internal object PenpotComponents {
                     variants =
                         variants.asArray("the variants of $name").map { element ->
                             val variant: JsonObject = element.asObject("a variant of $name")
+                            val annotation: String? = variant.string("annotation")
+                            val root: JsonObject =
+                                variant["root"]?.asObject("the root of $name")
+                                    ?: error("A variant of $name has no root")
+                            // An official Material component draws what its main shows
+                            val isMaterial: Boolean =
+                                PenpotMarks(annotation, customMarks).material != null
                             PenpotVariant(
                                 properties =
                                     (variant["properties"] as? JsonObject).orEmpty().mapValues {
@@ -660,10 +885,14 @@ internal object PenpotComponents {
                                     },
                                 root =
                                     PenpotShape(
-                                        variant["root"]?.asObject("the root of $name")
-                                            ?: error("A variant of $name has no root")
+                                        when {
+                                            isMaterial -> withoutHidden(root)
+                                            PenpotStyledValues.isField(annotation, customMarks) ->
+                                                PenpotStyledValues.joined(root, typography)
+                                            else -> root
+                                        }
                                     ),
-                                annotation = variant.string("annotation"),
+                                annotation = annotation,
                                 customMarks = customMarks,
                                 cellTexts =
                                     (variant["cellTexts"] as? JsonObject).orEmpty().mapValues {
@@ -697,8 +926,13 @@ internal object PenpotComponents {
         private val allObjects: Map<String, JsonObject>,
     ) {
 
+        /**
+         * A layer of the main of a component. A layer hidden in the main is kept, with `hidden`, as
+         * the copies that show it draw it: it is optional in its component.
+         */
         fun shape(objects: JsonObject, shape: JsonObject, parent: JsonObject?): JsonObject? {
-            if (shape.boolean("hidden") == true) return null
+            val isHidden: Boolean = shape.boolean("hidden") == true
+            if (isHidden && parent == null) return null
             val name: String = shape.string("name").orEmpty()
             if (name.startsWith(Hotspot, ignoreCase = true)) return null
 
@@ -708,6 +942,7 @@ internal object PenpotComponents {
             val out: MutableMap<String, JsonElement> = mutableMapOf()
             out["name"] = JsonPrimitive(name)
             out["type"] = JsonPrimitive(shape.string("type").orEmpty())
+            if (isHidden) out["hidden"] = JsonPrimitive(true)
             shape["width"]?.let { out["width"] = it }
             shape["height"]?.let { out["height"] = it }
             Copied.forEach { key -> shape[key]?.let { out[key] = it } }
@@ -772,6 +1007,10 @@ internal object PenpotComponents {
             if (events.isNotEmpty()) out["interactions"] = JsonArray(events.map(::JsonPrimitive))
             (shape["content"] as? JsonObject)?.let { content ->
                 out["textStyles"] = JsonArray(textStyles(content))
+                PenpotTextLines.of(shape)?.let { out[PenpotTextLines.Key] = JsonPrimitive(it) }
+                if (PenpotTextLines.isValue(texts(content))) {
+                    out[PenpotTextLines.ValueKey] = JsonPrimitive(true)
+                }
             }
 
             val children: List<JsonObject> =
@@ -828,12 +1067,49 @@ internal object PenpotComponents {
             out["component"] = JsonPrimitive(component?.let(::fullName) ?: componentId)
             val kind: PenpotComponentKind = kinds[componentId] ?: PenpotComponentKind.Component
             out["componentKind"] = JsonPrimitive(kind.key)
+            val variant: Map<String, String> = component?.let(::properties).orEmpty()
+            if (variant.isNotEmpty()) {
+                out["variant"] = JsonObject(variant.mapValues { JsonPrimitive(it.value) })
+            }
             mainSizes[componentId]?.let { (width, height) ->
                 width?.let { out["mainWidth"] = it }
                 height?.let { out["mainHeight"] = it }
             }
+            // A picture draws the shadows that its copy has, which can be the ones of its main, unless
+            // its board cuts all of them
+            val hasShadows: Boolean =
+                kind == PenpotComponentKind.Image &&
+                    ((shape["appliedTokens"] as? JsonObject)?.containsKey("shadow") == true ||
+                        PenpotPictureGlow.isMarked(shape.string("name")) ||
+                        PenpotPictureGlow.isShadowSeen(shape, objects))
+            if (hasShadows) {
+                val shadows: List<JsonObject> =
+                    shape.objects("shadow").filter { it.boolean("hidden") != true }.map(::shadow)
+                if (shadows.isNotEmpty()) {
+                    out["shadows"] = JsonArray(shadows)
+                    (shape["appliedTokens"] as? JsonObject)?.get("shadow")?.let { token ->
+                        out["appliedTokens"] = JsonObject(placementTokens + ("shadow" to token))
+                    }
+                }
+            }
             // Penpot marks a group as touched when it is set, even to the value of the main
             val main: JsonObject? = shape.string("shapeRef")?.let(allObjects::get)
+            val effects: Map<String, JsonElement> = PenpotLayerEffects.of(shape, main)
+            out += effects
+            if (kind == PenpotComponentKind.Image && main != null) {
+                PenpotDrawnPicture.of(shape, main, objects, allObjects)?.let {
+                    out[PenpotDrawnPicture.Key] = it
+                }
+            }
+            if (PenpotLayerEffects.OpacityKey in effects) {
+                (shape["appliedTokens"] as? JsonObject)
+                    ?.string(PenpotLayerEffects.OpacityKey)
+                    ?.let { token ->
+                        val opacity = mapOf(PenpotLayerEffects.OpacityKey to JsonPrimitive(token))
+                        val others: JsonObject? = out["appliedTokens"] as? JsonObject
+                        out["appliedTokens"] = JsonObject(others.orEmpty() + opacity)
+                    }
+            }
             val (same: List<String>, touched: List<String>) =
                 shape
                     .strings("touched")
@@ -855,19 +1131,86 @@ internal object PenpotComponents {
             if (mainTokens.isNotEmpty()) out["mainTokens"] = JsonObject(mainTokens)
             overrides(shape, touched + mainTokens.keys)?.let { out["overrides"] = it }
             if (kind == PenpotComponentKind.Icon) {
-                val colors: List<String> = colors(objects, shape).distinct().sorted()
+                // A copy hidden in its main is an optional icon, read as it is drawn when shown
+                val shown: JsonObject = JsonObject(shape - "hidden")
+                val colors: List<String> = colors(objects, shown).distinct().sorted()
                 if (colors.isNotEmpty()) out["colors"] = JsonArray(colors.map(::JsonPrimitive))
                 val drawing: JsonObject? = component?.string("mainInstanceId")?.let(allObjects::get)
-                if (drawing != null && paints(objects, shape) != paints(allObjects, drawing)) {
+                if (drawing != null && paints(objects, shown) != paints(allObjects, drawing)) {
                     out["redrawn"] = JsonPrimitive(true)
                 }
-                iconStroke(objects, shape, drawing)?.let { out["iconStroke"] = it }
+                iconStroke(objects, shown, drawing)?.let { out["iconStroke"] = it }
             } else if (kind == PenpotComponentKind.Component) {
+                val layerEffects: List<String> = layerEffects(objects, shape).distinct()
+                if (layerEffects.isNotEmpty()) {
+                    out[PenpotLayerEffects.OfLayersKey] =
+                        JsonArray(layerEffects.map(::JsonPrimitive))
+                }
                 val layers: List<JsonObject> = layerOverrides(objects, shape)
                 if (layers.isNotEmpty()) out["layers"] = JsonArray(layers)
+                val texts: List<JsonObject> = wrappedTexts(objects, shape, componentId)
+                if (texts.isNotEmpty()) out["wrappedTexts"] = JsonArray(texts)
             }
             return JsonObject(out)
         }
+
+        /**
+         * What the layers of a [copy] change of the opacity or the blur that they have in its
+         * component, which draws them.
+         */
+        private fun layerEffects(objects: JsonObject, copy: JsonObject): List<String> =
+            copy.strings("shapes").reversed().flatMap { id ->
+                val layer: JsonObject =
+                    (objects[id] as? JsonObject)?.takeIf { it.boolean("hidden") != true }
+                        ?: return@flatMap emptyList()
+                val swapped: String? =
+                    layer
+                        .strings("touched")
+                        .firstOrNull { it.startsWith(SwapSlot) }
+                        ?.removePrefix(SwapSlot)
+                val main: JsonObject? = (swapped ?: layer.string("shapeRef"))?.let(allObjects::get)
+                val changes: List<String> =
+                    if (main == null) emptyList() else PenpotLayerEffects.changes(layer, main)
+                val name: String = (main ?: layer).string("name").orEmpty().trim()
+                changes.map { "${PenpotLayerEffects.names(listOf(it))} of `$name`" } +
+                    layerEffects(objects, layer)
+            }
+
+        /**
+         * The texts inside of a [copy] that Penpot draws on more lines than in their main, by the
+         * name of their layer in the component and variant of [componentId]. A copy inside of the
+         * copy has its own.
+         */
+        private fun wrappedTexts(
+            objects: JsonObject,
+            copy: JsonObject,
+            componentId: String,
+        ): List<JsonObject> =
+            copy.strings("shapes").reversed().flatMap { id ->
+                val layer: JsonObject = objects[id] as? JsonObject ?: return@flatMap emptyList()
+                if (layer.boolean("hidden") == true) return@flatMap emptyList()
+                val main: JsonObject? = layer.string("shapeRef")?.let(allObjects::get)
+                val lines: Int? = PenpotTextLines.of(layer)
+                val isWrapped: Boolean =
+                    main != null && lines != null && lines > (PenpotTextLines.of(main) ?: 1)
+                val component: JsonObject? = components[componentId]
+                val own: JsonObject? =
+                    if (!isWrapped || component == null) null
+                    else
+                        JsonObject(
+                            mapOf(
+                                "name" to JsonPrimitive(main?.string("name").orEmpty()),
+                                "component" to JsonPrimitive(fullName(component)),
+                                "properties" to
+                                    JsonObject(
+                                        properties(component).mapValues { JsonPrimitive(it.value) }
+                                    ),
+                                PenpotTextLines.Key to JsonPrimitive(lines),
+                            )
+                        )
+                listOfNotNull(own) +
+                    wrappedTexts(objects, layer, layer.string("componentId") ?: componentId)
+            }
 
         /**
          * The texts of the cells of the code [root] in the [EmptyCellStates], by their state: the
@@ -915,11 +1258,13 @@ internal object PenpotComponents {
             return JsonObject(texts)
         }
 
+        /** What the [content] of a text says. */
+        private fun texts(content: JsonObject): String =
+            content.string("text")
+                ?: content.objects("children").joinToString("", transform = ::texts)
+
         /** The text in [shape], empty if it is blank, as Penpot has no empty texts. */
         private fun text(shape: JsonObject): String {
-            fun texts(node: JsonObject): String =
-                node.string("text")
-                    ?: node.objects("children").joinToString("", transform = ::texts)
             fun all(layer: JsonObject): String =
                 if (layer.boolean("hidden") == true) ""
                 else
@@ -1019,15 +1364,38 @@ internal object PenpotComponents {
             objects: JsonObject,
             layer: JsonObject,
             main: JsonObject,
+            isResized: Boolean,
         ): JsonObject? {
-            val own: List<Double> = iconStrokes(objects, layer).map { it.width }
+            val strokes: List<IconStroke> = iconStrokes(objects, layer)
+            val own: List<Double> = strokes.map { it.width }
             val mains: List<Double> = iconStrokes(allObjects, main).map { it.width }
+            fun of(objects: JsonObject, shape: JsonObject): JsonObject? {
+                val component: JsonObject? = components[shape.string("componentId")]
+                val drawing: JsonObject? = component?.string("mainInstanceId")?.let(allObjects::get)
+                return iconStroke(objects, shape, drawing)
+            }
+            if (isResized) {
+                // The code scales its stroke with its size, unless one of them has its own
+                val stroke: JsonObject? = of(objects, layer)
+                val isScaled: Boolean = stroke == null
+                if (isScaled && of(JsonObject(allObjects), main) == null) return null
+                return JsonObject(
+                    mapOf(
+                        "width" to JsonPrimitive(own.maxOrNull() ?: return null),
+                        "mainWidth" to JsonPrimitive(mains.maxOrNull() ?: return null),
+                    ) +
+                        if (stroke == null) mapOf("scaled" to JsonPrimitive(true))
+                        else stroke.filterKeys { it == "token" }
+                )
+            }
             // A filled icon instead of one with strokes is the caller's, as any icon
             val width: Double = own.maxOrNull() ?: return null
             val mainWidth: Double = mains.maxOrNull() ?: return null
             if (abs(width - mainWidth) <= StrokeTolerance) return null
+            val token: String? = strokes.map { it.token }.distinct().singleOrNull()
             return JsonObject(
-                mapOf("width" to JsonPrimitive(width), "mainWidth" to JsonPrimitive(mainWidth))
+                mapOf("width" to JsonPrimitive(width), "mainWidth" to JsonPrimitive(mainWidth)) +
+                    listOfNotNull(token?.let { "token" to JsonPrimitive(it) })
             )
         }
 
@@ -1079,6 +1447,17 @@ internal object PenpotComponents {
                     }
                     return
                 }
+                // A layer hidden in its main that the copy shows
+                if (main.boolean("hidden") == true && !isContent) {
+                    layers +=
+                        JsonObject(
+                            buildMap {
+                                put("name", JsonPrimitive(name))
+                                put("shown", JsonPrimitive(true))
+                                nested?.let { put("component", JsonPrimitive(it)) }
+                            }
+                        )
+                }
                 val componentId: String? = layer.string("componentId")
                 val kind: PenpotComponentKind? = componentId?.let {
                     kinds[it] ?: PenpotComponentKind.Component
@@ -1101,7 +1480,45 @@ internal object PenpotComponents {
                 // A drawing or a group in place has its own rules, in the component
                 if (kind == null && layer.string("type") !in LayerTypes) return
                 if (kind == PenpotComponentKind.Image) {
-                    if (resized(layer, main)) layers += resizedPicture(objects, layer, name, main)
+                    val isResized: Boolean = resized(layer, main)
+                    val changesRadius: Boolean = !sameLayerStyle(RadiusGroup, layer, main)
+                    val keepsRootRadius: Boolean =
+                        changesRootRadius && !changesRadius && radius(main) == rootRadius
+                    val glow: String = PenpotLayerStyle.Glow.group
+                    val changesGlow: Boolean =
+                        PenpotPictureGlow.isMarked(main.string("name")) &&
+                            !sameLayerStyle(glow, layer, main)
+                    val changed: List<String> =
+                        listOfNotNull(
+                            RadiusGroup.takeIf { changesRadius },
+                            glow.takeIf { changesGlow },
+                        )
+                    val corners: JsonObject? =
+                        overrides(
+                            layer,
+                            changed + listOfNotNull(RadiusGroup.takeIf { keepsRootRadius }),
+                        )
+                    if (isResized || corners != null) {
+                        val picture: JsonObject =
+                            if (isResized) resizedPicture(objects, layer, name, main)
+                            else
+                                JsonObject(
+                                    mapOf(
+                                        "name" to JsonPrimitive(name),
+                                        "type" to JsonPrimitive("image"),
+                                    )
+                                )
+                        layers +=
+                            JsonObject(
+                                picture +
+                                    buildMap {
+                                        corners?.let { put("overrides", it) }
+                                        if (changed.isNotEmpty()) {
+                                            put("touched", JsonArray(changed.map(::JsonPrimitive)))
+                                        }
+                                    }
+                            )
+                    }
                     return
                 }
                 if (kind != null && !isIcon) return
@@ -1123,9 +1540,8 @@ internal object PenpotComponents {
                     if (isIcon) emptyList()
                     else layerStyleGroups(layer).filterNot { sameLayerStyle(it, layer, main) }
                 val isResized: Boolean = resized(layer, main)
-                // The one of a resized icon isn't compared, as its size is a problem already
                 val stroke: JsonObject? =
-                    if (isIcon && !isResized) strokeOverride(objects, layer, main) else null
+                    if (isIcon) strokeOverride(objects, layer, main, isResized) else null
                 val type: String = if (isIcon) "icon" else layer.string("type").orEmpty()
                 val followsRoot: Boolean =
                     !isIcon &&
@@ -1136,8 +1552,8 @@ internal object PenpotComponents {
                 val overrides: JsonObject? =
                     overrides(
                         layer,
-                        touched.filter { it in LayerParamGroups } +
-                            listOfNotNull(RadiusGroup.takeIf { followsRoot }),
+                        touched + listOfNotNull(RadiusGroup.takeIf { followsRoot }),
+                        isResized,
                     )
                 if (
                     color != null ||
@@ -1158,7 +1574,7 @@ internal object PenpotComponents {
                                 overrides?.let { put("overrides", it) }
                                 if (isResized) {
                                     put("size", size(layer))
-                                    put("mainSize", size(main))
+                                    put("mainSize", sizeIn(layer, main))
                                 }
                                 stroke?.let { put("stroke", it) }
                             }
@@ -1172,16 +1588,18 @@ internal object PenpotComponents {
             }
             return layers.filter { layer ->
                 recolors ||
-                    listOf("color", "touched", "overrides", "size", "stroke", "hidden").any {
-                        it in layer
-                    }
+                    listOf("color", "touched", "overrides", "size", "stroke", "hidden", "shown")
+                        .any {
+                            it in layer
+                        }
             }
         }
 
         /**
          * A copy of an image inside a copy, as the photo of a thumbnail, that has another size than
          * in its component, with its `size`, the one in the component, and if it `covers` its
-         * board, which clips it, as a photo that a cover stretches to its size.
+         * board, as a photo that a cover stretches to its size: it is as large as the board, or
+         * larger if the board clips it.
          */
         private fun resizedPicture(
             objects: JsonObject,
@@ -1193,11 +1611,12 @@ internal object PenpotComponents {
             val covers: Boolean =
                 board != null &&
                     board.string("type") == "frame" &&
-                    board.boolean("showContent") != true &&
                     listOf("width", "height").all { key ->
                         val own: Double = layer.double(key) ?: return@all false
                         val size: Double = board.double(key) ?: return@all false
-                        own >= size - LayerSizeTolerance
+                        val isClipped: Boolean = board.boolean("showContent") != true
+                        own >= size - LayerSizeTolerance &&
+                            (isClipped || own <= size + LayerSizeTolerance)
                     }
             return JsonObject(
                 buildMap {
@@ -1216,6 +1635,15 @@ internal object PenpotComponents {
                     .mapNotNull { key -> shape[key]?.let { key to it } }
                     .toMap()
             )
+
+        /**
+         * The size that [main] has in the place of a [layer] of a copy: the one of the layer along
+         * the axis that it only fills, hugs or is stretched along.
+         */
+        private fun sizeIn(layer: JsonObject, main: JsonObject): JsonObject {
+            val axes: Set<String> = resizedAxes(layer, main)
+            return JsonObject(size(layer) + size(main).filterKeys { it in axes })
+        }
 
         /**
          * The `color` of a layer of a copy that isn't the one of its [main], by tokens and by
@@ -1240,78 +1668,27 @@ internal object PenpotComponents {
             )
         }
 
-        /** The color of the fill of a layer or of a text: its token, or its value without one. */
-        private fun fillColors(shape: JsonObject, byToken: Boolean = false): List<String> {
-            val token: String? = (shape["appliedTokens"] as? JsonObject)?.string("fill")
-            if (byToken && token != null) return listOf(token)
-            val content: JsonObject? = shape["content"] as? JsonObject
-            return if (content != null) {
-                textStyles(content).mapNotNull { it.string("fill")?.lowercase() }.distinct()
-            } else {
-                shape.objects("fills").mapNotNull { it.string("fillColor")?.lowercase() }
-            }
-        }
-
-        /** The style groups of a [layer] of a copy, besides its color, size and visibility. */
-        private fun layerStyleGroups(layer: JsonObject): List<String> =
-            if (layer.string("type") == "text") listOf(TextStyleGroup)
-            else OverridableTokens.keys.filter { it != "fill-group" }
-
-        /** Whether a layer of a copy has the style [group] of its [main], and its token. */
-        private fun sameLayerStyle(group: String, layer: JsonObject, main: JsonObject): Boolean {
-            fun JsonObject.withoutColor(): JsonElement? =
-                if (group != TextStyleGroup) style(group, this)
-                else
-                    JsonArray(
-                        (this["content"] as? JsonObject)?.let(::textStyles).orEmpty().map {
-                            JsonObject(it.filterKeys { key -> key != "fill" })
-                        }
-                    )
-            val keys: List<String> = OverridableTokens[group] ?: listOf("typography")
-            val tokens: JsonObject? = layer["appliedTokens"] as? JsonObject
-            val mainTokens: JsonObject? = main["appliedTokens"] as? JsonObject
-            return layer.withoutColor() == main.withoutColor() &&
-                keys.none { key ->
-                    val token: String? = tokens?.string(key)
-                    val mainToken: String? = mainTokens?.string(key)
-                    token != null && mainToken != null && token != mainToken
-                }
-        }
-
-        /**
-         * A layer of a copy is fixed at another size than in its [main]: the size of one that fills
-         * or hugs, or that is stretched by its constraints, follows the copy. The size of a layer
-         * named `fill` is the progress of its track, and the one of a text, its lines.
-         */
-        private fun resized(layer: JsonObject, main: JsonObject): Boolean {
-            if (layer.string("type") == "text") return false
-            if (main.string("name").orEmpty().trim().equals("fill", ignoreCase = true)) return false
-            fun resized(size: String, sizing: String, constraint: String): Boolean {
-                if ((layer.string(sizing) ?: "fix") != "fix") return false
-                if (layer.string(constraint) in StretchConstraints) return false
-                val token: String? = (layer["appliedTokens"] as? JsonObject)?.string(size)
-                val mainToken: String? = (main["appliedTokens"] as? JsonObject)?.string(size)
-                if (token != null && mainToken != null) return token != mainToken
-                val own: Double = layer.double(size) ?: return false
-                val value: Double = main.double(size) ?: return false
-                return abs(own - value) > LayerSizeTolerance
-            }
-            return resized("width", "layoutItemHSizing", "constraintsH") ||
-                resized("height", "layoutItemVSizing", "constraintsV")
-        }
-
         /**
          * The values of the [touched] style groups of the copy [shape] that a component takes as
          * parameters, its fills, strokes, corners, shadows, gap and padding, with their tokens;
          * null if it touches none of them.
          */
-        private fun overrides(shape: JsonObject, touched: List<String>): JsonObject? {
+        private fun overrides(
+            shape: JsonObject,
+            touched: List<String>,
+            isResized: Boolean = false,
+        ): JsonObject? {
             val groups: List<String> = touched.filter { it in OverridableGroups }
-            if (groups.isEmpty()) return null
+            val tokens: JsonObject? = shape["appliedTokens"] as? JsonObject
+            val others: List<String> =
+                listOf("width", "height").filter { isResized } +
+                    listOf("typography").filter { TextStyleGroup in touched }
+            val otherTokens: Map<String, JsonElement> = tokens.orEmpty().filterKeys { it in others }
+            if (groups.isEmpty() && otherTokens.isEmpty()) return null
             val out: MutableMap<String, JsonElement> = mutableMapOf()
             out["name"] = JsonPrimitive(shape.string("name").orEmpty())
             out["type"] = JsonPrimitive(shape.string("type").orEmpty())
-            val overriddenTokens: MutableMap<String, JsonElement> = mutableMapOf()
+            val overriddenTokens: MutableMap<String, JsonElement> = otherTokens.toMutableMap()
             groups.forEach { group ->
                 when (group) {
                     "fill-group" -> out["fills"] = JsonArray(shape.objects("fills").map(::fill))
@@ -1342,6 +1719,11 @@ internal object PenpotComponents {
                     overriddenTokens += groupTokens(group, shape)
                 }
             }
+            if (TextStyleGroup in touched) {
+                (shape["content"] as? JsonObject)?.let {
+                    out["textStyles"] = JsonArray(textStyles(it))
+                }
+            }
             if (overriddenTokens.isNotEmpty()) out["appliedTokens"] = JsonObject(overriddenTokens)
             return JsonObject(out)
         }
@@ -1351,64 +1733,6 @@ internal object PenpotComponents {
             shape.objects("shadow").let { shadows ->
                 shadows.isNotEmpty() && shadows.all { it.boolean("hidden") == true }
             }
-
-        /** The tokens of [shape] for the style [group], by property. */
-        private fun groupTokens(group: String, shape: JsonObject): JsonObject {
-            val keys: List<String> = OverridableTokens[group].orEmpty()
-            val tokens: JsonObject? = shape["appliedTokens"] as? JsonObject
-            return JsonObject(tokens.orEmpty().filterKeys { it in keys })
-        }
-
-        /**
-         * Whether the copy [shape] has the style [group] of its [main] shape, by value: a copy
-         * without the token of its main, or with a token of the same value, inherits it. False for
-         * the groups that are not compared.
-         */
-        private fun sameStyle(group: String, shape: JsonObject, main: JsonObject): Boolean {
-            val copyStyle: JsonElement = style(group, shape) ?: return false
-            return copyStyle == style(group, main)
-        }
-
-        /** The values of a style group of [shape], or null if it is not compared. */
-        private fun style(group: String, shape: JsonObject): JsonElement? {
-            fun values(vararg keys: String): Map<String, JsonElement> = keys.associateWith { key ->
-                shape[key] ?: JsonNull
-            }
-            val values: Map<String, JsonElement> =
-                when (group) {
-                    "fill-group" -> mapOf("fills" to JsonArray(shape.objects("fills")))
-                    "stroke-group" ->
-                        mapOf("strokes" to JsonArray(shape.objects("strokes").map(::uniformStroke)))
-                    "radius-group" ->
-                        listOf("r1", "r2", "r3", "r4").associateWith {
-                            JsonPrimitive(shape.double(it) ?: 0.0)
-                        }
-                    "shadow-group" -> mapOf("shadow" to JsonArray(shape.objects("shadow")))
-                    "layout-gap" -> values("layoutGap")
-                    "layout-padding" -> values("layoutPadding")
-                    "visibility-group" ->
-                        mapOf("hidden" to JsonPrimitive(shape.boolean("hidden") == true))
-                    "text-font-group",
-                    "text-content-attribute" ->
-                        mapOf(
-                            "styles" to
-                                JsonArray(
-                                    (shape["content"] as? JsonObject)?.let(::textStyles).orEmpty()
-                                )
-                        )
-                    else -> return null
-                }
-            return JsonObject(values).withoutIds().sorted()
-        }
-
-        /** A stroke without the width of each side when they are its width. */
-        private fun uniformStroke(stroke: JsonObject): JsonObject {
-            val width: JsonElement? = stroke["strokeWidth"]
-            val sides: List<JsonElement?> = StrokeWidthSides.map { stroke[it] }
-            val uniform: Boolean = sides.all { it == null || it.sorted() == width?.sorted() }
-            return if (uniform) JsonObject(stroke.filterKeys { it !in StrokeWidthSides })
-            else stroke
-        }
 
         private fun fill(fill: JsonObject): JsonObject =
             JsonObject(
@@ -1466,36 +1790,11 @@ internal object PenpotComponents {
                     }
                     stroke["strokeOpacity"]?.let { put("opacity", it) }
                     stroke["strokeWidth"]?.let { put("width", it) }
+                    PenpotSideBorder.of(stroke)?.let { put(PenpotSideBorder.Key, it) }
                     stroke["strokeAlignment"]?.let { put("alignment", it) }
                     stroke["strokeStyle"]?.let { put("style", it) }
                 }
             )
-
-        /**
-         * The distinct styles of the text spans, as a text with one style has one. The alignment is
-         * the one of their paragraph, the one that Penpot draws: a span can keep an old one.
-         */
-        private fun textStyles(content: JsonObject): List<JsonObject> {
-            val styles: MutableList<JsonObject> = mutableListOf()
-            fun walk(node: JsonObject, inherited: Map<String, JsonElement>) {
-                val text: String? = node.string("text")
-                val keys: List<String> =
-                    if (text == null) TextStyleKeys else TextStyleKeys - ParagraphStyleKey
-                val own: Map<String, JsonElement> =
-                    inherited + keys.mapNotNull { key -> node[key]?.let { key to it } }
-                if (text != null) {
-                    if (text.isNotEmpty()) {
-                        val fill: JsonElement? =
-                            node.objects("fills").firstOrNull()?.get("fillColor")
-                        styles += JsonObject(if (fill != null) own + ("fill" to fill) else own)
-                    }
-                    return
-                }
-                node.objects("children").forEach { walk(it, own) }
-            }
-            walk(content, emptyMap())
-            return styles.map { it.sorted().asObject("a text style") }.distinct()
-        }
 
         /**
          * The color token of each fill and stroke of [shape], or its value without one or if it is
@@ -1522,6 +1821,258 @@ internal object PenpotComponents {
                     (objects[id] as? JsonObject)?.let { colors(objects, it, byToken) }.orEmpty()
                 }
         }
+    }
+
+    /**
+     * The styles that a [layer] of a copy doesn't have as its [main], its layer in the component:
+     * its color, its other style groups, as `radius-group`, its opacity, its blur, and its size,
+     * the one of its [slot] if it is a copy swapped for another one. The value counts, not what
+     * Penpot marks as changed, which it does also with the value of the main.
+     */
+    fun changedStyles(
+        layer: JsonObject,
+        main: JsonObject,
+        slot: JsonObject = main,
+    ): List<String> {
+        if (layer.string("type") !in LayerTypes) return emptyList()
+        val own: String? = fillColors(layer, byToken = true).distinct().singleOrNull()
+        val inherited: String? = fillColors(main, byToken = true).distinct().singleOrNull()
+        val hasColor: Boolean =
+            own == inherited ||
+                (own?.startsWith("#") != false && fillColors(layer) == fillColors(main))
+        val hasPhoto: Boolean =
+            listOf(layer, main).any { shape ->
+                shape.objects("fills").any { it.containsKey("fillImage") }
+            }
+        return listOfNotNull("fill-group".takeUnless { hasColor || hasPhoto }) +
+            layerStyleGroups(layer).filterNot { sameLayerStyle(it, layer, main) } +
+            PenpotLayerEffects.changes(layer, main) +
+            listOfNotNull(
+                SizeGroup.takeIf { resized(layer, slot) || leastSizes(layer, slot).isNotEmpty() }
+            )
+    }
+
+    /** The color of the fill of a layer or of a text: its token, or its value without one. */
+    private fun fillColors(shape: JsonObject, byToken: Boolean = false): List<String> {
+        val token: String? = (shape["appliedTokens"] as? JsonObject)?.string("fill")
+        if (byToken && token != null) return listOf(token)
+        val content: JsonObject? = shape["content"] as? JsonObject
+        return if (content != null) {
+            textStyles(content).mapNotNull { it.string("fill")?.lowercase() }.distinct()
+        } else {
+            shape.objects("fills").mapNotNull { it.string("fillColor")?.lowercase() }
+        }
+    }
+
+    /** The style groups of a [layer] of a copy, besides its color, size and visibility. */
+    private fun layerStyleGroups(layer: JsonObject): List<String> =
+        if (layer.string("type") == "text") listOf(TextStyleGroup)
+        else OverridableTokens.keys.filter { it != "fill-group" }
+
+    /**
+     * Whether a layer of a copy has the style [group] of its [main], and its token. The value of a
+     * color or a shadow with the same token is the one of the theme that each file shows.
+     */
+    private fun sameLayerStyle(group: String, layer: JsonObject, main: JsonObject): Boolean {
+        val keys: List<String> = OverridableTokens[group] ?: listOf("typography")
+        val tokens: JsonObject? = layer["appliedTokens"] as? JsonObject
+        val mainTokens: JsonObject? = main["appliedTokens"] as? JsonObject
+        fun hasToken(key: String): Boolean =
+            tokens?.string(key).let { it != null && it == mainTokens?.string(key) }
+        if (group == "shadow-group" && hasToken("shadow")) return true
+        // The color of the glow of a picture is the one of the picture, which a copy can swap
+        val isGlow: Boolean =
+            group == "shadow-group" && PenpotPictureGlow.isMarked(main.string("name"))
+        fun JsonObject.withoutColor(): JsonElement? =
+            when {
+                isGlow ->
+                    JsonArray(
+                            objects("shadow").map { shadow ->
+                                val opacity: JsonElement? =
+                                    (shadow["color"] as? JsonObject)?.get("opacity")
+                                JsonObject(
+                                    shadow.filterKeys { it != "id" && it != "color" } +
+                                        ("opacity" to (opacity ?: JsonNull))
+                                )
+                            }
+                        )
+                        .sorted()
+                group == TextStyleGroup ->
+                    JsonArray(
+                        (this["content"] as? JsonObject)?.let(::textStyles).orEmpty().map {
+                            JsonObject(it.filterKeys { key -> key != "fill" })
+                        }
+                    )
+                group == "stroke-group" && hasToken("strokeColor") ->
+                    style(
+                        group,
+                        JsonObject(
+                            this +
+                                ("strokes" to
+                                    JsonArray(
+                                        objects("strokes").map { stroke ->
+                                            JsonObject(stroke.filterKeys { it !in StrokeColorKeys })
+                                        }
+                                    ))
+                        ),
+                    )
+                else -> style(group, this)
+            }
+        return layer.withoutColor() == main.withoutColor() &&
+            keys.none { key ->
+                val token: String? = tokens?.string(key)
+                val mainToken: String? = mainTokens?.string(key)
+                token != null && mainToken != null && token != mainToken
+            }
+    }
+
+    private fun resized(layer: JsonObject, main: JsonObject): Boolean =
+        resizedAxes(layer, main).isNotEmpty()
+
+    /**
+     * The `width` and the `height` that a [layer] of a copy fixes at another size than in its
+     * [main]: the size of one that fills or hugs, or that is stretched by its constraints, follows
+     * the copy. The size of a layer named `fill` is the progress of its track, and the one of a
+     * text, its lines. Another token with the size of the main draws the same, and so does the
+     * least size of a main that hugs.
+     */
+    private fun resizedAxes(layer: JsonObject, main: JsonObject): Set<String> {
+        if (layer.string("type") == "text") return emptySet()
+        if (main.string("name").orEmpty().trim().equals("fill", ignoreCase = true)) {
+            return emptySet()
+        }
+        fun resized(size: String, sizing: String, constraint: String): Boolean {
+            if ((layer.string(sizing) ?: "fix") != "fix") return false
+            if (layer.string(constraint) in StretchConstraints) return false
+            val token: String? = (layer["appliedTokens"] as? JsonObject)?.string(size)
+            val mainTokens: JsonObject? = main["appliedTokens"] as? JsonObject
+            val least: String? = mainTokens?.string("layoutItemMin${size.first().uppercase()}")
+            val isHug: Boolean = main.string(sizing) == "auto"
+            if (token != null && (token == mainTokens?.string(size) || isHug && token == least)) {
+                return false
+            }
+            val own: Double = layer.double(size) ?: return false
+            val value: Double = main.double(size) ?: return false
+            return abs(own - value) > LayerSizeTolerance
+        }
+        return setOfNotNull(
+            "width".takeIf { resized(it, "layoutItemHSizing", "constraintsH") },
+            "height".takeIf { resized(it, "layoutItemVSizing", "constraintsV") },
+        )
+    }
+
+    /**
+     * The least sizes of [main], by key, that a [layer] of a copy that hugs its content changes for
+     * its own, 0 for none.
+     */
+    private fun leastSizes(layer: JsonObject, main: JsonObject): Map<String, Double> =
+        mapOf("layoutItemMinW" to "layoutItemHSizing", "layoutItemMinH" to "layoutItemVSizing")
+            .filter { (least, sizing) ->
+                val own: Double = layer.double(least) ?: 0.0
+                layer.string(sizing) == "auto" &&
+                    main.string(sizing) == "auto" &&
+                    abs(own - (main.double(least) ?: 0.0)) > LayerSizeTolerance
+            }
+            .mapValues { (least) -> main.double(least) ?: 0.0 }
+
+    /** The size of [main], and its least ones that a [layer] of a copy changes. */
+    fun mainSize(layer: JsonObject, main: JsonObject): JsonObject =
+        JsonObject(
+            main.filterKeys { it == "width" || it == "height" } +
+                leastSizes(layer, main).mapValues { JsonPrimitive(it.value) }
+        )
+
+    /** The tokens of [shape] for the style [group], by property. */
+    private fun groupTokens(group: String, shape: JsonObject): JsonObject {
+        val keys: List<String> = OverridableTokens[group].orEmpty()
+        val tokens: JsonObject? = shape["appliedTokens"] as? JsonObject
+        return JsonObject(tokens.orEmpty().filterKeys { it in keys })
+    }
+
+    /**
+     * Whether the copy [shape] has the style [group] of its [main] shape, by value: a copy without
+     * the token of its main, or with a token of the same value, inherits it. False for the groups
+     * that are not compared.
+     */
+    private fun sameStyle(group: String, shape: JsonObject, main: JsonObject): Boolean {
+        val copyStyle: JsonElement = style(group, shape) ?: return false
+        return copyStyle == style(group, main)
+    }
+
+    /** The values of a style group of [shape], or null if it is not compared. */
+    private fun style(group: String, shape: JsonObject): JsonElement? {
+        fun values(vararg keys: String): Map<String, JsonElement> = keys.associateWith { key ->
+            shape[key] ?: JsonNull
+        }
+        val values: Map<String, JsonElement> =
+            when (group) {
+                "fill-group" -> mapOf("fills" to JsonArray(shape.objects("fills")))
+                "stroke-group" ->
+                    mapOf("strokes" to JsonArray(shape.objects("strokes").map(::uniformStroke)))
+                "radius-group" ->
+                    listOf("r1", "r2", "r3", "r4").associateWith {
+                        JsonPrimitive(shape.double(it) ?: 0.0)
+                    }
+                "shadow-group" -> mapOf("shadow" to JsonArray(shape.objects("shadow")))
+                "layout-gap" -> values("layoutGap")
+                "layout-padding" -> values("layoutPadding")
+                "visibility-group" ->
+                    mapOf("hidden" to JsonPrimitive(shape.boolean("hidden") == true))
+                "text-font-group",
+                "text-content-attribute" ->
+                    mapOf(
+                        "styles" to
+                            JsonArray(
+                                (shape["content"] as? JsonObject)?.let(::textStyles).orEmpty()
+                            )
+                    )
+                else -> return null
+            }
+        return JsonObject(values).withoutIds().sorted()
+    }
+
+    /** A stroke without the width of each side when they are its width. */
+    private fun uniformStroke(stroke: JsonObject): JsonObject {
+        val width: JsonElement? = stroke["strokeWidth"]
+        val sides: List<JsonElement?> = StrokeWidthSides.map { stroke[it] }
+        val uniform: Boolean = sides.all { it == null || it.sorted() == width?.sorted() }
+        return if (uniform) JsonObject(stroke.filterKeys { it !in StrokeWidthSides }) else stroke
+    }
+
+    /**
+     * The distinct styles of the text spans, as a text with one style has one, from the one of most of
+     * the text. The alignment is the one of their paragraph, the one that Penpot draws: a span can
+     * keep an old one.
+     */
+    private fun textStyles(content: JsonObject): List<JsonObject> {
+        val styles: MutableList<Pair<JsonObject, Int>> = mutableListOf()
+        fun walk(node: JsonObject, inherited: Map<String, JsonElement>) {
+            val text: String? = node.string("text")
+            val keys: List<String> =
+                if (text == null) TextStyleKeys else TextStyleKeys - ParagraphStyleKey
+            val own: Map<String, JsonElement> =
+                inherited + keys.mapNotNull { key -> node[key]?.let { key to it } }
+            if (text != null) {
+                if (text.isNotEmpty()) {
+                    // Penpot leaves the default font style out until a text is retyped
+                    val styled: Map<String, JsonElement> =
+                        if (own["fontStyle"].let { it != null && it !is JsonNull }) own
+                        else own + ("fontStyle" to JsonPrimitive("normal"))
+                    val fill: JsonElement? = node.objects("fills").firstOrNull()?.get("fillColor")
+                    val style: Map<String, JsonElement> =
+                        if (fill != null) styled + ("fill" to fill) else styled
+                    styles += JsonObject(style).sorted().asObject("a text style") to text.length
+                }
+                return
+            }
+            node.objects("children").forEach { walk(it, own) }
+        }
+        walk(content, emptyMap())
+        return styles
+            .groupBy({ (style, _) -> style }, { (_, length) -> length })
+            .entries
+            .sortedByDescending { (_, lengths) -> lengths.sum() }
+            .map { it.key }
     }
 
     /** The text style that Penpot reads from the paragraph, and not from its spans. */
@@ -1551,19 +2102,19 @@ internal object PenpotComponents {
             "layout-padding" to listOf("p1", "p2", "p3", "p4"),
         )
 
+    /** The keys of a stroke that a color token gives. */
+    private val StrokeColorKeys: Set<String> = setOf("strokeColor", "strokeOpacity")
+
     private val OverridableGroups: Set<String> = OverridableTokens.keys
 
     /** The style group of the corners. */
     private const val RadiusGroup: String = "radius-group"
 
-    /**
-     * The style groups of a layer of a copy whose values are kept, as its component can take them
-     * as parameters: its corners and its padding.
-     */
-    private val LayerParamGroups: Set<String> = setOf(RadiusGroup, "layout-padding")
+    /** The size of a layer among its styles. */
+    const val SizeGroup: String = "size"
 
     /** The style group of the font of a text. */
-    private const val TextStyleGroup: String = "text-font-group"
+    const val TextStyleGroup: String = "text-font-group"
 
     /** The end of the name of a layer whose content is the caller's: a list or a slot. */
     private val ContentMarks: List<String> = listOf("[]", "()")
@@ -1597,7 +2148,7 @@ internal object PenpotComponents {
         }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun print(element: JsonElement): String {
+    fun print(element: JsonElement): String {
         val printer = Json {
             prettyPrint = true
             prettyPrintIndent = "  "

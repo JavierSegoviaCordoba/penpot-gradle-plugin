@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 13 503 503'%3E%3Cstyle%3Esvg{color:%2315181f}@media(prefers-color-scheme:dark){svg{color:%23eceef3}}%3C/style%3E%3Cmask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='512' height='512'%3E%3Cpath d='M0 0H512V512H0Z' fill='%23fff'/%3E%3Cpath transform='translate(322 365) rotate(45) scale(1.15)' d='M-50-106V100A50 50 0 0 0 50 100V-106H56A22 22 0 0 0 56-150H-56A22 22 0 0 0-56-106Z' stroke='%23000' stroke-width='46' stroke-linejoin='round' fill='%23000'/%3E%3Cpath transform='translate(322 365) rotate(45) scale(1.15)' d='M-50-106V100A50 50 0 0 0 50 100V-106H56A22 22 0 0 0 56-150H-56A22 22 0 0 0-56-106Z' fill='%23000'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Cpath transform='translate(-30 14) scale(18.2)' fill='currentColor' d='M7.654 0 5.13 3.554v2.01L2.934 6.608l-0.02 -0.009v13.109l8.563 4.045L12 24l0.523 -0.247 8.563 -4.045V6.6l-0.017 0.008 -2.196 -1.045V3.555l-0.077 -0.108L16.349 0.001l-2.524 3.554v0.004L11.989 0.973l-1.823 2.566 -0.065 -0.091zm0.447 2.065 0.976 1.374H6.232l0.964 -1.358zm8.694 0 0.976 1.374h-2.845l0.965 -1.358zm-4.36 0.971 0.976 1.375h-2.845l0.965 -1.359zM5.962 4.132h1.35v4.544l-1.35 -0.638Zm2.042 0h1.343v5.506l-1.343 -0.635zm6.652 0h1.35V9l-1.35 0.637V4.132zm2.042 0h1.343v3.905l-1.343 0.634zm-6.402 0.972h1.35v5.62l-1.35 -0.638zm2.042 0h1.343v4.993l-1.343 0.634zm6.534 1.493 1.188 0.486 -1.188 0.561zM5.13 6.6v1.047l-1.187 -0.561ZM3.96 8.251l7.517 3.55v10.795l-7.516 -3.55zm16.08 0v10.794l-7.517 3.55V11.802z'/%3E%3C/g%3E%3CclipPath id='c'%3E%3Cpath transform='translate(322 365) rotate(45) scale(1.15)' d='M-50-106V100A50 50 0 0 0 50 100V-106H56A22 22 0 0 0 56-150H-56A22 22 0 0 0-56-106Z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 380H512V512H0Z' fill='%235cd9b1'/%3E%3Cpath d='M0 380H512' stroke='currentColor' stroke-width='17'/%3E%3C/g%3E%3Cg transform='translate(322 365) rotate(45) scale(1.15)' stroke='currentColor' fill='none' stroke-linejoin='round'%3E%3Cpath stroke-width='17' d='M-50-106V100A50 50 0 0 0 50 100V-106H56A22 22 0 0 0 56-150H-56A22 22 0 0 0-56-106H20'/%3E%3Cpath stroke-width='11' d='M-50 -82H-14M-50 -65H-28M-50 -48H-14M-50 -31H-28M-50 -14H-14M-50 3H-28'/%3E%3C/g%3E%3Ccircle cx='224' cy='430' r='11' fill='%23ffd35c' stroke='currentColor' stroke-width='11'/%3E%3Ccircle cx='290' cy='420' r='11' fill='%23ffd35c' stroke='currentColor' stroke-width='11'/%3E%3Ccircle cx='252' cy='470' r='11' fill='%23ffd35c' stroke='currentColor' stroke-width='11'/%3E%3Ccircle cx='420' cy='158' r='13' fill='%23ffd35c' stroke='currentColor' stroke-width='12'/%3E%3Ccircle cx='470' cy='112' r='13' fill='%23ffd35c' stroke='currentColor' stroke-width='12'/%3E%3Ccircle cx='482' cy='180' r='19' fill='%23ffd35c' stroke='currentColor' stroke-width='14'/%3E%3C/svg%3E">
+<title>Penpot Tests</title>
+<style>
+PENPOT_REPORT_STYLE
+</style>
+</head>
+<body>
+<aside>
+  <div class="top">
+    <div class="head"><h1 id="title"></h1><button id="theme"></button></div>
+    <div class="bar" id="bar"></div>
+    <div class="sum" id="sum"></div>
+    <input type="search" id="find">
+    <div class="filters" id="filters"></div>
+  </div>
+  <nav id="tree"></nav>
+</aside>
+<main>
+  <header><div><div class="path" id="path"></div><h2 id="name"></h2><p id="why"></p></div><span id="chip"></span><div id="axes"></div><div class="seg" id="steps"><button id="back"></button><span id="place"></span><button id="next"></button></div></header>
+  <div class="tools"><div class="seg" id="modes"></div><label class="range" id="range"><span></span><input type="range" min="0" max="100" value="50"></label><span class="gap"></span><div class="seg" id="zooms"></div></div>
+  <div class="stage" id="stage"></div>
+  <div class="strip" id="strip"></div>
+</main>
+<script id="data" type="application/json">PENPOT_TEST_DATA</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id)
+const T = { title:'Penpot Tests', home:'Summary', notHere:'Not compared', notCompared:'This one is not compared in', back:'Previous (\u2190)', next:'Next (\u2192)', worst:'Most different', worstHelp:'the worst state of each one', failing:'failing', found:'found', clean:'All pass', differ:'different', find:'Find a component or a state', all:'All', bad:'Failing', side:'Side', swipe:'Swipe', onion:'Onion', blink:'Blink', red:'Diff', math:'Subtract', penpot:'Penpot', app:'App', fit:'Fit', toLight:'Light mode', toDark:'Dark mode', ok:'Equal', passes:'Passes', fails:'Fails', none:'No result', of:'of', pass:'pass', nothing:'Nothing matches that filter.', noApp:'The app did not draw this state.', noPenpot:'The picture of Penpot is missing.', components:'Components', assets:'Icons and images', screens:'Screens', tokens:'Tokens', sizes:'Different sizes' }
+// The icon of the page, with the ink of the theme of the page and not the one of the browser
+const LOGO = decodeURIComponent(document.querySelector("link[rel=icon]").href.split(",").slice(1).join(",")).replace(/<style>.*?<.style>/, "")
+const HELP = { side:'Penpot and the app side by side', swipe:'Drag the line: Penpot on the left, the app on the right', onion:'The app over Penpot, see-through', blink:'Penpot and the app in turns', red:'The different pixels in red', math:'One picture minus the other: black is equal' }
+const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`
+const ICONS = {
+  moon:icon('<path fill="currentColor" d="M14 9.6A6.3 6.3 0 1 1 6.4 2 5.6 5.6 0 0 0 14 9.6Z"/>'),
+  sun:icon('<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.4M8 13.6V15M1 8h1.4M13.6 8H15M3 3l1 1M12 12l1 1M13 3l-1 1M4 12l-1 1"/>'),
+  side:icon('<rect x="1.5" y="3" width="5.5" height="10" rx="1.2"/><rect x="9" y="3" width="5.5" height="10" rx="1.2"/>'),
+  swipe:icon('<path d="M8 1.5v13M5 5.5 2.5 8 5 10.5M11 5.5 13.5 8 11 10.5"/>'),
+  onion:icon('<rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/><rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor" fill-opacity=".3"/>'),
+  blink:icon('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.8"/>'),
+  red:icon('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 5v4M6 7h4M6 11h4"/>'),
+  math:icon('<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>'),
+  bad:icon('<circle cx="8" cy="8" r="6.5"/><path d="m5.8 5.8 4.4 4.4m0-4.4-4.4 4.4"/>'),
+  all:icon('<path d="M5.5 4h9M5.5 8h9M5.5 12h9M2 4h.01M2 8h.01M2 12h.01"/>'),
+}
+const KINDS = ['tokens','assets','components','screens'], MODES = ['side','swipe','onion','blink','red','math'], ZOOMS = ['fit',1,2,4], num = n => n.toLocaleString('en', { maximumFractionDigits:3 })
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c])
+const kindOf = i => i.type === 'unchanged' ? '' : i.type === 'changed' ? 'bad' : 'none'
+const worst = l => l.some(i => kindOf(i) === 'bad') ? 'bad' : l.some(i => kindOf(i) === 'none') ? 'none' : ''
+const S = { mode:'swipe', zoom:'fit', at:{ swipe:50, onion:50 }, filter:D.some(i => i.type !== 'unchanged') ? 'bad' : 'all', find:'', open:new Map(), path:decodeURIComponent(location.hash.slice(1)) }
+// What the design can change as a whole, as its theme or its density: found in the pictures, with any number of values
+const AXES = new Map()
+D.forEach(i => Object.entries(i.modes || {}).forEach(([a, v]) => { AXES.has(a) || AXES.set(a, []); AXES.get(a).includes(v) || AXES.get(a).push(v) }))
+S.modes = Object.fromEntries([...AXES].map(([a, l]) => [a, D.find(i => i.path === S.path)?.modes?.[a] ?? l[0]]))
+const isIn = (i, modes) => Object.entries(i.modes || {}).every(([a, v]) => modes[a] === v)
+let V = D.filter(i => isIn(i, S.modes)), shown = []
+const same = (i, modes) => D.find(o => o.kind === i.kind && o.name === i.name && o.state === i.state && isIn(o, modes))
+function turnTo(axis, value) { const i = current(); S.modes = { ...S.modes, [axis]:value }; const o = i && same(i, S.modes); if (o) S.path = o.path; all(); if (o) history.replaceState(null, '', '#' + encodeURIComponent(o.path)) }
+const part = i => i.percent ?? 100 * i.pixels / Math.max(1, i.total)
+const pct = i => i.type === 'unchanged' && i.percent == null ? i.pixels ? T.passes : '0 %' : num(Math.max(.001, part(i))) + ' %'
+
+function filtered() {
+  const words = S.find.toLowerCase().split(/\s+/).filter(Boolean)
+  return V.filter(i => (S.filter === 'all' || i.type !== 'unchanged') && words.every(w => (i.kind + ' ' + i.name + ' ' + i.state).toLowerCase().includes(w)))
+}
+const current = () => S.path ? D.find(i => i.path === S.path) : undefined
+function groups(list, key) { const m = new Map(); list.forEach(i => { const k = key(i); m.has(k) || m.set(k, []); m.get(k).push(i) }); return [...m] }
+const failing = l => l.filter(i => i.type !== 'unchanged').length
+const count = l => { const n = failing(l); return `<span class="n ${n ? 'bad' : ''}">${n && n < l.length ? n + ' ' + T.of + ' ' : ''}${l.length}</span>` }
+const byWorst = (a, b) => (failing(b[1]) > 0) - (failing(a[1]) > 0) || a[0].localeCompare(b[0])
+
+function tree() {
+  const now = current(), inside = now && now.kind + '/' + now.group
+  const fold = (key, open, extra) => `<details data-key="${esc(key)}" ${extra || ''} ${S.find || (S.open.get(key) ?? open) ? 'open' : ''}>`
+  // Always the four kinds, in the same order and with the same numbers: the filter only changes what is inside
+  const kinds = KINDS.filter(k => D.some(i => i.kind === k)).map(k => [k, V.filter(i => i.kind === k)]).map(([k, l]) => [k, l, S.find || failing(l) ? shown.filter(i => i.kind === k) : l]).filter(([, every, l]) => l.length || !every.length && !S.find)
+  $('tree').innerHTML = kinds.map(([kind, every, l]) => fold(kind, failing(every) > 0, 'class="kind"') + `<summary><span>${esc(T[kind])}</span>${every.length ? count(every) + `<span class="dot ${worst(every)}"></span>` : `<span class="n">${T.notHere}</span>`}</summary>` + groups(l, i => i.group).sort(byWorst).map(([group, m]) => {
+    const key = kind + '/' + group
+    return fold(key, inside === key) + `<summary><span>${esc(group || T[kind] || kind)}</span>${count(m)}</summary>` +
+      groups(m, i => i.name).sort(byWorst).map(([name, s]) => `<button class="item" data-path="${esc(s[0].path)}" aria-current="${!!now && now.kind === kind && now.name === name}"><span class="dot ${worst(s)}"></span><span>${esc(s[0].short)}</span>${count(s)}</button>`).join('') + '</details>'
+  }).join('') + '</details>').join('') || `<p class="empty">${T.nothing}</p>`
+}
+// In the order of the index: what the arrows go through
+const order = (list = shown) => groups(list, i => i.kind).sort((a, b) => KINDS.indexOf(a[0]) - KINDS.indexOf(b[0])).flatMap(([, l]) => groups(l, i => i.group).sort(byWorst).flatMap(([, m]) => groups(m, i => i.name).sort(byWorst).flatMap(([, s]) => s)))
+function near(step) { const l = order(), n = l.indexOf(current()); if (n >= 0) return l[n + step]
+  // One that the filter leaves out: from its place in the whole index to the closest one of the filter
+  const every = order(V), at = every.indexOf(current())
+  return step > 0 ? every.slice(at + 1).find(i => shown.includes(i)) : every.slice(0, Math.max(0, at)).findLast(i => shown.includes(i))
+}
+function move(step) { const o = near(step); if (!o) return; go(o.path); document.querySelector('.item[aria-current=true]')?.scrollIntoView({ block:'nearest' }) }
+function steps() {
+  const n = order().indexOf(current())
+  $('place').textContent = n < 0 ? num(shown.length) + ' ' + (S.filter === 'bad' ? T.failing : T.found) : num(n + 1) + ' ' + T.of + ' ' + num(shown.length)
+  $('back').disabled = !near(-1); $('next').disabled = !near(1)
+}
+const siblings = i => (shown.includes(i) ? shown : V).filter(o => o.kind === i.kind && o.name === i.name)
+const picture = o => `<div style="background-image:url('${encodeURI(o.penpot || o.app || '').replace(/'/g,'%27')}')"></div>`
+function home() {
+  const cards = KINDS.filter(k => D.some(i => i.kind === k)).map(k => [k, V.filter(i => i.kind === k)]).map(([k, l]) => {
+    if (!l.length) return `<div class="card none"><span>${T[k]}</span><b>–</b><span>${T.notHere}</span></div>`
+    const n = failing(l), ok = 100 * (l.length - n) / l.length
+    return `<button class="card" data-kind="${k}"><span>${T[k]}</span><b>${num(l.length - n)} <small>${T.of} ${num(l.length)}</small></b><div class="bar"><i style="width:${ok}%"></i><b style="width:${100 - ok}%"></b></div><span class="${n ? 'bad' : 'good'}">${n ? num(n) + ' ' + T.failing : T.clean}</span></button>`
+  }).join('')
+  const most = groups(V.filter(i => i.type !== 'unchanged'), i => i.kind + '/' + i.name).map(([, l]) => [l.toSorted((a, b) => part(b) - part(a))[0], l.length]).sort((a, b) => part(b[0]) - part(a[0]))
+  const list = most.map(([o, n]) => `<button class="state" data-path="${esc(o.path)}" title="${esc(o.name)}">${picture(o)}<p>${esc(o.short)}</p><small><span class="dot ${kindOf(o)}"></span>${pct(o)} · ${n} ${T.failing}</small></button>`).join('')
+  $('path').textContent = $('why').textContent = ''; $('name').textContent = T.home; $('chip').textContent = ''
+  $('stage').innerHTML = `<div class="cards">${cards}</div>` + (list && `<section><h3>${T.worst} <span>${T.worstHelp}</span></h3><div class="worst">${list}</div></section>`)
+}
+function strip() {
+  const i = current(); if (!i) return $('strip').innerHTML = ''
+  $('strip').innerHTML = siblings(i).map(o => `<button class="state" data-path="${esc(o.path)}" aria-current="${o === i}" title="${esc(o.state)}">${picture(o)}<p>${esc(o.state)}</p><small><span class="dot ${kindOf(o)}"></span>${pct(o)}</small></button>`).join('')
+  $('strip').querySelector('[aria-current=true]')?.scrollIntoView({ block:'nearest', inline:'center' })
+}
+function stage() {
+  const i = current(), box = $('stage')
+  $('range').style.display = S.mode === 'onion' || S.mode === 'swipe' ? '' : 'none'; $('range').firstChild.textContent = T.app; $('range').lastChild.value = S.at[S.mode] ?? 50
+  document.querySelector('main').classList.toggle('home', !i)
+  if (!i) return home()
+  steps()
+  $('path').textContent = (T[i.kind] || i.kind) + ' / ' + i.name; $('name').textContent = i.state
+  $('why').textContent = isIn(i, S.modes) ? (i.causes || []).join(' · ') : ''
+  if (!isIn(i, S.modes)) { $('chip').className = 'chip none'; $('chip').textContent = T.notHere; box.innerHTML = `<p class="empty">${T.notCompared} ${esc(Object.values(S.modes).join(', '))}.</p>`; return }
+  const k = kindOf(i); $('chip').className = 'chip ' + k
+  $('chip').textContent = (k === 'bad' ? T.fails : k ? T.none : i.pixels ? T.passes : T.ok) + (i.sizes ? ' · ' + T.sizes : k === 'bad' ? ` · ${pct(i)} ${T.differ}` : '')
+  if (!i.app || !i.penpot) { box.innerHTML = `<div class="views">${i.penpot || i.app ? view([[i.penpot || i.app]], i, i.penpot ? T.penpot : T.app, 1) : ''}<p class="empty">${i.penpot ? T.noApp : T.noPenpot}</p></div>`; return }
+  const side = S.mode === 'side'
+  box.innerHTML = '<div class="views">' + (side ? view([[i.penpot]], i, T.penpot, 2) + view([[i.app]], i, T.app, 2)
+    : S.mode === 'red' ? view([[i.red || i.penpot]], i, T.red, 1)
+    : view([[i.penpot], [i.app, 'over']], i, '', 1, S.mode)) + '</div>'
+}
+function view(images, i, caption, columns, mode = '') {
+  const s = $('stage'), px = 1 / i.scale, fit = Math.min((s.clientWidth - 60 - 28 * (columns - 1)) / columns / i.width, (s.clientHeight - 96) / i.height, 4 * px)
+  const z = S.zoom === 'fit' ? Math.max(fit, .05) : S.zoom * px, labels = mode === 'swipe' ? `<hr><span class="tag l">${T.penpot}</span><span class="tag r">${T.app}</span>` : ''
+  return `<figure><div class="box ${mode} ${z >= 1.5 ? 'sharp' : ''}" style="width:${i.width * z}px;height:${i.height * z}px;--at:${place(mode)}">${images.map(([src, c]) => `<img class="${c || ''}" src="${encodeURI(src)}" alt="" draggable="false">`).join('')}${labels}</div>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`
+}
+function controls() {
+  $('modes').innerHTML = MODES.map(m => `<button data-mode="${m}" aria-pressed="${S.mode === m}" title="${HELP[m]} (${MODES.indexOf(m) + 1})">${ICONS[m]}${T[m]}</button>`).join('')
+  $('zooms').innerHTML = ZOOMS.map(z => `<button data-zoom="${z}" aria-pressed="${String(S.zoom) === String(z)}">${z === 'fit' ? T.fit : z + '×'}</button>`).join('')
+  $('filters').innerHTML = ['bad','all'].map(f => `<button data-filter="${f}" aria-pressed="${S.filter === f}">${ICONS[f]}${T[f]} ${num(f === 'bad' ? failing(V) : V.length)}</button>`).join('')
+}
+function all() { V = D.filter(i => isIn(i, S.modes)); shown = filtered(); controls(); axes(); total(); tree(); layout() }
+function go(path) { S.path = path; history.pushState(null, '', path ? '#' + encodeURIComponent(path) : location.pathname + location.search); tree(); layout() }
+function axes() {
+  $('axes').innerHTML = [...AXES].filter(([, l]) => l.length > 1).map(([a, l]) => {
+    const bad = v => failing(D.filter(i => i.modes?.[a] === v && isIn({ modes:{ ...i.modes, [a]:S.modes[a] } }, S.modes)))
+    return l.length > 3
+      ? `<label class="axis">${esc(a)} <select data-axis="${esc(a)}">${l.map(v => `<option ${S.modes[a] === v ? 'selected' : ''} value="${esc(v)}">${esc(v)}${bad(v) ? ` · ${num(bad(v))} ${T.failing}` : ''}</option>`).join('')}</select></label>`
+      : `<div class="seg" role="group" aria-label="${esc(a)}">${l.map(v => `<button data-axis="${esc(a)}" data-value="${esc(v)}" aria-pressed="${S.modes[a] === v}" title="${esc(a)}: ${esc(v)}${bad(v) ? ` · ${num(bad(v))} ${T.failing}` : ''}">${esc(v)}</button>`).join('')}</div>`
+  }).join('')
+}
+function total() {
+  const good = V.filter(i => i.type === 'unchanged').length, bad = V.filter(i => kindOf(i) === 'bad').length, share = n => 100 * n / Math.max(1, V.length)
+  $('bar').innerHTML = `<i style="width:${share(good)}%"></i><b style="width:${share(bad)}%"></b><u style="width:${share(V.length - good - bad)}%"></u>`
+  $('sum').innerHTML = `<strong>${num(good)}</strong> ${T.of} ${num(V.length)} ${T.pass}`
+}
+// The strip first, as it leaves the height of the stage
+function layout() { document.querySelector('main').classList.toggle('home', !current()); strip(); stage() }
+const place = mode => mode === 'onion' ? S.at.onion / 100 : (S.at[mode] ?? 50) + '%'
+function at(v) { if (!(S.mode in S.at)) return; S.at[S.mode] = Math.max(0, Math.min(100, v)); $('range').lastChild.value = S.at[S.mode]; document.querySelector('.box.swipe,.box.onion')?.style.setProperty('--at', place(S.mode)) }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.id === 'back') move(-1)
+  else if (b.id === 'next') move(1)
+  else if (b.id === 'home') { go(''); $('stage').scrollTop = 0 }
+  else if (b.dataset.kind) { const k = b.dataset.kind; KINDS.forEach(o => S.open.set(o, o === k)); all(); $('tree').scrollTop = 0 }
+  else if (b.dataset.path) go(b.dataset.path)
+  else if (b.dataset.axis) turnTo(b.dataset.axis, b.dataset.value)
+  else if (b.dataset.mode) { S.mode = b.dataset.mode; controls(); stage() }
+  else if (b.dataset.zoom) { S.zoom = b.dataset.zoom === 'fit' ? 'fit' : +b.dataset.zoom; controls(); stage() }
+  else if (b.dataset.filter) { S.filter = b.dataset.filter; all() }
+  else if (b.id === 'theme') turn(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+})
+$('tree').addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; d && S.open.set(d.dataset.key, !d.open) })
+const drag = e => { const r = $('stage').querySelector('.swipe')?.getBoundingClientRect(); r && at(100 * (e.clientX - r.left) / r.width) }
+let held = null
+$('stage').addEventListener('pointerdown', e => { if (e.button || !e.target.closest('.swipe')) return; e.preventDefault(); held = e.pointerId; $('stage').setPointerCapture(held); drag(e) })
+$('stage').addEventListener('pointermove', e => { if (e.pointerId === held) drag(e) })
+for (const end of ['pointerup', 'pointercancel']) $('stage').addEventListener(end, () => { held = null })
+$('stage').addEventListener('dragstart', e => e.preventDefault())
+if (S.path && D.some(i => i.path === S.path && i.type === 'unchanged' && failing(D.filter(o => o.kind === i.kind)))) S.filter = 'all'
+$('range').lastChild.addEventListener('input', e => at(+e.target.value))
+$('axes').addEventListener('change', e => turnTo(e.target.dataset.axis, e.target.value))
+$('find').addEventListener('input', e => { S.find = e.target.value; all() })
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return
+  const m = MODES[+e.key - 1]; if (m) { S.mode = m; controls(); stage(); return }
+  if (e.key === '/') { e.preventDefault(); $('find').focus(); return }
+  const step = { ArrowRight:1, ArrowLeft:-1 }[e.key], jump = { ArrowDown:1, ArrowUp:-1 }[e.key], i = current(); if (!step && !jump) return
+  e.preventDefault()
+  if (step) move(step)
+  else { const l = [...document.querySelectorAll('.item')], o = l[l.findIndex(x => x.getAttribute('aria-current') === 'true') + jump]; if (o) { go(o.dataset.path); document.querySelector('.item[aria-current=true]')?.scrollIntoView({ block:'nearest' }) } }
+})
+addEventListener('resize', stage)
+addEventListener('popstate', () => { S.path = decodeURIComponent(location.hash.slice(1)); const i = current(); if (i) S.modes = { ...S.modes, ...i.modes }; all() })
+// The new theme grows in a circle from its button
+function turn(t) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return paint(t)
+  const b = $('theme').getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  document.startViewTransition(() => paint(t)).ready.then(() => {
+    document.documentElement.animate({ clipPath:[`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration:520, easing:'cubic-bezier(.4,0,.2,1)', pseudoElement:'::view-transition-new(root)' })
+    $('theme').firstChild.animate({ transform:['rotate(-90deg) scale(.4)', 'none'] }, { duration:520, easing:'cubic-bezier(.2,.8,.2,1)' })
+  }).catch(() => {})
+}
+function paint(t) { document.documentElement.dataset.theme = t; $('theme').innerHTML = ICONS[t === 'dark' ? 'moon' : 'sun']; $('theme').title = $('theme').ariaLabel = t === 'dark' ? T.toLight : T.toDark }
+paint(matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')
+$('title').innerHTML = `<button id="home" title="${T.home}">${LOGO}${T.title}</button>`; $('find').placeholder = T.find; $('find').ariaLabel = T.find
+for (const [id, d, t] of [['back', 'M10 3.5 5.5 8l4.5 4.5', T.back], ['next', 'M6 3.5 10.5 8 6 12.5', T.next]]) { $(id).innerHTML = icon(`<path d="${d}"/>`); $(id).title = $(id).ariaLabel = t }
+all()
+</script>
+</body>
+</html>

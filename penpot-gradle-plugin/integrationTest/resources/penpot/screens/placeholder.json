@@ -1,0 +1,115 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Report",
+      "width": "narrow",
+      "root": {
+        "name": "Report [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "fields",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutWrapType": "wrap",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "children": [
+              {
+                "name": "subject",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": "Late check-in"
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "text",
+                    "text": "Your subject",
+                    "hidden": true
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              },
+              {
+                "name": "status",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": "Waiting for the guest to answer"
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "text",
+                    "text": " ",
+                    "hidden": true
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "marks": [
+                  "@text-field: multiline"
+                ],
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              },
+              {
+                "name": "notes",
+                "type": "frame",
+                "copy": {
+                  "component": "Inputs / field",
+                  "group": "Inputs"
+                },
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "text",
+                    "text": "Example",
+                    "hidden": true
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "text",
+                    "text": "Your notes"
+                  }
+                ],
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "layoutItemMinW": 48,
+                "appliedTokens": {
+                  "layoutItemMinW": "size.md"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "components": {},
+  "images": {}
+}

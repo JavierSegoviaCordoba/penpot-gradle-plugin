@@ -1,0 +1,362 @@
+{
+  "components": {
+    "Calendar / calendar-day": [
+      {
+        "annotation": "",
+        "properties": {
+          "purpose": "events",
+          "selected": "no",
+          "state": "none"
+        },
+        "root": {
+          "name": "calendar-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#1C2B33",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "dot",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "",
+        "properties": {
+          "purpose": "events",
+          "selected": "yes",
+          "state": "none"
+        },
+        "root": {
+          "name": "calendar-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "dot",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "",
+        "properties": {
+          "purpose": "status",
+          "selected": "no",
+          "state": "balanced"
+        },
+        "root": {
+          "name": "calendar-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#1C2B33",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "",
+        "properties": {
+          "purpose": "status",
+          "selected": "no",
+          "state": "variance"
+        },
+        "root": {
+          "name": "calendar-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "",
+        "properties": {
+          "purpose": "holiday",
+          "selected": "no",
+          "state": "none"
+        },
+        "root": {
+          "name": "calendar-day",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#1C2B33",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "day",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / chip": [
+      {
+        "annotation": "",
+        "properties": {
+          "tone": "accent"
+        },
+        "root": {
+          "name": "chip",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "annotation": "",
+        "properties": {
+          "tone": "plain"
+        },
+        "root": {
+          "name": "chip",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 12,
+            "p3": 12,
+            "p4": 12
+          },
+          "fills": [
+            {
+              "color": "#1C2B33",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.ink",
+            "p1": "space.sm",
+            "p2": "space.sm",
+            "p3": "space.sm",
+            "p4": "space.sm"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

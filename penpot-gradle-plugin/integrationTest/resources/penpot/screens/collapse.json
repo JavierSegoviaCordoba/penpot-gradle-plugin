@@ -1,0 +1,87 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Bookings",
+      "width": "narrow",
+      "root": {
+        "name": "Bookings [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "header",
+            "type": "frame",
+            "layout": "flex",
+            "layoutFlexDir": "row",
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "children": [
+              {
+                "name": "title",
+                "type": "text",
+                "growType": "auto-height",
+                "layoutItemHSizing": "fill",
+                "layoutItemVSizing": "auto",
+                "appliedTokens": {
+                  "fill": "color.ink",
+                  "typography": "type.body",
+                  "layoutItemMinW": "size.md"
+                },
+                "text": "Bookings",
+                "layoutItemMinW": 48
+              },
+              {
+                "name": "actions",
+                "type": "frame",
+                "layout": "flex",
+                "layoutFlexDir": "row",
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto",
+                "children": [
+                  {
+                    "name": "new booking",
+                    "type": "frame",
+                    "marks": [
+                      "@collapse: label"
+                    ],
+                    "copy": {
+                      "component": "Inputs / button",
+                      "group": "Inputs",
+                      "annotation": "@clickable: button"
+                    },
+                    "layoutItemHSizing": "auto",
+                    "layoutItemVSizing": "auto",
+                    "children": [
+                      {
+                        "name": "icon",
+                        "type": "frame",
+                        "copy": {
+                          "component": "Icons / icon",
+                          "group": "Icons",
+                          "properties": {
+                            "name": "plus"
+                          }
+                        },
+                        "width": 24,
+                        "height": 24
+                      },
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "New"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "layoutWrapType": "wrap"
+          }
+        ]
+      }
+    }
+  ]
+}

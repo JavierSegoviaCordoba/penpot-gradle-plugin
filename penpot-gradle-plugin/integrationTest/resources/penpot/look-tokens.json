@@ -1,0 +1,136 @@
+{
+  "base": {
+    "space": {
+      "md": {
+        "$type": "spacing",
+        "$value": "16"
+      }
+    },
+    "radius": {
+      "md": {
+        "$type": "borderRadius",
+        "$value": "10"
+      }
+    },
+    "size": {
+      "icon": {
+        "$type": "sizing",
+        "$value": "24"
+      }
+    },
+    "border": {
+      "thin": {
+        "$type": "borderWidth",
+        "$value": "1"
+      }
+    },
+    "type": {
+      "body": {
+        "$type": "typography",
+        "$value": {
+          "fontFamilies": [
+            "Roboto"
+          ],
+          "fontSizes": "16",
+          "fontWeights": "500",
+          "lineHeights": "1.2"
+        }
+      },
+      "title": {
+        "$type": "typography",
+        "$value": {
+          "fontFamilies": [
+            "Roboto"
+          ],
+          "fontSizes": "24",
+          "fontWeights": "500",
+          "lineHeights": "1.2"
+        }
+      },
+      "display": {
+        "$type": "typography",
+        "$value": {
+          "fontFamilies": [
+            "Roboto"
+          ],
+          "fontSizes": "40",
+          "fontWeights": "500",
+          "lineHeights": "1.2"
+        }
+      }
+    }
+  },
+  "light": {
+    "color": {
+      "surface": {
+        "$type": "color",
+        "$value": "#FFFFFF"
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#1C2B33"
+      },
+      "main": {
+        "$type": "color",
+        "$value": "#205075"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "#F5C518"
+      },
+      "tint": {
+        "$type": "color",
+        "$value": "#E1EEF6"
+      }
+    }
+  },
+  "dark": {
+    "color": {
+      "surface": {
+        "$type": "color",
+        "$value": "#101A20"
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#F2F6F8"
+      },
+      "main": {
+        "$type": "color",
+        "$value": "#9CCBE8"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "#F5C518"
+      },
+      "tint": {
+        "$type": "color",
+        "$value": "#1D2A32"
+      }
+    }
+  },
+  "$themes": [
+    {
+      "name": "Light",
+      "group": "Mode",
+      "selectedTokenSets": {
+        "base": "enabled",
+        "light": "enabled"
+      }
+    },
+    {
+      "name": "Dark",
+      "group": "Mode",
+      "selectedTokenSets": {
+        "base": "enabled",
+        "dark": "enabled"
+      }
+    }
+  ],
+  "$metadata": {
+    "tokenSetOrder": [
+      "base",
+      "light",
+      "dark"
+    ]
+  }
+}

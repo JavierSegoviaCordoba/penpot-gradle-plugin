@@ -68,13 +68,10 @@ internal fun PenpotGeneratedComponents.textReport(): String = buildString {
 }
 
 /**
- * The error of `strict`: every violation, by component, with how to fix it in Penpot, where the
- * report is, and how to update the committed components.
+ * The error of `strict`: every violation, by component, with how to fix it in Penpot, and where
+ * the report is.
  */
-internal fun PenpotGeneratedComponents.strictError(
-    reportPath: String,
-    updateTask: String,
-): String = buildString {
+internal fun PenpotGeneratedComponents.strictError(reportPath: String): String = buildString {
     val byComponent: Map<String, List<PenpotComponentViolation>> = violations.groupBy {
         it.component
     }
@@ -88,6 +85,6 @@ internal fun PenpotGeneratedComponents.strictError(
         list.forEach { appendLine("  - ${it.message}") }
     }
     appendLine()
-    appendLine("Fix them in Penpot and run `./gradlew $updateTask`.")
+    appendLine("Fix them in Penpot and build again.")
     append("Report: $reportPath")
 }

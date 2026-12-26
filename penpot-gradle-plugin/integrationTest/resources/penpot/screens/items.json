@@ -1,0 +1,332 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Home",
+      "width": "narrow",
+      "root": {
+        "name": "Home [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "tag",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / tag",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "New"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "marks": [
+              "@spin"
+            ]
+          },
+          {
+            "name": "menu",
+            "type": "frame",
+            "copy": {
+              "component": "Menus / menu",
+              "group": "Menus"
+            },
+            "children": [
+              {
+                "name": "options[]",
+                "type": "frame",
+                "children": [
+                  {
+                    "name": "option",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Reports"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "navigate",
+                        "screen": "Reports"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 2",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Close"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "back"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 3",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Help"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "navigate",
+                        "screen": "Help"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 4",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "About"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto"
+                  }
+                ]
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "file": "Sample screens",
+      "screen": "Home",
+      "width": "wide",
+      "root": {
+        "name": "Home [wide]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "tag",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / tag",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "New"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "marks": [
+              "@spin"
+            ]
+          },
+          {
+            "name": "menu",
+            "type": "frame",
+            "copy": {
+              "component": "Menus / menu",
+              "group": "Menus"
+            },
+            "children": [
+              {
+                "name": "options[]",
+                "type": "frame",
+                "children": [
+                  {
+                    "name": "option",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Reports"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "navigate",
+                        "screen": "Reports"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 2",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Close"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "back"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 3",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "Help"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto",
+                    "interactions": [
+                      {
+                        "action": "navigate",
+                        "screen": "Help"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "option 4",
+                    "type": "frame",
+                    "copy": {
+                      "component": "Menus / option",
+                      "group": "Menus"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "text",
+                        "text": "About"
+                      }
+                    ],
+                    "layoutItemHSizing": "fill",
+                    "layoutItemVSizing": "auto"
+                  }
+                ]
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "file": "Sample screens",
+      "screen": "Reports",
+      "width": "narrow",
+      "root": {
+        "name": "Reports [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "title",
+            "type": "text",
+            "growType": "auto-width",
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "appliedTokens": {
+              "fill": "color.ink",
+              "typography": "type.body"
+            },
+            "text": "Reports"
+          }
+        ]
+      }
+    },
+    {
+      "file": "Sample screens",
+      "screen": "Reports",
+      "width": "wide",
+      "root": {
+        "name": "Reports [wide]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "title",
+            "type": "text",
+            "growType": "auto-width",
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "appliedTokens": {
+              "fill": "color.ink",
+              "typography": "type.body"
+            },
+            "text": "Reports"
+          }
+        ]
+      }
+    }
+  ],
+  "components": {},
+  "images": {}
+}

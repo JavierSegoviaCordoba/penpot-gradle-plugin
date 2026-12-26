@@ -1,0 +1,91 @@
+{
+  "base": {
+    "color": {
+      "ink": {
+        "$type": "color",
+        "$value": "#1C2B33"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "#C8323C"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "#FFFFFF"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "#C8D2DA"
+      },
+      "primary": {
+        "$type": "color",
+        "$value": "#1C2B33"
+      }
+    },
+    "border": {
+      "thin": {
+        "$type": "borderWidth",
+        "$value": "1"
+      },
+      "medium": {
+        "$type": "borderWidth",
+        "$value": "2"
+      }
+    },
+    "radius": {
+      "md": {
+        "$type": "borderRadius",
+        "$value": "10"
+      }
+    },
+    "size": {
+      "md": {
+        "$type": "sizing",
+        "$value": "48"
+      }
+    },
+    "space": {
+      "sm": {
+        "$type": "spacing",
+        "$value": "12"
+      },
+      "md": {
+        "$type": "spacing",
+        "$value": "16"
+      }
+    },
+    "type": {
+      "body": {
+        "$type": "typography",
+        "$value": {
+          "fontFamilies": [
+            "Roboto"
+          ],
+          "fontSizes": "12",
+          "fontWeights": "500",
+          "lineHeights": "1.2"
+        }
+      }
+    },
+    "motion": {
+      "fast": {
+        "$type": "number",
+        "$value": "120"
+      }
+    }
+  },
+  "$themes": [
+    {
+      "name": "Light",
+      "group": "Mode",
+      "selectedTokenSets": {
+        "base": "enabled"
+      }
+    }
+  ],
+  "$metadata": {
+    "tokenSetOrder": [
+      "base"
+    ]
+  }
+}

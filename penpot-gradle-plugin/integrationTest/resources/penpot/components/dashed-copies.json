@@ -1,0 +1,72 @@
+{
+  "components": {
+    "Cards / upload": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "upload",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "dropzone",
+              "type": "frame",
+              "component": "Inputs / dropzone",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "touched": ["stroke-group"],
+              "overrides": {
+                "name": "dropzone",
+                "type": "frame",
+                "strokes": [{ "alignment": "inner", "color": "#C8323C", "opacity": 1, "style": "dashed", "width": 1 }],
+                "appliedTokens": {
+                  "strokeColor": "color.danger",
+                  "strokeWidthTop": "border.thin",
+                  "strokeWidthRight": "border.thin",
+                  "strokeWidthBottom": "border.thin",
+                  "strokeWidthLeft": "border.thin"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / dropzone": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "dropzone",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "column",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "strokes": [{ "alignment": "inner", "color": "#1C2B33", "opacity": 1, "style": "dashed", "width": 1 }],
+          "appliedTokens": {
+            "strokeColor": "color.ink",
+            "strokeWidthTop": "border.thin",
+            "strokeWidthRight": "border.thin",
+            "strokeWidthBottom": "border.thin",
+            "strokeWidthLeft": "border.thin"
+          },
+          "children": [
+            {
+              "name": "title",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

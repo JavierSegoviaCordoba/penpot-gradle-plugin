@@ -1,8 +1,7 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
-import com.javiersc.penpot.gradle.plugin.tasks.GeneratePenpotComponentsTask
-import com.javiersc.penpot.gradle.plugin.tasks.GeneratePenpotTokensTask
+import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -20,7 +19,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     @Test
     fun `a component with padding, corners and a text 1`() {
         componentsProject("basic") { generate ->
-            generate.run()
+            generate.generateFiles()
             generate.generatedFiles().shouldBe(listOf("Tag.kt"))
             with(generate.generated("Tag")) {
                 shouldContain(
@@ -40,7 +39,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     @Test
     fun `a board cuts its fill and a layer that reaches its corners together 1`() {
         componentsProject("clip", components = { strict() }) { generate ->
-            generate.run()
+            generate.generateFiles()
             with(generate.generated("Task")) {
                 shouldContain(
                     "                .innerBorder(border, shape)\n" +
@@ -71,7 +70,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     @Test
     fun `a component with a custom mark is a slot written by hand 1`() {
         componentsProject("custom-marks", components = { customMarks("heatmap") }) { generate ->
-            generate.run()
+            generate.generateFiles()
             generate.generatedFiles().shouldBe(listOf("StatsCard.kt"))
             with(generate.generated("StatsCard")) {
                 shouldContain("    heatmap: @Composable () -> Unit,\n")
@@ -93,9 +92,159 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
+    fun `the marks in the name of a copy inside a component aren't its name 1`() {
+        val copy = Regex(""""name": "heatmap",(\s+)"type": "frame",(\s+)"component"""")
+        fun Project.rename(name: String) {
+            componentsFile.writeText(
+                componentsFile.readText().replace(copy) {
+                    "\"name\": \"$name\",${it.groupValues[1]}\"type\": \"frame\"," +
+                        "${it.groupValues[2]}\"component\""
+                }
+            )
+        }
+        componentsProject("custom-marks", components = { customMarks("heatmap") }) { generate ->
+            // The screen that draws the slot does what they say
+            rename("chart @focus: start")
+            generate.generateFiles()
+            with(generate.generated("StatsCard")) {
+                shouldContain("    chart: @Composable () -> Unit,\n")
+                shouldNotContain("@focus")
+            }
+            generate.report().shouldContain("Violations by rule: 0")
+            // A mark of a main says how a component is generated, so a copy can't have it
+            componentsFile.writeText(
+                componentsFile.readText().replace("chart @focus: start", "chart @codegen: skip")
+            )
+            generate.generateFiles()
+            generate
+                .report()
+                .shouldContain(
+                    "the copy `chart`: the name of the copy has `@codegen: skip`, which says how its " +
+                        "component is generated, so it is only a mark of the annotation of its main"
+                )
+        }
+    }
+
+    @Test
+    fun `the keys of a field step its number, and the focus skips the layers marked 1`() {
+        componentsProject("keys") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Quantity")) {
+                shouldContain("    selectOnFocus: Boolean = true,\n")
+                shouldContain("    minValue: Int = 0,\n")
+                shouldContain("    maxValue: Int = Int.MAX_VALUE,\n")
+                shouldContain(
+                    ".onKey(Key.DirectionUp, action = { onValueChange(((value.toIntOrNull() ?: 0) + 1).coerceIn(minValue, maxValue).toString()) })"
+                )
+                shouldContain(
+                    ".onKey(Key.DirectionDown, action = { onValueChange(((value.toIntOrNull() ?: 0) - 1).coerceIn(minValue, maxValue).toString()) })"
+                )
+                shouldContain(".notFocusable()\n")
+                shouldContain(clickable("onMinusClick", role = "Button"))
+                shouldContain("SelectableTextField(\n")
+                // The click that gives it the focus selects its number too
+                shouldContain("if (selectOnFocus && isFocusClick && new.text == field.text) {\n")
+                shouldNotContain("onSubmit")
+            }
+            generate.report().run {
+                shouldContain(
+                    "`@select-on-focus` without `@text-field`: it selects the text of a field"
+                )
+                shouldContain(
+                    "`@key: escape = dismiss` without `@text-field`: the keys act while a field " +
+                        "has the focus"
+                )
+                shouldContain(
+                    "@not-focusable: label: the layer `label` isn't a clicked board nor a copy " +
+                        "of a component"
+                )
+                shouldContain("`@key: enter = submit` and `@enter: next`: keep one")
+                shouldContain("the key `arrow-up` does one thing, so keep one")
+                shouldContain("`@key: space = next`, which isn't a key and what it does")
+            }
+        }
+    }
+
+    @Test
+    fun `a layer inside a main with the mark clickable in its name has a callback 1`() {
+        componentsProject("layer-marks") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Stepper")) {
+                shouldContain("    onMinusClick: () -> Unit,\n")
+                shouldContain("    onPlusClick: () -> Unit,\n")
+                shouldContain(clickable("onMinusClick", role = "Button"))
+                shouldContain(clickable("onPlusClick"))
+                shouldContain(".notFocusable()\n")
+                shouldNotContain("@clickable")
+                shouldNotContain("onTabClick")
+            }
+            generate.report().run {
+                shouldContain(
+                    "the layer `dot`: the name of the layer has `@text-field`, but a layer inside a " +
+                        "component that isn't a copy is only marked as clicked"
+                )
+                shouldContain(
+                    "the layer `tab`: the name of the layer has `@clickable: tab`, but a layer " +
+                        "inside a component has no selected state"
+                )
+                shouldContain(
+                    "the rect `shape` is `@clickable`, and only a board is clicked: put it in a " +
+                        "board with the mark"
+                )
+                shouldNotContain("`hint`")
+            }
+        }
+    }
+
+    @Test
+    fun `a row marked to scroll in its annotation or in its name scrolls its layers 1`() {
+        componentsProject("scroll") { generate ->
+            generate.generateFiles()
+            with(generate.generated("ChipRow")) {
+                shouldContain("    scrollState: ScrollState = rememberScrollState(),\n")
+                shouldContain(".scrollIfWider(scrollState)")
+            }
+            with(generate.generated("Filters")) {
+                shouldContain("    chipsScrollState: ScrollState = rememberScrollState(),\n")
+                shouldContain(".scrollIfWider(chipsScrollState)")
+                shouldNotContain("@scroll")
+            }
+            generate.report().run {
+                shouldContain(
+                    "the root board is `@scroll: horizontal`, but it isn't a row with a flex " +
+                        "layout: make it one, or remove the mark"
+                )
+                shouldContain(
+                    "`all` fills the width of the layer `chips`, which is `@scroll: horizontal`: " +
+                        "make it hug its content or give it a sizing token"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a component that shows the end of its row starts there 1`() {
+        componentsProject("scroll") { generate ->
+            componentsFile.writeText(
+                Regex(""""name": "(chip-row|chips @scroll: horizontal)",""").replace(
+                    componentsFile.readText()
+                ) {
+                    it.value + """ "layoutJustifyContent": "end","""
+                }
+            )
+            generate.generateFiles()
+            val atEnd = "rememberScrollState(initial = Int.MAX_VALUE),\n"
+            generate.generated("ChipRow").shouldContain("    scrollState: ScrollState = $atEnd")
+            generate
+                .generated("Filters")
+                .shouldContain("    chipsScrollState: ScrollState = $atEnd")
+        }
+    }
+
+    @Test
     fun `a custom mark that isn't declared is a violation 1`() {
         componentsProject("custom-marks", components = { strict() }) { generate ->
-            shouldThrow<GradleException> { generate.run() }
+            shouldThrow<GradleException> { generate.generateFiles() }
                 .message
                 .orEmpty()
                 .shouldContain("@heatmap")
@@ -104,10 +253,11 @@ internal class PenpotComponentsTest : GradleProjectTest() {
 
     @Test
     fun `components that break a rule only fail the build with strict 1`() {
-        val fix = "height 8 is fixed: make it fill or apply a sizing token to its height"
+        val fix =
+            "height 8 is fixed: make it fill or apply a sizing token to its height: none is 8, and the closest is `size.md` (48)"
         componentsProject("strict", components = { strict() }) { generate ->
-            val error: GradleException = shouldThrow { generate.run() }
-            val report: File = generate.report.get().asFile
+            val error: GradleException = shouldThrow { generate.generateFiles() }
+            val report: File = generate.reportDirectory.get().asFile.resolve("components.txt")
             error.message.shouldBe(
                 """
                 |The Penpot components must be fully defined, as `strict` is enabled. Violations: 1, components: 1
@@ -115,7 +265,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 |Cards / card (1)
                 |  - rect `line`: $fix
                 |
-                |Fix them in Penpot and run `./gradlew updatePenpotComponents`.
+                |Fix them in Penpot and build again.
                 |Report: ${report.path}
                 """
                     .trimMargin()
@@ -127,7 +277,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
         }
         // Without it, the component is not generated, and the build doesn't fail
         componentsProject("strict") { generate ->
-            generate.run()
+            generate.generateFiles()
             generate.generatedFiles().shouldBe(listOf("Panel.kt"))
         }
     }
@@ -139,7 +289,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             tokens = "style-tokens",
             components = { material3(themeGroup = "Style", theme = "Material") },
         ) { generate ->
-            generate.run()
+            generate.generateFiles()
             with(generate.generated("Bar")) {
                 shouldContain("    when (SampleTheme.style) {\n")
                 shouldContain("        SampleStyle.Material ->\n            Material3Bar(\n")
@@ -154,11 +304,566 @@ internal class PenpotComponentsTest : GradleProjectTest() {
         }
     }
 
+    @Test
+    fun `the official component takes the text styles that a copy gives and not its other ones 1`() {
+        componentsProject(
+            "material3",
+            tokens = "style-tokens",
+            components = { material3(themeGroup = "Style", theme = "Material") },
+        ) { generate ->
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replaceFirst(
+                        "\"component\": \"Navigation / tab\",",
+                        "\"component\": \"Navigation / tab\", \"layers\": [{ " +
+                            "\"name\": \"indicator\", \"touched\": [\"radius-group\"], " +
+                            "\"overrides\": { \"name\": \"indicator\", \"type\": \"frame\", " +
+                            "\"r1\": 4, \"r2\": 4, \"r3\": 4, \"r4\": 4, " +
+                            "\"appliedTokens\": { " +
+                            "\"r1\": \"bar.square\", \"r2\": \"bar.square\", \"r3\": \"bar.square\", \"r4\": \"bar.square\" } } }, { " +
+                            "\"name\": \"label\", \"touched\": [\"text-font-group\"], " +
+                            "\"overrides\": { \"name\": \"label\", \"type\": \"text\", " +
+                            "\"appliedTokens\": { \"typography\": \"bar.strong\" } } }],",
+                    )
+            )
+            generate.generateFiles()
+            generate.report().shouldContain("Violations by rule: 0")
+            with(generate.generated("Tab")) {
+                shouldContain("    labelTextStyle: TextStyle? = null,\n")
+                shouldContain(
+                    " * @param indicatorShape the shape of the corners of `indicator`, or null for the " +
+                        "one of the design. Not used in `Material`.\n"
+                )
+                shouldContain(
+                    " * @param labelTextStyle the text style of `label`, or null for the one of the " +
+                        "design.\n"
+                )
+                val (official: String, drawn: String) = split("private fun DrawnTab(")
+                with(official.substringAfter("private fun Material3Tab(")) {
+                    shouldContain("labelTextStyle ?: SampleTheme.bar.label")
+                    shouldNotContain("indicatorShape")
+                }
+                drawn.shouldContain("indicatorShape")
+            }
+        }
+    }
+
+    @Test
+    fun `variants with different content are a sealed interface 1`() {
+        componentsProject("sealed", components = { strict() }) { generate ->
+            generate.generateFiles()
+            generate.generatedFiles().shouldBe(listOf("CalendarDay.kt", "Chip.kt"))
+            with(generate.generated("CalendarDay")) {
+                // Only the events have a dot and a selection, only a status has its state
+                shouldContain(
+                    "public sealed interface CalendarDayPurpose {\n" +
+                        "\n" +
+                        "    /**\n" +
+                        "     * The `purpose=events` variants.\n" +
+                        "     *\n" +
+                        "     * @property selected the `selected` variant.\n" +
+                        "     * @property dot the text of `dot`.\n" +
+                        "     */\n" +
+                        "    public data class Events(\n" +
+                        "        public val selected: CalendarDaySelected,\n" +
+                        "        public val dot: String,\n" +
+                        "    ) : CalendarDayPurpose\n"
+                )
+                shouldContain(
+                    "    public data class Status(\n" +
+                        "        public val state: CalendarDayState,\n" +
+                        "    ) : CalendarDayPurpose\n"
+                )
+                shouldContain("    public data object Holiday : CalendarDayPurpose\n")
+                shouldContain(
+                    "public enum class CalendarDayState {\n    Balanced,\n    Variance,\n}"
+                )
+                shouldContain("public enum class CalendarDaySelected {\n    No,\n    Yes,\n}")
+                // What all the values have stays a parameter of the composable
+                shouldContain("    purpose: CalendarDayPurpose,\n    day: String,\n    modifier:")
+                shouldNotContain("    dot: String,\n")
+                shouldNotContain("enum class CalendarDayPurpose")
+                // The code of each value reads what its class holds
+                shouldContain("        is CalendarDayPurpose.Events -> with(purpose) {\n")
+                shouldContain("        CalendarDayPurpose.Holiday -> {\n")
+                shouldContain(
+                    "    containerColor: Color = when (purpose) { " +
+                        "is CalendarDayPurpose.Events -> with(purpose) { when (selected) { " +
+                        "CalendarDaySelected.No -> SampleTheme.color.ink; " +
+                        "CalendarDaySelected.Yes -> SampleTheme.color.danger } }; " +
+                        "is CalendarDayPurpose.Status -> with(purpose) { when (state) { " +
+                        "CalendarDayState.Balanced -> SampleTheme.color.ink; " +
+                        "CalendarDayState.Variance -> SampleTheme.color.danger } }; " +
+                        "CalendarDayPurpose.Holiday -> SampleTheme.color.ink },\n"
+                )
+            }
+            // Variants with the same content stay an enum
+            with(generate.generated("Chip")) {
+                shouldContain("public enum class ChipTone {\n")
+                shouldContain("    tone: ChipTone,\n")
+                shouldNotContain("sealed")
+            }
+        }
+    }
+
+    @Test
+    fun `a layer hidden in its main is optional and left out by default 1`() {
+        componentsProject("hidden") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Sidebar")) {
+                shouldContain("    logo: String,\n")
+                shouldContain("    subtitle: String? = null,\n")
+                shouldContain("    showBadge: Boolean = false,\n")
+                shouldContain("if (subtitle != null)")
+                shouldContain("if (showBadge)")
+            }
+            // A copy inside another component that shows it passes it
+            with(generate.generated("Shell")) {
+                shouldContain("    sidebar: @Composable (showBadge: Boolean) -> Unit,\n")
+                shouldContain("        sidebar(true)\n")
+            }
+            generate.report().shouldContain("Violations by rule: 0")
+        }
+    }
+
+    @Test
+    fun `a dashed stroke isn't drawn in a layer smaller than it 1`() {
+        componentsProject("dashed", tokens = "border-tokens") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Dropzone")) {
+                shouldContain(".dashedBorder(")
+                shouldContain(
+                    "        if (size.width < stroke || size.height < stroke) " +
+                        "return@drawWithContent\n"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a dotted stroke is drawn with the round dots of Penpot 1`() {
+        componentsProject("dashed", tokens = "border-tokens") { generate ->
+            componentsFile.writeText(componentsFile.readText().replace("\"dashed\"", "\"dotted\""))
+            generate.generateFiles()
+            with(generate.generated("Dropzone")) {
+                shouldContain(".dottedBorder(")
+                shouldContain("floatArrayOf(0f, stroke + 5.dp.toPx())")
+                shouldContain("cap = StrokeCap.Round")
+            }
+        }
+    }
+
+    @Test
+    fun `a copy gives another color to a dashed stroke, which keeps its dashes 1`() {
+        componentsProject("dashed-copies", tokens = "border-tokens") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Dropzone")) {
+                shouldContain(
+                    "    border: BorderStroke? = " +
+                        "BorderStroke(SampleTheme.border.thin, SampleTheme.color.ink),\n"
+                )
+                shouldContain(".dashedBorder(border, RectangleShape)")
+                shouldContain(
+                    "private fun Modifier.dashedBorder(border: BorderStroke?, shape: Shape): " +
+                        "Modifier =\n" +
+                        "    if (border == null) this else drawWithContent {\n"
+                )
+                shouldContain("                brush = border.brush,\n")
+            }
+            generate
+                .generated("Upload")
+                .shouldContain("BorderStroke(SampleTheme.border.thin, SampleTheme.color.danger)")
+            generate.report().shouldContain("Violations by rule: 0")
+            // The dashes are the ones of the component
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replace(
+                        "\"color\": \"#C8323C\", \"opacity\": 1, \"style\": \"dashed\"",
+                        "\"color\": \"#C8323C\", \"opacity\": 1, \"style\": \"solid\"",
+                    )
+            )
+            generate.generateFiles()
+            generate
+                .report()
+                .shouldContain(
+                    "its stroke is `solid`, and the stroke of `Inputs / dropzone` is `dashed`: " +
+                        "give it the same style, or add a variant to its component"
+                )
+        }
+    }
+
+    @Test
+    fun `a slot imports the types of the styles that a copy gives it 1`() {
+        componentsProject("dashed-copies", tokens = "border-tokens") { generate ->
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replace(
+                        "\"touched\": [\"stroke-group\"],",
+                        "\"touched\": [\"stroke-group\"], \"layers\": [{ \"name\": \"title\", " +
+                            "\"touched\": [\"text-font-group\"], \"overrides\": { " +
+                            "\"name\": \"title\", \"type\": \"text\", " +
+                            "\"appliedTokens\": { \"typography\": \"type.title\" } } }],",
+                    )
+            )
+            generate.generateFiles()
+            generate.report().shouldContain("Violations by rule: 0")
+            with(generate.generated("Upload")) {
+                shouldContain("(border: BorderStroke?, titleTextStyle: TextStyle?) -> Unit")
+                shouldContain("import androidx.compose.foundation.BorderStroke\n")
+                shouldContain("import androidx.compose.ui.text.TextStyle\n")
+                shouldContain("SampleTheme.type.title")
+            }
+        }
+    }
+
+    @Test
+    fun `the clicks share their effects, which follow what is clicked 1`() {
+        componentsProject("layer-marks") { generate ->
+            generate.generateFiles()
+            with(generate.generated("SampleClickEffects")) {
+                shouldContain("internal enum class SampleClickKind {\n")
+                // Without the tokens of the effects, it has the values by default
+                shouldContain("0.12f")
+                shouldContain("48.dp")
+                shouldContain("SampleClickMotion")
+                shouldContain("PointerIcon.Hand")
+            }
+            // The effects are drawn before the layer is cut, so nothing cuts them
+            generate.generated("Stepper").shouldContain(".then(\n")
+            tokensFile.writeText(
+                tokensFile
+                    .readText()
+                    .replaceFirst(
+                        "\"color\": {",
+                        """"opacity": {
+                    "hover": { "${'$'}type": "opacity", "${'$'}value": "0.1" }
+                },
+                "color": {""",
+                    )
+            )
+            generate.generateFiles()
+            generate.generated("SampleClickEffects").shouldContain("SampleTheme.opacity.hover")
+        }
+    }
+
+    @Test
+    fun `layers with equal shares of a row have the edges of Penpot, rounded one by one 1`() {
+        componentsProject("equal-shares") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Code")) {
+                // A `Row` rounds each size, so the last layer ends some pixels before the edge
+                shouldContain("CodeEqualSharesRow(\n")
+                shouldContain("spacing: Dp = SampleTheme.space.md,")
+                shouldContain("spacing = spacing,")
+                shouldNotContain(".weight(1f)")
+                shouldNotContain(" Row(\n")
+                shouldNotContain("Arrangement.Horizontal")
+                // Each edge is the rounding of its accumulated place, never the rounding of a size
+                shouldContain("val start: Int = (index * step).roundToInt()")
+                shouldContain("val end: Int = ((index + 1) * step - gap).roundToInt()")
+                // The helper is the one of this file, as private classes of a package can't share a name
+                shouldContain("private fun CodeEqualSharesRow(")
+            }
+            generate.report().shouldContain("Violations by rule: 0")
+        }
+    }
+
+    @Test
+    fun `a field alone in its box fills it, with its number in the middle 1`() {
+        componentsProject("field-box") { generate ->
+            generate.generateFiles()
+            with(generate.generated("Quantity")) {
+                // As large as in the design, or as its number with a large font
+                shouldContain(
+                    ".sizeIn(minWidth = SampleTheme.size.md, minHeight = SampleTheme.size.md)\n"
+                )
+                shouldContain(".width(IntrinsicSize.Max)")
+                shouldContain(".weight(1f)\n")
+                shouldContain(".heightIn(min = SampleTheme.size.md)\n")
+                shouldContain("textAlign = TextAlign.Center")
+                shouldContain("decorationBox = alignedDecoration(Alignment.Center, 8.dp),\n")
+            }
+            generate.report().shouldContain("Violations by rule: 0")
+        }
+        // In a row with more layers, it is where the design says
+        componentsProject("keys") { generate ->
+            generate.generateFiles()
+            generate.generated("Quantity").shouldNotContain("alignedDecoration(")
+        }
+    }
+
+    @Test
+    fun `a field draws its focus and its error, without a variant for them 1`() {
+        componentsProject("states", tokens = "states-tokens") { generate ->
+            generate.generateFiles()
+            generate.report().shouldContain("Violations by rule: 0")
+            with(generate.generated("Field")) {
+                shouldNotContain("FieldState")
+                shouldContain("    error: String? = null,\n")
+                shouldContain("interactionSource ?: remember { MutableInteractionSource() }\n")
+                shouldContain(
+                    "    val isFocused: Boolean by fieldSource.collectIsFocusedAsState()\n"
+                )
+                // The error is over the focus, and both are over the border of the design
+                shouldContain(
+                    "    val boxStateBorder: BorderStroke? =\n" +
+                        "        animatedBorder(\n" +
+                        "            when {\n" +
+                        "                error != null -> BorderStroke(SampleTheme.border.medium, SampleTheme.color.danger)\n" +
+                        "                isFocused -> BorderStroke(SampleTheme.border.medium, SampleTheme.color.primary)\n" +
+                        "                else -> BorderStroke(SampleTheme.border.thin, SampleTheme.color.line)\n"
+                )
+                shouldContain("tween(durationMillis = SampleTheme.motion.fast.toInt())")
+                // The focus doesn't change the color of the label
+                shouldContain(
+                    "            when {\n" +
+                        "                error != null -> SampleTheme.color.danger\n" +
+                        "                else -> contentColor\n"
+                )
+                shouldContain(".fieldError(error)\n")
+                // The message takes its space little by little, with the gap over it
+                shouldContain("AnimatedMessage(\n")
+                shouldContain("message = error,\n")
+                shouldContain("gap = spacing,\n")
+                shouldContain("fadeOut(tween(millis)) using\n")
+                shouldContain("val millis: Int = SampleTheme.motion.fast.toInt()\n")
+                shouldContain("interactionSource = fieldSource,")
+            }
+        }
+    }
+
+    @Test
+    fun `a copy gives another border to a field, which keeps the ones of its states 1`() {
+        val search: String =
+            """
+            "Inputs / search": [
+              {
+                "annotation": "",
+                "properties": {},
+                "root": {
+                  "name": "search", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
+                  "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
+                  "children": [
+                    {
+                      "name": "field", "type": "frame", "component": "Inputs / field",
+                      "properties": { "state": "default" }, "variant": { "state": "default" },
+                      "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
+                      "layers": [
+                        {
+                          "name": "box", "touched": ["stroke-group"],
+                          "overrides": {
+                            "name": "box", "type": "frame",
+                            "strokes": [{ "alignment": "inner", "color": "#1C2B33", "style": "solid", "width": 1 }],
+                            "appliedTokens": { "strokeColor": "color.ink", "strokeWidth": "border.thin" }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            """
+        componentsProject("states", tokens = "states-tokens") { generate ->
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replaceFirst("\"Inputs / field\": [", "$search\"Inputs / field\": [")
+            )
+            generate.generateFiles()
+            generate.report().shouldContain("Violations by rule: 0")
+            with(generate.generated("Field")) {
+                shouldContain("    boxBorder: BorderStroke? = null,\n")
+                shouldContain(
+                    "isFocused -> BorderStroke(SampleTheme.border.medium, SampleTheme.color.primary)\n" +
+                        "                else -> boxBorder ?: " +
+                        "BorderStroke(SampleTheme.border.thin, SampleTheme.color.line)\n"
+                )
+            }
+            generate
+                .generated("Search")
+                .shouldContain("BorderStroke(SampleTheme.border.thin, SampleTheme.color.ink)")
+        }
+    }
+
+    @Test
+    fun `what is over the field of a password stays on its box with an error 1`() {
+        componentsProject("states", tokens = "states-tokens") { generate ->
+            generate.generateFiles()
+            generate.generated("Field").shouldContain(".sampleFieldBox()")
+            with(generate.generated("Password")) {
+                shouldNotContain("PasswordState")
+                shouldNotContain("error: String?")
+                shouldContain(".sampleFieldMessage(messageHeight)")
+                shouldContain(".sampleAboveFieldMessage(messageHeight)")
+            }
+            generate
+                .generated("SampleFieldMessage")
+                .shouldContain("internal fun Modifier.sampleAboveFieldMessage(height: IntState)")
+        }
+    }
+
+    @Test
+    fun `a state of a field that moves its layers is a violation 1`() {
+        fun violation(from: String, to: String, message: String) {
+            componentsProject("states", tokens = "states-tokens") { generate ->
+                val json: String = componentsFile.readText()
+                json.shouldContain(from)
+                // The last one is of the variant with the error
+                val index: Int = json.substringBefore("Inputs / password").lastIndexOf(from)
+                componentsFile.writeText(json.replaceRange(index, index + from.length, to))
+                generate.generateFiles()
+                generate.report().shouldContain(message)
+            }
+        }
+        violation(
+            from = "\"height\": \"size.md\",",
+            to = "\"height\": \"size.md\", \"p1\": \"space.md\",",
+            message = "the variant `state=error` changes `p1` of `box`",
+        )
+        violation(
+            from = "\"name\": \"message\"",
+            to = "\"name\": \"helper\"",
+            message = "the variant with the error doesn't show a text `message`",
+        )
+        violation(
+            from = "\"state\": \"error\"",
+            to = "\"state\": \"wrong\"",
+            message = "no variant is `state=error`: draw it, or remove the mark",
+        )
+    }
+
+    @Test
+    fun `the margin of the next layer is room for the effects of a click 1`() {
+        componentsProject("click-space") { generate ->
+            generate.generateFiles()
+            generate
+                .generated("BackHeader")
+                .shouldContain("sampleClickSpace(bottom = SampleTheme.space.sm)")
+            generate.report().shouldContain("Violations by rule: 0")
+        }
+    }
+
+    @Test
+    fun `a button rises if its fill stands out of the surface in every theme, or shows a tint 1`() {
+        componentsProject("look", tokens = "look-tokens") { generate ->
+            generate.generateFiles()
+            listOf("Main", "Accent").forEach { name ->
+                generate.generated(name).run {
+                    shouldContain("rises = true,")
+                    shouldContain("sampleRise(")
+                }
+            }
+            generate.generated("Chip").run {
+                shouldContain("sampleClick(")
+                shouldNotContain("rises = true,")
+                shouldNotContain("sampleRise(")
+            }
+        }
+    }
+
+    @Test
+    fun `a press fades at its edge, so a wide layer doesn't cut it in straight lines 1`() {
+        componentsProject("look", tokens = "look-tokens") { generate ->
+            generate.generateFiles()
+            generate.generated("SampleClickEffects").run {
+                shouldContain("Brush.radialGradient(")
+                shouldNotContain("drawCircle(")
+            }
+        }
+    }
+
+    @Test
+    fun `a text marked to shrink gets smaller to fit, down to the size of its token 1`() {
+        componentsProject("look", tokens = "look-tokens") { generate ->
+            generate.generateFiles()
+            generate.generated("Total").run {
+                shouldContain(
+                    "autoSize = TextAutoSize.StepBased(minFontSize = SampleTheme.type.title.fontSize, " +
+                        "maxFontSize = SampleTheme.type.display.fontSize),"
+                )
+                shouldContain("maxLines = 1,")
+                split("autoSize = ").size.shouldBe(2)
+            }
+            val components: String = componentsFile.readText()
+            fun report(mark: String): String {
+                componentsFile.writeText(
+                    components.replace("@shrink: value = type.title", "@shrink: $mark")
+                )
+                generate.generateFiles()
+                return generate.report()
+            }
+            report("amount = type.title").shouldContain("there is no text `amount`: write ")
+            report("value = type.huge").shouldContain("`type.huge` isn't a typography token")
+            report("value = type.display").shouldContain("`type.display` has a size of 40")
+        }
+    }
+
+    @Test
+    fun `a layer marked to spin turns, and one that looks the same is a violation 1`() {
+        componentsProject("look", tokens = "look-tokens") { generate ->
+            generate.generateFiles()
+            generate.generated("Loading").run {
+                shouldContain(Regex("""\.size\(SampleTheme\.size\.icon\)\n\s+\.spin\(\)"""))
+                shouldContain("private fun Modifier.spin(): Modifier")
+                // The classes of each file have its name, as two private ones can't share it
+                shouldContain("private data object LoadingSpinElement")
+                // It stops with the animations of the system
+                shouldContain("MotionDurationScale")
+            }
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replace("\"name\": \"dot\"", "\"name\": \"dot @spin\"")
+                    .replace("\"type\": \"rect\"", "\"type\": \"circle\"")
+            )
+            generate.generateFiles()
+            generate
+                .report()
+                .shouldContain(
+                    "`dot` is `@spin`, and it is a circle of one color, which looks the same"
+                )
+        }
+    }
+
+    @Test
+    fun `a click on the box of a field is one on its text, as high empty as with a text 1`() {
+        componentsProject("look", tokens = "look-tokens") { generate ->
+            generate.generateFiles()
+            generate.generated("BoxField").run {
+                shouldContain("val fieldFocus: FocusRequester = remember { FocusRequester() }")
+                shouldContain(
+                    Regex(
+                        """\.fieldArea\(focus = fieldFocus, enabled = enabled\)\n\s+\.padding\("""
+                    )
+                )
+                shouldContain(".focusRequester(fieldFocus)")
+                // Its cursor starts at the end
+                shouldContain("mutableStateOf(TextFieldValue(value, TextRange(value.length)))")
+                shouldContain("if (singleLine) TextLine(textStyle, innerTextField)")
+                split("fieldArea(focus = ").size.shouldBe(2)
+            }
+            generate.report().shouldContain("Violations by rule: 0")
+        }
+    }
+
+    /** A click on a layer, with the effects of the theme. */
+    private fun clickable(onClick: String, role: String? = null): Regex =
+        Regex(
+            """Modifier\.clickable\(\n\s+enabled = true,\n""" +
+                (role?.let { """\s+role = Role\.$it,\n""" } ?: "") +
+                """\s+interactionSource = null,\n\s+indication = effects,\n""" +
+                """\s+onClick = $onClick,\n"""
+        )
+
     private fun componentsProject(
         fixture: String,
         tokens: String = "tokens",
         components: PenpotExtension.Components.() -> Unit = {},
-        test: Project.(GeneratePenpotComponentsTask) -> Unit,
+        test: Project.(PenpotGenerateTask) -> Unit,
     ) {
         gradleProjectTest(name = "sample-design") {
             group = "com.example"
@@ -174,32 +879,13 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             evaluate()
             tokensFile.writeFixture("$tokens.json")
             componentsFile.writeFixture("components/$fixture.json")
-            test(componentsTask())
+            test(generateTask())
         }
     }
 
-    private fun File.writeFixture(name: String) {
-        parentFile.mkdirs()
-        writeText(
-            checkNotNull(PenpotComponentsTest::class.java.getResource("/penpot/$name")).readText()
-        )
-    }
-
-    private fun GeneratePenpotComponentsTask.generatedFiles(): List<String> =
-        outputDir.get().asFile.walk().filter(File::isFile).map(File::getName).sorted().toList()
-
-    private fun GeneratePenpotComponentsTask.generated(name: String): String =
-        outputDir.get().asFile.resolve("com/example/design/$name.kt").readText()
-
-    private fun GeneratePenpotComponentsTask.report(): String = report.get().asFile.readText()
-
     private fun Project.generatedTheme(): String {
-        val generate: GeneratePenpotTokensTask = penpotTask(GeneratePenpotTokensTask.NAME)
-        generate.run()
-        return generate.outputDir
-            .get()
-            .asFile
-            .resolve("com/example/design/SampleTheme.kt")
-            .readText()
+        val generate: PenpotGenerateTask = generateTask()
+        generate.generateFiles()
+        return generate.generated("SampleTheme")
     }
 }

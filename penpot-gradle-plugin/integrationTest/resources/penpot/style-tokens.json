@@ -4,9 +4,15 @@
       "fill": { "$type": "color", "$value": "#FF0000" },
       "on": { "$type": "color", "$value": "#1C2B33" },
       "indicator": { "$type": "color", "$value": "#FBE7A3" },
+      "round": { "$type": "borderRadius", "$value": "10" },
+      "square": { "$type": "borderRadius", "$value": "4" },
       "label": {
         "$type": "typography",
         "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "500", "lineHeights": "1.2" }
+      },
+      "strong": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "700", "lineHeights": "1.2" }
       }
     }
   },
@@ -15,9 +21,15 @@
       "fill": { "$type": "color", "$value": "#00FF00" },
       "on": { "$type": "color", "$value": "#1C2B33" },
       "indicator": { "$type": "color", "$value": "#FBE7A3" },
+      "round": { "$type": "borderRadius", "$value": "10" },
+      "square": { "$type": "borderRadius", "$value": "4" },
       "label": {
         "$type": "typography",
         "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "500", "lineHeights": "1.2" }
+      },
+      "strong": {
+        "$type": "typography",
+        "$value": { "fontFamilies": ["Roboto"], "fontSizes": "12", "fontWeights": "700", "lineHeights": "1.2" }
       }
     }
   },
