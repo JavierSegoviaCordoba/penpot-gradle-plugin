@@ -157,7 +157,7 @@ internal object PenpotDesignCheck {
                     listOf(board.name, name, PenpotOverlayKind.screen(name)).map { it to board }
                 }
                 .groupBy({ it.first }, { it.second })
-        (generated.violations + generated.mismatches).forEach {
+        (generated.faults + generated.mismatches).forEach {
             val ofOwner: List<PenpotCheckedBoard> = owners[it.screen].orEmpty()
             faults +=
                 PenpotDesignFault(

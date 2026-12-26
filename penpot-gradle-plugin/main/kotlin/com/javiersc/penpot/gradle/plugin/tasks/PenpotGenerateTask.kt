@@ -177,11 +177,11 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
             )
         }
         lacks.forEach { warn("the design lacks $it, so its screen has no sample") }
-        if (violations.isEmpty()) return null
+        if (faults.isEmpty()) return null
         val message: String =
             "The Penpot screens break the rules of the generator: fix them in Penpot and build " +
                 "again. Report: ${path(ScreensReport)}\n" +
-                violations.joinToString("\n") { "  - $it" }
+                faults.joinToString("\n") { "  - $it" }
         if (strictScreens.get()) return message
         logger.warn("w: $message")
         return null

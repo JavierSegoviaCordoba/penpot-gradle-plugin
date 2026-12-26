@@ -4,6 +4,9 @@
 
 ### Added
 
+- what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is
+  in one place: it has to be a component. The message says the one of the library that draws the same,
+  or the one that lacks a variant with its look, and the screen is still generated
 - `PenpotScreensNavigation(screens = { … })`: the screens of the app in the place of the samples of
   their routes, so an app is built screen by screen with the rest of the design around
 - the lists of the boards of a screen, as `rows[]`, are parameters with their items and with what

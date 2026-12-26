@@ -61,6 +61,8 @@ Before drawing a piece in a screen, in this order:
 
 What goes in it changes, as the rows of a list or the total under them: that is a list (`rows[]`) or an optional piece of the component, not a reason to draw it loose. Pieces already loose are not swapped one by one: group the equal ones, show the owner the list of components that come out, and change them all in one job.
 
+The generator checks it: each piece drawn by hand is a fault that says which component it is, if there is one. There is no mark to allow one.
+
 *Example: every row was a component, but the white card around the rows was drawn by hand in each screen. There were hundreds, all with the same background and corners. One change of the corner meant touching every screen.*
 
 ## Components and copies

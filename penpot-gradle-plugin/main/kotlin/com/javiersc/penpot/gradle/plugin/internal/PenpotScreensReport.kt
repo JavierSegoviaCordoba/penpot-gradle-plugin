@@ -24,8 +24,8 @@ internal fun PenpotGeneratedScreens.textReport(): String = buildString {
         underConstruction.forEach { appendLine("  - $it") }
         appendLine()
     }
-    appendLine("Violations: ${violations.size}")
-    violations
+    appendLine("Violations: ${faults.size}")
+    faults
         .groupBy { it.screen }
         .forEach { (screen, violations) ->
             appendLine("  $screen (${violations.size})")

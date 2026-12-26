@@ -24,6 +24,7 @@ internal enum class PenpotScreenRule(val description: String) {
     Texts("a text is fixed or data, and the same one in every place of its key"),
     Names("the names that the parameters come from tell the layers apart"),
     Calendars("a calendar draws the days of a month or of a year, in order"),
+    Components("what a screen paints is a component, and its own boards only place them"),
     Unsupported("not supported in a screen"),
 }
 
@@ -77,7 +78,16 @@ internal class PenpotGeneratedScreens(
     val tabChoices: List<String> = emptyList(),
     /** The states that no click opens, which only inform. */
     val closedStates: List<String> = emptyList(),
+    /**
+     * What the screens draw by hand and has to be a component. It is generated, so it can be used
+     * and compared with its design, and it fails as the [violations] do.
+     */
+    val loose: List<PenpotScreenViolation> = emptyList(),
 ) {
+    /** Everything that `strict` fails with. */
+    val faults: List<PenpotScreenViolation>
+        get() = violations + loose
+
     companion object {
         /** The end of the [lacks] of a copy of a component that the project writes. */
         const val HandWritten: String = "which is written by hand"
@@ -602,6 +612,7 @@ internal class PenpotScreensGenerator(
             leaving = leaving.distinct(),
             tabChoices = tabChoices.distinct(),
             closedStates = navigation.closedStates,
+            loose = PenpotLoosePieces.check(root.objects("screens"), designedMains),
         )
     }
 

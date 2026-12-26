@@ -197,10 +197,22 @@ layer or the component in the place of each one that can't be drawn, with its li
 else is as in the design. With `strict()`, in `components {}` and in `screens {}`, the build fails
 instead, and a build that makes a release, as `assembleRelease` or `publish`, always does.
 
+**What a screen paints is a component.** A board, a rectangle or a line of a screen with its own
+background, border or shadow is a fault, also when it is in one place, as nobody can tell later that
+two pieces drawn by hand were the same one once one of them has changed. The board of the screen
+paints its background, the boards inside only place what they have, and texts and photos are content.
+The message says the component of the library that draws the same, or the one that has the same
+content and lacks the look, which needs a variant. The code of the screen is still generated:
+
+```
+Orders [wide]: `today` is drawn by hand in the screen, with its own background: the component
+`Lists / card` draws the same, so place a copy of it
+```
+
 It finds what breaks a rule: values without a token, fixed sizes, layers out of a layout, copies
 that change the style of their component or that lack its last changes, wrong marks, screens without
 one of their widths, links to no screen or to another one in each width, texts that are neither
-fixed nor data, and layers whose names can't be told apart. It can't know if a design is right: a
+fixed nor data, layers whose names can't be told apart, and what a screen draws by hand. It can't know if a design is right: a
 token or a variant that is valid but another one, a wrong text or picture, two layers that overlap
 where that is allowed, the order of the layers, or if it looks good. That needs somebody to look at it.
 
