@@ -30,6 +30,68 @@ internal class PenpotManyVariantsTest {
         }
         """
 
+    private fun generate(variants: List<String>): PenpotGeneratedComponents =
+        PenpotComponentGenerator(
+                sources =
+                    PenpotComponents.parse(
+                        """{ "components": { "Cards / badge": [${variants.joinToString()}] } }"""
+                    ),
+                tokens = PenpotTokens.parse(Tokens),
+                config =
+                    PenpotComponentsConfig(
+                        packageName = "com.example.design",
+                        themeName = "Sample",
+                    ),
+            )
+            .generate()
+
+    @Test
+    fun `a combination of variants that is not drawn is a warning 1`() {
+        // Every value is drawn with every other one, so no property can hold the gap
+        val drawn: List<String> =
+            tones
+                .take(2)
+                .flatMap { tone ->
+                    shapes.take(2).flatMap { shape ->
+                        places.take(2).map { place -> Triple(tone, shape, place) }
+                    }
+                }
+                .dropLast(1)
+                .map { (tone, shape, place) -> variant(tone, shape, place) }
+        generate(drawn)
+            .warnings
+            .single()
+            .shouldContain(
+                "takes 1 combination of its variants that is not drawn in Penpot, so a call " +
+                    "with one of them draws another variant: "
+            )
+    }
+
+    @Test
+    fun `a combination that the composable cannot be asked for is no warning 1`() {
+        // `dark` is only round, so its shape is not a parameter of it
+        val drawn: List<String> =
+            listOf(
+                variant("calm", "round", "start"),
+                variant("calm", "square", "start"),
+                variant("dark", "round", "start"),
+            )
+        generate(drawn).warnings.shouldBeEmpty()
+    }
+
+    @Test
+    fun `many missing combinations are counted and a few are named 1`() {
+        val drawn: List<String> =
+            tones.indices.flatMap { tone ->
+                shapes.indices.map { shape ->
+                    variant(tones[tone], shapes[shape], places[(tone + shape) % places.size])
+                }
+            }
+        val warning: String = generate(drawn).warnings.single()
+        warning.shouldContain("takes 100 combinations of its variants")
+        warning.shouldContain("; and 95 more. Draw the ones that an app needs")
+    }
+
     @Test
     fun `the values of many variants are a when of each property 1`() {
         val variants: List<String> = tones.flatMap { tone ->

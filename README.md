@@ -154,6 +154,9 @@ It reads the boards under construction whole, so what they lack is known before 
 
 - `build/reports/penpot/generate/components.txt` and `screens.txt` have what each generation found,
   and `build/penpot/analysis/design.txt` each fault of the rules, by app, flow, board and layer.
+- **Missing combinations.** Each variant property is a parameter, so a call can ask for a
+  combination that no variant draws, as a day that is selected and today. A warning says how many
+  there are and names a few: draw the ones that an app needs.
 - **Copies compared.** A copy has to have the style of the variant that it is, also where another
   variant is in the main around it. A color is compared by its token, so a file that shows another
   theme than the library isn't a fault. A style that differs is one: the copy doesn't have the last

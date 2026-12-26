@@ -1063,7 +1063,10 @@ internal class PenpotComponentGenerator(
                 if (component.marks.calendar == null) emptyMap()
                 else generatedByName.mapValues { it.value.api }
             val generation = ComponentGeneration(component, functionNames, items)
-            generation.generate()?.let { generatedByName[component.name] = it }
+            generation.generate()?.let {
+                generatedByName[component.name] = it
+                generation.missingWarning?.let { warning -> warnings += warning }
+            }
             violations += generation.violations
         }
         val results: List<Pair<PenpotComponent, Generated>> = generating.mapNotNull { component ->
@@ -1250,13 +1253,16 @@ internal class PenpotComponentGenerator(
         component: PenpotComponent,
         variant: PenpotVariant,
     ): List<PenpotVariant> {
+        // Once, and not for each variant: a row may have hundreds of them
+        val stateful: Set<String> =
+            component.variants
+                .flatMap { it.properties.entries }
+                .filter { it.value.trim().lowercase() in StateValues }
+                .map { it.key }
+                .toSet()
         fun others(properties: Map<String, String>): Map<String, String> =
-            properties.filterNot { (name, value) ->
-                name.trim().lowercase() in StateProperties ||
-                    value.trim().lowercase() in StateValues ||
-                    component.variants.any {
-                        it.properties[name].orEmpty().trim().lowercase() in StateValues
-                    }
+            properties.filterNot { (name, _) ->
+                name.trim().lowercase() in StateProperties || name in stateful
             }
         val own: Map<String, String> = others(variant.properties)
         return component.variants.filter { others(it.properties) == own }
@@ -1844,6 +1850,10 @@ internal class PenpotComponentGenerator(
         private val calendarItems: Map<String, PenpotComponentApi>,
     ) {
 
+        /** It takes combinations of its variants that the design doesn't draw. */
+        var missingWarning: String? = null
+            private set
+
         private val functionName: String = functionNames.getValue(component.name)
 
         /** The private composables of a component that is an official one in some theme. */
@@ -2124,6 +2134,11 @@ internal class PenpotComponentGenerator(
                     .firstNotNullOfOrNull { it.imagePhoto?.takeIf { _ -> it.usesImageColor } }
                     ?.name
             sealed = sealedProperty(builds, photo)
+            if (marks.material == null && marks.calendar == null) {
+                val groups: List<List<PenpotVariant>> =
+                    sealed?.values?.map { it.variants } ?: listOf(component.variants)
+                PenpotMissingVariants.warning(component, groups)?.let { missingWarning = it }
+            }
             // The selection of a variant is written inside the value of the sealed property
             if (sealed != null && selectedValues != null) {
                 builds =

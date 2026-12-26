@@ -4,6 +4,8 @@
 
 ### Added
 
+- a component that takes combinations of its variants that are not drawn in Penpot says so in the
+  report, with how many and a few of them: a call with one of them draws another variant
 - what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is
   in one place: it has to be a component. The message says the one of the library that draws the same,
   or the one that lacks a variant with its look, and the screen is still generated
