@@ -7851,6 +7851,7 @@ internal class PenpotScreensGenerator(
         val imports: MutableSet<String> = sortedSetOf()
         imports += "androidx.compose.runtime.Composable"
         imports += "androidx.compose.ui.Modifier"
+        imports += "androidx.navigation.NavGraphBuilder"
         imports += "androidx.navigation.NavHostController"
         imports += "androidx.navigation.compose.NavHost"
         imports += "androidx.navigation.compose.rememberNavController"
@@ -7953,6 +7954,10 @@ internal class PenpotScreensGenerator(
                 " * @param startScreen the route of the first screen, one of [PenpotScreenRoutes].\n"
         )
         if (hasActions) append(" * @param actions the actions of the links of the screens.\n")
+        append(
+            " * @param screens the screens of the app, as `penpotScreen(PenpotScreenRoutes.HomeScreen) { … }`,\n" +
+                " *   each one in the place of the sample of its route.\n"
+        )
         append(" */\n")
         append("@Composable\n")
         append("internal fun PenpotScreensNavigation(\n")
@@ -7962,6 +7967,7 @@ internal class PenpotScreensGenerator(
         if (hasActions) {
             append("    actions: PenpotScreensActions = remember { PenpotScreensActions() },\n")
         }
+        append("    screens: NavGraphBuilder.(NavHostController) -> Unit = {},\n")
         append(") {\n")
         if (hasOverlays) {
             append(
@@ -7983,6 +7989,8 @@ internal class PenpotScreensGenerator(
                 else "navController, actions.${sample.variable}"
             append("        ${sample.variable}($arguments)\n")
         }
+        // The last destination of a route is the one that the graph keeps
+        append("        screens(navController)\n")
         append("    }\n")
         if (hasOverlays) append("    PenpotScreenOverlays(overlays)\n")
         append("}\n")

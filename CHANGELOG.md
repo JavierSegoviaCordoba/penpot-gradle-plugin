@@ -4,6 +4,8 @@
 
 ### Added
 
+- `PenpotScreensNavigation(screens = { … })`: the screens of the app in the place of the samples of
+  their routes, so an app is built screen by screen with the rest of the design around
 - the lists of the boards of a screen, as `rows[]`, are parameters with their items and with what
   draws one, as the ones of the components, so an app shows as many as it has. Before, each row of the
   design was fixed in the code. A list marked with `@string` keeps the rows of the design

@@ -439,6 +439,8 @@ internal class PenpotScreensGeneratorTest {
                 "PenpotScreenLink(from = PenpotScreenRoutes.SettingsScreen, text = \"Back\", to = null, widths = setOf(\"narrow\", \"wide\")),"
             )
             shouldContain("internal fun PenpotScreensNavigation(")
+            shouldContain("screens: NavGraphBuilder.(NavHostController) -> Unit = {},")
+            shouldContain("        screens(navController)\n    }")
         }
         // A file for each screen, so none is too large for the JVM
         generated.files.getValue("HomeScreenSample.kt").shouldContain("fun HomeScreenSample(")
