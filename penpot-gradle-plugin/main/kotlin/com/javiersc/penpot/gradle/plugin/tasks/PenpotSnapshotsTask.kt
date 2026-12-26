@@ -5,8 +5,10 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenPicture
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestReport
+import com.javiersc.penpot.gradle.plugin.internal.boardIds
 import com.javiersc.penpot.gradle.plugin.internal.child
 import com.javiersc.penpot.gradle.plugin.internal.double
+import com.javiersc.penpot.gradle.plugin.internal.mainIds
 import com.javiersc.penpot.gradle.plugin.internal.string
 import com.javiersc.penpot.gradle.plugin.internal.strings
 import java.awt.Color
