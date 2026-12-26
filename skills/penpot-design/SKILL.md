@@ -49,6 +49,20 @@ When someone finds a fault that these guides did not prevent, the work is not fi
 3. Add how to see it: the check that would have found it.
 4. A topic without a guide gets one, and its row in the table above.
 
+## Everything that is seen is a component
+
+A piece with its own background, border or rounded corners is a component **by default**, also the first time that it is drawn. A screen only places components: its own boards give rows, columns and space, and paint nothing but the background of the page.
+
+Before drawing a piece in a screen, in this order:
+
+1. **Look for it in the library**, by what it does and not only by its name: a list, a card, a notice. If it is there, use it.
+2. **It is there and lacks something**: add a variant or an optional piece. Do not draw another one beside it.
+3. **It is not there**: make the component first, then place its copy. "It is only used here" is not a reason: the next screen will want it.
+
+What goes in it changes, as the rows of a list or the total under them: that is a list (`rows[]`) or an optional piece of the component, not a reason to draw it loose. Pieces already loose are not swapped one by one: group the equal ones, show the owner the list of components that come out, and change them all in one job.
+
+*Example: every row was a component, but the white card around the rows was drawn by hand in each screen. There were hundreds, all with the same background and corners. One change of the corner meant touching every screen.*
+
 ## Components and copies
 
 A copy may set only:
@@ -113,6 +127,7 @@ Do all of it, and give the numbers:
 
 - [ ] `penpotCheck` passes in strict mode. Values without a token: **0**.
 - [ ] Tokens that are not on the allowed list: **0**.
+- [ ] Loose pieces with a background, border or corners in the screens: **0**, or each one with its reason. Compare them by what they have inside: two equal ones are a component that is missing.
 - [ ] Style or layout changed by hand in copies: **0**.
 - [ ] Hidden layers that no variant nor copy shows: **0**. Hidden twins of a layer in another colour: **0**.
 - [ ] Before and after of every layer: each move has a known cause, colours of icons included.
