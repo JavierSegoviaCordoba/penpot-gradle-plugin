@@ -745,6 +745,19 @@ the layout, the tokens and the prototype of the boards:
       cell = { … },
   )
   ```
+- **Lists.** A flex board of a screen named with `[]`, as `rows[]`, is a list of the app, as the one of
+  a component: a parameter with its items and another one that draws each one, so the app shows as many
+  as it has. The layers of the design are the items of its sample, with their links. Lists with one
+  name in a screen take the one of the board that they are in. Marked with `@string`, as `rows[]
+  @string`, its rows are always the ones of the design, and they are drawn as any other layers:
+
+  ```kotlin
+  TripsScreen(
+      todayRows = today,
+      todayRow = { trip -> TripRow(title = trip.name, onClick = { open(trip) }) },
+      …
+  )
+  ```
 - **Items of each width.** A list is one parameter of the screen, with one lambda for its items. If
   the boards draw them in another way, as a row with its button under the texts in the narrow one and
   at the end in the wide one, the lambda of the app reads its width, as the samples do.

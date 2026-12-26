@@ -979,6 +979,7 @@ internal class PenpotScreensGenerator(
             usesFocusManager = false
             variantActions.clear()
             placedNames = screenNames.of(board)
+            placedLists = screenNames.lists(board)
             boxed.clear()
             val state = DrawnState()
             val drawn: String = keys(rootCode(board))
@@ -2084,6 +2085,9 @@ internal class PenpotScreensGenerator(
         /** The names of the copies and the texts of the board that is drawing, by layer. */
         private var placedNames: Map<JsonObject, String> = emptyMap()
 
+        /** The names of the lists of the board that is drawing: see [PenpotScreenNames.lists]. */
+        private var placedLists: Map<JsonObject, List<String>> = emptyMap()
+
         private fun placedName(copy: JsonObject): String = placedNames[copy] ?: copyName(copy)
 
         /** The values of the design of the leaves of the board that is drawing, by key. */
@@ -2259,7 +2263,7 @@ internal class PenpotScreensGenerator(
             val usesKeys: Boolean = variants.any { (_, code) -> "onKey(" in code }
             if (usesKeys) imports += PenpotKeyboard.OnKeyImports
             val parameters: String =
-                leaves.values.joinToString("") { "    ${names.getValue(it.key)}: ${it.type},\n" }
+                leaves.values.joinToString("") { "    ${names.getValue(it.key)}: ${typeOf(it)},\n" }
             fun call(width: String, indent: Int, modifier: String): String {
                 val pad: String = "    ".repeat(indent)
                 return buildString {
@@ -2355,8 +2359,36 @@ internal class PenpotScreensGenerator(
             }
         }
 
-        private fun generics(): String =
-            if (typeParameters.isEmpty()) "" else "<${typeParameters.joinToString()}> "
+        /**
+         * The type parameters of the lists whose items have one name, by the leaf of each one: the
+         * `rows` of two lists are `TTripsRows` and `TNotesRows`, as the caller has other data in
+         * each one.
+         */
+        private val ownTypes: Map<String, Pair<String, String>> by lazy {
+            leaves.values
+                .mapNotNull { leaf ->
+                    ListType.matchEntire(leaf.type)?.let { leaf.key to it.groupValues[1] }
+                }
+                .groupBy({ it.second }, { it.first })
+                .filterValues { it.size > 1 }
+                .flatMap { (type, keys) ->
+                    keys.map { it to (type to "T" + names.getValue(it).toPascalName()) }
+                }
+                .toMap()
+        }
+
+        private fun typeOf(leaf: Leaf): String {
+            val (type: String, own: String) =
+                ownTypes[itemsOf[leaf.key] ?: leaf.key] ?: return leaf.type
+            return leaf.type.replace(Regex("\\b$type\\b"), own)
+        }
+
+        private fun generics(): String {
+            val shared: Set<String> = ownTypes.values.map { it.first }.toSet()
+            val types: List<String> =
+                typeParameters.filter { it !in shared } + ownTypes.values.map { it.second }
+            return if (types.isEmpty()) "" else "<${types.distinct().joinToString()}> "
+        }
 
         private fun describe(leaf: Leaf): String {
             val where: String = leaf.path.joinToString(" › ") { "`$it`" }
@@ -3160,6 +3192,7 @@ internal class PenpotScreensGenerator(
             children: List<JsonObject>,
             parent: Parent,
             indent: Int,
+            list: JsonObject? = null,
         ): String {
             imports += "androidx.compose.foundation.layout.$composable"
             val pad: String = "    ".repeat(indent)
@@ -3171,9 +3204,75 @@ internal class PenpotScreensGenerator(
             }
             arguments.forEach { code.append("$pad    $it,\n") }
             code.append("$pad) {\n")
-            children.forEach { code.append(child(it, parent, indent + 1)) }
+            if (list != null) code.append(itemsCode(list, children, parent, indent + 1))
+            else children.forEach { code.append(child(it, parent, indent + 1)) }
             code.append("$pad}\n")
             return code.toString()
+        }
+
+        /**
+         * If a [board] of the screen is a list of the caller, as `rows[]`: see [PenpotScreenNames].
+         * The ones inside the items of another list are a sample of those items.
+         */
+        private fun isList(board: JsonObject): Boolean =
+            literal == 0 && !isBoardUnfinished && !drawsNotice && PenpotScreenNames.isList(board)
+
+        /** An item whose place asks for the row or the column that it is in: see [alignSelf]. */
+        private fun isPlacedInScope(item: JsonObject, parent: Parent): Boolean =
+            item.string(if (parent.isRow) "layoutItemHSizing" else "layoutItemVSizing") == "fill" ||
+                item.string("layoutItemAlignSelf") != null
+
+        /**
+         * The items of a [list] of the screen, as the ones of a component: a parameter with them
+         * and another one that draws each one, whose samples are the [layers] of the design. An
+         * item is drawn in the row or the column of its list, so it can fill what the other ones
+         * leave.
+         */
+        private fun itemsCode(
+            list: JsonObject,
+            layers: List<JsonObject>,
+            parent: Parent,
+            indent: Int,
+        ): String {
+            val names: List<String> = placedLists[list] ?: listOf(PenpotScreenNames.listName(list))
+            val name: String = names.last()
+            val type: String = "T" + PenpotScreenNames.listName(list).toPascalName()
+            val outerLinks: MutableList<Link> = itemLinks
+            itemLinks = mutableListOf()
+            literal++
+            val items: List<String> = layers.map { "{\n${child(it, parent, 4)}            }" }
+            literal--
+            val drawn: List<Link> = itemLinks
+            itemLinks = outerLinks
+            // Only the items that fill what the other ones leave, or go to a side, need their place
+            val scope: String? =
+                if (layers.none { isPlacedInScope(it, parent) }) null
+                else if (parent.isRow) "RowScope" else "ColumnScope"
+            val receiver: String = scope?.let { "$it." }.orEmpty()
+            val itemsLeaf =
+                Leaf(
+                    path = names.dropLast(1),
+                    local = name,
+                    type = "List<$type>",
+                    sample =
+                        "listOf<@Composable $receiver() -> Unit>(\n" +
+                            items.joinToString("") { "            $it,\n" } +
+                            "        )",
+                    doc = "the items of the list `$name`.",
+                )
+            val itemLeaf =
+                Leaf(
+                    path = names.dropLast(1),
+                    local = singular(name),
+                    type = "@Composable $receiver($type) -> Unit",
+                    sample = "{ item -> item() }",
+                    imports = setOfNotNull(scope?.let { "androidx.compose.foundation.layout.$it" }),
+                )
+            typeParameters += type
+            variantItemLinks[itemsLeaf.key] = drawn
+            itemsOf[itemLeaf.key] = itemsLeaf.key
+            val itemsCode: String = placeholder(itemsLeaf)
+            return "${"    ".repeat(indent)}$itemsCode.forEach { ${placeholder(itemLeaf)}(it) }\n"
         }
 
         private fun chain(modifiers: List<String>, indent: Int = 2): String =
@@ -3438,6 +3537,7 @@ internal class PenpotScreensGenerator(
                                     else -> Parent.Row
                                 },
                             indent = indent,
+                            list = node.takeIf(::isList),
                         )
                     scrollingRow = outerScroll
                     code
@@ -8242,6 +8342,9 @@ internal class PenpotScreensGenerator(
         const val IconsGroup: String = "Icons"
         const val ImagesGroup: String = "Images"
         const val IconName: String = "name"
+        /** The type of the items of a list, as `TRows` for `List<TRows>`. */
+        val ListType: Regex = Regex("""List<(T\w+)>\??""")
+
         const val SizeTolerance: Double = 0.5
         /** The fill of a progress track in the documentation of its fraction. */
         val FillName: Regex = Regex("""that `([^`]+)` fills""")

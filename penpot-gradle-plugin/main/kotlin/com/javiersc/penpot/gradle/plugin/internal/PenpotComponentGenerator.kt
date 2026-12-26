@@ -12071,22 +12071,6 @@ internal class PenpotComponentGenerator(
                 .stripTrailingZeros()
                 .toPlainString()
 
-    /**
-     * `trips` → `trip`, `categories` → `category`, `addresses` → `address`, `data` → `dataItem`.
-     */
-    private fun singular(name: String): String {
-        val camel: String = name.toCamelName().removeSurrounding("`")
-        return when {
-            camel.endsWith("ies") -> camel.removeSuffix("ies") + "y"
-            camel.endsWith("sses") ||
-                camel.endsWith("xes") ||
-                camel.endsWith("ches") ||
-                camel.endsWith("shes") -> camel.removeSuffix("es")
-            camel.endsWith("s") && !camel.endsWith("ss") -> camel.removeSuffix("s")
-            else -> "${camel}Item"
-        }
-    }
-
     private enum class TokenKind(val description: String, val types: Set<String>) {
         Color("color", setOf("color")),
         Dp(
@@ -13831,5 +13815,19 @@ internal class PenpotComponentGenerator(
                     "component|layer|copy of .*|.* copy)( \\d+)?$|^\\d*$",
                 RegexOption.IGNORE_CASE,
             )
+    }
+}
+
+/** `trips` → `trip`, `categories` → `category`, `addresses` → `address`, `data` → `dataItem`. */
+internal fun singular(name: String): String {
+    val camel: String = name.toCamelName().removeSurrounding("`")
+    return when {
+        camel.endsWith("ies") -> camel.removeSuffix("ies") + "y"
+        camel.endsWith("sses") ||
+            camel.endsWith("xes") ||
+            camel.endsWith("ches") ||
+            camel.endsWith("shes") -> camel.removeSuffix("es")
+        camel.endsWith("s") && !camel.endsWith("ss") -> camel.removeSuffix("s")
+        else -> "${camel}Item"
     }
 }
