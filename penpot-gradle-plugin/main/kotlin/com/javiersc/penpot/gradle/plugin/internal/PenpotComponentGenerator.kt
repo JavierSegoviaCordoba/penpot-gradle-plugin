@@ -1973,6 +1973,19 @@ internal class PenpotComponentGenerator(
             }
         }
 
+        /** The values of [selectedValues] of a checkbox or a switch, if there is one of each. */
+        private fun toggle(): PenpotComponentToggle? {
+            if (component.variants.none { it.marks.clickable?.isToggleable == true }) return null
+            val (property: String, on: List<String>) = selectedValues ?: return null
+            val off: List<String> =
+                component.variants.mapNotNull { it.properties[property] }.distinct() - on.toSet()
+            return PenpotComponentToggle(
+                property = property,
+                on = on.singleOrNull() ?: return null,
+                off = off.singleOrNull() ?: return null,
+            )
+        }
+
         private fun isSelected(variant: PenpotVariant): Boolean =
             selectedValues?.let { (property, values) -> variant.properties[property] in values }
                 ?: false
@@ -4010,6 +4023,7 @@ internal class PenpotComponentGenerator(
                             .map { it.properties }
                             .toSet()
                     else emptySet(),
+                toggle = toggle(),
                 states = drawnStates.api(),
                 hasClicks = hasClicks(component),
                 fillsWidth = fillsWidth(component),

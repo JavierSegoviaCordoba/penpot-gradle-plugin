@@ -50,6 +50,8 @@ internal data class PenpotComponentApi(
     val clickLooks: Map<Map<String, String>, PenpotClickEffects.Look> = emptyMap(),
     /** The variants that aren't clicked, by their properties, as the ones of a disabled row. */
     val unclicked: Set<Map<String, String>> = emptySet(),
+    /** The variants of a checkbox or a switch that say if it is on. */
+    val toggle: PenpotComponentToggle? = null,
     /** It is clicked, or a layer inside it. */
     val hasClicks: Boolean = false,
     /** A layer of it fills its width, which is its caller's: a copy that hugs it says its own. */
@@ -65,6 +67,9 @@ internal data class PenpotComponentApi(
  * offset = DpOffset(…)))`, and the [imports] that it needs.
  */
 internal data class PenpotItemArgument(val code: String, val imports: Set<String> = emptySet())
+
+/** The variant [property] of a checkbox or a switch, with its values if it is [on] and [off]. */
+internal data class PenpotComponentToggle(val property: String, val on: String, val off: String)
 
 /** The enum of a variant property, and its entry for each value of Penpot. */
 internal data class PenpotComponentVariant(val enum: String, val entries: Map<String, String>)

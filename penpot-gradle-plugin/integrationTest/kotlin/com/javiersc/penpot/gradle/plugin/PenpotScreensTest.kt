@@ -926,6 +926,58 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
+    fun `the caller of a screen says if a checkbox or a switch is on 1`() {
+        val auto = """"layoutItemHSizing": "auto", "layoutItemVSizing": "auto""""
+        val row = """"type": "frame", "layout": "flex", "layoutFlexDir": "row", $auto"""
+        fun properties(on: String): String = """"properties": { "checked": "$on" }"""
+        fun mark(on: String): String =
+            """{ "annotation": "", ${properties(on)}, "root": { "name": "mark", $row, "children": [${
+                """{ "name": "label", "type": "text", "growType": "auto-width", $auto, "appliedTokens": { "fill": "color.${if (on == "yes") "danger" else "ink"}", "typography": "type.body" } }"""
+            }] } }"""
+        fun option(on: String): String =
+            """{ "annotation": "@clickable: checkbox", ${properties(on)}, "root": { "name": "option", $row, "children": [
+            { "name": "mark", $row, "component": "Inputs / mark", "componentKind": "component", "componentProperties": { "checked": "$on" } }] } }"""
+        /** A copy of the screens, and a main of them. */
+        fun copy(on: String, name: String): String {
+            fun of(component: String): String =
+                """"copy": { "component": "$component", "group": "Inputs", ${properties(on)} }"""
+            return """{ "name": "$name", "type": "frame", ${of("Inputs / option")}, $auto, "children": [
+                { "name": "mark", "type": "frame", ${of("Inputs / mark")}, $auto, "children": [
+                { "name": "label", "type": "text", "text": "x" }] }] }"""
+        }
+        fun screen(width: String): String =
+            """{ "file": "Sample screens", "screen": "Home", "width": "$width", "root": { "name": "Home [$width]", "type": "frame",
+            "layout": "flex", "layoutFlexDir": "column", "layoutItemVSizing": "auto", "children": [${copy("yes", "remember")}, ${copy("no", "terms")}] } }"""
+        screensProject(components = "items-components") { generate ->
+            componentsFile.writeText(
+                """{ "components": { "Inputs / mark": [${mark("yes")}, ${mark("no")}], "Inputs / option": [${option("yes")}, ${option("no")}] } }"""
+            )
+            screensFile.writeText(
+                """{ "screens": [${screen("narrow")}, ${screen("wide")}],
+                "components": { "Inputs / option": [${copy("yes", "option")}, ${copy("no", "option")}] } }"""
+            )
+            generateTask().generateFiles()
+            generate.generateFiles()
+            with(generate.generated("HomeScreen")) {
+                shouldContain("    rememberChecked: Boolean,\n")
+                shouldContain("    termsChecked: Boolean,\n")
+                shouldContain(" * @param rememberChecked if `remember` is on.\n")
+                shouldContain("checked = if (rememberChecked) OptionChecked.Yes else OptionChecked.No,")
+                // What is in it changes too, whatever the design draws
+                shouldContain("checked = if (termsChecked) OptionChecked.Yes else OptionChecked.No,")
+                for (name: String in listOf("remember", "terms")) {
+                    substringAfter("if (${name}Checked) {").substringBefore("} else {").shouldContain("checked = MarkChecked.Yes,")
+                    substringAfter("if (${name}Checked) {").substringAfter("} else {").substringBefore("}").shouldContain("checked = MarkChecked.No,")
+                }
+            }
+            with(generate.samples()) {
+                shouldContain("rememberChecked = true,")
+                shouldContain("termsChecked = false,")
+            }
+        }
+    }
+
+    @Test
     fun `a screen under construction draws its navigation and the notice 1`() {
         underConstructionProject(strict = true) { generate ->
             // The file has all of it, and the screen nothing of what it omits, whatever it is

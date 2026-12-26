@@ -15,6 +15,9 @@
 - `screens { allowsMissing() }` and `-Ppenpot.allowMissing=true`: the clicks marked `@missing` are
   only reported, with each missing screen once and the clicks that ask for it, in `penpotGenerate`
   and `penpotCheck` alike
+- the state of a checkbox or a switch of a screen is a parameter, as `rememberChecked` next to
+  `onRememberCheckedChange`, with the one of the design in the sample, and its box changes with it.
+  Before, the screen drew it always as the design
 - the links in the report of the screens have the rows of the lists too: each item of a list with the
   screen that it opens and the widths that link it
 - a variant of a component without `@clickable` isn't clicked: it has no hover, pointer, focus nor

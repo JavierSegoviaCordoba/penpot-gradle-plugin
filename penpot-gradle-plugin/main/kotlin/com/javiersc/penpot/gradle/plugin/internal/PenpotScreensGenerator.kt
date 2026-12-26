@@ -6800,6 +6800,15 @@ internal class PenpotScreensGenerator(
                             PenpotScreenRule.Copies,
                             "$where: the `${parameter.layer}` `$value` isn't a variant of `$component`",
                         )
+                    val toggled: Toggled? =
+                        toggled(copy, api, path)?.takeIf { it.toggle.property == parameter.layer }
+                    if (toggled != null) {
+                        val entries: Map<String, String> =
+                            api.variants[parameter.layer]?.entries.orEmpty()
+                        val on: String = "${parameter.type}.${entries[toggled.toggle.on]}"
+                        val off: String = "${parameter.type}.${entries[toggled.toggle.off]}"
+                        return "if (${toggled.isOn}) $on else $off"
+                    }
                     "${parameter.type}.$entry"
                 }
                 PenpotComponentParameter.Content.Placeholder -> {
@@ -6946,9 +6955,24 @@ internal class PenpotScreensGenerator(
                                         if (it in given) it else "_"
                                     }
                             val pad: String = "    ".repeat(indent)
-                            val inner: String =
-                                call(slot, path + parameter.layer!!, null, given, indent + 1)
-                            "$head\n$pad    $inner\n$pad}"
+                            val toggled: Toggled? = toggled(copy, api, path)
+                            val other: JsonObject? =
+                                toggled?.otherSlot(slot, copy, parameter.layer!!)
+                            if (toggled == null || other == null) {
+                                val inner: String =
+                                    call(slot, path + parameter.layer!!, null, given, indent + 1)
+                                "$head\n$pad    $inner\n$pad}"
+                            } else {
+                                // Its content changes with it, as the box of a checkbox
+                                fun drawn(content: JsonObject): String =
+                                    call(content, path + parameter.layer!!, null, given, indent + 2)
+                                val drawn: String = drawn(slot)
+                                val changed: String = drawn(other)
+                                val on: String = if (toggled.isDrawnOn) drawn else changed
+                                val off: String = if (toggled.isDrawnOn) changed else drawn
+                                "$head\n$pad    if (${toggled.isOn}) {\n$pad        $on\n" +
+                                    "$pad    } else {\n$pad        $off\n$pad    }\n$pad}"
+                            }
                         }
                     }
                 }
@@ -7299,6 +7323,58 @@ internal class PenpotScreensGenerator(
                         )
                     }
             }
+        }
+
+        /** A checkbox or a switch of the screen, whose [toggle] is a parameter, [isOn]. */
+        private inner class Toggled(
+            val toggle: PenpotComponentToggle,
+            val isOn: String,
+            /** The design draws it on. */
+            val isDrawnOn: Boolean,
+            private val other: JsonObject,
+        ) {
+            /**
+             * The [slot] of the [copy] in the other variant, null if both draw the same or if the
+             * copy has something else there.
+             */
+            fun otherSlot(slot: JsonObject, copy: JsonObject, name: String): JsonObject? {
+                fun drawing(node: JsonObject?): Pair<String?, JsonObject?>? =
+                    node?.child("copy")?.let { it.string("component") to it.child("properties") }
+                val main: JsonObject? = mainOf(copy)?.let { find(it, name) }
+                val changed: JsonObject = find(other, name) ?: return null
+                if (drawing(main) != drawing(slot) || drawing(changed) == drawing(slot)) return null
+                return changed.takeIf { drawing(it) != null }
+            }
+        }
+
+        /**
+         * The state of a [copy] of a checkbox or a switch, which the caller of the screen changes
+         * with its callback, with the one of the design as sample. The items of a list are of their
+         * caller, and a variant that isn't clicked or without the other one doesn't change.
+         */
+        private fun toggled(copy: JsonObject, api: PenpotComponentApi, path: List<String>): Toggled? {
+            val toggle: PenpotComponentToggle = api.toggle ?: return null
+            if (literal > 0 || isUnclicked(api, copy)) return null
+            val properties: JsonObject = copy.child("properties").orEmpty()
+            val drawn: String? = properties.string(toggle.property)
+            val isDrawnOn: Boolean = drawn == toggle.on
+            if (!isDrawnOn && drawn != toggle.off) return null
+            val changed: String = if (isDrawnOn) toggle.off else toggle.on
+            val other: JsonObject =
+                mains[api.penpotName].orEmpty().firstOrNull { main ->
+                    val values: JsonObject = main.child("copy")?.child("properties").orEmpty()
+                    values.string(toggle.property) == changed &&
+                        values - toggle.property == properties - toggle.property
+                } ?: return null
+            val leaf =
+                Leaf(
+                    path,
+                    CheckedParameter,
+                    "Boolean",
+                    "$isDrawnOn",
+                    doc = "if `${path.joinToString(" › ")}` is on.",
+                )
+            return Toggled(toggle, placeholder(leaf), isDrawnOn, other)
         }
 
         /** The [code] of an argument, or null if the default of its parameter is enough. */
@@ -8108,6 +8184,8 @@ internal class PenpotScreensGenerator(
         const val CursorText: String = "|"
         const val ClickCallback: String = "onClick"
         /** The callbacks of a click on a component whole. */
+        /** The state of a checkbox or a switch of a screen, next to its `onCheckedChange`. */
+        const val CheckedParameter: String = "checked"
         val RootClicks: Set<String> = setOf(ClickCallback, "onCheckedChange")
         /** The layer of a component that is clicked, in the documentation of its callback. */
         val LayerClick: Regex = Regex("""^called on a click on `([^`]+)`""")
