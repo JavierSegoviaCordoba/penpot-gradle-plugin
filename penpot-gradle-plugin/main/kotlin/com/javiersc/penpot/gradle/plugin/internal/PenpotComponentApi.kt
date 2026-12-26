@@ -200,3 +200,9 @@ internal data class PenpotComponentParameter(
         }
     }
 }
+
+/** The parameter of a composable with its click. */
+internal const val ClickCallback: String = "onClick"
+
+internal val PenpotComponentApi.hasClick: Boolean
+    get() = parameters.any { it.name == ClickCallback }

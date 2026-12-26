@@ -1,5 +1,10 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotDrawingNameSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotIconSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotRules
+import com.javiersc.penpot.gradle.plugin.internal.rules.check
+
 internal data class PenpotGeneratedDrawings(
     val files: List<PenpotGeneratedFile>,
     /** The files of the images for the directory `drawable` of the resources of Compose. */
@@ -137,30 +142,10 @@ internal class PenpotDrawingGenerator(
     }
         .filter { component ->
             val isSkipped: Boolean = component.drawings.all { it.marks.skipsCodegen }
-            if (isSkipped) skipped += component.name else checkMarks(component)
+            if (isSkipped) skipped += component.name
+            else violations += PenpotRules.drawings.check(component)
             !isSkipped
         }
-
-    /** An icon or an image can only be skipped: it has no click nor text. */
-    private fun checkMarks(component: PenpotDrawnComponent) {
-        val errors: List<String> = component.drawings.flatMap { it.marks.errors }
-        val marks: List<String> =
-            component.drawings
-                .flatMap { it.marks.marks }
-                .distinct()
-                .map { mark ->
-                    if (mark == PenpotMarks.mark(PenpotMarks.Codegen, "skip")) {
-                        "the annotation of some variants has `$mark`: add it to every variant, or " +
-                            "remove it"
-                    } else {
-                        "the annotation has `$mark`, which is for a component that isn't an icon " +
-                            "nor an image: remove it"
-                    }
-                }
-        (errors.distinct() + marks).forEach {
-            violation(component.name, PenpotComponentRule.Annotations, it)
-        }
-    }
 
     // region names
 
@@ -181,26 +166,17 @@ internal class PenpotDrawingGenerator(
                 .map { same ->
                     val first: Named = same.first()
                     val colors: List<String> = same.flatMap { it.drawing.colors }.distinct()
-                    if (colors.isNotEmpty()) {
-                        violation(
-                            first.label,
-                            PenpotComponentRule.Icons,
-                            "its drawing has the colors ${colors.joinToString { "`$it`" }}, and an " +
-                                "icon has one, which the code tints: move it to the group of the " +
-                                "images, `${config.imagesGroup}`, or use one color",
+                    val subject =
+                        PenpotIconSubject(
+                            label = first.label,
+                            colors = colors,
+                            variants = same.map { label(it.drawing.variants.first()) },
+                            imagesGroup = config.imagesGroup,
+                            nameProperty = PenpotComponents.IconName,
                         )
-                        return@map first.boxed()
-                    }
-                    if (same.size > 1) {
-                        val variants: String =
-                            same.joinToString(" and ") { "`${label(it.drawing.variants.first())}`" }
-                        violation(
-                            first.label,
-                            PenpotComponentRule.Icons,
-                            "the variants $variants have different drawings, and an icon has one: " +
-                                "give each one its name in the property " +
-                                "`${PenpotComponents.IconName}`, or the same drawing",
-                        )
+                    val found: List<PenpotComponentViolation> = PenpotRules.icons.check(subject)
+                    if (found.isNotEmpty()) {
+                        violations += found
                         return@map first.boxed()
                     }
                     first
@@ -244,17 +220,15 @@ internal class PenpotDrawingGenerator(
             val access: String = named.access(what)
             val same: List<Named> = byPath.getValue(named.fileName()) - named
             val isNameless: Boolean = named.path.any { it.isEmpty() }
-            val message: String? =
-                when {
-                    isNameless -> "its name has no letters nor numbers: give it one with them"
-                    same.isNotEmpty() ->
-                        "it is `${theme}Theme.$access`, as " +
-                            "${same.joinToString { "`${it.label}`" }}: rename one"
-                    access in groups ->
-                        "it is `${theme}Theme.$access`, which has other images inside: rename one"
-                    else -> null
-                }
-            if (message != null) violation(named.label, PenpotComponentRule.Names, message)
+            val subject =
+                PenpotDrawingNameSubject(
+                    label = named.label,
+                    access = "${theme}Theme.$access",
+                    isNameless = isNameless,
+                    namesakes = same.map { it.label },
+                    isGroup = access in groups,
+                )
+            violations += PenpotRules.drawingNames.check(subject)
             named.drawing.unsupported.forEach {
                 violation(named.label, PenpotComponentRule.Unsupported, it)
             }

@@ -1,5 +1,9 @@
-package com.javiersc.penpot.gradle.plugin.internal
+package com.javiersc.penpot.gradle.plugin.internal.rules
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotOverlayKind
+import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -7,7 +11,12 @@ import kotlinx.serialization.json.JsonObject
  * generated overlays close with a click outside, with Escape and with the back of the device, which
  * nobody sees, so a design without one is said.
  */
-internal object PenpotOverlayExits {
+internal object PenpotOverlayExits : PenpotRule<PenpotBoardSubject, String> {
+
+    override val id: String = "overlay-exit"
+
+    override fun check(subject: PenpotBoardSubject): List<String> =
+        listOfNotNull(missing(subject.name, subject.board))
 
     private val CloseWords: Set<String> = setOf("close", "cancel", "dismiss")
 

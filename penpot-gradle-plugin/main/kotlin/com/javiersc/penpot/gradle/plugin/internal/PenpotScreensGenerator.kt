@@ -1,5 +1,19 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.rules.BreakpointTokenRule
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotBoardLinksSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotBoardSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotClickSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotCopyChangeSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotItemClickSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotLinkSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotLoosePiecesSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotMissingClickSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotNavigationGraph
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotNoticeSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotRules
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotScreenBoardsSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.check
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -294,15 +308,8 @@ internal class PenpotScreensGenerator(
         val samples: MutableList<Sample> = mutableListOf()
         val built: MutableList<Pair<Screen, List<String>>> = mutableListOf()
         val checked: MutableList<Screen> = mutableListOf()
-        if (BreakpointToken !in tokenNames) {
-            violations +=
-                PenpotScreenViolation(
-                    "Screens",
-                    PenpotScreenRule.Tokens,
-                    "the token `$BreakpointToken` doesn't exist: add it to the design system, as the width from which the screens are wide",
-                )
-        }
-        checkFiles()
+        violations += PenpotRules.tokens.check(tokenNames)
+        violations += PenpotRules.boardFiles.check(root.objects("screens"))
         val hasNotice: Boolean = checkNotice(boards.values.flatten().any(::isUnderConstruction))
         for ((name: String, variants: List<JsonObject>) in boards) {
             val kinds: Map<String, PenpotOverlayKind> =
@@ -317,36 +324,11 @@ internal class PenpotScreensGenerator(
             val boardNames: Map<String, String> = variants.associate {
                 it.string("width").orEmpty() to it.string("screen").orEmpty()
             }
-            val reported: String = variants.first().string("screen").orEmpty()
-            val misplaced: List<JsonObject> = variants.filter { variant ->
-                val kind: PenpotOverlayKind? =
-                    PenpotOverlayKind.of(variant.string("screen").orEmpty())?.second
-                kind != null && variant.string("width") !in kind.widths
-            }
-            misplaced.forEach { variant ->
-                val board: String = variant.string("screen").orEmpty()
-                val kind: PenpotOverlayKind = PenpotOverlayKind.of(board)!!.second
-                violations +=
-                    PenpotScreenViolation(
-                        board,
-                        PenpotScreenRule.Boards,
-                        "a ${kind.suffix} is a `[${kind.widths.single()}]` board: rename `$board [${variant.string("width")}]`",
-                    )
-            }
-            val duplicated: List<String> =
-                variants
-                    .groupBy { it.string("width") }
-                    .filterValues { it.size > 1 }
-                    .keys
-                    .filterNotNull()
-            duplicated.forEach { width ->
-                violations +=
-                    PenpotScreenViolation(
-                        reported,
-                        PenpotScreenRule.Boards,
-                        "there are several boards ${variants.filter { it.string("width") == width }.joinToString(" and ") { "`${it.string("screen")} [$width]`" }}: rename one",
-                    )
-            }
+            val boardsSubject = PenpotScreenBoardsSubject(name, variants)
+            val reported: String = boardsSubject.reported
+            val misplaced: List<JsonObject> = boardsSubject.misplaced
+            val duplicated: List<String> = boardsSubject.duplicated
+            violations += PenpotRules.screenBoards.check(boardsSubject)
             val designed: Set<String> = variants.mapNotNull { it.string("width") }.toSet()
             // An overlay of kinds that all open at one width is only used at that width: a drawer
             // or a sheet alone is narrow (the wide screens have it inline), a dialog alone is wide,
@@ -395,33 +377,7 @@ internal class PenpotScreensGenerator(
                 if (readsUnfinished) variants.forEach(::check)
                 continue
             }
-            variants.forEach { variant ->
-                PenpotMarks.ofScreen(variant.strings("marks")).errors.forEach {
-                    violations +=
-                        PenpotScreenViolation(
-                            "${variant.string("screen")} [${variant.string("width")}]",
-                            PenpotScreenRule.Marks,
-                            it,
-                        )
-                }
-            }
-            val titles: Map<String, List<JsonObject>> =
-                variants
-                    .groupBy { PenpotMarks.ofScreen(it.strings("marks")).title.orEmpty() }
-                    .filterKeys(String::isNotEmpty)
-            if (titles.size > 1) {
-                val written: String =
-                    titles.entries.joinToString(" and ") { (title, boards) ->
-                        val board: JsonObject = boards.first()
-                        "`${PenpotMarks.mark(PenpotMarks.Title, title)}` in `[${board.string("width")}]`"
-                    }
-                violations +=
-                    PenpotScreenViolation(
-                        reported,
-                        PenpotScreenRule.Boards,
-                        "it has $written, and a screen has one title: write the same one, or keep one",
-                    )
-            }
+            violations += PenpotRules.screenMarks.check(boardsSubject)
             val unfinished: Set<String> =
                 if (readsUnfinished) emptySet()
                 else
@@ -453,15 +409,17 @@ internal class PenpotScreensGenerator(
                         screen.variant(width, variant.child("root")!!)?.let { width to it }
                     }
             checked += screen
-            drawable.filterNot(::isUnderConstruction).mapNotNullTo(warnings) {
-                PenpotOverlayExits.missing(it.string("screen").orEmpty(), it)
-            }
-            drawable.filterNot(::isUnderConstruction).flatMapTo(warnings) { variant ->
-                PenpotLinksOverClicks.of(variant.string("screen").orEmpty(), variant) {
-                    apis[it.child("copy")?.string("component")]?.hasClicks == true
+            val finished: List<PenpotBoardSubject> =
+                drawable.filterNot(::isUnderConstruction).map { variant ->
+                    PenpotBoardSubject(variant.string("screen").orEmpty(), variant) {
+                        apis[it.child("copy")?.string("component")]?.hasClicks == true
+                    }
                 }
+            // Each rule over all the boards, so the warnings of one kind are together
+            PenpotRules.boards.forEach { rule ->
+                finished.forEach { warnings += rule.check(it) }
             }
-            if (drawn.isEmpty() || BreakpointToken !in tokenNames) continue
+            if (drawn.isEmpty() || BreakpointTokenRule.Token !in tokenNames) continue
             val missing: List<String> = designed.toList() - drawn.map { it.first }.toSet()
             missing.forEach { width ->
                 warnings +=
@@ -497,13 +455,7 @@ internal class PenpotScreensGenerator(
                 .flatMap { (board, changes) -> changes.map { it to board } }
                 .groupBy({ it.first }, { it.second })
         for ((change: PenpotHandChanges.Change, copies: List<String>) in changes) {
-            if (change.isDrawn) continue
-            mismatches +=
-                PenpotScreenViolation(
-                    copies.first(),
-                    PenpotScreenRule.Overrides,
-                    "${change.sentence(copies.size)}, which the code doesn't have: put it in the component, or make a variant",
-                )
+            mismatches += PenpotRules.copyChanges.check(PenpotCopyChangeSubject(change, copies))
         }
         val graph: MutableList<GraphLink> = mutableListOf()
         for ((screen: Screen, widths: List<String>) in built) {
@@ -573,8 +525,8 @@ internal class PenpotScreensGenerator(
                 files[design.fileName] = design.content
             }
         }
-        val navigation: PenpotNavigationRules.Result = PenpotNavigationRules.check(root)
-        violations += navigation.violations
+        val navigation = PenpotNavigationGraph(root)
+        violations += PenpotRules.navigation.check(navigation)
         val texts: PenpotGeneratedStrings? = strings?.generated { violations += it }
         if (texts != null && strings != null) {
             files.replaceAll { _, code -> strings.resolved(code) }
@@ -612,94 +564,33 @@ internal class PenpotScreensGenerator(
             leaving = leaving.distinct(),
             tabChoices = tabChoices.distinct(),
             closedStates = navigation.closedStates,
-            loose = PenpotLoosePieces.check(root.objects("screens"), designedMains),
+            loose =
+                PenpotRules.loosePieces.check(
+                    PenpotLoosePiecesSubject(root.objects("screens"), designedMains)
+                ),
         )
     }
 
     private fun isUnderConstruction(screen: JsonObject): Boolean =
         PenpotUnderConstruction.isMarked(screen.strings("marks"))
 
-    /** Each board is in the Penpot file of its width, and has a file of its own in the project. */
-    private fun checkFiles() {
-        val boards: List<JsonObject> = root.objects("screens")
-        fun JsonObject.board(): String = "${string("screen")} [${string("width")}]"
-        fun report(board: JsonObject, message: String) {
-            violations += PenpotScreenViolation(board.board(), PenpotScreenRule.Boards, message)
-        }
-        boards.forEach { board ->
-            val width: String = board.string(PenpotScreensExtractor.FileWidthKey) ?: return@forEach
-            report(
-                board,
-                "it is in `${board.string("file")}`, the Penpot file of the `[$width]` boards: rename it, or move it to the file of its width",
-            )
-        }
-        boards
-            .groupBy(PenpotScreenFiles::path)
-            .filterValues { same -> same.distinctBy { it.string("screen") }.size > 1 }
-            .forEach { (path, same) ->
-                report(
-                    same.first(),
-                    "${same.map { it.board() }.distinct().joinToString(" and ") { "`$it`" }} have the same file, `$path`: rename one",
-                )
-            }
-    }
-
     /**
-     * If the notice of the screens under construction can be drawn: the only component marked with
-     * `@under-construction`, with a list of buttons, `destinations[]`. If there are several, or if
-     * it [isUsed] and there is none or it isn't as it has to be, it is a violation, said once and
-     * not in each screen.
+     * If the notice of the screens under construction can be drawn: what is wrong with it is said
+     * once, and not in each screen.
      */
     private fun checkNotice(isUsed: Boolean): Boolean {
-        val notices: List<String> = root.strings(PenpotUnderConstruction.NoticesKey)
-        val mark: String = PenpotMarks.mark(PenpotMarks.UnderConstruction)
-        val list: String = PenpotUnderConstruction.DestinationsList
-        val button: String = PenpotMarks.mark(PenpotMarks.Clickable, PenpotClickable.Button.value)
-        fun wrong(message: String, cause: String? = null): Boolean {
-            violations +=
-                PenpotScreenViolation("Screens", PenpotScreenRule.Marks, message, cause = cause)
-            return false
-        }
-        val notice: String =
-            when {
-                notices.size > 1 ->
-                    return wrong(
-                        "${notices.joinToString(" and ") { "`$it`" }} are marked as `$mark`, and the notice of the screens under construction is one component: keep the mark in one"
-                    )
-                !isUsed -> return true
-                else ->
-                    notices.singleOrNull()
-                        ?: return wrong(
-                            "there are screens marked as `$mark`, and no component is their notice: write `$mark` in the annotation of the main of one, with the board `$list` for its buttons, and run `updatePenpotScreens` and `updatePenpotComponents`"
-                        )
-            }
-        val api: PenpotComponentApi =
-            apis[notice]
-                ?: return wrong(
-                    "`$notice` is the notice of the screens under construction, and it isn't generated: fix its violations, or include it",
-                    cause = notice.takeIf { it in failed },
-                )
-        if (api.parameters.none { it.layer == list }) {
-            return wrong(
-                "`$notice` is the notice of the screens under construction, and it has no board `$list`: add it, with a copy of a component marked as `$button`, which is the button of each screen that they go to"
+        val subject =
+            PenpotNoticeSubject(
+                notices = root.strings(PenpotUnderConstruction.NoticesKey),
+                isUsed = isUsed,
+                apis = apis,
+                failed = failed,
+                mains = mains,
             )
-        }
-        val isClicked: Boolean =
-            mains[notice].orEmpty().all { main ->
-                val item: JsonObject? =
-                    find(main, list)?.objects("children")?.firstOrNull { it.child("copy") != null }
-                item == null || apis[item.child("copy")?.string("component")]?.hasClick == true
-            }
-        if (!isClicked) {
-            return wrong(
-                "the copy in `$list` of `$notice` isn't clicked: make it a copy of a component marked as `$button`"
-            )
-        }
-        return true
+        val found: List<PenpotScreenViolation> = PenpotRules.notices.check(subject)
+        violations += found
+        return found.isEmpty()
     }
-
-    private val PenpotComponentApi.hasClick: Boolean
-        get() = parameters.any { it.name == ClickCallback }
 
     /**
      * The sample of the screen [function], drawn with [widths]: [body] calls it, and [actions] is
@@ -743,71 +634,8 @@ internal class PenpotScreensGenerator(
         val widths: List<String>,
     )
 
-    /**
-     * Where a click goes in the prototype of the design: to the screen [screen], or back to the
-     * previous one if it is null. [text] is the first text of the layer that is clicked.
-     */
-    private data class Link(val screen: String?, val text: String?) {
-        override fun toString(): String = screen?.let { "`$it`" } ?: "back"
-    }
-
-    /** What a click is instead of a link, from its mark. */
-    private enum class MarkKind(val mark: String) {
-        External(PenpotMarks.External),
-        Missing(PenpotMarks.Missing),
-        Action(PenpotMarks.Action),
-    }
-
-    /** A click that leaves the app, or goes to a screen not drawn yet, or is the app's own. */
-    private data class ClickMark(val kind: MarkKind, val text: String?) {
-
-        /** As it is written, as `@external: Google`. */
-        override fun toString(): String = "`${PenpotMarks.mark(kind.mark, text)}`"
-
-        /** What it says as the documentation of the callback of the click. */
-        fun doc(): String =
-            when (kind) {
-                MarkKind.Action ->
-                    text?.trim()?.takeIf(String::isNotEmpty)?.let {
-                        if (it.last() in ".!?") it else "$it."
-                    } ?: "an action of the app, and not a navigation."
-                MarkKind.External -> "leaves the app to `$text`."
-                MarkKind.Missing ->
-                    text?.let { "goes to `$it`, which isn't drawn yet." }
-                        ?: "goes to a screen that isn't drawn yet."
-            }
-
-        companion object {
-            fun of(interaction: JsonObject): ClickMark? =
-                when (interaction.string("action")) {
-                    PenpotScreenLinks.External ->
-                        ClickMark(MarkKind.External, interaction.string("name"))
-                    PenpotScreenLinks.Missing ->
-                        ClickMark(MarkKind.Missing, interaction.string("name"))
-                    PenpotScreenLinks.App -> ClickMark(MarkKind.Action, interaction.string("text"))
-                    else -> null
-                }
-        }
-    }
-
     /** What [Screen.link] read of a click: if it has any mark or link, and the one that it is. */
-    private class ClickInfo(val marked: Boolean, val marker: ClickMark?)
-
-    /** A click of an item of a list: the items are of the caller, but each one has its answer. */
-    private data class ItemClick(
-        /** The layers down to what is clicked, as `list › row`. */
-        val layers: List<String>,
-        /** What the item says, to tell it from the other ones. */
-        val text: String?,
-        val hasLink: Boolean,
-        val marked: Boolean,
-        val marker: ClickMark?,
-        /** It is a tab, which goes to a screen or only changes the one where it is. */
-        val isTab: Boolean,
-    ) {
-        val isAnswered: Boolean
-            get() = hasLink || marked || marker != null
-    }
+    private class ClickInfo(val marked: Boolean, val marker: PenpotClickMark?)
 
     // region screen
 
@@ -861,7 +689,7 @@ internal class PenpotScreensGenerator(
         /** The texts and the icons of what is clicked, by parameter, and where it links. */
         val texts: Map<String, String>,
         val icons: Map<String, String>,
-        val link: Link?,
+        val link: PenpotClickLink?,
     ) {
         override fun toString(): String {
             val does: List<String> =
@@ -1049,15 +877,16 @@ internal class PenpotScreensGenerator(
         private val consumed: MutableSet<JsonObject> =
             java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
-        private val variantLinks: MutableMap<String, Link> = linkedMapOf()
+        private val variantLinks: MutableMap<String, PenpotClickLink> = linkedMapOf()
 
         /** The links of the items of the lists of the board that is drawing, by leaf. */
-        private val variantItemLinks: MutableMap<String, List<Link>> = linkedMapOf()
+        private val variantItemLinks: MutableMap<String, List<PenpotClickLink>> = linkedMapOf()
 
         private val variantClicks: MutableSet<String> = linkedSetOf()
 
         /** The links of the clicks of the screen, by leaf and width. */
-        private val linksByWidth: MutableMap<String, MutableMap<String, Link>> = linkedMapOf()
+        private val linksByWidth: MutableMap<String, MutableMap<String, PenpotClickLink>> =
+            linkedMapOf()
 
         /** The clicks of the screen, by leaf, with the widths whose boards have them. */
         private val clicksByWidth: MutableMap<String, MutableSet<String>> = linkedMapOf()
@@ -1065,22 +894,24 @@ internal class PenpotScreensGenerator(
         /** The values, the links and the clicks of all the boards, also the ones that fail. */
         private val checkedLeaves: MutableMap<String, Leaf> = linkedMapOf()
 
-        private val checkedLinks: MutableMap<String, MutableMap<String, Link>> = linkedMapOf()
+        private val checkedLinks: MutableMap<String, MutableMap<String, PenpotClickLink>> =
+            linkedMapOf()
 
         private val checkedClicks: MutableMap<String, MutableSet<String>> = linkedMapOf()
 
         /** The link of each click of the screen, the one of any of its boards. */
-        private val resolved: MutableMap<String, Link> = linkedMapOf()
+        private val resolved: MutableMap<String, PenpotClickLink> = linkedMapOf()
 
         /**
          * The links of the items of each list, by the leaf of its items and by width. The items are
          * of the caller, which gives them their clicks, so only the sample has these links.
          */
-        private val itemLinksByWidth: MutableMap<String, MutableMap<String, List<Link>>> =
+        private val itemLinksByWidth:
+            MutableMap<String, MutableMap<String, List<PenpotClickLink>>> =
             linkedMapOf()
 
         /** The links of the items of the list that is drawing. */
-        private var itemLinks: MutableList<Link> = mutableListOf()
+        private var itemLinks: MutableList<PenpotClickLink> = mutableListOf()
 
         /** The items of each list by the leaf of what draws one, whose documentation has them. */
         private val itemsOf: MutableMap<String, String> = mutableMapOf()
@@ -1095,7 +926,7 @@ internal class PenpotScreensGenerator(
             isChoice: Boolean = false,
             isTab: Boolean = false,
         ): Leaf {
-            val link: Link? = link(node, leaf, others)
+            val link: PenpotClickLink? = link(node, leaf, others)
             val click: ClickInfo = lastClick
             // A click of a screen under construction that its code doesn't have has no answer
             val isExempt: Boolean = kept?.let { node !in it } == true
@@ -1103,7 +934,7 @@ internal class PenpotScreensGenerator(
             val isAnswered: Boolean = isChoice && link == null && !click.marked
             if (!isExempt && !isAnswered) {
                 variantItems +=
-                    ItemClick(
+                    PenpotItemClick(
                         layers = leaf.layers,
                         text = text(node),
                         hasLink = link != null,
@@ -1122,14 +953,14 @@ internal class PenpotScreensGenerator(
         /**
          * The links of the items of a list in the sample, which are the ones of its first board.
          */
-        private fun sampleItemLinks(key: String): List<Link> =
+        private fun sampleItemLinks(key: String): List<PenpotClickLink> =
             itemLinksByWidth[key]?.values?.first().orEmpty()
 
         /**
          * Where the clicks of the items of a list go in the design, as "`Home` goes to `Start`".
          */
         private fun describeItems(key: String): String? {
-            val links: List<Link> = sampleItemLinks(itemsOf[key] ?: return null)
+            val links: List<PenpotClickLink> = sampleItemLinks(itemsOf[key] ?: return null)
             if (links.isEmpty()) return null
             return "draws an item, which has its own click. In the design, " +
                 links.distinct().joinToString(", ", postfix = ".") { link ->
@@ -1188,7 +1019,7 @@ internal class PenpotScreensGenerator(
             return allParameters(api)
                 .mapNotNull { parameter ->
                     val layer: String? = LayerClick.find(parameter.doc)?.groupValues?.get(1)
-                    layer?.let { find(node, it) }?.let { parameter.name to it }
+                    layer?.let { findLayer(node, it) }?.let { parameter.name to it }
                 }
                 .toMap()
         }
@@ -1216,11 +1047,11 @@ internal class PenpotScreensGenerator(
             node: JsonObject,
             leaf: Leaf,
             others: Collection<JsonObject> = emptyList(),
-        ): Link? {
+        ): PenpotClickLink? {
             val clicks: List<Pair<JsonObject, JsonObject>> = clicks(node, others)
             clicks.forEach { consumed += it.first }
             record(node, leaf, clicks)
-            val links: Map<Origin, List<Link>> =
+            val links: Map<Origin, List<PenpotClickLink>> =
                 clicks
                     .filter { (_, interaction) ->
                         PenpotScreenLinks.ProblemKey !in interaction &&
@@ -1232,7 +1063,7 @@ internal class PenpotScreensGenerator(
                             "navigate",
                             "open-overlay",
                             "toggle-overlay" ->
-                                Link(
+                                PenpotClickLink(
                                     PenpotOverlayKind.screen(
                                         interaction.string("screen").orEmpty()
                                     ),
@@ -1240,7 +1071,7 @@ internal class PenpotScreensGenerator(
                                 )
                             // An overlay closes as the screens go back, to the one under it
                             "back",
-                            "close-overlay" -> Link(null, text(node))
+                            "close-overlay" -> PenpotClickLink(null, text(node))
                             else -> {
                                 problem(
                                     PenpotScreenRule.Links,
@@ -1251,7 +1082,8 @@ internal class PenpotScreensGenerator(
                         }
                     }
                     .mapValues { (_, links) -> links.distinctBy { it.screen } }
-            val used: List<Link> = Origin.entries.firstNotNullOfOrNull(links::get).orEmpty()
+            val used: List<PenpotClickLink> =
+                Origin.entries.firstNotNullOfOrNull(links::get).orEmpty()
             if (used.size > 1) {
                 problem(
                     PenpotScreenRule.Links,
@@ -1259,8 +1091,8 @@ internal class PenpotScreensGenerator(
                 )
                 return null
             }
-            val link: Link = used.firstOrNull() ?: return null
-            val other: Link? =
+            val link: PenpotClickLink = used.firstOrNull() ?: return null
+            val other: PenpotClickLink? =
                 links[Origin.Name].orEmpty().firstOrNull {
                     Origin.Prototype in links && it.screen != link.screen
                 }
@@ -1286,14 +1118,14 @@ internal class PenpotScreensGenerator(
             leaf: Leaf,
             clicks: List<Pair<JsonObject, JsonObject>>,
         ) {
-            val markers: List<ClickMark> =
+            val markers: List<PenpotClickMark> =
                 clicks
                     .map { it.second }
                     .filter {
                         PenpotScreenLinks.ProblemKey !in it &&
                             it.string("action") in PenpotScreenLinks.Markers
                     }
-                    .mapNotNull(ClickMark::of)
+                    .mapNotNull(PenpotClickMark::of)
                     .distinct()
             if (markers.size > 1) {
                 problem(
@@ -1324,91 +1156,42 @@ internal class PenpotScreensGenerator(
         private var kept: Set<JsonObject>? = null
 
         /** The marks of each click of the board that is drawing, by leaf; null if it has none. */
-        private val variantMarks: MutableMap<String, ClickMark?> = linkedMapOf()
+        private val variantMarks: MutableMap<String, PenpotClickMark?> = linkedMapOf()
 
         /** The clicks of the items of the lists of the board that is drawing. */
-        private val variantItems: MutableSet<ItemClick> = linkedSetOf()
+        private val variantItems: MutableSet<PenpotItemClick> = linkedSetOf()
 
         /** The marks of the clicks of the screen, by leaf and width. */
-        private val marksByWidth: MutableMap<String, MutableMap<String, ClickMark?>> = linkedMapOf()
+        private val marksByWidth: MutableMap<String, MutableMap<String, PenpotClickMark?>> =
+            linkedMapOf()
 
         /** The clicks of the items of the lists of all the boards, each one once. */
-        private val itemClicks: MutableSet<ItemClick> = linkedSetOf()
+        private val itemClicks: MutableSet<PenpotItemClick> = linkedSetOf()
 
         /** The clicks of radios, checkboxes and switches, which need no destination. */
         private val choiceClicks: MutableSet<String> = linkedSetOf()
 
         /** Reports the links of the layers that aren't clicks of copies, which go nowhere. */
-        private fun unconsumed(node: JsonObject, path: List<String> = emptyList()) {
-            val here: List<String> = path + node.string("name").orEmpty()
-            val told: MutableSet<String> = mutableSetOf()
-            node.objects("interactions").forEach { interaction ->
-                val problem: String? = interaction.string(PenpotScreenLinks.ProblemKey)
-                if (problem != null) {
-                    // The marks that contradict each other have the same words, and are said once
-                    if (!told.add(problem)) return@forEach
-                    violations +=
-                        PenpotScreenViolation(
-                            label,
-                            PenpotScreenRule.Links,
-                            "`${here.drop(1).joinToString(" › ")}` has `${interaction.string(PenpotScreenLinks.MarkKey)}`, which $problem",
-                            layer = here.drop(1),
-                        )
-                } else if (node !in consumed) {
-                    val what: String =
-                        when {
-                            interaction.string("event") != null ->
-                                "a `${interaction.string("event")}` interaction"
-                            interaction.string(PenpotScreenLinks.MarkKey) != null &&
-                                interaction.string("action") in PenpotScreenLinks.Markers ->
-                                "`${interaction.string(PenpotScreenLinks.MarkKey)}`"
-                            else ->
-                                "a link to ${interaction.string("screen")?.let { "`$it`" } ?: "back"}"
-                        }
-                    mismatches +=
-                        PenpotScreenViolation(
-                            label,
-                            PenpotScreenRule.Links,
-                            "`${here.drop(1).joinToString(" › ")}` has $what, but it isn't a click of a copy, so it goes nowhere: mark the layer with `@${PenpotMarks.Clickable}` in its component, or remove the link",
-                            layer = here.drop(1),
-                        )
-                }
-            }
-            node.objects("children").forEach { unconsumed(it, here) }
+        private fun unconsumed(board: JsonObject) {
+            val subject = PenpotBoardLinksSubject(label, board, consumed)
+            violations += PenpotRules.linkMarks.check(subject)
+            mismatches += PenpotRules.lostLinks.check(subject)
         }
 
         /** The link of a click is the same in every board with the click, and goes to a screen. */
         fun checkLinks(screens: Set<String>) {
-            for ((key: String, byWidth: Map<String, Link>) in checkedLinks) {
-                linkProblem(byWidth, checkedClicks[key].orEmpty(), screens)?.let { message ->
-                    val path: List<String> = checkedLeaves[key]?.layers.orEmpty()
-                    violations +=
-                        PenpotScreenViolation(
+            for ((key: String, byWidth: Map<String, PenpotClickLink>) in checkedLinks) {
+                val path: List<String> = checkedLeaves[key]?.layers.orEmpty()
+                violations +=
+                    PenpotRules.links.check(
+                        PenpotLinkSubject(
                             name,
-                            PenpotScreenRule.Links,
-                            "`${path.joinToString(" › ")}` $message",
-                            layer = path,
+                            path,
+                            byWidth,
+                            checkedClicks[key].orEmpty(),
+                            screens,
                         )
-                }
-            }
-        }
-
-        private fun linkProblem(
-            byWidth: Map<String, Link>,
-            clickWidths: Set<String>,
-            screens: Set<String>,
-        ): String? {
-            val link: Link = byWidth.values.first()
-            // Each board has its own links: a click linked in one board only is a mismatch
-            val missing: List<String> = clickWidths.filter { it !in byWidth }
-            return when {
-                byWidth.values.distinctBy { it.screen }.size > 1 ->
-                    "links to ${byWidth.entries.joinToString(" and ") { "${it.value} in `[${it.key}]`" }}: link both boards to the same screen"
-                missing.isNotEmpty() ->
-                    "links to $link only in ${byWidth.keys.joinToString(" ") { "`[$it]`" }}: link it in ${missing.joinToString(" ") { "`[$it]`" }} too, or remove the link"
-                link.screen != null && link.screen !in screens ->
-                    "links to ${PenpotOverlayKind.unnamed(link.screen)}"
-                else -> null
+                    )
             }
         }
 
@@ -1418,37 +1201,41 @@ internal class PenpotScreensGenerator(
          */
         fun resolveLinks(screens: Set<String>) {
             for ((key: String, clickWidths: Set<String>) in clicksByWidth) {
-                val byWidth: Map<String, Link> = linksByWidth[key].orEmpty()
-                val marks: Map<String, ClickMark?> = marksByWidth[key].orEmpty()
+                val byWidth: Map<String, PenpotClickLink> = linksByWidth[key].orEmpty()
+                val marks: Map<String, PenpotClickMark?> = marksByWidth[key].orEmpty()
                 val leaf: Leaf = leaves[key] ?: continue
                 val where: String = "`${leaf.layers.joinToString(" › ")}`"
                 val local: String = names.getValue(key)
-                val markers: Map<String, ClickMark> =
+                val markers: Map<String, PenpotClickMark> =
                     marks.mapNotNull { (width, marker) -> marker?.let { width to it } }.toMap()
+                val click =
+                    PenpotClickSubject(
+                        screen = name,
+                        layers = leaf.layers,
+                        clickWidths = clickWidths,
+                        links = byWidth,
+                        markers = markers,
+                        hasMarks = marks.isNotEmpty(),
+                        isChoice = key in choiceClicks,
+                        hasOverlays = kinds.isNotEmpty(),
+                    )
                 if (markers.isNotEmpty()) {
-                    if (!checkMarkers(leaf, clickWidths, byWidth, markers)) continue
+                    if (!checkMarkers(click)) continue
                 } else if (byWidth.isEmpty()) {
-                    if (key in choiceClicks) continue
-                    if (kinds.isNotEmpty() && PenpotOverlayExits.isCloseName(leaf.layers)) {
-                        warnings +=
-                            "$name: $where looks like what closes the overlay, and it has no link, so a click on it does nothing: give it the interaction `Close overlay` in ${clickWidths.joinToString(" and ") { "`[$it]`" }}"
+                    warnings += PenpotRules.clickWarnings.check(click)
+                    val faults: List<PenpotScreenViolation> = PenpotRules.clicks.check(click)
+                    if (faults.isNotEmpty()) {
+                        unlinked +=
+                            "$name: $where `$local` (${clickWidths.joinToString(" ") { "[$it]" }})"
+                        violations += faults
                     }
-                    // A click with a mark that is wrong has already been told
-                    if (marks.isNotEmpty()) continue
-                    unlinked +=
-                        "$name: $where `$local` (${clickWidths.joinToString(" ") { "[$it]" }})"
-                    violations +=
-                        PenpotScreenViolation(
-                            name,
-                            PenpotScreenRule.Navigation,
-                            "$where has no link nor mark in ${clickWidths.joinToString(" and ") { "`[$it]`" }}: link it in the prototype, or write in its name `${PenpotMarks.mark(PenpotMarks.Navigate, "<screen>")}`, `${PenpotMarks.mark(PenpotMarks.External, "<where>")}`, `${PenpotMarks.mark(PenpotMarks.Missing)}` or `${PenpotMarks.mark(PenpotMarks.Action)}`",
-                            layer = leaf.layers,
-                        )
                     continue
                 }
                 if (byWidth.isEmpty()) continue
-                if (linkProblem(byWidth, clickWidths, screens) != null) continue
-                val link: Link = byWidth.values.first()
+                val linkSubject =
+                    PenpotLinkSubject(name, leaf.layers, byWidth, clickWidths, screens)
+                if (PenpotRules.links.check(linkSubject).isNotEmpty()) continue
+                val link: PenpotClickLink = byWidth.values.first()
                 if (link.screen != null && link.screen !in routes) {
                     warnings +=
                         "$name: $where links to `${link.screen}`, which has no sample, so its sample goes nowhere"
@@ -1460,65 +1247,41 @@ internal class PenpotScreensGenerator(
         }
 
         /**
-         * Checks the [markers] of a click, by width, with its links: they say the same in every
-         * width, and only the one that leaves the app has a link, the one back. It reports the
-         * screens that aren't drawn and the clicks that leave without coming back. False if the
-         * click has no link to follow.
+         * What a marked click does, once its marks are right: it reports the screens that aren't
+         * drawn and the clicks that leave without coming back. False if the click has no link to
+         * follow.
          */
-        private fun checkMarkers(
-            leaf: Leaf,
-            clickWidths: Set<String>,
-            byWidth: Map<String, Link>,
-            markers: Map<String, ClickMark>,
-        ): Boolean {
-            val where: String = "`${leaf.layers.joinToString(" › ")}`"
-            val marker: ClickMark = markers.values.first()
-            fun widths(of: Collection<String>): String = of.joinToString(" and ") { "`[$it]`" }
-            fun fault(message: String): Boolean {
-                violations +=
-                    PenpotScreenViolation(
-                        name,
-                        PenpotScreenRule.Navigation,
-                        "$where $message",
-                        layer = leaf.layers,
-                    )
+        private fun checkMarkers(click: PenpotClickSubject): Boolean {
+            val wrong: List<PenpotScreenViolation> = PenpotRules.clickMarks.check(click)
+            if (wrong.isNotEmpty()) {
+                violations += wrong
                 return false
             }
-            val other: List<String> = markers.filterValues { it != marker }.keys.toList()
-            val bare: List<String> = clickWidths.filter { it !in markers && it !in byWidth }
-            val links: List<String> = byWidth.keys.toList()
-            when {
-                other.isNotEmpty() ->
-                    return fault(
-                        "has $marker in ${widths(markers.filterValues { it == marker }.keys)} and another mark in ${widths(other)}: write the same in every width"
-                    )
-                bare.isNotEmpty() ->
-                    return fault(
-                        "has $marker only in ${widths(markers.keys)}: write it in ${widths(bare)} too, or remove it"
-                    )
-                marker.kind != MarkKind.External && links.isNotEmpty() ->
-                    return fault(
-                        "has $marker in ${widths(markers.keys)} and a link in ${widths(links)}: a click does one thing, so keep one"
-                    )
-            }
-            val place = "$name: $where"
+            val marker: PenpotClickMark = click.markers.values.first()
+            val place = "$name: ${click.where}"
             when (marker.kind) {
-                MarkKind.Missing -> {
+                PenpotClickKind.Missing -> {
                     reportMissing(marker.text, place)
-                    if (!allowsMissing) fault(missingFault(marker))
+                    violations +=
+                        PenpotRules.missingScreens.check(
+                            PenpotMissingClickSubject(
+                                screen = name,
+                                layers = click.layers,
+                                marker = marker,
+                                what = "${click.where} ",
+                                allowsMissing = allowsMissing,
+                            )
+                        )
                     return false
                 }
-                MarkKind.External -> {
-                    if (byWidth.isNotEmpty()) return true
+                PenpotClickKind.External -> {
+                    if (click.links.isNotEmpty()) return true
                     leaving += "$place → `${marker.text}`"
                     return false
                 }
-                MarkKind.Action -> return false
+                PenpotClickKind.Action -> return false
             }
         }
-
-        private fun missingFault(marker: ClickMark): String =
-            "has $marker: ${marker.text?.let { "the screen `$it`" } ?: "the screen"} isn't drawn yet. Draw it and link the click, or let the build go on without it with `allowsMissing` in `screens {}` or `-Ppenpot.allowMissing=true`"
 
         /** Keeps a click that asks for a screen that isn't drawn, to say it in the report. */
         private fun reportMissing(screen: String?, click: String) {
@@ -1538,36 +1301,34 @@ internal class PenpotScreensGenerator(
                     .filterValues { items -> items.all { it.isTab && !it.isAnswered } }
                     .keys
             choices.forEach { layers -> tabChoices += "$name: `${layers.joinToString(" › ")}`" }
-            for (click: ItemClick in itemClicks) {
+            for (click: PenpotItemClick in itemClicks) {
                 if (click.layers in choices) continue
                 val where = "`${click.layers.joinToString(" › ")}`"
                 val item: String = click.text?.let { " `$it`" }.orEmpty()
                 val place = "$name: $where$item"
-                fun fault(message: String) {
-                    violations +=
-                        PenpotScreenViolation(
-                            name,
-                            PenpotScreenRule.Navigation,
-                            "$where, the item$item, $message",
-                            layer = click.layers,
-                        )
-                }
-                val marker: ClickMark? = click.marker
+                val marker: PenpotClickMark? = click.marker
+                val faults: List<PenpotScreenViolation> =
+                    PenpotRules.itemClicks.check(PenpotItemClickSubject(name, click))
+                violations += faults
                 when {
-                    marker == null && !click.marked && !click.hasLink -> {
+                    marker == null && !click.marked && !click.hasLink ->
                         unlinked += "$name: the item$item of $where"
-                        fault(
-                            "has no link nor mark: each item has its own, so link it in the prototype, or write in its name `${PenpotMarks.mark(PenpotMarks.Navigate, "<screen>")}`, `${PenpotMarks.mark(PenpotMarks.External, "<where>")}`, `${PenpotMarks.mark(PenpotMarks.Missing)}` or `${PenpotMarks.mark(PenpotMarks.Action)}`"
-                        )
-                    }
-                    marker == null -> Unit
-                    marker.kind != MarkKind.External && click.hasLink ->
-                        fault("has $marker and a link: a click does one thing, so keep one")
-                    marker.kind == MarkKind.Missing -> {
+                    // With a fault, the mark isn't followed
+                    marker == null || faults.isNotEmpty() -> Unit
+                    marker.kind == PenpotClickKind.Missing -> {
                         reportMissing(marker.text, place)
-                        if (!allowsMissing) fault(missingFault(marker))
+                        violations +=
+                            PenpotRules.missingScreens.check(
+                                PenpotMissingClickSubject(
+                                    screen = name,
+                                    layers = click.layers,
+                                    marker = marker,
+                                    what = "$where, the item$item, ",
+                                    allowsMissing = allowsMissing,
+                                )
+                            )
                     }
-                    marker.kind == MarkKind.External && !click.hasLink ->
+                    marker.kind == PenpotClickKind.External && !click.hasLink ->
                         leaving += "$place → `${marker.text}`"
                     else -> Unit
                 }
@@ -1576,7 +1337,7 @@ internal class PenpotScreensGenerator(
 
         /** Reports the links of the items, and the ones that their sample doesn't have. */
         fun resolveItemLinks(screens: Set<String>) {
-            for ((key: String, byWidth: Map<String, List<Link>>) in itemLinksByWidth) {
+            for ((key: String, byWidth: Map<String, List<PenpotClickLink>>) in itemLinksByWidth) {
                 val list: String = leaves[key]?.path.orEmpty().joinToString(" › ")
                 byWidth.values.flatten().distinct().forEach { link ->
                     val item: String = link.text?.let { " `$it`" }.orEmpty()
@@ -1585,7 +1346,7 @@ internal class PenpotScreensGenerator(
                     links += "$name: the item$item of `$list` → $link ($widths)"
                 }
                 val where = "$name: the items of `$list`"
-                val sample: List<Link> = sampleItemLinks(key)
+                val sample: List<PenpotClickLink> = sampleItemLinks(key)
                 val other: List<String> = byWidth.filterValues { it != sample }.keys.toList()
                 if (other.isNotEmpty()) {
                     warnings +=
@@ -1610,14 +1371,14 @@ internal class PenpotScreensGenerator(
 
         /** The links of the sample of the screen: from its route, by text, to a route or back. */
         fun graph(): List<GraphLink> {
-            fun of(link: Link, widths: List<String>): GraphLink? =
+            fun of(link: PenpotClickLink, widths: List<String>): GraphLink? =
                 if (link.screen == null) GraphLink(function, link.text, null, widths)
                 else routes[link.screen]?.let { GraphLink(function, link.text, it, widths) }
             val clicks: List<GraphLink> = resolved.mapNotNull { (key, link) ->
                 of(link, resolvedWidths[key].orEmpty())
             }
             val items: List<GraphLink> = itemLinksByWidth.flatMap { (key, byWidth) ->
-                val sample: List<Link> = sampleItemLinks(key)
+                val sample: List<PenpotClickLink> = sampleItemLinks(key)
                 val widths: List<String> = byWidth.filterValues { it == sample }.keys.toList()
                 sample.distinct().mapNotNull { of(it, widths) }
             }
@@ -1638,7 +1399,7 @@ internal class PenpotScreensGenerator(
         private val linkCalls: Map<String, String> by lazy {
             leaves.values
                 .mapNotNull { leaf ->
-                    val link: Link = resolved[leaf.key] ?: return@mapNotNull null
+                    val link: PenpotClickLink = resolved[leaf.key] ?: return@mapNotNull null
                     leaf.key to (linkCall(link.screen) ?: return@mapNotNull null)
                 }
                 .toMap()
@@ -1662,7 +1423,7 @@ internal class PenpotScreensGenerator(
                 append("internal class ${function}Actions(\n")
                 linkCalls.keys.forEach { key ->
                     val leaf: Leaf = leaves.getValue(key)
-                    val link: Link = resolved.getValue(key)
+                    val link: PenpotClickLink = resolved.getValue(key)
                     val where: String =
                         link.screen?.let { "it goes to the screen `$it`" } ?: "it goes back"
                     append("    /** ${describe(leaf).removeSuffix(".")}: $where. */\n")
@@ -1971,7 +1732,7 @@ internal class PenpotScreensGenerator(
                         sealed.values[properties.string(property)]?.parameters.orEmpty()
                     }
                     .plus(api.parameters)
-                    .mapNotNull { it.layer?.substringAfterLast(PathSeparator) }
+                    .mapNotNull { it.layer?.substringAfterLast(LayerPathSeparator) }
                     .toSet()
             fun visit(layer: JsonObject, designed: JsonObject, path: List<String>) {
                 // The copies of a list have the items that they need
@@ -3248,12 +3009,12 @@ internal class PenpotScreensGenerator(
             val names: List<String> = placedLists[list] ?: listOf(PenpotScreenNames.listName(list))
             val name: String = names.last()
             val type: String = "T" + PenpotScreenNames.listName(list).toPascalName()
-            val outerLinks: MutableList<Link> = itemLinks
+            val outerLinks: MutableList<PenpotClickLink> = itemLinks
             itemLinks = mutableListOf()
             literal++
             val items: List<String> = layers.map { "{\n${child(it, parent, 4)}            }" }
             literal--
-            val drawn: List<Link> = itemLinks
+            val drawn: List<PenpotClickLink> = itemLinks
             itemLinks = outerLinks
             // Only the items that fill what the other ones leave, or go to a side, need their place
             val scope: String? =
@@ -3334,11 +3095,12 @@ internal class PenpotScreensGenerator(
             private val importsBefore: Set<String> = imports.toSet()
             private val typesBefore: Set<String> = typeParameters.toSet()
             private val samplesBefore: Map<String, String?> = LinkedHashMap(variantSamples)
-            private val linksBefore: Map<String, Link> = LinkedHashMap(variantLinks)
+            private val linksBefore: Map<String, PenpotClickLink> = LinkedHashMap(variantLinks)
             private val clicksBefore: Set<String> = LinkedHashSet(variantClicks)
-            private val itemLinksBefore: Map<String, List<Link>> = LinkedHashMap(variantItemLinks)
-            private val marksBefore: Map<String, ClickMark?> = LinkedHashMap(variantMarks)
-            private val itemsBefore: Set<ItemClick> = LinkedHashSet(variantItems)
+            private val itemLinksBefore: Map<String, List<PenpotClickLink>> =
+                LinkedHashMap(variantItemLinks)
+            private val marksBefore: Map<String, PenpotClickMark?> = LinkedHashMap(variantMarks)
+            private val itemsBefore: Set<PenpotItemClick> = LinkedHashSet(variantItems)
             private val submitButtonsBefore: Int = submitButtons.size
             private val submitFieldsBefore: Int = submitFields.size
             private val startFocusBefore: Int = startFocus.size
@@ -3448,7 +3210,7 @@ internal class PenpotScreensGenerator(
 
         /** The click of a link of a box, which goes to [screen], or back if it is null. */
         private fun faultClick(screen: String?): String {
-            val link = Link(screen, null)
+            val link = PenpotClickLink(screen, null)
             if (literal > 0) {
                 itemLinks += link
                 return itemMark(screen)
@@ -4880,8 +4642,8 @@ internal class PenpotScreensGenerator(
             val own = Leaf(path, ClickCallback, "() -> Unit", "{}")
             val leaf: Leaf = if (literal > 0) itemClick(node, own) else own
             if (literal == 0) {
-                val link: Link? = link(node, leaf)
-                val other: Link? = variantLinks[leaf.key]
+                val link: PenpotClickLink? = link(node, leaf)
+                val other: PenpotClickLink? = variantLinks[leaf.key]
                 if (link != null && other != null && other.screen != link.screen) {
                     problem(
                         PenpotScreenRule.Names,
@@ -5082,7 +4844,7 @@ internal class PenpotScreensGenerator(
                     ofDesign.filter { (parameter, code) ->
                         val name: String = parameter.layer.orEmpty()
                         fun JsonObject.has(): Boolean =
-                            string("name") == name || find(this, name) != null
+                            string("name") == name || findLayer(this, name) != null
                         code != "null" && (layers[click]?.has() ?: layers.values.none { it.has() })
                     }
                 val texts: List<PenpotComponentParameter> =
@@ -5096,7 +4858,8 @@ internal class PenpotScreensGenerator(
                             texts.associate { parameter ->
                                 val layer: String = parameter.layer.orEmpty()
                                 val text: JsonObject? =
-                                    find(node, layer)?.takeIf { "text" in it } ?: main(api, layer)
+                                    findLayer(node, layer)?.takeIf { "text" in it }
+                                        ?: main(api, layer)
                                 val form: PenpotStringForm? = stringRules?.rule(text)?.form
                                 parameter.name to (form?.other ?: text?.string("text").orEmpty())
                             },
@@ -5111,7 +4874,10 @@ internal class PenpotScreensGenerator(
                                 .firstOrNull()
                                 ?.let { (_, interaction) ->
                                     val screen: String? = interaction.string("screen")
-                                    Link(screen?.let(PenpotOverlayKind::screen), text = null)
+                                    PenpotClickLink(
+                                        screen?.let(PenpotOverlayKind::screen),
+                                        text = null,
+                                    )
                                 },
                     )
             }
@@ -5775,7 +5541,7 @@ internal class PenpotScreensGenerator(
             return rows(node).flatMap { days ->
                 days.mapIndexed { column, day ->
                     val text: JsonObject? =
-                        number?.let { find(day, it) }?.takeIf { it.flag("hidden") != true }
+                        number?.let { findLayer(day, it) }?.takeIf { it.flag("hidden") != true }
                     DrawnDay(day, column, text?.string("text")?.trim()?.toIntOrNull())
                 }
             }
@@ -5803,7 +5569,7 @@ internal class PenpotScreensGenerator(
                     .firstOrNull { it.name == PenpotCalendarParameter.Weekday }
                     ?.parameter
                     ?.layer ?: return emptyList()
-            return drawnDays(node, api).map { find(it.node, layer)?.string("text").orEmpty() }
+            return drawnDays(node, api).map { findLayer(it.node, layer)?.string("text").orEmpty() }
         }
 
         /** `DayOfWeek.MONDAY`, the first day of the week of the sample. */
@@ -5866,7 +5632,8 @@ internal class PenpotScreensGenerator(
             val enabled: String = if (isMonths) "isMonthEnabled" else "isDayEnabled"
             val clickLeaf = Leaf(path, click, "(($dateType) -> Unit)?", "{}", imports)
             val enabledLeaf = Leaf(path, enabled, "($dateType) -> Boolean", "{ true }", imports)
-            val links: List<Link> = days.mapNotNull { link(it, clickLeaf) }.distinctBy { it.screen }
+            val links: List<PenpotClickLink> =
+                days.mapNotNull { link(it, clickLeaf) }.distinctBy { it.screen }
             if (links.size == 1) {
                 variantClicks += clickLeaf.key
                 variantLinks[clickLeaf.key] = links.single()
@@ -5898,7 +5665,7 @@ internal class PenpotScreensGenerator(
             fun text(parameter: PenpotComponentParameter): String? {
                 val texts: List<String?> = nodes.map { copy ->
                     parameter.layer
-                        ?.let { find(copy, it) }
+                        ?.let { findLayer(copy, it) }
                         ?.takeIf { it.flag("hidden") != true }
                         ?.string("text")
                 }
@@ -6789,7 +6556,7 @@ internal class PenpotScreensGenerator(
             val isDesigned: Boolean =
                 mains[api.penpotName]
                     .orEmpty()
-                    .mapNotNull { find(it, name) }
+                    .mapNotNull { findLayer(it, name) }
                     .all { PenpotScreenDrawings.colors(it).singleOrNull() == own }
             return if (isDesigned) null else token(own, "the color of the icon `$name`")
         }
@@ -6936,7 +6703,7 @@ internal class PenpotScreensGenerator(
             indent: Int,
         ): String? {
             val component: String = api.penpotName
-            val layer: JsonObject? = parameter.layer?.let { find(node, it) }
+            val layer: JsonObject? = parameter.layer?.let { findLayer(node, it) }
             val where: String = "`${path.joinToString(" › ")}`"
             if (
                 layer?.string("text") != null &&
@@ -7262,9 +7029,9 @@ internal class PenpotScreensGenerator(
                 }
                 PenpotComponentParameter.Content.ItemModifier ->
                     itemModifier(
-                        list = find(node, parameter.layer!!),
+                        list = findLayer(node, parameter.layer!!),
                         parameter = parameter,
-                        main = mainOf(copy)?.let { find(it, parameter.layer) },
+                        main = mainOf(copy)?.let { findLayer(it, parameter.layer) },
                     )
                 PenpotComponentParameter.Content.LayerStyle -> layerStyle(layer, api, parameter)
                 PenpotComponentParameter.Content.Fraction ->
@@ -7291,7 +7058,7 @@ internal class PenpotScreensGenerator(
                     val type: String = "T" + list.removeSuffix("[]").toPascalName()
                     val isItems: Boolean = parameter.doc.startsWith("the items of")
                     val isItem: Boolean = parameter.doc.startsWith("an item of")
-                    val container: JsonObject? = find(node, list)
+                    val container: JsonObject? = findLayer(node, list)
                     when {
                         parameter.hasDefault -> null
                         // The variant of the copy doesn't draw the list, so it has no items
@@ -7306,7 +7073,7 @@ internal class PenpotScreensGenerator(
                             // not a parameter of the screen, so it has no type parameter
                             if (literal == 0) typeParameters += type
                             val pad: String = "    ".repeat(indent)
-                            val outerLinks: MutableList<Link> = itemLinks
+                            val outerLinks: MutableList<PenpotClickLink> = itemLinks
                             if (literal == 0) itemLinks = mutableListOf()
                             literal++
                             // The caller draws the items that aren't copies, with the icons as the
@@ -7431,7 +7198,7 @@ internal class PenpotScreensGenerator(
                             return it
                         }
                     }
-                    val link: Link? =
+                    val link: PenpotClickLink? =
                         if (clicked == null || literal > 0) null else link(clicked, leaf, others)
                     val isChoice: Boolean = isWhole && api.marks.clickable?.isChoice == true
                     val isTab: Boolean = isWhole && api.marks.clickable == PenpotClickable.Tab
@@ -7508,8 +7275,8 @@ internal class PenpotScreensGenerator(
             fun otherSlot(slot: JsonObject, copy: JsonObject, name: String): JsonObject? {
                 fun drawing(node: JsonObject?): Pair<String?, JsonObject?>? =
                     node?.child("copy")?.let { it.string("component") to it.child("properties") }
-                val main: JsonObject? = mainOf(copy)?.let { find(it, name) }
-                val changed: JsonObject = find(other, name) ?: return null
+                val main: JsonObject? = mainOf(copy)?.let { findLayer(it, name) }
+                val changed: JsonObject = findLayer(other, name) ?: return null
                 if (drawing(main) != drawing(slot) || drawing(changed) == drawing(slot)) return null
                 return changed.takeIf { drawing(it) != null }
             }
@@ -7578,7 +7345,7 @@ internal class PenpotScreensGenerator(
                 variants.firstOrNull {
                     it.child("copy")?.child("properties") == copy.child("properties")
                 } ?: return true
-            val shown: JsonObject = find(main, layer.string("name").orEmpty()) ?: return true
+            val shown: JsonObject = findLayer(main, layer.string("name").orEmpty()) ?: return true
             return !isHidden(main, shown)
         }
 
@@ -7692,9 +7459,9 @@ internal class PenpotScreensGenerator(
          * for the default of the component if the copy doesn't have them.
          */
         private fun fraction(node: JsonObject, parameter: PenpotComponentParameter): String? {
-            val track: JsonObject = parameter.layer?.let { find(node, it) } ?: node
+            val track: JsonObject = parameter.layer?.let { findLayer(node, it) } ?: node
             val fillName: String = FillName.find(parameter.doc)?.groupValues?.get(1) ?: return null
-            val fill: JsonObject = find(track, fillName) ?: return null
+            val fill: JsonObject = findLayer(track, fillName) ?: return null
             // As the component: along the flow of the track, or its width without a flow
             val hasFlow: Boolean = track.string("layout") == "flex"
             val horizontal: Boolean = !hasFlow || track.string("layoutFlexDir") == "row"
@@ -7752,7 +7519,7 @@ internal class PenpotScreensGenerator(
                 mains[api.penpotName].orEmpty().firstOrNull {
                     it.child("copy")?.child("properties").orEmpty() == properties
                 } ?: return true
-            return find(main, name) != null
+            return findLayer(main, name) != null
         }
 
         /** As [variantHas], but false too for a layer that the main of the variant hides. */
@@ -7762,7 +7529,7 @@ internal class PenpotScreensGenerator(
                 mains[api.penpotName].orEmpty().firstOrNull {
                     it.child("copy")?.child("properties").orEmpty() == properties
                 } ?: return true
-            return find(main, name)?.let { it.flag("hidden") != true } ?: false
+            return findLayer(main, name)?.let { it.flag("hidden") != true } ?: false
         }
 
         /** The colors that the variant of [copy] doesn't give its [slot], as others do. */
@@ -7784,47 +7551,14 @@ internal class PenpotScreensGenerator(
 
         /** The layer [name] in a variant of the component of [api] that has it. */
         private fun mainLayer(api: PenpotComponentApi, name: String): JsonObject? =
-            mains[api.penpotName].orEmpty().firstNotNullOfOrNull { find(it, name) }
+            mains[api.penpotName].orEmpty().firstNotNullOfOrNull { findLayer(it, name) }
 
         private fun main(api: PenpotComponentApi, name: String): JsonObject? = mainLayer(api, name)
 
         // endregion
     }
 
-    /**
-     * The layer [name] in a copy, out of the copies inside it, or else inside them: the component
-     * draws the layers of a copy inside it that isn't a slot as its own, as the icon of the box of
-     * a checkbox, so they are its parameters too.
-     */
-    private fun find(node: JsonObject, name: String): JsonObject? {
-        // A layer with the name of others, with the one of its board, as `header › title`
-        val board: String = name.substringBeforeLast(PathSeparator, missingDelimiterValue = "")
-        if (board.isNotEmpty()) {
-            val layer: String = name.substringAfterLast(PathSeparator)
-            return find(node, board)?.let { inside ->
-                // Its own layer before the one with that name of a board inside it
-                inside.objects("children").firstOrNull { it.string("name") == layer }
-                    ?: find(inside, layer)
-            }
-        }
-        return find(node, name, intoCopies = false) ?: find(node, name, intoCopies = true)
-    }
-
-    private fun find(node: JsonObject, name: String, intoCopies: Boolean): JsonObject? {
-        for (child: JsonObject in node.objects("children")) {
-            if (child.string("name") == name) return child
-            if (intoCopies || child.child("copy") == null)
-                find(child, name, intoCopies)?.let {
-                    return it
-                }
-        }
-        return null
-    }
-
     // endregion
-
-    /** Between the name of a board and the one of a layer inside it: see [find]. */
-    private val PathSeparator: String = " › "
 
     /** Where a layer is in its board, which says nothing of the layer. */
     private val PlaceKeys: Set<String> =
@@ -8336,7 +8070,6 @@ internal class PenpotScreensGenerator(
         /** The radius keys of Penpot and the corners of `RoundedCornerShape`. */
         val RadiusCorners: List<Pair<String, String>> =
             listOf("r1" to "topStart", "r2" to "topEnd", "r3" to "bottomEnd", "r4" to "bottomStart")
-        const val BreakpointToken: String = "breakpoint.wide"
 
         /** The parameters that a method of the JVM can have, with the ones that Compose adds. */
         const val MaxSlots: Int = 255

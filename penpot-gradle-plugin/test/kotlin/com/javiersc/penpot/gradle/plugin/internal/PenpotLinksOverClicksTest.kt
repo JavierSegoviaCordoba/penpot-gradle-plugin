@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotLinksOverClicks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.serialization.json.Json

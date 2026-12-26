@@ -1,5 +1,12 @@
-package com.javiersc.penpot.gradle.plugin.internal
+package com.javiersc.penpot.gradle.plugin.internal.rules
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLayerStyles
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
+import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.flag
+import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -11,7 +18,12 @@ import kotlinx.serialization.json.JsonObject
  * have. A text and a photo are content, and a layer with the color that is already behind it paints
  * nothing that is seen.
  */
-internal object PenpotLoosePieces {
+internal object PenpotLoosePieces : PenpotRule<PenpotLoosePiecesSubject, PenpotScreenViolation> {
+
+    override val id: String = "loose-piece"
+
+    override fun check(subject: PenpotLoosePiecesSubject): List<PenpotScreenViolation> =
+        check(subject.screens, subject.mains)
 
     /** The loose pieces of the [screens], with the component that each one is, if it exists. */
     fun check(
@@ -173,3 +185,9 @@ internal object PenpotLoosePieces {
 
     private const val ShownComponents: Int = 3
 }
+
+/** The boards of the screens, and the mains of the library. */
+internal class PenpotLoosePiecesSubject(
+    val screens: List<JsonObject>,
+    val mains: Map<String, List<JsonObject>>,
+)

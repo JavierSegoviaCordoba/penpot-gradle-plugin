@@ -1,5 +1,9 @@
-package com.javiersc.penpot.gradle.plugin.internal
+package com.javiersc.penpot.gradle.plugin.internal.rules
 
+import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.flag
+import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -7,7 +11,12 @@ import kotlinx.serialization.json.JsonObject
  * buttons, which shows its hover around all of them. A row with only one button inside is right: it
  * is clicked whole, and its button on its own.
  */
-internal object PenpotLinksOverClicks {
+internal object PenpotLinksOverClicks : PenpotRule<PenpotBoardSubject, String> {
+
+    override val id: String = "link-over-clicks"
+
+    override fun check(subject: PenpotBoardSubject): List<String> =
+        of(subject.name, subject.board, subject.isClicked)
 
     /** What to do with each one of the [board] named [name], where [isClicked] says the copies. */
     fun of(name: String, board: JsonObject, isClicked: (JsonObject) -> Boolean): List<String> {
