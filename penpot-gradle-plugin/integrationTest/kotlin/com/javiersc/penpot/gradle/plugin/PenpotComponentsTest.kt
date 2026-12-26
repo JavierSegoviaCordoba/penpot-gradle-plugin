@@ -92,6 +92,38 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
+    fun `an image with a custom mark in its name is a slot 1`() {
+        fun Project.mark(marks: String) {
+            componentsFile.writeText(
+                componentsFile
+                    .readText()
+                    .replace(
+                        Regex(""""name": "heatmap[^"]*",(\s+)"type": "frame",(\s+)"component""""),
+                        "\"name\": \"heatmap $marks\",$1\"type\": \"frame\",$2\"component\"",
+                    )
+                    .replace("\"componentKind\": \"component\"", "\"componentKind\": \"image\"")
+            )
+        }
+        componentsProject("custom-marks", components = { customMarks("qr-code") }) { generate ->
+            mark("@qr-code")
+            generate.generateFiles()
+            with(generate.generated("StatsCard")) {
+                shouldContain("    heatmap: @Composable () -> Unit,\n")
+                shouldContain(".height(SampleTheme.size.md)")
+                shouldNotContain("Painter")
+            }
+            // The app draws it whole, so nothing else of the design is said of it
+            mark("@qr-code @glow")
+            generate.generateFiles()
+            generate
+                .report()
+                .shouldContain(
+                    "it is a copy of an image written by hand, which only takes `@qr-code`"
+                )
+        }
+    }
+
+    @Test
     fun `the marks in the name of a copy inside a component aren't its name 1`() {
         val copy = Regex(""""name": "heatmap",(\s+)"type": "frame",(\s+)"component"""")
         fun Project.rename(name: String) {

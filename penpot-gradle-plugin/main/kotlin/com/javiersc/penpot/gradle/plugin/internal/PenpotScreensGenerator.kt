@@ -4863,12 +4863,21 @@ internal class PenpotScreensGenerator(
             }
             when (copy.string("group")) {
                 IconsGroup -> return icon(node, copy, parent, indent)
-                ImagesGroup -> return image(node, parent, indent)
+                ImagesGroup ->
+                    if (PenpotMarks.ofCopy(node.strings("marks"), customMarks).custom == null) {
+                        return image(node, parent, indent)
+                    }
             }
             val modifiers: List<String> =
                 margins(node) + size(node, parent) + listOfNotNull(clickSpaces[node])
             val modifier: String? =
                 if (modifiers.isEmpty()) null else "Modifier${chain(modifiers, indent + 1)}"
+            if (copy.string("group") == ImagesGroup) {
+                PenpotMarks.ofCopy(node.strings("marks"), customMarks).errors.forEach {
+                    problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
+                }
+                return handWritten(node, component, modifier, indent)
+            }
             if (component in handWritten) return handWritten(node, component, modifier, indent)
             if (isBoardUnfinished && PenpotMarks.UnderConstruction in marks) {
                 return pad + noticeCall(node, modifier, indent) + "\n"
@@ -5088,6 +5097,9 @@ internal class PenpotScreensGenerator(
             modifier: String?,
             path: List<String> = emptyList(),
         ): String {
+            if (node.child("copy")?.string("group") == ImagesGroup) {
+                return customImageCall(node, component, modifier, path)
+            }
             val name: String = node.string("name").orEmpty()
             lacks +=
                 "$label: `$name`, a copy of `$component`, ${PenpotGeneratedScreens.HandWritten}"
@@ -5105,6 +5117,35 @@ internal class PenpotScreensGenerator(
             if (modifier == null) return "$content()"
             imports += "androidx.compose.foundation.layout.Box"
             return "Box(modifier = $modifier) { $content() }"
+        }
+
+        /**
+         * The call of a copy of an image with a mark of the project in its name, as `qr @qr-code`:
+         * its picture is data, so it is a parameter of the screen that draws it. Its sample is the
+         * picture of the design, so the samples and the previews of the screen show it.
+         */
+        private fun customImageCall(
+            node: JsonObject,
+            component: String,
+            modifier: String?,
+            path: List<String>,
+        ): String {
+            val name: String = node.string("name").orEmpty()
+            val painter: String = drawing(node, "`$name`") ?: return ""
+            sampleImports += "androidx.compose.foundation.Image"
+            val content: String =
+                placeholder(
+                    Leaf(
+                        path = path,
+                        local = name,
+                        type = "@Composable () -> Unit",
+                        sample = "{ Image(painter = $painter, contentDescription = null) }",
+                        doc = "the picture of `$name`, instead of the one of `$component`.",
+                    )
+                )
+            if (modifier == null) return "$content()"
+            imports += "androidx.compose.foundation.layout.Box"
+            return "Box(modifier = $modifier, propagateMinConstraints = true) { $content() }"
         }
 
         /** The icons of the component whose item of a list is drawing, by layer. */

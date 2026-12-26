@@ -1550,6 +1550,102 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
+    fun `an image of a screen with a mark of the project is a parameter 1`() {
+        val ticket: String =
+            """
+            {
+              "name": "ticket", "type": "frame", "width": 256, "height": 256,
+              "layoutItemHSizing": "fix", "layoutItemVSizing": "fix",
+              "appliedTokens": { "width": "size.column", "height": "size.column" },
+              "copy": { "component": "Images / qr code", "group": "Images" },
+              "marks": ["@qr-code"]
+            }
+            """
+        PenpotScreensGenerator(
+                screensJson =
+                    """{ "screens": [${home(ticket).joinToString()}], "components": {}, "images": {} }""",
+                tokensJson = layoutTokens,
+                apis = emptyMap(),
+                packageName = "com.example.design",
+                themeName = "Sample",
+                customMarks = setOf("qr-code"),
+            )
+            .generate()
+            .run {
+                drawingViolations.shouldBe(emptyList())
+                files.getValue("HomeScreen.kt").run {
+                    shouldContain("    ticket: @Composable () -> Unit,\n")
+                    shouldContain(".width(SampleTheme.size.column)")
+                    shouldContain("propagateMinConstraints = true) { ticket() }")
+                    shouldNotContain("SampleTheme.image")
+                }
+                // The sample still shows the picture of the design
+                files
+                    .getValue("HomeScreenSample.kt")
+                    .shouldContain(
+                        "ticket = { Image(painter = SampleTheme.image.qrCode, contentDescription = null) },"
+                    )
+            }
+    }
+
+    @Test
+    fun `an image with a mark of the project in a slot of a copy has its picture as sample 1`() {
+        val card: String =
+            """
+            {
+              "name": "card", "type": "frame",
+              "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
+              "copy": { "component": "Tickets / ticket-card", "group": "Tickets" },
+              "children": [{
+                "name": "ticket", "type": "frame",
+                "copy": { "component": "Images / qr code", "group": "Images" },
+                "marks": ["@qr-code"]
+              }]
+            }
+            """
+        val api =
+            PenpotComponentApi(
+                penpotName = "Tickets / ticket-card",
+                function = "TicketCard",
+                typeParameters = emptyList(),
+                parameters =
+                    listOf(
+                        PenpotComponentParameter(
+                            name = "ticket",
+                            type = "@Composable () -> Unit",
+                            kind = PenpotComponentParameter.Kind.Slot,
+                            doc = "the content of `ticket`, a copy of `Images / qr code`.",
+                            hasDefault = false,
+                        )
+                    ),
+                iconFunction = "SampleIcon",
+                itemIcons = emptyMap(),
+                variants = emptyMap(),
+            )
+        PenpotScreensGenerator(
+                screensJson =
+                    """{ "screens": [${home(card).joinToString()}], "components": {}, "images": {} }""",
+                tokensJson = tokens,
+                apis = mapOf("Tickets / ticket-card" to api),
+                packageName = "com.example.design",
+                themeName = "Sample",
+                customMarks = setOf("qr-code"),
+            )
+            .generate()
+            .run {
+                drawingViolations.shouldBe(emptyList())
+                files
+                    .getValue("HomeScreen.kt")
+                    .shouldContain("    ticket: @Composable () -> Unit,\n")
+                files
+                    .getValue("HomeScreenSample.kt")
+                    .shouldContain(
+                        "ticket = { Image(painter = SampleTheme.image.qrCode, contentDescription = null) },"
+                    )
+            }
+    }
+
+    @Test
     fun `the glow of an image of a screen is drawn with that image 1`() {
         fun generated(marks: String, glow: String): PenpotGeneratedScreens =
             PenpotScreensGenerator(

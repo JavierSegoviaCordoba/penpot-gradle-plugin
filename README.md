@@ -1023,7 +1023,7 @@ only do what the marks say.
 | `@material: <component>` | It is that official component in the theme of Material 3 | A violation: it says how the component is generated | `@material: NavigationBar` |
 | `@glow: reflection` or `@glow: color` | Its picture has a glow made of itself: the same picture blurred, or its main color, with the offset, the blur and the opacity of its drop shadow (see [Pictures and their glow](#pictures-and-their-glow)). It is written in the name of the layer of the picture, or, for the only picture of the main, here. A layer without a picture or without a drop shadow, or another value, is a violation | That picture has it | `photo @glow: reflection` |
 | `@shadow-from-image` | Its drop shadows take the color of its photo | A violation: it says how the component is generated | `@shadow-from-image` |
-| A mark of the project, as `customMarks("heatmap")` | It is written by hand, and its copies are slots | That copy is written by hand: a slot of its component, or a parameter of its screen | `map @heatmap` |
+| A mark of the project, as `customMarks("heatmap")` | It is written by hand, and its copies are slots | That copy is written by hand: a slot of its component, or a parameter of its screen. A copy of an image too, for a picture that is data, as a QR: the samples show the one of the design | `map @heatmap` |
 
 - **Enter.** A field with `@enter: submit`, or `@key: enter = submit`, clicks the only
   `@clickable: button` of its board, a screen or an overlay. When the board has several, it

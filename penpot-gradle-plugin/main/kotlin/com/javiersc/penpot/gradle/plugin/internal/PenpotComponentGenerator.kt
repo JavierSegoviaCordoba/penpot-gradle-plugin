@@ -8261,6 +8261,14 @@ internal class PenpotComponentGenerator(
             private fun copy(shape: PenpotShape, parent: Parent, parentShape: PenpotShape?): Call? {
                 val component: String = shape.component.orEmpty()
                 if (!checkCopyMarks(shape)) return null
+                val custom: String? = customMark(shape)
+                if (custom != null && shape.componentKind != PenpotComponentKind.Icon) {
+                    val modifiers: List<Call> =
+                        placement(shape, parent, parentShape) +
+                            copyEffects(shape) +
+                            listOfNotNull(notFocusable(shape))
+                    return customSlot(shape, custom, modifiers)
+                }
                 return when (shape.componentKind) {
                     PenpotComponentKind.Icon -> {
                         icon(
@@ -8272,13 +8280,6 @@ internal class PenpotComponentGenerator(
                     }
                     PenpotComponentKind.Image -> photo(shape, parent, parentShape)
                     PenpotComponentKind.Component -> {
-                        customMark(shape)?.let { mark ->
-                            val modifiers: List<Call> =
-                                placement(shape, parent, parentShape) +
-                                    copyEffects(shape) +
-                                    listOfNotNull(notFocusable(shape))
-                            return customSlot(shape, mark, modifiers)
-                        }
                         // The overrides of the root style of its component are its parameters
                         val targetStyle: RootStyle =
                             componentsByName[component]?.let(::rootStyle) ?: RootStyle()
@@ -8542,16 +8543,19 @@ internal class PenpotComponentGenerator(
             /**
              * If the marks in the name of a [copy], as `email @enter: next`, are valid: the screen
              * that draws the copy in its slot does what they say, but `@spin`, which turns the
-             * slot. A copy of an icon only takes that one, and the one of an image, `@glow` too.
+             * slot. A copy of an icon only takes that one, and the one of an image, `@glow` too, or
+             * a mark of the project alone, as `qr @qr-code`: its picture is data of the app.
              */
             private fun checkCopyMarks(copy: PenpotShape): Boolean {
                 if (copy.copyMarks.isEmpty()) return true
                 val keys: Set<String> = PenpotMarks.keysOf(copy.copyMarks)
+                val custom: String? = customMark(copy)
                 val (kind: String, taken: List<String>) =
                     when (copy.componentKind) {
                         PenpotComponentKind.Icon -> "an icon" to listOf(PenpotMarks.Spin)
                         PenpotComponentKind.Image ->
-                            "an image" to listOf(PenpotMarks.Spin, PenpotMarks.Glow)
+                            if (custom != null) "an image written by hand" to listOf(custom)
+                            else "an image" to listOf(PenpotMarks.Spin, PenpotMarks.Glow)
                         PenpotComponentKind.Component -> "a component" to emptyList()
                     }
                 if (taken.isNotEmpty() && keys.any { it !in taken }) {

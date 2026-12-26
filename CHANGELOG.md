@@ -4,6 +4,8 @@
 
 ### Added
 
+- a mark of `customMarks` in the name of a copy of an image, as `qr @qr-code`: its picture is data, so it
+  is a slot of its component and a parameter of its screen, and the samples show the one of the design
 - a closed navigation model: every click says where it goes, with a link of the prototype or a mark
   in the name of the clicked layer: `@navigate: <screen>` (with `@state: <state>` for a state of the
   screen), `@external: <where>`, `@missing` or `@missing: <screen>`, and `@action` or `@action:
