@@ -28,6 +28,7 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 5. Compare again from the base: tokens, pictures, components, screens (see [Comparing with the app](../penpot-design/topics/comparing-with-the-app.md)).
 6. Run all the tests, the checks and the full build. Only then it is mended.
 7. Write down the lesson: in the table below, and in the guide of its topic if a designer can avoid it. Update the README if what the plugin does has changed.
+8. If it was mended in the design by hand, decide if it is an automatic fix, with the table *A fault mended by hand is a fix that is missing, or a decision* of [`penpot-design`](../penpot-design/SKILL.md).
 
 ## What it has to do, by topic
 

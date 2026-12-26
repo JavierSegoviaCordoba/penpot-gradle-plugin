@@ -270,6 +270,29 @@ internal class PenpotNavigationTest {
             .shouldBe(true)
     }
 
+    @Test
+    fun `a state that hides a layer doesn't need the link that it has in its screen 1`() {
+        fun isTold(isLabelHidden: Boolean): Boolean {
+            val linked = Button("done", label = "label @navigate: Orders")
+            val lost = Button("done", isLabelHidden = isLabelHidden)
+            return design(
+                    file(
+                        "All",
+                        Board("Orders [wide] @entry", Button("pay @navigate: Payments")),
+                        Board("Orders [narrow] @entry", Button("pay @navigate: Payments")),
+                        Board("Payments [wide]", linked),
+                        Board("Payments [narrow]", linked),
+                        Board("Payments · Failed [wide] @state", lost),
+                        Board("Payments · Failed [narrow] @state", lost),
+                    )
+                )
+                .navigation()
+                .any { "Payments · Failed" in it && "the same layer of `Payments`" in it }
+        }
+        isTold(isLabelHidden = false).shouldBe(true)
+        isTold(isLabelHidden = true).shouldBe(false)
+    }
+
     // endregion
 
     // region variants
@@ -391,6 +414,7 @@ internal class PenpotNavigationTest {
         /** The name of the label in the copy, null for the one of its main. */
         val label: String? = null,
         val isRenamed: Boolean = false,
+        val isLabelHidden: Boolean = false,
     )
 
     private class Board(
@@ -575,6 +599,7 @@ internal class PenpotNavigationTest {
                             """"interactions": [{ "eventType": "click", "actionType": "navigate", "destination": "${id(button.link)}" }],"""
                     val touched: String =
                         if (button.isRenamed) """"touched": ["name-group"],""" else ""
+                    val hidden: String = if (button.isLabelHidden) """"hidden": true,""" else ""
                     listOf(
                         """
                         "$copy": {
@@ -584,7 +609,7 @@ internal class PenpotNavigationTest {
                         """,
                         """
                         "$copy-label": {
-                          "id": "$copy-label", "name": "${button.label ?: "label"}", "shapeRef": "m-label", $touched $Label
+                          "id": "$copy-label", "name": "${button.label ?: "label"}", "shapeRef": "m-label", $touched $hidden $Label
                         }
                         """,
                     )

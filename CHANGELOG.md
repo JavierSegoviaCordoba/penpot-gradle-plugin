@@ -276,6 +276,7 @@
 
 - the layers that share a row in equal parts (three or more, as the boxes of a code) have the edges of Penpot: each edge is rounded to a pixel on its own, in a row of the file, and not each size, with which the last box ended some pixels before the edge. A list whose items take their width from the code that calls it keeps a `Row`
 - the overlay boards named `(sheet)` and `(dialog)` are found by the tests of the screens
+- a state that hides a layer isn't asked for the link that the layer has in its screen
 
 - the opacity or the blur that a copy gives by hand to an icon, a photo or a slot of its component is
   in the code, or a violation without a token, and wasn't in it nor told

@@ -121,8 +121,25 @@ Do all of it, and give the numbers:
 - [ ] Links go to the right screen.
 - [ ] The generated app **used, not only looked at**: the pointer over every clickable, every tab, one detail and back, every dialog, sheet and menu, scrolled to the end.
 - [ ] Each fault found on the way has its rule in the guide of its topic.
+- [ ] Each kind of thing mended by hand was looked at: automatic, to ask, a tool to mend, or a decision.
 
 "Drawn", "looked at" and "finished" are three different words. Work that will be redone is not finished.
+
+## A fault mended by hand is a fix that is missing, or a decision
+
+Every time something is mended by hand in Penpot, or put back after a write, ask which one of these it is. Decide it by looking at the case, not by habit: most of what is done by hand is design, and must stay so.
+
+| Is it | When | What to do |
+|---|---|---|
+| Automatic | There is one right answer that comes from the design itself, nothing that a person put is lost, and any team would want it | A rule in `fixes` of `penpot-cli`, that `penpotApply` writes, with its test |
+| To ask | One answer is likely, but only because a value is equal or a layer looks like another one | A rule in `fixes` marked to ask: it is only written when a person names it |
+| Better not to happen | A tool broke it, as a write that loses a link | Mend that tool, not what it left behind |
+| A decision | It changes how something looks, what it says or where it goes | Never automatic. It is said, and a person decides |
+
+- Automatic: a copy keeps a piece that its component made again, so it follows nothing; a drawing painted out of its box; a copy that lost the token of its component and still has the same value.
+- Not automatic: centring a message, lining up two fields, where a click goes, taking out a checkbox, which one of three tokens with the same value.
+- When in doubt it is not automatic. A wrong fix that writes by itself is worse than a fault that is said.
+- At the end of a day of work, go through what was written in Penpot and answer this for each kind of change.
 
 ## Design or generator
 

@@ -189,6 +189,7 @@ internal object PenpotNavigationRules {
     /** A layer of a board, by its place: its names from the board, with the order of each one. */
     private class Placed(val names: List<String>, val layer: JsonObject)
 
+    /** The layers of a board that are seen: nobody clicks a hidden one. */
     private fun placed(root: JsonObject): Map<String, Placed> {
         val out: MutableMap<String, Placed> = linkedMapOf()
         fun visit(layer: JsonObject, names: List<String>, key: String) {
@@ -196,6 +197,7 @@ internal object PenpotNavigationRules {
             for (child: JsonObject in layer.objects("children")) {
                 val name: String = child.string("name").orEmpty()
                 val order: Int = seen.merge(name, 1, Int::plus)!! - 1
+                if (child.flag("hidden") == true) continue
                 val place: String = "$key/$name#$order"
                 out[place] = Placed(names + name, child)
                 visit(child, names + name, place)
