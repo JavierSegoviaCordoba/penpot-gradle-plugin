@@ -908,6 +908,11 @@ internal class PenpotScreensTest : GradleProjectTest() {
                         "to = PenpotScreenRoutes.ReportsScreen, widths = setOf(\"narrow\", \"wide\")),"
                 )
             }
+            // The report has the links of the items too, as the ones of the other clicks
+            with(generate.screensReportFile.readText()) {
+                shouldContain("the item `Reports` of `menu` → `Reports` ([narrow] [wide])")
+                shouldContain("the item `Close` of `menu` → back ([narrow] [wide])")
+            }
             with(generate.generated("HomeScreen")) {
                 shouldContain(
                     "@param option draws an item, which has its own click. In the design, `Reports` " +

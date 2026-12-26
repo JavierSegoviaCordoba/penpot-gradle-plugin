@@ -15,6 +15,8 @@
 - `screens { allowsMissing() }` and `-Ppenpot.allowMissing=true`: the clicks marked `@missing` are
   only reported, with each missing screen once and the clicks that ask for it, in `penpotGenerate`
   and `penpotCheck` alike
+- the links in the report of the screens have the rows of the lists too: each item of a list with the
+  screen that it opens and the widths that link it
 - a variant of a component without `@clickable` isn't clicked: it has no hover, pointer, focus nor
   callback, its copies need no destination, and a link on one is a fault. Before, `@clickable` in
   only some variants was a fault

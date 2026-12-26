@@ -1551,11 +1551,17 @@ internal class PenpotScreensGenerator(
             }
         }
 
-        /** Reports the links of the items that their sample doesn't have. */
+        /** Reports the links of the items, and the ones that their sample doesn't have. */
         fun resolveItemLinks(screens: Set<String>) {
             for ((key: String, byWidth: Map<String, List<Link>>) in itemLinksByWidth) {
-                val where: String =
-                    "$name: the items of `${leaves[key]?.path.orEmpty().joinToString(" › ")}`"
+                val list: String = leaves[key]?.path.orEmpty().joinToString(" › ")
+                byWidth.values.flatten().distinct().forEach { link ->
+                    val item: String = link.text?.let { " `$it`" }.orEmpty()
+                    val widths: String =
+                        byWidth.filterValues { link in it }.keys.joinToString(" ") { "[$it]" }
+                    links += "$name: the item$item of `$list` → $link ($widths)"
+                }
+                val where = "$name: the items of `$list`"
                 val sample: List<Link> = sampleItemLinks(key)
                 val other: List<String> = byWidth.filterValues { it != sample }.keys.toList()
                 if (other.isNotEmpty()) {
