@@ -1,6 +1,6 @@
 [versions]
 chrisbanes-haze = "2.3.0"
-hubdle = "0.24.0"
+hubdle = "0.25.1"
 jetbrains-compose = "1.13.0"
 jetbrains-kotlin = "2.5.0"
 jetbrains-kotlinx-coroutines = "1.11.0"
