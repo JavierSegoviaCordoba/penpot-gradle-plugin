@@ -828,6 +828,8 @@ internal class PenpotScreensGenerator(
         val saysLayer: Boolean = false,
         /** The layer of the component that is clicked, as `back`, null for the whole copy. */
         val clicked: String? = null,
+        /** The app doesn't have to give it: null is what the design draws. */
+        val isOptional: Boolean = false,
     ) {
         val key: String = (path + local).joinToString("/")
 
@@ -2275,6 +2277,11 @@ internal class PenpotScreensGenerator(
             if (usesKeys) imports += PenpotKeyboard.OnKeyImports
             val parameters: String =
                 leaves.values.joinToString("") { "    ${names.getValue(it.key)}: ${typeOf(it)},\n" }
+            val publicParameters: String =
+                leaves.values.joinToString("") {
+                    val default: String = if (it.isOptional) " = null" else ""
+                    "    ${names.getValue(it.key)}: ${typeOf(it)}$default,\n"
+                }
             fun call(width: String, indent: Int, modifier: String): String {
                 val pad: String = "    ".repeat(indent)
                 return buildString {
@@ -2360,7 +2367,7 @@ internal class PenpotScreensGenerator(
                         " * @param modifier the modifier of the screen, which fills the window.\n */\n"
                 )
                 append(
-                    "@Composable\npublic fun ${generics()}$function(\n$parameters    modifier: Modifier = Modifier,\n) {\n"
+                    "@Composable\npublic fun ${generics()}$function(\n$publicParameters    modifier: Modifier = Modifier,\n) {\n"
                 )
                 append(body)
                 append("}\n\n")
@@ -2434,7 +2441,7 @@ internal class PenpotScreensGenerator(
                     "    val $name: () -> Unit = rememberPenpotLink(action = actions.$name) { $call }\n"
                 }
             val arguments: String =
-                leaves.values.joinToString("") {
+                leaves.values.filterNot(Leaf::isOptional).joinToString("") {
                     val name: String = names.getValue(it.key)
                     val value: String =
                         if (it.key in linkCalls) {
@@ -6984,7 +6991,7 @@ internal class PenpotScreensGenerator(
                         val off: String = "${parameter.type}.${entries[toggled.toggle.off]}"
                         return "if (${toggled.isOn}) $on else $off"
                     }
-                    "${parameter.type}.$entry"
+                    chosenVariant(node, api, parameter, path, "${parameter.type}.$entry")
                 }
                 PenpotComponentParameter.Content.Placeholder -> {
                     // A field with a value hides its example, which is drawn once it is empty.
@@ -7616,6 +7623,49 @@ internal class PenpotScreensGenerator(
                         else -> null
                     }
                 else -> null
+            }
+
+        /**
+         * The variant [drawn] in the design, which the app can change if it also chooses the text
+         * of the copy among several ones: a status with other words has its own color.
+         */
+        private fun chosenVariant(
+            node: JsonObject,
+            api: PenpotComponentApi,
+            parameter: PenpotComponentParameter,
+            path: List<String>,
+            drawn: String,
+        ): String {
+            // The `state` of a button is what is done with it, whatever its text says
+            if (parameter.layer == "state") return drawn
+            if (literal > 0 || drawsNotice || path.isEmpty() || !choosesText(node, api)) return drawn
+            fun leaf(local: String): Leaf =
+                Leaf(
+                    path = path,
+                    local = local,
+                    type = "${parameter.type}?",
+                    sample = "null",
+                    imports = parameter.imports,
+                    doc =
+                        "the `${parameter.layer}` of ${path.joinToString(" › ") { "`$it`" }}, which goes with its text, or null for the one of the design.",
+                    isOptional = true,
+                )
+            val named: Leaf = leaf(parameter.name)
+            // The board of the other width can draw it with another enum, as the one of its size
+            val isTaken: Boolean = leaves[named.key]?.let { it.type != named.type } == true
+            val ownName: String = parameter.type.removePrefix(api.function).toCamelName()
+            return "${placeholder(if (isTaken) leaf(ownName) else named)} ?: $drawn"
+        }
+
+        /** If the app chooses a text of the [copy] of [api] among several strings. */
+        private fun choosesText(copy: JsonObject, api: PenpotComponentApi): Boolean =
+            hasChosenText(copy) || mains[api.penpotName].orEmpty().any(::hasChosenText)
+
+        /** The copies inside it have their own variants. */
+        private fun hasChosenText(layer: JsonObject): Boolean =
+            layer.objects("children").any { child ->
+                if (child.string("type") == "text") stringRules?.rule(child)?.isChosen == true
+                else child.child("copy") == null && hasChosenText(child)
             }
 
         /**

@@ -127,6 +127,9 @@ internal class PenpotTextRule(
 ) {
     val isMarked: Boolean = choice != null
 
+    /** The app chooses it among several strings, as the label of a status. */
+    val isChosen: Boolean = choice?.isData == true && choice.isString
+
     /** The key that its mark gives it. */
     val key: String? = choice?.key
 

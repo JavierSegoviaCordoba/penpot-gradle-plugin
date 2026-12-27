@@ -940,7 +940,9 @@ TripsScreen(city = trip.city)
   `row @string: title` or the board `rows[] @string`. The nearest mark to the text wins, first the
   ones of the screen and then the ones of the mains.
 - **Options.** With both marks, `@data` and `@string`, a text is a string that the app chooses, as
-  the label of a status: it is in the strings, and a parameter of the screen.
+  the label of a status: it is in the strings, and a parameter of the screen. What its copy looks
+  like goes with those words, so its variants, except its `state`, are parameters too, null for the
+  ones of the design: `stateLabel = "Late", stateKind = StatusChipKind.Danger`.
 - **Data inside a text.** The mark has the text with its data between braces, and the design keeps
   the example. With a quantity, `@plural` has the text for one and the one for the others, and the
   first data is the quantity:

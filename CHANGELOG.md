@@ -16,6 +16,9 @@
   that goes to it is a fault
 - a click that Penpot Blueprint leaves undecided goes where its link of the prototype says, instead of
   being a fault
+- a copy whose text the app chooses among several strings, as the label of a status, has its variants as
+  optional parameters of the screen: `stateKind: StatusChipKind? = null` keeps the one of the design.
+  Before, a status was painted always as in the design, whatever it said
 - `@text-field: email`, `number`, `amount` and `phone`, and the same types in Penpot Blueprint: the field
   has their keyboard, and its value is still a `String`
 - `@focused: state = typing | motion.fast` says the variant and the time of its change together
