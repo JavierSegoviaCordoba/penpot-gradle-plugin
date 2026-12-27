@@ -6,7 +6,7 @@
 4. Compare a picture with the board it comes from, never only with another picture taken in the same session: both can be cut at the same place.
 5. A pale or empty zone in a picture is not proof of a fault, nor of its absence. Look in the file if the layer is there, visible and with its colour, and look at the component alone, before calling it a fault of the design or of the renderer.
 6. Look at each picture at a size where the texts can be read. A sheet with everything very small is not "looked at".
-7. The glow of a picture is **one drop shadow in the layer of the picture** and the mark in its name: `photo @glow: reflection` (the same picture blurred) or `photo @glow: color` (its main colour). Never a second blurred copy behind: when the picture of a copy is changed, the one behind stays as it was.
+7. The glow of a picture is **one drop shadow in the layer of the picture** and its `effects` in Blueprint: `glow` as `reflection` (the same picture blurred) or `color` (its main colour). Without Blueprint, the mark in its name: `photo @glow: reflection`. Never a second blurred copy behind: when the picture of a copy is changed, the one behind stays as it was.
 8. That shadow has a plain colour of the sample picture, without a token. It is the only shadow without one: a coloured shadow is seen at once as "this comes from the picture".
 9. The board around the picture does not clip its content, or the glow is cut. The corner radius is in the layer of the picture.
 10. After importing an SVG, look for shapes without a fill. One with only an opacity, as `fill-opacity=".18"`, is black in the SVG, and Penpot keeps the opacity but paints it opaque. Give it its fill: black at 18 %.

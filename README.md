@@ -1385,11 +1385,14 @@ Two plain [Agent Skills](https://agentskills.io), which people can read as guide
 
 - [`skills/penpot-design`](skills/penpot-design/SKILL.md) has the rules to build a Penpot design that
   generates good code: the component is the source of truth, every value has a token, and what to
-  check before a screen is finished. It has a guide for each topic: clicks and hover, navigation and
+  check before a screen is finished. It has a guide for each topic: what a layer means, with Penpot
+  Blueprint or with marks, and how to move from the marks to it; clicks and hover, navigation and
   motion, cards and rows, bars and scroll, overlays, and copies.
 - [`skills/penpot-generator`](skills/penpot-generator/SKILL.md) has the rules to change this plugin and
   to review what it generates, with the faults that it has already had.
 
 Copy or link both folders, next to each other, where your agent reads its skills, as
 `.claude/skills/` for Claude Code. The rules of your own project, as the language of the texts, go in
-its `AGENTS.md`.
+its `AGENTS.md`. [penpot-cli](https://github.com/JavierSegoviaCordoba/penpot-cli) and
+[Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) have their own skill. To
+change this plugin, start in [AGENTS.md](AGENTS.md).
