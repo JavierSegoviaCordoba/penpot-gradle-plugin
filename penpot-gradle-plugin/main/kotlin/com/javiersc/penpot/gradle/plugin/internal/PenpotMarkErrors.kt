@@ -133,7 +133,6 @@ private fun PenpotMarks.isValue(key: String, value: String?): Boolean {
         PenpotMarks.Key -> PenpotKeyBinding.of(value) != null
         PenpotMarks.Focused -> value == null || PenpotFocusedChange.of(value) != null
         PenpotMarks.Scaled -> PenpotStateVariant.of(value) != null
-        PenpotMarks.Shrink -> PenpotShrink.of(value) != null
         PenpotMarks.Lines -> PenpotLines.of(value) != null
         PenpotMarks.Plural -> {
             val forms: List<String> = value.orEmpty().split("|").map(String::trim)

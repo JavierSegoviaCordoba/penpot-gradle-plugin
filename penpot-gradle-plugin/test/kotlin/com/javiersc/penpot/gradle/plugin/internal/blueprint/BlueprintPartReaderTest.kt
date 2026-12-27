@@ -227,8 +227,12 @@ internal class BlueprintPartReaderTest {
         fault(BlueprintKey.Room, """{"lines": 0, "tooLong": "ellipsis"}""")
             .shouldBe("`lines` is 0, and it has to be a whole number from 1")
         fault(BlueprintKey.Room, """{"lines": 1, "tooLong": "cut"}""")
-            .shouldBe("`tooLong` is `cut`, and it has to be `ellipsis` or `shrink` or `icon`")
+            .shouldBe(
+                "`tooLong` is `cut`, and it has to be `wrap` or `ellipsis` or `shrink` or `icon`"
+            )
         fault(BlueprintKey.Room, """{"lines": 1}""").shouldBe("it has no `tooLong`")
+        fault(BlueprintKey.Room, """{"lines": 1, "tooLong": "wrap"}""")
+            .shouldBe("it has `lines`, which this version of the plugin doesn't know")
         fault(BlueprintKey.Text, """{"kind": "data", "name": "price", "key": "a"}""")
             .shouldBe("it has `key`, which this version of the plugin doesn't know")
         fault(

@@ -859,16 +859,23 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 split("smallest = ").size.shouldBe(2)
             }
             val components: String = componentsFile.readText()
-            fun report(mark: String): String {
+            fun report(token: String): String {
                 componentsFile.writeText(
-                    components.replace("@shrink: value = type.title", "@shrink: $mark")
+                    components.replace("@shrink: type.title", "@shrink: $token")
                 )
                 generate.generateFiles()
                 return generate.report()
             }
-            report("amount = type.title").shouldContain("there is no text `amount`: write ")
-            report("value = type.huge").shouldContain("`type.huge` isn't a typography token")
-            report("value = type.display").shouldContain("`type.display` has a size of 40")
+            report("type.huge")
+                .shouldContain(
+                    "text `value` has `room.smallest: type.huge`, and it isn't a typography token"
+                )
+            // One of that size already takes the lines that it needs
+            report("type.display").shouldNotContain("room.smallest")
+            generate.generated("Total").run {
+                shouldNotContain("smallest = ")
+                shouldNotContain("maxLines = 1,\n                style = SampleTheme.type.display")
+            }
         }
     }
 

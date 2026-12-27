@@ -83,7 +83,10 @@ internal class BlueprintVersion(files: Map<String, String>) {
         else JsonObject(json + ("annotation" to JsonPrimitive("")))
     }
 
-    /** The room of a text whose component says in its annotation how much it shrinks. */
+    /**
+     * The room of a text, which each one has to say: the smallest size that its component says in
+     * its annotation, or what the text does in the design.
+     */
     private fun room(components: JsonObject, id: String, text: JsonObject): Map<String, String> {
         val name: String = name(text)
         val smallest: String =
@@ -97,12 +100,21 @@ internal class BlueprintVersion(files: Map<String, String>) {
                 ?.content
                 ?.lines()
                 ?.firstOrNull { it.startsWith("@shrink: ${name.substringBefore(" @")} = ") }
-                ?.substringAfter(" = ") ?: return emptyMap()
+                ?.substringAfter(" = ") ?: return usualRoom(text)
         val lines: String = name.substringAfter("@lines: ", "1").substringBefore(" @")
         return mapOf(
             "room" to """{"lines": $lines, "tooLong": "shrink", "smallest": "$smallest"}"""
         )
     }
+
+    private fun usualRoom(text: JsonObject): Map<String, String> =
+        when {
+            text["type"]?.jsonPrimitive?.contentOrNull != "text" -> emptyMap()
+            "@lines" in name(text) -> emptyMap()
+            text["growType"]?.jsonPrimitive?.contentOrNull == "auto-width" ->
+                mapOf("room" to """{"lines": 1, "tooLong": "ellipsis"}""")
+            else -> mapOf("room" to """{"tooLong": "wrap"}""")
+        }
 
     private fun layer(
         layer: JsonObject,

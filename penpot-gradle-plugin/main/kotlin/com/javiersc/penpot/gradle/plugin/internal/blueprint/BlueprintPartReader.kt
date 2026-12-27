@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 
 /**
  * Reads each part of a layer with the format of Penpot Blueprint:
@@ -97,12 +98,11 @@ internal object BlueprintPartReader {
 
     private fun room(value: BlueprintValue): BlueprintRoom =
         value.fields().run {
+            val tooLong: BlueprintRoom.TooLong =
+                get("tooLong").option(BlueprintRoom.TooLong.entries) { it.value }
             only(
-                BlueprintRoom(
-                    lines = get("lines").count(),
-                    tooLong = get("tooLong").option(BlueprintRoom.TooLong.entries) { it.value },
-                    smallest = find("smallest")?.words(),
-                )
+                if (tooLong == BlueprintRoom.TooLong.Wrap) BlueprintRoom(PenpotLines.All, tooLong)
+                else BlueprintRoom(get("lines").count(), tooLong, find("smallest")?.words())
             )
         }
 

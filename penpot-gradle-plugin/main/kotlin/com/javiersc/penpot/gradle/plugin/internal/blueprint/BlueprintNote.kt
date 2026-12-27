@@ -9,8 +9,32 @@ internal data class BlueprintNote(
     val message: String,
     /** The design has to change. If not, the code is right but it doesn't have all that it says. */
     val isFault: Boolean,
+    /** The design doesn't say something that it always has to, so the build fails without it. */
+    val isLack: Boolean = false,
 ) {
     val text: String = "`$layer` of the Penpot file `$file`: $message"
+
+    companion object {
+        /** The first ones say it, and the reports have them all. */
+        private const val Listed: Int = 20
+
+        /** What the build says of the [lacks], or null without them. */
+        fun lacking(lacks: List<BlueprintNote>): String? {
+            if (lacks.isEmpty()) return null
+            val texts: String =
+                if (lacks.size == 1) "A text doesn't say what happens when it doesn't fit"
+                else "${lacks.size} texts don't say what happens when they don't fit"
+            val more: String =
+                if (lacks.size <= Listed) ""
+                else "\n  - and ${lacks.size - Listed} more, which `penpotAnalyze` lists"
+            return "$texts, so nobody would know that something is cut: say it in Penpot Blueprint with `room`. `penpot-cli fix <file> --from " +
+                "blueprint` writes what each one does today.\n" +
+                lacks.take(Listed).joinToString("\n") {
+                    "  - `${it.layer}` of the Penpot file `${it.file}`"
+                } +
+                more
+        }
+    }
 }
 
 /** What is wrong in what Penpot Blueprint says of a design. */
@@ -42,9 +66,18 @@ internal class BlueprintProblems {
     fun warning(place: BlueprintPlace, message: String): Unit =
         note(place, message, isFault = false)
 
-    private fun note(place: BlueprintPlace, message: String, isFault: Boolean) {
+    /** What [place] has to say, also in a build that isn't strict. */
+    fun lack(place: BlueprintPlace, message: String): Unit =
+        note(place, message, isFault = true, isLack = true)
+
+    private fun note(
+        place: BlueprintPlace,
+        message: String,
+        isFault: Boolean,
+        isLack: Boolean = false,
+    ) {
         // Nobody generates a draft
         if (!place.isGenerated) return
-        noted += BlueprintNote(place.layer.file.name, place.path, message, isFault)
+        noted += BlueprintNote(place.layer.file.name, place.path, message, isFault, isLack)
     }
 }

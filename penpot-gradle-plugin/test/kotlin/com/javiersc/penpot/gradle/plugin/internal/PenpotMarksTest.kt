@@ -321,24 +321,22 @@ internal class PenpotMarksTest {
     }
 
     @Test
-    fun `the mark shrink takes a text and a typography token, only in a main 1`() {
-        val marks = PenpotMarks("@shrink: Total value = type.title\n@shrink: label = type.body")
-        marks.errors.shouldBeEmpty()
-        marks.shrinks.shouldContainExactly(
-            PenpotShrink(layer = "Total value", token = "type.title"),
-            PenpotShrink(layer = "label", token = "type.body"),
-        )
-        listOf("@shrink", "@shrink: type.title", "@shrink: value =").forEach { mark ->
-            PenpotMarks(mark).errors.single().shouldContain("whose value isn't valid")
-        }
-        PenpotMarks("@shrink: value = type.title\n@shrink: value = type.body")
-            .errors
-            .single()
-            .shouldContain("the text `value` has one smallest size, so keep one")
-        PenpotMarks.ofCopy(listOf("@shrink: value = type.title"))
-            .errors
-            .single()
-            .shouldContain("which it can't be: say it in its component")
+    fun `the mark shrink takes a typography token, only in the name of a text 1`() {
+        val name = PenpotTextMarks("Total value @lines: 2 @shrink: type.title @data")
+        name.name.shouldBe("Total value")
+        name.lines.shouldBe(2)
+        name.shrink.shouldBe("type.title")
+        name.stringMarks.shouldContainExactly("@data")
+        PenpotMarks.ofText(listOf("@shrink")).errors.size.shouldBe(1)
+    }
+
+    @Test
+    fun `the lines of a text can be all the ones that it needs 1`() {
+        PenpotTextMarks("title @lines: all").lines.shouldBe(PenpotLines.All)
+        PenpotMarks.ofCopy(listOf("@lines: title = all"))
+            .maxLines
+            .shouldContainExactly(PenpotLines("title", PenpotLines.All))
+        PenpotMarks.saidLines(PenpotLines.All, "title").shouldBe("room.lines: title = all")
     }
 
     @Test

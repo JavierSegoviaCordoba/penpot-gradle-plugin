@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
 class PenpotShownLayersTest {
@@ -30,12 +31,28 @@ class PenpotShownLayersTest {
             )
     }
 
-    private fun mismatches(detail: String, isShown: Boolean, lines: Int = 1): List<String> {
+    @Test
+    fun `a text has the lines of its own variant, and not the ones of another one 1`() {
+        fun most(detail: String): Int = if (detail == "yes") 1 else 3
+        mismatches(detail = "no", isShown = false, lines = 3, most = ::most).shouldBeEmpty()
+        mismatches(detail = "yes", isShown = true, lines = 3, most = ::most)
+            .distinct()
+            .single()
+            .shouldContain("is drawn on 3 lines, and it has 1 at most")
+    }
+
+    /** [most] is the most lines of the title of the variant of a `detail`. */
+    private fun mismatches(
+        detail: String,
+        isShown: Boolean,
+        lines: Int = 1,
+        most: (String) -> Int = { 1 },
+    ): List<String> {
         val components: PenpotGeneratedComponents =
             PenpotComponentGenerator(
                     sources =
                         PenpotComponents.parse(
-                            """{ "components": { "Lists / row": [${main("no")}, ${main("yes")}] } }"""
+                            """{ "components": { "Lists / row": [${main("no", most)}, ${main("yes", most)}] } }"""
                         ),
                     tokens = PenpotTokens.parse(Tokens),
                     config =
@@ -76,8 +93,9 @@ class PenpotShownLayersTest {
             .map { it.message }
     }
 
-    private fun main(detail: String): String =
+    private fun main(detail: String, most: (String) -> Int): String =
         """{ "properties": { "detail": "$detail" }, "root": ${row("row", detail, detail == "yes", Sizes, isMain = true)} }"""
+            .replace("@lines: 1", "@lines: ${most(detail)}")
 
     private fun row(
         name: String,

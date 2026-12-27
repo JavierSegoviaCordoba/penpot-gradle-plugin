@@ -1,7 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
-import com.javiersc.penpot.gradle.plugin.internal.PenpotShrink
 
 /** The marks that say the same as the room that Blueprint gives to a text. */
 internal class BlueprintRoomMarks(
@@ -17,15 +17,15 @@ internal class BlueprintRoomMarks(
         val main: String? = place.main
         // A text that gets smaller, or that goes away, has one line without a mark
         val lines: List<BlueprintMark> =
-            if (room.lines == 1 && room.tooLong != BlueprintRoom.TooLong.Ellipsis) emptyList()
-            else listOf(BlueprintMark(PenpotMarks.Lines, "${room.lines}"))
+            if (room.lines == 1 && room.tooLong !in SaysLines) emptyList()
+            else listOf(BlueprintMark(PenpotMarks.Lines, room.count))
         when {
-            room.tooLong == BlueprintRoom.TooLong.Ellipsis -> Unit
+            room.tooLong in SaysLines -> Unit
             main == null ->
                 problems.fault(
                     place,
                     "`room.tooLong` is `${room.tooLong.value}`, which is only of the texts of a " +
-                        "component: make it one, or choose `ellipsis`",
+                        "component: make it one, or choose `ellipsis` or `wrap`",
                 )
             room.tooLong == BlueprintRoom.TooLong.Icon ->
                 edits
@@ -33,17 +33,12 @@ internal class BlueprintRoomMarks(
                     .add(BlueprintMark(PenpotMarks.Collapse, name))
             else -> {
                 val token: String? = room.smallest ?: smallest
-                if (token == null) {
-                    problems.fault(
-                        place,
-                        "`room.tooLong` is `shrink`, and the design has no typography token that " +
-                            "says the smallest size: add one",
-                    )
-                } else {
-                    edits
-                        .annotationOfAll(place.layer.file, main)
-                        .add(BlueprintMark(PenpotMarks.Shrink, PenpotShrink(name, token).value))
-                }
+                if (token != null) return lines + BlueprintMark(PenpotMarks.Shrink, token)
+                problems.fault(
+                    place,
+                    "`room.tooLong` is `shrink`, and the design has no typography token that " +
+                        "says the smallest size: add one",
+                )
             }
         }
         return lines
@@ -61,6 +56,7 @@ internal class BlueprintRoomMarks(
             room != null &&
                 (room.smallest == null || room.smallest == ofComponent?.smallest) &&
                 (room.tooLong == before ||
+                    room.tooLong in SaysLines && before in SaysLines ||
                     room.tooLong == BlueprintRoom.TooLong.Icon &&
                         before == BlueprintRoom.TooLong.Ellipsis)
         if (room == null || !canChange) {
@@ -72,10 +68,21 @@ internal class BlueprintRoomMarks(
             return emptyList()
         }
         return listOfNotNull(
-            BlueprintMark(PenpotMarks.Lines, "$name = ${room.lines}").takeIf {
+            BlueprintMark(PenpotMarks.Lines, "$name = ${room.count}").takeIf {
                 room.lines != ofComponent?.lines
             },
-            BlueprintMark(PenpotMarks.Collapse, name).takeIf { room.tooLong != before },
+            BlueprintMark(PenpotMarks.Collapse, name).takeIf {
+                room.tooLong == BlueprintRoom.TooLong.Icon && room.tooLong != before
+            },
         )
+    }
+
+    private val BlueprintRoom.count: String
+        get() = if (lines == PenpotLines.All) PenpotLines.AllValue else "$lines"
+
+    private companion object {
+        /** What a text does that only its lines say, with nothing in its component. */
+        val SaysLines: Set<BlueprintRoom.TooLong> =
+            setOf(BlueprintRoom.TooLong.Ellipsis, BlueprintRoom.TooLong.Wrap)
     }
 }

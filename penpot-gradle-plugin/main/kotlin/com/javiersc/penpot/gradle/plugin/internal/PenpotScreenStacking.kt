@@ -221,7 +221,8 @@ internal fun PenpotScreenWriter.maxLines(node: JsonObject): Int? {
         problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
     }
     val isOneLine: Boolean = node.string("growType") == "auto-width" && PenpotTextLines.Key !in node
-    return marks.maxLines.firstOrNull()?.count ?: if (isOneLine) 1 else null
+    val lines: Int? = marks.maxLines.firstOrNull()?.count ?: if (isOneLine) 1 else null
+    return lines.takeIf { it != PenpotLines.All }
 }
 
 /**

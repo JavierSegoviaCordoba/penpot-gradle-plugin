@@ -212,7 +212,7 @@ internal class BlueprintPartMarks(
         private fun keys(key: BlueprintKey, customMarks: Set<String>): Set<String> =
             when (key) {
                 BlueprintKey.Text -> setOf(PenpotMarks.Data, PenpotMarks.Text, PenpotMarks.Plural)
-                BlueprintKey.Room -> setOf(PenpotMarks.Lines)
+                BlueprintKey.Room -> PenpotMarkSets.RoomMarks
                 BlueprintKey.Click -> PenpotMarkSets.ClickMarks + PenpotMarks.Clickable
                 BlueprintKey.Scroll -> setOf(PenpotMarks.Scroll)
                 BlueprintKey.Field ->

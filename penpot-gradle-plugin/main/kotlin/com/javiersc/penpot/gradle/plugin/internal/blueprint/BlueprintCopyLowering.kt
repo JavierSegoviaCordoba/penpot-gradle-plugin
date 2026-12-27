@@ -107,7 +107,10 @@ internal class BlueprintCopyLowering(
             val room: BlueprintRoom? = seen.find<BlueprintRoom>()
             val ofComponent: BlueprintRoom? = seen.findInherited<BlueprintRoom>()
             if (room != ofComponent) {
-                edits.name(copy).add(rooms.ofCopied(room, ofComponent, place, name))
+                val ofCopy: BlueprintEdit = edits.name(copy)
+                ofCopy.add(rooms.ofCopied(room, ofComponent, place, name))
+                // Penpot only says that a copy inside another one has a name if somebody renames it
+                if (place.closestCopy.kind == BlueprintPlace.Kind.Nested) ofCopy.isRenamed = true
             }
         }
         if (BlueprintKey.Click in seen.own) nestedClick(place, seen, edit)

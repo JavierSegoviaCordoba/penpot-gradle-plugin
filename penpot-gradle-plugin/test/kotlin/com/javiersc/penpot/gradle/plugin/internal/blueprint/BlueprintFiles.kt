@@ -58,13 +58,23 @@ internal object BlueprintFiles {
         more: String = "{}",
     ): Layer = Layer(id, name, "frame", saved(id, says), properties(more), layers.toList())
 
+    /** A text that takes all its lines, as each one has to say its room, unless [says] has it. */
     fun text(
+        id: String,
+        name: String,
+        words: String,
+        says: Map<String, String> = emptyMap(),
+    ): Layer = textWithoutRoom(id, name, words, mapOf("room" to Wraps) + says)
+
+    fun textWithoutRoom(
         id: String,
         name: String,
         words: String,
         says: Map<String, String> = emptyMap(),
     ): Layer =
         Layer(id, name, "text", saved(id, says), mapOf("content" to content(words)), emptyList())
+
+    private const val Wraps: String = """{"tooLong": "wrap"}"""
 
     private fun content(words: String): JsonObject =
         JsonObject(
@@ -247,8 +257,10 @@ private fun BlueprintDesign.layer(id: String): JsonObject =
         }
         .first()
 
-/** The name that the generation reads in the layer [id]. */
-internal fun BlueprintDesign.name(id: String): String = layer(id).string("name").orEmpty()
+/** The name that the generation reads in the layer [id], without the room of every text. */
+internal fun BlueprintDesign.name(id: String): String = wholeName(id).replace(" @lines: all", "")
+
+internal fun BlueprintDesign.wholeName(id: String): String = layer(id).string("name").orEmpty()
 
 /** The ids of the boards of the pages of [file]. */
 internal fun BlueprintDesign.tops(file: String): List<String> =

@@ -351,6 +351,9 @@ internal fun PenpotScreenWriter.cut(copy: JsonObject, component: String) {
         (firstOrNull { it.layer == layer } ?: firstOrNull { it.layer == null })?.count
     val ofCopy: List<PenpotLines> = PenpotMarks.ofCopy(copy.strings("marks")).maxLines
     val api: PenpotComponentApi = generator.apis[component] ?: return
+    val properties: JsonObject = copy.child("copy")?.child("properties").orEmptyObject()
+    val ofVariant: Map<String, Int> =
+        api.lines[properties.keys.associateWith { properties.string(it).orEmpty() }].orEmpty()
     fun visit(layer: JsonObject, path: List<String>) {
         for (child: JsonObject in layer.objects("children")) {
             if (child.flag("hidden") == true || child.child("copy") != null) continue
@@ -361,7 +364,7 @@ internal fun PenpotScreenWriter.cut(copy: JsonObject, component: String) {
             val most: Int =
                 ofCopy.of(name)
                     ?: PenpotMarks.ofText(child.strings("marks")).maxLines.of(name)
-                    ?: api.lines[name]
+                    ?: ofVariant[name]
                     ?: api.marks.maxLines.of(name)
                     ?: continue
             if (lines <= most) continue

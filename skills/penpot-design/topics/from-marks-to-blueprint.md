@@ -19,7 +19,7 @@ The generated code must be the same before and after. If it is not, know why for
 | Mark | Part |
 |---|---|
 | `@string`, `@plural`, `@data` | `text`. With both `@data` and `@string`, `chosen` |
-| `@lines`, `@shrink`, `@collapse` | `room`: its `lines`, and `tooLong` as `shrink` or `icon` |
+| `@lines`, `@shrink`, `@collapse` | `room`: its `lines`, and `tooLong` as `ellipsis`, `shrink` or `icon`. A text that had no mark needs one too: `penpot-cli fix <file> --from blueprint` |
 | `@clickable: <role>`, `@not-clickable` | `click` with its `as`, or `click` as `null`. A bare `@clickable` was not a button for a screen reader; in Blueprint a click is a button |
 | `@navigate`, `@external`, `@missing`, `@action` | `click` to a screen, that leaves the app, to a screen not drawn yet, or that does something |
 | `@text-field`, `@focused`, `@error`, `@select-on-focus` | `field`. Say its variants with their names, as `state = error` |

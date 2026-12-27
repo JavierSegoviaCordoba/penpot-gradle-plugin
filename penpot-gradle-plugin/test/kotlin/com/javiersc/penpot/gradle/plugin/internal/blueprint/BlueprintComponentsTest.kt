@@ -42,7 +42,7 @@ internal class BlueprintComponentsTest {
             mapOf(
                 library(
                     Component(
-                        board("main", "main", text("label", "label", "Hello")),
+                        board("main", "main", board("label", "label")),
                         "Main",
                         annotation = "The button of a form",
                     )
@@ -320,14 +320,13 @@ internal class BlueprintComponentsTest {
                 )
             )
         val design: BlueprintDesign = design(main(), tokens = tokens)
-        design.annotation("main").shouldBe("@shrink: value = type.small")
-        design.name("value").shouldBe("value @lines: 2")
+        design.name("value").shouldBe("value @lines: 2 @shrink: type.small")
         design(
                 main("""{"lines": 1, "tooLong": "shrink", "smallest": "type.tiny"}"""),
                 tokens = tokens,
             )
-            .annotation("main")
-            .shouldBe("@shrink: value = type.tiny")
+            .name("value")
+            .shouldBe("value @shrink: type.tiny")
         design(main())
             .notes
             .map { it.message }

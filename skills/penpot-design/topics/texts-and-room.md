@@ -4,7 +4,11 @@ The words of a design are only one case: another language is often 40 % longer, 
 
 ## Rules
 
-1. **Every text says what happens when it does not fit**: how many lines it has, and then an ellipsis or smaller letters. In Blueprint it is `room`, in the text of the component, and its copies have the same.
+1. **Every text says what happens when it does not fit**, and the plugin fails the build without it. In Blueprint it is `room`, in the text of the component, and its copies have the same:
+   - `{"tooLong":"wrap"}`: all the lines that it needs. For paragraphs, messages and small letters.
+   - `{"lines":1,"tooLong":"ellipsis"}`: titles and names, of one line or more.
+   - `{"lines":1,"tooLong":"shrink","smallest":"type.numeric-xs"}`: amounts. Only in a component.
+   - `{"lines":1,"tooLong":"icon"}`: the label of a button that has an icon. Only in a component, or in one of its copies.
 2. **No text lives in a fixed box.** It fills its place and wraps, or it is one line that ends with an ellipsis. The height of its box comes from its lines.
 3. **An amount of money is never cut**: it gets smaller, then takes another line, or it scrolls in its field. Never an ellipsis: `1,234,5…` is another number. In Blueprint: `room` as `{"lines":1,"tooLong":"shrink"}`, with the token of its smallest size.
 4. In a row with a text and an amount, the text gives way: it fills the row, and the amount hugs.
@@ -16,4 +20,5 @@ The words of a design are only one case: another language is often 40 % longer, 
 ## How to see it
 
 - Write in each text of the component 40 % more letters, and in each amount `-1,234,567.89 €`, at the narrowest width: nothing is cut, covered or out of its board.
+- `penpot-cli fixes "Shop/App" --from blueprint` lists the texts without `room`, and `fix` writes the one that the box of each text gives, so nothing looks different. Read the list after it: a box says what the text does today, not what it should do.
 - With translations, `penpot-cli picture "Shop/App" "Home [narrow]" --language es` draws the board with the words of that language, and says which texts do not fit.

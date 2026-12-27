@@ -137,6 +137,15 @@ internal enum class PenpotFocus(val value: String) {
 internal data class PenpotLines(val layer: String?, val count: Int) {
 
     companion object {
+        /** The [count] of a text that takes all the lines that it needs. */
+        const val All: Int = Int.MAX_VALUE
+
+        /** How a mark says [All]. */
+        const val AllValue: String = "all"
+
+        /** The number of [count] lines in the code. */
+        fun code(count: Int): String = if (count == All) "Int.MAX_VALUE" else "$count"
+
         /** The lines of the [value] of a mark, or null if it isn't valid. */
         fun of(value: String?): PenpotLines? {
             val text: String = value?.trim().orEmpty()
@@ -146,28 +155,10 @@ internal data class PenpotLines(val layer: String?, val count: Int) {
                     text.substringBeforeLast("=").trim().ifEmpty {
                         return null
                     }
-            val count: Int = text.substringAfterLast("=").trim().toIntOrNull() ?: return null
+            val written: String = text.substringAfterLast("=").trim()
+            if (written == AllValue) return PenpotLines(layer, All)
+            val count: Int = written.toIntOrNull() ?: return null
             return if (count > 0) PenpotLines(layer, count) else null
-        }
-    }
-}
-
-/**
- * The text that gets smaller to fit, from its mark `@shrink: value = type.title`: the name of its
- * [layer], and the typography [token] whose size is the smallest one that it takes.
- */
-internal data class PenpotShrink(val layer: String, val token: String) {
-
-    /** The value of its mark, as `value = type.title`. */
-    val value: String = "$layer = $token"
-
-    companion object {
-        /** The text and the token of the [value] of a mark, or null if it isn't valid. */
-        fun of(value: String?): PenpotShrink? {
-            val text: String = value.orEmpty()
-            val layer: String = text.substringBeforeLast("=", missingDelimiterValue = "").trim()
-            val token: String = text.substringAfterLast("=").trim()
-            return if (layer.isEmpty() || token.isEmpty()) null else PenpotShrink(layer, token)
         }
     }
 }
@@ -205,7 +196,8 @@ internal data class PenpotStateVariant(val property: String, val drawn: String) 
 /**
  * The name of a text, with its marks, as `title @lines: 2 @data`. The [name] is the one without
  * them. Penpot names a text after what it says, which can have an `@`, so only the marks of the
- * texts are read there: `@lines`, and the ones of the strings, `@data`, `@string` and `@plural`.
+ * texts are read there: the ones of its room, `@lines` and `@shrink`, and the ones of the strings,
+ * `@data`, `@string` and `@plural`.
  */
 internal class PenpotTextMarks(layerName: String) {
 
@@ -225,11 +217,17 @@ internal class PenpotTextMarks(layerName: String) {
 
     /** The marks of the strings, as `@data`. */
     val stringMarks: List<String>
-        get() = marks.filterNot { it.startsWith("@${PenpotMarks.Lines}", ignoreCase = true) }
+        get() = marks.filterNot { mark ->
+            PenpotMarkSets.RoomMarks.any { mark.startsWith("@$it", ignoreCase = true) }
+        }
 
     /** The most lines of the text, or null without a valid mark. */
     val lines: Int?
         get() = PenpotMarks.ofText(marks).maxLines.singleOrNull()?.count
+
+    /** The typography token of its smallest size, or null for a text that keeps its size. */
+    val shrink: String?
+        get() = PenpotMarks.ofText(marks).shrink
 
     private companion object {
         /**
@@ -237,7 +235,7 @@ internal class PenpotTextMarks(layerName: String) {
          * before another one or the end, as `call @data now` is a text.
          */
         val Mark: Regex =
-            (PenpotMarkSets.WordMarks + PenpotMarks.Lines).joinToString("|").let {
+            (PenpotMarkSets.WordMarks + PenpotMarkSets.RoomMarks).joinToString("|").let {
                 Regex("""(?:^|\s)@($it)(?=\s*(?::|$|@($it)\b))""", RegexOption.IGNORE_CASE)
             }
     }

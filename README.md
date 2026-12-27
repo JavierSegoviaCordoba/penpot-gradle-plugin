@@ -653,16 +653,29 @@ the layout, the tokens and the prototype of the boards:
   ) { … }
   ```
 - **Lines of texts.** No text is cut in silence, however small the window is or large the font of
-  its user. How a text grows in Penpot says how it behaves where it doesn't fit, in the components
-  and in the screens:
+  its user. Every text says in Blueprint what happens where it doesn't fit, with its `room`, in the
+  components and in the screens:
 
-  | In Penpot | In the code |
+  | `room` | In the code |
   |---|---|
-  | Auto width, as the label of a button | One line with an ellipsis: `maxLines = 1` |
-  | Auto width, and a copy draws it on several lines | It wraps in all the lines it needs |
-  | Auto height | It wraps in all the lines it needs |
-  | Fixed, with the height of 2 lines | 2 lines with an ellipsis |
-  | With `room` of 2 lines | 2 lines with an ellipsis |
+  | `{ "tooLong": "wrap" }` | It wraps in all the lines it needs |
+  | `{ "lines": 2, "tooLong": "ellipsis" }` | 2 lines with an ellipsis: `maxLines = 2` |
+  | `{ "lines": 1, "tooLong": "shrink", "smallest": "type.title" }` | One line that gets smaller, down to the size of `type.title`, and then takes more lines. Only in a component |
+  | `{ "lines": 1, "tooLong": "icon" }` | Only the icon next to it. Only in a component, or in one of its copies |
+
+  **A text without `room` fails the build**, always, also without `strict()`, with the list of them.
+  `penpot-cli fix <file> --from blueprint` writes the one that its box gives, so nothing looks
+  different. A copy has the one of its component. What a person writes in a field scrolls, and what is
+  written by hand or drawn as an icon or an image isn't generated: they need none.
+
+  ```
+  2 texts don't say what happens when they don't fit, so nobody would know that something is cut: …
+    - `card > title` of the Penpot file `Shop`
+    - `Trips [wide] > heading` of the Penpot file `Shop`
+  ```
+
+  An amount of money, as `1,234.50 €`, can't be cut in one line, as half of it is another amount:
+  with an `ellipsis` there it is a fault.
 
   All of them are drawn with one composable, the base text, with the name of the theme:
   `SampleBaseText`. It is public, so the texts that an app writes by hand can use it too, and none
@@ -685,9 +698,8 @@ the layout, the tokens and the prototype of the boards:
   With `ellipsis = false` a text takes the lines that it needs, and with `ellipsis = true` one that
   gets smaller has it at its smallest size.
 
-  A text of auto width wraps in every variant of its component if one of its copies draws it on
-  several lines, in a screen or in another main, and a text that fits on one line stays the same.
-  The placeholder of a text field follows the same rules.
+  A copy that the design draws on more lines than its text has at most is told in the build, with the
+  lines of its own variant. The placeholder of a text field follows the same rules.
 
   The `room` of a text is said in the text, of a main, of a screen or of a copy. In a copy, those
   lines are a parameter of the component, and the other copies keep the ones of the design:
@@ -1049,7 +1061,7 @@ Enter only do what is said. The annotation of a component is free text for peopl
 | Part | On a component, or on a layer inside it | On a copy |
 |---|---|---|
 | `text` | With `strings {}`, a fixed text is a string, with its key and its data, or a text is data, a parameter of the screens (see [Strings of the screens](#strings-of-the-screens)) | The text of that copy |
-| `room` | The lines that a text has at most, and what happens to what doesn't fit: an ellipsis, a smaller text down to `smallest`, or only the icon next to it (see [Buttons in a narrow row](#buttons-in-a-narrow-row)) | Its lines, with a parameter of its component, as `titleMaxLines`, or only its icon |
+| `room` | What a text does when it doesn't fit, which every text says: more lines, an ellipsis after some `lines`, a smaller text down to `smallest`, or only the icon next to it (see *Lines of texts* in [Screens](#screens), and [Buttons in a narrow row](#buttons-in-a-narrow-row)) | Its lines, with a parameter of its component, as `titleMaxLines`, or only its icon |
 | `click` | It is clicked, as a button, or as a `tab`, `checkbox`, `radio` or `switch`; and where all of its copies go, if they don't say another thing (see [Screens](#screens)). A layer inside a component has a callback of its own, as `onMinusClick` | What a click on that copy does. A copy of a component that isn't clicked can only be a button. `null`, taken away: it isn't clicked |
 | `list` | Its layers are the items of a list (see [Screens](#screens)) | |
 | `scroll` | With `horizontal`, a row of one line scrolls the layers that don't fit in its width, with a `scrollState` parameter. A column, a row that wraps or a layer that fills the row is a violation | That copy scrolls whole in its place: its width fills its parent or is fixed, or it is a violation |

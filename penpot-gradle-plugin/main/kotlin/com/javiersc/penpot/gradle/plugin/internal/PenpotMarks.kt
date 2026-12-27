@@ -45,8 +45,8 @@ package com.javiersc.penpot.gradle.plugin.internal
  *   a calendar, or of its days, which its composable scales itself. Only on a main.
  * - `@lines: 2`, with [PenpotLines]: the most lines of a text, which ends with an ellipsis if it
  *   has more. On a main or on a copy, `@lines: title = 2` says which text.
- * - `@shrink: value = type.title`, a [PenpotShrink]: a text gets smaller to fit in its line, or in
- *   its `@lines`, down to the size of that typography token, before its ellipsis. Only on a main.
+ * - `@shrink: type.title`: a text gets smaller to fit in its line, or in its `@lines`, down to the
+ *   size of that typography token, and then it takes more lines. Only in the name of the text.
  * - `@collapse: label`: a button with an icon hides that text where its row has no room for it: see
  *   [PenpotCollapse].
  * - `@spin`: it turns forever, as the ring of something that is loading. It has no value.
@@ -183,8 +183,8 @@ private constructor(
     /** The most lines of its texts, with `@lines`. */
     val maxLines: List<PenpotLines>
 
-    /** The texts that get smaller to fit, with `@shrink`. */
-    val shrinks: List<PenpotShrink>
+    /** The typography token whose size is the smallest one of a text, with `@shrink`. */
+    val shrink: String?
 
     /** The text that it hides where its row has no room for it, with `@collapse`. */
     val collapse: String?
@@ -348,15 +348,7 @@ private constructor(
                     "$subject has ${counts.joinToString(" and ") { "`${saidLines(it.count, layer)}`" }}: " +
                         "$what has one maximum of lines, so keep one"
             }
-        shrinks = values(Shrink).mapNotNull(PenpotShrink::of).distinct()
-        shrinks
-            .groupBy { it.layer }
-            .filterValues { it.size > 1 }
-            .forEach { (layer, sizes) ->
-                errors +=
-                    "$subject has ${sizes.joinToString(" and ") { "`${said(Shrink, it.value)}`" }}: " +
-                        "the text `$layer` has one smallest size, so keep one"
-            }
+        shrink = values(Shrink).firstOrNull()
         collapse = values(Collapse).firstOrNull()
         spins = values(Spin).isNotEmpty()
         isNavigation = values(Navigation).isNotEmpty()
@@ -493,8 +485,10 @@ private constructor(
             PenpotMarks(marks, emptySet(), Place.Screen)
 
         /** The `@lines` mark of [count] lines of the text [layer], as `@lines: title = 2`. */
-        fun saidLines(count: Int, layer: String?): String =
-            said(Lines, if (layer == null) "$count" else "$layer = $count")
+        fun saidLines(count: Int, layer: String?): String {
+            val lines: String = if (count == PenpotLines.All) PenpotLines.AllValue else "$count"
+            return said(Lines, if (layer == null) lines else "$layer = $lines")
+        }
 
         /**
          * The keys of the marks of [lines], as `bar-inset` for `@bar-inset`, valid or not, to find

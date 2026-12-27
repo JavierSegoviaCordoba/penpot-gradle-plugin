@@ -47,6 +47,20 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
     }
 
     @Test
+    fun `a text that doesn't say what happens when it doesn't fit fails every build 1`() {
+        val files: Map<String, String> = BlueprintVersion(marked).files()
+        val library: String =
+            files
+                .getValue(SampleFileId)
+                .replace(Regex(""",?"room":"(\\.|[^"\\])*""" + "\""), "")
+                .replace("{,", "{")
+        shouldThrow<GradleException> { generated(files + (SampleFileId to library)) }
+            .message
+            .orEmpty()
+            .shouldContain("say what happens when")
+    }
+
+    @Test
     fun `what goes nowhere, what the app chooses and what shrinks are generated 1`() {
         val library: String =
             marked

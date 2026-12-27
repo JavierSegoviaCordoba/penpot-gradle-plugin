@@ -61,6 +61,14 @@ internal class PenpotShape(private val json: JsonObject) {
 
     /** The most lines of a text, from the mark in its name, or null without it. */
     val maxLines: Int? = textName?.lines
+
+    /** The typography token of the smallest size of a text that gets smaller, or null. */
+    val shrink: String? = textName?.shrink
+
+    /** The lines that it is cut to in the code: one that gets smaller takes all that it needs. */
+    val linesOfCode: Int?
+        get() = maxLines.takeIf { shrink == null }
+
     val type: String = json.string("type").orEmpty()
     val width: Double = json.double("width") ?: 0.0
     val height: Double = json.double("height") ?: 0.0

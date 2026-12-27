@@ -49,9 +49,8 @@ internal fun PenpotScreenShapeExtractor.copy(
         }
     val name: String = copyMarks?.name ?: layerName ?: written
     out["name"] = JsonPrimitive(name)
-    copyMarks?.marks?.takeIf(List<String>::isNotEmpty)?.let { marks ->
-        out["marks"] = JsonArray(marks.map(::JsonPrimitive))
-    }
+    val marks: List<String> = copyMarks?.let { marksOfCopy(shape, it.marks, ownName) }.orEmpty()
+    if (marks.isNotEmpty()) out["marks"] = JsonArray(marks.map(::JsonPrimitive))
     if (shape.string("type") == "text") stringMarks(shape, written, out)
     if (!isRoot && written != ownName) out["layerName"] = JsonPrimitive(ownName)
     if (resolvesNames && !isRoot && main == null) out["unresolved"] = JsonPrimitive(true)
@@ -180,6 +179,22 @@ internal fun PenpotScreenShapeExtractor.withoutLinks(layer: JsonObject): JsonObj
         } + if (children.isEmpty()) emptyMap() else mapOf("children" to JsonArray(children))
     )
 }
+
+/**
+ * The marks of a copy: the ones of its [ownName] if somebody renames it, and the ones [ofMain],
+ * unless its own say the same, as the lines of the same text.
+ */
+private fun marksOfCopy(shape: JsonObject, ofMain: List<String>, ownName: String): List<String> {
+    if (PenpotScreensExtractor.NameGroup !in shape.strings("touched")) return ofMain
+    val own: List<String> = PenpotCopyMarks(ownName).marks
+    fun what(mark: String): String =
+        if (LayerOfMark in mark) mark.substringBefore(LayerOfMark) else mark.substringBefore(":")
+    val said: Set<String> = own.map(::what).toSet()
+    return own + ofMain.filterNot { what(it) in said }
+}
+
+/** What is between the layer and its value in a mark that names one, as `@lines: title = 2`. */
+private const val LayerOfMark: String = " = "
 
 /**
  * What a text of a copy says that it is, data or a string, with marks in its name, as

@@ -170,6 +170,44 @@ internal class PenpotScreensExtractorTest {
     }
 
     @Test
+    fun `what a copy inside another one says goes before what its main says of the same 1`() {
+        fun marks(main: String, own: String, touched: String): List<String> {
+            val json: String =
+                PenpotScreensExtractor.extract(
+                    screenFiles =
+                        listOf(
+                            PenpotScreensExtractor.Source(
+                                screens
+                                    .replace("\"name\": \"Icons / icon\"", "\"name\": \"$own\"")
+                                    .replace("[\"geometry-group\"", "[$touched\"geometry-group\"")
+                            )
+                        ),
+                    libraryFile =
+                        library.replace(
+                            "\"name\": \"icon\", \"type\": \"frame\", \"hidden\": true",
+                            "\"name\": \"$main\", \"type\": \"frame\", \"hidden\": true",
+                        ),
+                    image = { id -> "bytes of $id".encodeToByteArray() },
+                )
+            return (Json.parseToJsonElement(json) as JsonObject)
+                .objects("screens")
+                .first()
+                .child("root")!!
+                .objects("children")
+                .single()
+                .objects("children")
+                .first { it.child("copy") != null }
+                .strings("marks")
+        }
+        val main = "icon @focus: start @lines: title = 1 @lines: note = 2"
+        marks(main, own = "icon @lines: title = all", touched = "\"name-group\", ")
+            .shouldContainExactly("@lines: title = all", "@focus: start", "@lines: note = 2")
+        // Nobody renamed the copy, so its name is the one that its main had
+        marks(main, own = "icon @lines: title = all", touched = "")
+            .shouldContainExactly("@focus: start", "@lines: title = 1", "@lines: note = 2")
+    }
+
+    @Test
     fun `a board inside a copy is named as in its main, without the marks of its main 1`() {
         val marked: String =
             library.replace(

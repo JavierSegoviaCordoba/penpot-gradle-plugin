@@ -44,8 +44,11 @@ internal object PenpotMarkSets {
     /** What only a text can say: what its words are. */
     val WordMarks: Set<String> = setOf(PenpotMarks.Data, PenpotMarks.Text, PenpotMarks.Plural)
 
+    /** What a text does when it doesn't fit. */
+    val RoomMarks: Set<String> = setOf(PenpotMarks.Lines, PenpotMarks.Shrink)
+
     /** The marks of a text. */
-    val TextMarks: Set<String> = WordMarks + PenpotMarks.Lines + ClickMarks
+    val TextMarks: Set<String> = WordMarks + RoomMarks + ClickMarks
 
     /** The marks that take no value. */
     val WithoutValue: Set<String> =
@@ -106,7 +109,6 @@ internal object PenpotMarkSets {
             PenpotMarks.Material,
             PenpotMarks.ShadowFromImage,
             PenpotMarks.Calendar,
-            PenpotMarks.Shrink,
             PenpotMarks.Focused,
             PenpotMarks.Error,
             PenpotMarks.Scaled,

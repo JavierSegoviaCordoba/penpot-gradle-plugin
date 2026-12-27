@@ -190,10 +190,19 @@ internal fun PenpotVariantWriter.lineArguments(
     parent: Parent,
     board: PenpotShape?,
 ): List<Arg> {
-    // One that gets smaller to fit is on one line, unless its mark says more
-    val marked: Int? = markedLines(shape) ?: if (shrinkOf(shape) != null) 1 else null
+    val marked: Int? =
+        when {
+            shape.shrink == null -> markedLines(shape)
+            // One that gets smaller to fit is on one line, unless its mark says more
+            shrinkOf(shape) != null -> markedLines(shape) ?: 1
+            // Its size is the smallest one already, so it takes the lines that it needs
+            else -> PenpotLines.All
+        }
     val isLimited: Boolean = isLimitedByCopies(shape)
-    val lines: Int? = marked ?: designLines(shape, parent, board, checks = !isLimited)
+    val lines: Int? =
+        (marked ?: designLines(shape, parent, board, checks = !isLimited)).takeIf {
+            it != PenpotLines.All
+        }
     val maxLines: String =
         if (!isLimited) lines?.toString() ?: return emptyList()
         else {

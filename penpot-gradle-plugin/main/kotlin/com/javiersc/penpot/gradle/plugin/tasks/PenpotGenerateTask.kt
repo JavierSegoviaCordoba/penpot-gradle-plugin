@@ -174,14 +174,19 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         val (faults: List<BlueprintNote>, others: List<BlueprintNote>) =
             notes.partition { it.isFault }
         others.forEach { warn("Blueprint: ${it.text}") }
-        if (faults.isEmpty()) return null
+        val (lacks: List<BlueprintNote>, wrong: List<BlueprintNote>) =
+            faults.partition { it.isLack }
+        val lacking: String? = BlueprintNote.lacking(lacks)
+        if (wrong.isEmpty()) return lacking
         val message: String =
             "Penpot Blueprint says what the generator can't do: change it in Penpot and build " +
                 "again.\n" +
-                faults.joinToString("\n") { "  - ${it.text}" }
-        if (strictComponents.get() || strictScreens.get()) return message
+                wrong.joinToString("\n") { "  - ${it.text}" }
+        if (strictComponents.get() || strictScreens.get()) {
+            return listOfNotNull(message, lacking).joinToString("\n\n")
+        }
         logger.warn("w: $message")
-        return null
+        return lacking
     }
 
     /** Warns of what is wrong in the components, or gives the error if they fail the build. */

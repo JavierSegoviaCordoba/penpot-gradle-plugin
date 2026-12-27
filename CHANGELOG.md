@@ -10,6 +10,10 @@
 - a copy of a component, or a board, of a screen with the proportion lock of Penpot that fills its width
   keeps its ratio, `fillMaxWidth().aspectRatio(800f / 320f)`, as the layers of the components. Before, its
   height was a violation
+- every text says in Penpot Blueprint what happens when it doesn't fit, with `room`, and one that doesn't
+  fails the build, also without `strict()`, with the list of them. `wrap` is all the lines that it needs,
+  and an amount of money that an ellipsis would cut is a fault. Before, how the text grows in Penpot
+  decided it, and nobody was told
 - the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says what a
   design means: texts, clicks, fields, lists, screens and the rest, with its translations as
   `values-<language>`. Data that can't be read is an error with its layer, and what the code can't do is
@@ -323,6 +327,8 @@
 
 ### Fixed
 
+- the lines of a text that a copy inside another copy says, as a cell of a row, are the ones of the app, and
+  a copy that needs more lines than the ones of its own variant is told. Before, both were lost in silence
 - a text with `@shrink` that doesn't fit at its smallest size, as an amount in a narrow window, takes another
   line. Before, it ended with an ellipsis and lost its last digits
 - a field lost the first digit typed after a click or after Ctrl+A when the app gives back the text some

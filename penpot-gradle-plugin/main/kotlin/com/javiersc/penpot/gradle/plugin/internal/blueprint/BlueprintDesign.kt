@@ -56,6 +56,8 @@ private constructor(
             places.forEach { (file, all) ->
                 oldMarks.errors(file, all, reader).forEach(problems::oldMark)
             }
+            val rooms = BlueprintRooms(reader, drawings, problems)
+            places.forEach(rooms::check)
             val strings = BlueprintStringsReader(all, problems)
             val translations = BlueprintTranslations(strings, problems)
             val screens = BlueprintScreenName(reader)

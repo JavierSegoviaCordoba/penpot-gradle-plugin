@@ -46,11 +46,13 @@ internal fun PenpotComponentWriter.api(
         function = functionName,
         marks = component.marks,
         lines =
-            component.variants
-                .flatMap { texts(it.root) }
-                .mapNotNull { text -> text.maxLines?.let { text.name.trim() to it } }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { (_, lines) -> lines.max() },
+            component.variants.associate { variant ->
+                variant.properties to
+                    texts(variant.root)
+                        .mapNotNull { text -> text.linesOfCode?.let { text.name.trim() to it } }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, lines) -> lines.max() }
+            },
         accessibleNames = PenpotAccessibleNames.of(component.variants.map { it.root }),
         typeParameters = typeParameters.values.toList(),
         parameters = params.map(::parameter),

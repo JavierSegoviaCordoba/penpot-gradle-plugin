@@ -37,24 +37,20 @@ internal fun PenpotVariantWriter.text(
             Call(PenpotCollapse.text(generator.themePrefix), listOf(Arg("text", text))),
         )
     }
-    // A text that gets smaller to fit has the lines of a size that isn't known here
-    if (shrinkOf(shape) == null) {
-        modifiers += baseline(shape)
-    }
+    // One that gets smaller keeps the baseline of its largest size, as the layers next to it
+    modifiers += baseline(shape)
     if (shape.growType == "auto-width") {
         writing.imports += PenpotTextWidth.Imports
         writing.helpers += PenpotTextWidth.modifier(PenpotTextWidth.Function, "private")
         modifiers += Call(PenpotTextWidth.Function)
     }
     val line: List<Arg>? =
-        if (shrinkOf(shape) != null) null
-        else
-            PenpotTextDecoration.arguments(
-                    generator.themes,
-                    generator.config.fonts,
-                    shape.tokens["typography"],
-                )
-                ?.map { (name, value) -> Arg(name, value) }
+        PenpotTextDecoration.arguments(
+                generator.themes,
+                generator.config.fonts,
+                shape.tokens["typography"],
+            )
+            ?.map { (name, value) -> Arg(name, value) }
     if (line != null) writing.imports += PenpotTextDecoration.Import
     val drawn =
         Call(
@@ -72,28 +68,29 @@ internal fun PenpotVariantWriter.text(
 }
 
 /**
- * The least size of a text that gets smaller to fit, as `@shrink: value = type.title` says: the one
- * of that token. At that size it takes more lines rather than an ellipsis.
+ * The least size of a text that gets smaller to fit, the one of the token of its [shrinkOf]. At
+ * that size it takes more lines rather than an ellipsis.
  */
 private fun PenpotVariantWriter.smallest(shape: PenpotShape): Arg? {
-    val shrink: PenpotShrink = shrinkOf(shape) ?: return null
+    val token: String = shrinkOf(shape) ?: return null
     val smallest: String =
-        tokenReference(shape, shrink.token, PenpotTokenKind.Typography, "typography") ?: return null
+        tokenReference(shape, token, PenpotTokenKind.Typography, "typography") ?: return null
     return Arg("smallest", "$smallest.fontSize")
 }
 
 /** The ones of the base text, which says by itself that it ends with an ellipsis. */
 internal fun List<Arg>.ofBaseText(): List<Arg> = filter { it.name != "overflow" }
 
-internal fun PenpotVariantWriter.shrinkOf(shape: PenpotShape): PenpotShrink? =
-    writing.marks.shrinks
-        .firstOrNull { it.layer == shape.name.trim() }
-        ?.takeIf { shrink ->
-            // The text of another variant can be as small as its least size already
-            val least: Double? = generator.themes.fontSize(shrink.token)
-            val size: Double? = shape.tokens["typography"]?.let(generator.themes::fontSize)
-            least == null || size == null || size > least
-        }
+/**
+ * The typography token of the smallest size of a text that gets smaller to fit, or null for one
+ * that doesn't, or whose size is that one already.
+ */
+internal fun PenpotVariantWriter.shrinkOf(shape: PenpotShape): String? =
+    shape.shrink?.takeIf { token ->
+        val least: Double? = generator.themes.fontSize(token)
+        val size: Double? = shape.tokens["typography"]?.let(generator.themes::fontSize)
+        least == null || size == null || size > least
+    }
 
 /** The padding with the [values] of the board [shape]: see [PenpotYieldingPadding]. */
 internal fun PenpotVariantWriter.flowPadding(
@@ -118,10 +115,7 @@ internal fun PenpotVariantWriter.paddingYields(shape: PenpotShape, isRow: Boolea
             child.name.endsWith(ListMark) ||
                 generator.isCollapsed(child) ||
                 child.type == "text" &&
-                    (isCollapsible(child) ||
-                        shrinkOf(child) != null ||
-                        child === valueLayer ||
-                        child === placeholderLayer)
+                    (isCollapsible(child) || child === valueLayer || child === placeholderLayer)
         }
 
 /**

@@ -13,8 +13,11 @@ internal data class PenpotComponentApi(
      * `@text-field: multiline`.
      */
     val marks: PenpotMarks = PenpotMarks(null),
-    /** The most lines of its texts that the marks in their names say, by layer, as `title`. */
-    val lines: Map<String, Int> = emptyMap(),
+    /**
+     * The most lines of the texts of each variant that the marks in their names say, by layer, as
+     * `title`.
+     */
+    val lines: Map<Map<String, String>, Map<String, Int>> = emptyMap(),
     /** What its clicked layers are for who can't see them, by layer, as `minus`: see [marks]. */
     val accessibleNames: Map<String, String> = emptyMap(),
     /** The type parameters of its lists, as `T`. */

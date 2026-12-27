@@ -261,7 +261,7 @@ internal fun PenpotScreenWriter.copyMarks(
                     if (lines.layer == null) limits.singleOrNull()
                     else limits.firstOrNull { it.layer == lines.layer }
                 }
-        if (parameter != null) arguments[parameter.name] = "${lines.count}"
+        if (parameter != null) arguments[parameter.name] = PenpotLines.code(lines.count)
         else
             problem(
                 PenpotScreenRule.Marks,

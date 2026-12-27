@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 
 /** Each thing that Penpot Blueprint says of a layer, by the [key] that has it in the layer. */
 internal enum class BlueprintKey(val key: String) {
@@ -58,8 +59,9 @@ internal data class BlueprintPiece(
 )
 
 /**
- * The most [lines] of a text, and what happens when it needs more. A text that shrinks does it down
- * to the typography token [smallest], or to the smallest one of the design without it.
+ * The most [lines] of a text, and what happens when it needs more. One that wraps takes
+ * [PenpotLines.All], the ones that it needs. A text that shrinks does it down to the typography
+ * token [smallest], or to the smallest one of the design without it.
  */
 internal data class BlueprintRoom(
     val lines: Int,
@@ -68,6 +70,7 @@ internal data class BlueprintRoom(
 ) : BlueprintPart {
 
     enum class TooLong(val value: String) {
+        Wrap("wrap"),
         Ellipsis("ellipsis"),
         Shrink("shrink"),
         Icon("icon"),
