@@ -6,6 +6,7 @@ The plugin does not guess a size. With a number that has no meaning it refuses t
 |---|---|---|
 | The one of its content | Hug | As big as its content, in every language |
 | What its place leaves | Fill, or constraints at both edges in a board without layout | Fills |
+| As high as its width says (a cover that grows with the window) | Fill, a fixed height **without a token**, and the proportion lock (the padlock between width and height) | That ratio, at any width |
 | A size of the system (a button, a thumb) | Fixed, **with its sizing token** | That token |
 | A number | Refused: "height 40 is fixed: make it hug or apply a sizing token" | Nothing |
 

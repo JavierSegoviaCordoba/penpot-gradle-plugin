@@ -824,6 +824,10 @@ the layout, the tokens and the prototype of the boards:
   - the height of a fixed text, which is its lines of its typography, and the width of an `fr`
     column, a progress fill or a board with the proportion lock, which follow their layout.
 
+  With the proportion lock of Penpot, a board or a copy that fills its width and has a height
+  without a token keeps its ratio, in components and in screens: a cover of 800 by 320 is
+  `fillMaxWidth().aspectRatio(800f / 320f)`. With a sizing token, its height is the token.
+
   A component written by hand, skipped or with a mark of the project, has no size of Penpot, so a
   copy that keeps a fixed size of its main without a token is a violation along both axes.
 - **Copies that hug.** A copy that hugs its width in a screen, of a component with a layer that

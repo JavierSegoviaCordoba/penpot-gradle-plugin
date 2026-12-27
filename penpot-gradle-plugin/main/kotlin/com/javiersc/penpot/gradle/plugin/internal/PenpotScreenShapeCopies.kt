@@ -288,6 +288,7 @@ internal fun PenpotScreenShapeExtractor.layout(
     }
     if (shape.flag("layoutItemAbsolute") == true) out["absolute"] = JsonPrimitive(true)
     if (shape.flag("fixedScroll") == true) out["fixedScroll"] = JsonPrimitive(true)
+    if (shape.flag(ProportionLockKey) == true) out[ProportionLockKey] = JsonPrimitive(true)
     // Kept only when it is on, as most boards clip their layers
     if (shape.flag("showContent") == true) out["showContent"] = JsonPrimitive(true)
     val fills: List<JsonObject> = shape.objects("fills")

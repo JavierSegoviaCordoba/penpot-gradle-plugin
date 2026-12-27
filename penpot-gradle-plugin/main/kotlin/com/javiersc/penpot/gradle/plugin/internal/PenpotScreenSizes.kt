@@ -212,6 +212,9 @@ internal fun PenpotScreenWriter.axis(
         val grow: String? = node.string("growType")
         if (grow == "auto-width" || (!horizontal && grow == "auto-height")) return null
     }
+    aspectRatio(node, horizontal)?.let {
+        return it
+    }
     val token: String? = node.child("appliedTokens")?.string(dimension)
     if (token != null) {
         val size: String = token(token, "the $dimension of `$name`") ?: return null

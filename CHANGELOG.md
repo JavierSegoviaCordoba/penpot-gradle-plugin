@@ -4,6 +4,9 @@
 
 ### Added
 
+- a copy of a component, or a board, of a screen with the proportion lock of Penpot that fills its width
+  keeps its ratio, `fillMaxWidth().aspectRatio(800f / 320f)`, as the layers of the components. Before, its
+  height was a violation
 - the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says the same
   as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
   rest, with its translations as `values-<language>`. Data that can't be read is an error with its
