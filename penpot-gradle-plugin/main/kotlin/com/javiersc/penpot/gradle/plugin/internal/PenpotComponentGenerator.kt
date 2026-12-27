@@ -384,6 +384,9 @@ internal class PenpotComponentGenerator(
         if (files.any { ".${PenpotPictureGlow.Function}(" in it.content }) {
             files += PenpotPictureGlow.designFile(themePrefix, config.packageName)
         }
+        if (PenpotBaseText.isIn(files.map { it.content }, themePrefix)) {
+            files += PenpotBaseText.file(themePrefix, config.packageName)
+        }
         if (overlaidFields.isNotEmpty()) {
             files += PenpotFieldMessage.file(themePrefix, config.packageName)
         }

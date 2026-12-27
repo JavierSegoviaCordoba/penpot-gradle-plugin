@@ -39,6 +39,7 @@ This page has the rules of always. Before touching one of these things, read its
 | A new component or variant, optional pieces, anything that starts hidden | [Hidden layers and optional pieces](topics/hidden-layers-and-optional-pieces.md) |
 | Copies, variants, swapped icons, library updates, downloads | [Copies and library](topics/copies-and-library.md) |
 | Pictures of a design, light and dark, imported drawings | [Pictures and themes](topics/pictures-and-themes.md) |
+| Any text, amounts of money, other languages | [Texts and the room that they have](topics/texts-and-room.md) |
 | The size of a board or of what is inside it, widths and heights | [Sizes and stretching](topics/sizes-and-stretching.md) |
 | Saying that a design and its app are equal | [Comparing with the app](topics/comparing-with-the-app.md) |
 
@@ -127,7 +128,7 @@ in every place where it lives, as before and after logging in. A crop, a piece o
 
 ## What counts as a painting fault
 
-Stops a screen: not aligned (columns, left edges, amounts, an icon with its text, unequal gaps between equal rows), moved, cut, overlapping, sticking out, stretched, missing, wrong colour or component, clipped text (texts wrap or end in an ellipsis).
+Stops a screen: not aligned (columns, left edges, amounts, an icon with its text, unequal gaps between equal rows), moved, cut, overlapping, sticking out, stretched, missing, wrong colour or component, clipped text (texts wrap or end in an ellipsis, and an amount of money gets smaller or takes another line).
 
 Does not stop it: a space that is even and tidy but could be a bigger or smaller token. Write it in a list for later.
 

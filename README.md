@@ -673,11 +673,32 @@ the layout, the tokens and the prototype of the boards:
 
   | In Penpot | In the code |
   |---|---|
-  | Auto width, as the label of a button | One line with an ellipsis: `maxLines = 1, overflow = TextOverflow.Ellipsis` |
+  | Auto width, as the label of a button | One line with an ellipsis: `maxLines = 1` |
   | Auto width, and a copy draws it on several lines | It wraps in all the lines it needs |
   | Auto height | It wraps in all the lines it needs |
   | Fixed, with the height of 2 lines | 2 lines with an ellipsis |
   | Marked as `title @lines: 2` | 2 lines with an ellipsis |
+
+  All of them are drawn with one composable, the base text, with the name of the theme:
+  `SampleBaseText`. It is public, so the texts that an app writes by hand can use it too, and none
+  is cut in silence:
+
+  ```kotlin
+  // Two lines, and then an ellipsis
+  SampleBaseText(text = trip.title, style = SampleTheme.type.title, maxLines = 2)
+
+  // One line: it gets smaller down to that size, and then it takes another line. It has no ellipsis,
+  // as half of an amount is another amount
+  SampleBaseText(
+      text = total,
+      style = SampleTheme.type.display,
+      maxLines = 1,
+      smallest = SampleTheme.type.title.fontSize,
+  )
+  ```
+
+  With `ellipsis = false` a text takes the lines that it needs, and with `ellipsis = true` one that
+  gets smaller has it at its smallest size.
 
   A text of auto width wraps in every variant of its component if one of its copies draws it on
   several lines, in a screen or in another main, and a text that fits on one line stays the same.
@@ -1066,7 +1087,7 @@ only do what the marks say.
 | `@key: <key> = <action>`, one line for each key | A key does that while its field has the focus, before its own handling. The keys are `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `enter`, `escape`, `tab` and `shift-tab`; the actions are `increment` and `decrement`, which step the number of the field by one between `minValue` and `maxValue`, `next` and `previous`, which move the focus, `submit`, which calls `onSubmit`, and `dismiss`, which calls `onDismiss`. Another key or action, a key twice, `@key: enter` with `@enter`, or a component that isn't a `@text-field` is a violation | The same, for that copy only, over the keys of its main. `submit` clicks the button of the board, as `@enter: submit` | `@key: arrow-up = increment` |
 | `@lines: <number>` or `@lines: <text> = <number>` | The text, its only one or `<text>`, has that many lines at most, with an ellipsis. The same mark in the name of a text, of a main or of a screen, limits that text, and no other mark is read there. A number under 1, a text that isn't there, or two numbers for one text are a violation | That copy limits it, with a parameter of its component, as `titleMaxLines` | `card @lines: title = 2` |
 | `@collapse: <text>` | Its copies hide that text, next to an icon, where their row has no room for it | The copy hides it, as the "+ New" of a header, which is only its "+" in a narrow window (see [Buttons in a narrow row](#buttons-in-a-narrow-row)) | `new booking @collapse: label` |
-| `@shrink: <text> = <typography token>` | The text gets smaller to fit on its line, or on its `@lines`, from its own size down to the one of that token, and has an ellipsis only if it doesn't fit then, as the total of a card in a narrow window. A text that isn't there, a token that isn't a typography one, or one that isn't smaller than the text is a violation | A violation: it says how the component is generated | `@shrink: value = type.title` |
+| `@shrink: <text> = <typography token>` | The text gets smaller to fit on its line, or on its `@lines`, from its own size down to the one of that token, and takes more lines only if it doesn't fit then, always whole, as the total of a card in a narrow window. A text that isn't there, a token that isn't a typography one, or one that isn't smaller than the text is a violation | A violation: it says how the component is generated | `@shrink: value = type.title` |
 | `@spin` | All of it turns forever, a turn each second, as what says that something is loading. The same mark in the name of a layer or of a copy inside the main, also of an icon, turns only that one. It is still if the system has no animations. A circle of one color, which looks the same while it turns, is a violation: draw an arc | That copy turns | `spinner @spin` |
 | `@calendar: month`, `week` or `months` | It is a calendar of real dates: a month that is swiped, a week that is swiped, or the 12 months of a year (see [Calendars](#calendars)). Without a value, or with another one, it is a violation that lists the views | A violation: it says how the component is generated. In the name of a board of a screen, `@calendar: year` is the scroll of the months of every year | `@calendar: month` |
 | `@navigation` | Its copies are navigation, as a sidebar or a bar of tabs: they stay in the boards marked with `@under-construction`, and nothing changes in the other ones (see [Screens under construction](#screens-under-construction)) | That copy is navigation. The same mark in the name of a board of a screen, for all of it | `tabs @navigation` |

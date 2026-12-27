@@ -217,13 +217,12 @@ internal fun PenpotVariantWriter.errorText(
 ): Call? {
     val drawn: PenpotShape = pathOf(shape)?.let { errorState?.layers(it) }?.second ?: return null
     val textStyle: TextStyleCall = textStyle(drawn) ?: return null
-    writing.imports += PenpotComponentImports.BasicText
     val text =
         Call(
-            function = "BasicText",
+            function = PenpotBaseText.function(generator.themePrefix),
             arguments =
                 listOf(Arg("text", "it"), Arg("style", call = textStyle.call)) +
-                    lineArguments(shape, parent, parentShape),
+                    lineArguments(shape, parent, parentShape).ofBaseText(),
             modifiers = placement(shape, parent, parentShape),
         )
     animatedMessages += shape

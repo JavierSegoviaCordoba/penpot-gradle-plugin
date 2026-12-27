@@ -1,13 +1,12 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.Component
-import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.Ellipsis
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.check
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.code
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.component
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.generate
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.json
-import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.lineArguments
+import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.linesOfOne
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.text
 import com.javiersc.penpot.gradle.plugin.internal.TextLinesFixture.wrapped
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -98,7 +97,7 @@ internal class PenpotTextLinesTest {
     fun `a text of auto width is one line without a copy that wraps it 1`() {
         val result: PenpotGeneratedComponents = generate(check("no") + check("yes"))
         result.violations.shouldBeEmpty()
-        result.lineArguments().shouldContainExactly(mapOf("maxLines = 1," to 1, Ellipsis to 1))
+        result.linesOfOne().shouldBe(1)
     }
 
     @Test
@@ -106,7 +105,7 @@ internal class PenpotTextLinesTest {
         val result: PenpotGeneratedComponents =
             generate(check("no") + check("yes"), wrapped("label", "checked" to "yes"))
         result.violations.shouldBeEmpty()
-        result.lineArguments().shouldContainExactly(mapOf("maxLines = 1," to 0, Ellipsis to 0))
+        result.linesOfOne().shouldBe(0)
     }
 
     @Test
@@ -114,7 +113,7 @@ internal class PenpotTextLinesTest {
         val result: PenpotGeneratedComponents =
             generate(component(text("label", height = 28, more = "\"lines\": 2,")))
         result.violations.shouldBeEmpty()
-        result.lineArguments().shouldContainExactly(mapOf("maxLines = 1," to 0, Ellipsis to 0))
+        result.linesOfOne().shouldBe(0)
     }
 
     @Test
@@ -128,7 +127,7 @@ internal class PenpotTextLinesTest {
                 wrapped("label", "style" to "hint"),
             )
         result.violations.shouldBeEmpty()
-        result.lineArguments().shouldContainExactly(mapOf("maxLines = 1," to 1, Ellipsis to 1))
+        result.linesOfOne().shouldBe(1)
     }
 
     @Test
@@ -225,7 +224,7 @@ internal class PenpotTextLinesTest {
                 generate(component(column(sizing) + ", " + text("price")), wrapped("label"))
             result.violations.shouldBeEmpty()
             // The ones of `hint` and `price`
-            result.lineArguments().shouldContainExactly(mapOf("maxLines = 1," to 2, Ellipsis to 2))
+            result.linesOfOne().shouldBe(2)
         }
     }
 
@@ -248,12 +247,8 @@ internal class PenpotTextLinesTest {
             // A copy can give the root a smaller height
             result.code.shouldContain("defaultMinSize(minHeight = SampleTheme.size.sm)")
         }
-        generate(button)
-            .lineArguments()
-            .shouldContainExactly(mapOf("maxLines = 1," to 1, Ellipsis to 1))
-        generate(button, wrapped("label"))
-            .lineArguments()
-            .shouldContainExactly(mapOf("maxLines = 1," to 0, Ellipsis to 0))
+        generate(button).linesOfOne().shouldBe(1)
+        generate(button, wrapped("label")).linesOfOne().shouldBe(0)
     }
 
     @Test
@@ -332,7 +327,6 @@ internal class PenpotTextLinesTest {
             result.violations.shouldBeEmpty()
             result.code.shouldContain("text = label,")
             result.code.shouldContain("maxLines = 2,")
-            result.lineArguments().getValue(Ellipsis).shouldBe(1)
         }
     }
 

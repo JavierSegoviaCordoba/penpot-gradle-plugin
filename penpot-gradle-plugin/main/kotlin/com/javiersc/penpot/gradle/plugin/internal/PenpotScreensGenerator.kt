@@ -52,6 +52,8 @@ internal class PenpotScreensGenerator(
      * A component has a picture with `@glow`, and so the file of [PenpotPictureGlow.designFile].
      */
     internal val componentsGlow: Boolean = false,
+    /** A component has a text, and so the file of [PenpotBaseText]. */
+    internal val componentsText: Boolean = false,
     /** The colors that the theme paints the images that are masks with, by their component. */
     internal val masks: Map<String, PenpotMask> = emptyMap(),
     /** The fonts of the project, which say where the letters rest. */
@@ -64,7 +66,10 @@ internal class PenpotScreensGenerator(
 ) {
     internal val strings: PenpotStrings? = stringResources?.let(::PenpotStrings)
 
-    internal val theme: String = "${themeName.toPascalName()}Theme"
+    /** The start of the names of the code that the components and the screens share. */
+    internal val prefix: String = themeName.toPascalName()
+
+    internal val theme: String = "${prefix}Theme"
 
     internal val root: JsonObject =
         PenpotItemStyles.inScreens(
@@ -395,7 +400,7 @@ internal class PenpotScreensGenerator(
                     packageName = packageName,
                     theme = theme,
                     hasOverlays = samples.any { it.isOverlay },
-                    clicks = theme.removeSuffix("Theme").takeIf { hasClickEffects },
+                    clicks = prefix.takeIf { hasClickEffects },
                 )
         }
         samples.forEach { sample ->
@@ -405,14 +410,14 @@ internal class PenpotScreensGenerator(
         if (files.values.any { ".${PenpotTextBaseline.ScreensFunction}(" in it }) {
             files[PenpotTextBaseline.ScreensFile] = PenpotTextBaseline.screensFile(packageName)
         }
-        if (files.values.any { "${PenpotTextDecoration.ScreensFunction}(" in it }) {
-            files[PenpotTextDecoration.ScreensFile] = PenpotTextDecoration.screensFile(packageName)
+        if (!componentsText && PenpotBaseText.isIn(files.values, prefix)) {
+            val text: PenpotGeneratedFile = PenpotBaseText.file(prefix, packageName)
+            files[text.fileName] = text.content
         }
         if (files.values.any { ".${PenpotTextWidth.ScreensFunction}(" in it }) {
             files[PenpotTextWidth.ScreensFile] = PenpotTextWidth.screensFile(packageName)
         }
         if (files.values.any { ".${PenpotPictureGlow.Function}(" in it }) {
-            val prefix: String = theme.removeSuffix("Theme")
             files[PenpotPictureGlow.ScreensFile] =
                 PenpotPictureGlow.screensFile(packageName, prefix)
             if (!componentsGlow) {

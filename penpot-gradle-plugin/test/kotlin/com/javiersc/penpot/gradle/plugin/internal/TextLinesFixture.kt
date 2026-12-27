@@ -11,10 +11,8 @@ internal object TextLinesFixture {
     val PenpotGeneratedComponents.code: String
         get() = files.single { it.fileName == "Check.kt" }.content
 
-    /** How many times the file of the component limits its texts to one line, with an ellipsis. */
-    fun PenpotGeneratedComponents.lineArguments(): Map<String, Int> {
-        return listOf("maxLines = 1,", Ellipsis).associateWith { code.split(it).size - 1 }
-    }
+    /** How many times the file of the component limits its texts to one line. */
+    fun PenpotGeneratedComponents.linesOfOne(): Int = code.split("maxLines = 1,").size - 1
 
     fun wrapped(
         layer: String,
@@ -81,8 +79,6 @@ internal object TextLinesFixture {
             .generate()
 
     const val Component: String = "Inputs / check"
-
-    const val Ellipsis: String = "overflow = TextOverflow.Ellipsis,"
 
     const val Tokens: String =
         """

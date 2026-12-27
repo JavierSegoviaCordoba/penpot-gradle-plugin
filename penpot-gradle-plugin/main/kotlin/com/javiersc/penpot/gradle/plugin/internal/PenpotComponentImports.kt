@@ -7,7 +7,6 @@ internal object PenpotComponentImports {
     const val Arrangement = "androidx.compose.foundation.layout.Arrangement"
     const val AspectRatio = "androidx.compose.foundation.layout.aspectRatio"
     const val Background = "androidx.compose.foundation.background"
-    const val BasicText = "androidx.compose.foundation.text.BasicText"
     const val Border = "androidx.compose.foundation.border"
     const val BorderStroke = "androidx.compose.foundation.BorderStroke"
     const val Color = "androidx.compose.ui.graphics.Color"

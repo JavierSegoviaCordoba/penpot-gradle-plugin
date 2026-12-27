@@ -1491,7 +1491,6 @@ internal class PenpotScreensGeneratorTest {
         code(row(text("label"), price)).run {
             shouldContain("weight(1f, fill = false)")
             shouldContain("maxLines = 1,")
-            shouldContain("overflow = TextOverflow.Ellipsis,")
         }
         code(row(price, text("label"))).shouldNotContain("weight(")
         // None of the chips of a week is the label of the others
@@ -2128,7 +2127,7 @@ internal class PenpotScreensGeneratorTest {
             |                .weight(1f)
             |                .fillMaxHeight(),
             |        ) {
-            |            BasicText(
+            |            SampleBaseText(
             |                text = header,
             """
                 .trimMargin()
@@ -2140,7 +2139,7 @@ internal class PenpotScreensGeneratorTest {
             |                    .weight(1f)
             |                    .verticalScroll(rememberScrollState()),
             |            ) {
-            |                BasicText(
+            |                SampleBaseText(
             |                    text = body,
             """
                 .trimMargin()

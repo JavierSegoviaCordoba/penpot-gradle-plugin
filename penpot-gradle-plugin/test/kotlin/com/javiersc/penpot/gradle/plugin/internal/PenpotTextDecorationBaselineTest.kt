@@ -8,7 +8,8 @@ internal class PenpotTextDecorationBaselineTest {
 
     @Test
     fun `the line of a text follows the baseline rounded to a whole pixel 1`() {
-        PenpotTextDecoration.text(function = "decorated", visibility = "private")
-            .shouldContain("round(lines.getLineBaseline(line)) + linePosition.toPx()")
+        PenpotBaseText.file(prefix = "Sample", packageName = "com.example")
+            .content
+            .shouldContain("round(lines.getLineBaseline(line)) + position.toPx()")
     }
 }

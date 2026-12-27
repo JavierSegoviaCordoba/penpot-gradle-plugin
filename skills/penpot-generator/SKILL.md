@@ -52,6 +52,7 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 | Going back | A link to a screen that is already open goes back to it. It does not put a second one on top |
 | Copies | A swapped copy arrives with its own size, style, alignment, opacity and blur |
 | Texts | Same start and end as in Penpot: the alignment comes with the style |
+| Room of a text | Every text is the base text, `<Theme>BaseText`, and never one of Compose: it ends with an ellipsis, or gets smaller and then takes more lines. No letter is lost without a sign of it, and none of an amount |
 | Pictures | Same pixels: masks, several sizes and loose pictures too. The shadow of a picture is drawn, as its glow if the design says one, or it is a warning |
 | Margins | A negative margin is applied or it is a warning |
 | Names | A button takes its name from what is seen, never from a hidden layer. A clicked layer without words says what it is to a screen reader, or it is in the report |
@@ -137,4 +138,5 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | An amount lost its first digit, "150" was "50", with a fast person and a slow app | The app gives back what is typed some time later, and the field took that late answer as a change of the app, with all of its text selected again | Typing in a field whose app answers 100 ms later: `PenpotTextFieldFunctionalTest` |
 | The buttons with only an icon said nothing to a screen reader | The icon was drawn as a picture without a name, and nobody asked for one | Listing the clickables without words nor a name, as the report does |
 | The + of a top bar on a phone said nothing to who can't see it | Its layer is called `action`, in the slot of a bar, and only a note of the report said it | A test of the app that asks every clicked thing of each picture for its words or its name |
+| An amount said `+2,345.6…` on a phone | Each text chose by itself how it was cut, and one that got smaller ended with an ellipsis at its least size | One text for all of them, tested with an amount at every width |
 | An enum entry `Value6` in the code of an app | A variant value kept the placeholder of Penpot, and it is a valid name, so nobody said it | A warning for each value that is a placeholder |

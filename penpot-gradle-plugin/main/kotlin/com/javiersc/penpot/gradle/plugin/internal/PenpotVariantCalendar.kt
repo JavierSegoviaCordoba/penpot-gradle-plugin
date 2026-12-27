@@ -6,17 +6,16 @@ internal fun PenpotVariantWriter.calendarWeekdays(
     parent: Parent,
     parentShape: PenpotShape?,
 ): Call? {
-    writing.imports += PenpotComponentImports.BasicText
     val weekday: String = PenpotCalendarParameter.Weekday
     fun label(text: PenpotShape): Call? {
         val textStyle: TextStyleCall = textStyle(text) ?: return null
         return Call(
-            function = "BasicText",
+            function = PenpotBaseText.function(generator.themePrefix),
             arguments =
                 listOf(
                     Arg("text", "$weekday(dayOfWeek)"),
                     Arg("style", call = textStyle.call),
-                ) + lineArguments(text, Parent.Row, shape),
+                ) + lineArguments(text, Parent.Row, shape).ofBaseText(),
             modifiers = listOf(baseline(text)),
         )
     }

@@ -211,7 +211,6 @@ internal fun PenpotVariantWriter.lineArguments(
             paramDefaults[name] = lines?.toString() ?: "Int.MAX_VALUE"
             name
         }
-    writing.imports += PenpotComponentImports.TextOverflow
     return listOf(Arg("maxLines", maxLines), Arg("overflow", "TextOverflow.Ellipsis"))
 }
 

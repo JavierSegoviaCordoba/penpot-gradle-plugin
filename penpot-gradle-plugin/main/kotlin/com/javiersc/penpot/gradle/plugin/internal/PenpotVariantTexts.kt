@@ -25,13 +25,12 @@ internal fun PenpotVariantWriter.text(
         ) ?: return null
     if (textStyle == null) return null
     drawnTexts[text] = DrawnText(shape, textStyle, lineArguments)
-    writing.imports += PenpotComponentImports.BasicText
     val isMessage: Boolean = isErrorText(shape)
     val arguments: List<Arg> =
         listOf(
             Arg("text", if (isMessage) "it" else text),
             Arg("style", call = textStyle.call),
-        ) + lineArguments + listOfNotNull(autoSize(shape, textStyle))
+        ) + lineArguments.ofBaseText() + listOfNotNull(smallest(shape))
     if (isCollapsible(shape)) {
         modifiers.add(
             0,
@@ -56,13 +55,10 @@ internal fun PenpotVariantWriter.text(
                     shape.tokens["typography"],
                 )
                 ?.map { (name, value) -> Arg(name, value) }
-    if (line != null) {
-        writing.imports += PenpotTextDecoration.Imports
-        writing.helpers += PenpotTextDecoration.text(PenpotTextDecoration.Function, "private")
-    }
+    if (line != null) writing.imports += PenpotTextDecoration.Import
     val drawn =
         Call(
-            function = if (line == null) "BasicText" else PenpotTextDecoration.Function,
+            function = PenpotBaseText.function(generator.themePrefix),
             arguments = arguments + line.orEmpty(),
             modifiers = modifiers,
         )
@@ -76,27 +72,18 @@ internal fun PenpotVariantWriter.text(
 }
 
 /**
- * The sizes of a text that gets smaller to fit, as `@shrink: value = type.title` says: from its own
- * one down to the one of that token.
+ * The least size of a text that gets smaller to fit, as `@shrink: value = type.title` says: the one
+ * of that token. At that size it takes more lines rather than an ellipsis.
  */
-internal fun PenpotVariantWriter.autoSize(shape: PenpotShape, textStyle: TextStyleCall): Arg? {
+private fun PenpotVariantWriter.smallest(shape: PenpotShape): Arg? {
     val shrink: PenpotShrink = shrinkOf(shape) ?: return null
     val smallest: String =
         tokenReference(shape, shrink.token, PenpotTokenKind.Typography, "typography") ?: return null
-    val largest: String = textStyle.call.function.removeSuffix(".copy")
-    writing.imports += "androidx.compose.foundation.text.TextAutoSize"
-    return Arg(
-        "autoSize",
-        call =
-            Call(
-                "TextAutoSize.StepBased",
-                listOf(
-                    Arg("minFontSize", "$smallest.fontSize"),
-                    Arg("maxFontSize", "$largest.fontSize"),
-                ),
-            ),
-    )
+    return Arg("smallest", "$smallest.fontSize")
 }
+
+/** The ones of the base text, which says by itself that it ends with an ellipsis. */
+internal fun List<Arg>.ofBaseText(): List<Arg> = filter { it.name != "overflow" }
 
 internal fun PenpotVariantWriter.shrinkOf(shape: PenpotShape): PenpotShrink? =
     writing.marks.shrinks

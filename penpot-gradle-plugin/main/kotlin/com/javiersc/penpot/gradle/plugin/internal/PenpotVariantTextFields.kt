@@ -120,7 +120,7 @@ internal fun PenpotVariantWriter.textField(
         }
         val isOneLine: Arg = if (lines == 1) singleLine else Arg("singleLine", "false")
         writing.imports += PlaceholderDecorationImports
-        writing.helpers += PlaceholderDecoration
+        writing.helpers += placeholderDecoration(generator.themePrefix)
         arguments +=
             Arg(
                 "decorationBox",

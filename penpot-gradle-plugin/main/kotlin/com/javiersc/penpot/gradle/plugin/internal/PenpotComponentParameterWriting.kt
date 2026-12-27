@@ -11,11 +11,10 @@ internal fun PenpotComponentWriter.lineArguments(texts: List<DrawnText>): List<S
         .flatMap { text -> text.lineArguments.mapNotNull { it.name } }
         .distinct()
         .map { name ->
+            if (name == "overflow") imports += PenpotComponentImports.TextOverflow
             val values: List<String> = texts.map { text ->
                 text.lineArguments.firstOrNull { it.name == name }?.text()
-                    ?: defaults.getValue(name).also {
-                        if (name == "overflow") imports += PenpotComponentImports.TextOverflow
-                    }
+                    ?: defaults.getValue(name)
             }
             "$name = ${value(values)}"
         }

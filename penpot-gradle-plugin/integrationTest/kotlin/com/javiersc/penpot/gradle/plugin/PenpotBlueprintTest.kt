@@ -59,7 +59,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
         generated(blueprint).shouldBe(expected)
         // They change what is generated, so the two are not equal because nobody reads them
         val all: String = expected.values.joinToString("\n")
-        listOf("Refunds", "Help center", "minFontSize").forEach { all.shouldContain(it) }
+        listOf("Refunds", "Help center", "smallest = ").forEach { all.shouldContain(it) }
     }
 
     @Test

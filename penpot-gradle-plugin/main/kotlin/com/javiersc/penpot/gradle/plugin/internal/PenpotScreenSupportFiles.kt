@@ -2,7 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /** The file of the box that takes the place of a layer with a fault. */
 internal fun PenpotScreensGenerator.faultFile(): String =
-    PenpotFaultBox.file(FaultFunction, packageName, "internal")
+    PenpotFaultBox.file(FaultFunction, packageName, "internal", PenpotBaseText.function(prefix))
 
 /** The file of `penpotScreenSideBorder`, which the screens and the items of the samples use. */
 internal fun PenpotScreensGenerator.sideBorderFile(): String = buildString {

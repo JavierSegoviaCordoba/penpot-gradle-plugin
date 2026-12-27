@@ -136,7 +136,6 @@ internal fun PenpotScreenWriter.stackPlacement(
 }
 
 internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, indent: Int): String {
-    imports += "androidx.compose.foundation.text.BasicText"
     val pad: String = "    ".repeat(indent)
     val name: String = node.string("name").orEmpty()
     val tokens: JsonObject = node.child("appliedTokens").orEmptyObject()
@@ -198,19 +197,15 @@ internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, ind
                 tokens.string("typography"),
             )
             .orEmpty()
-    if (line.isNotEmpty()) imports += "androidx.compose.ui.unit.sp"
-    val function: String = if (line.isEmpty()) "BasicText" else PenpotTextDecoration.ScreensFunction
+    if (line.isNotEmpty()) imports += PenpotTextDecoration.Import
     return buildString {
-        append("$pad$function(\n")
+        append("$pad${PenpotBaseText.function(generator.prefix)}(\n")
         append("$pad    text = $value,\n")
         if (modifiers.isNotEmpty())
             append("$pad    modifier = Modifier${chain(modifiers, indent + 1)},\n")
         append("$pad    style = $typography.copy($styled),\n")
         line.forEach { (name, value) -> append("$pad    $name = $value,\n") }
-        if (maxLines != null) {
-            append("$pad    maxLines = $maxLines,\n")
-            append("$pad    overflow = TextOverflow.Ellipsis,\n")
-        }
+        if (maxLines != null) append("$pad    maxLines = $maxLines,\n")
         append("$pad)\n")
     }
 }
@@ -226,9 +221,7 @@ internal fun PenpotScreenWriter.maxLines(node: JsonObject): Int? {
         problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
     }
     val isOneLine: Boolean = node.string("growType") == "auto-width" && PenpotTextLines.Key !in node
-    val lines: Int = marks.maxLines.firstOrNull()?.count ?: if (isOneLine) 1 else return null
-    imports += "androidx.compose.ui.text.style.TextOverflow"
-    return lines
+    return marks.maxLines.firstOrNull()?.count ?: if (isOneLine) 1 else null
 }
 
 /**

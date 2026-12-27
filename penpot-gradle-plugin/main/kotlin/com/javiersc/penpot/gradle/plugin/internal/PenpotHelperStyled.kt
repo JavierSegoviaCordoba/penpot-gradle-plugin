@@ -68,11 +68,9 @@ internal val StyledValue: String =
 internal val PlaceholderDecorationImports: List<String> =
     listOf(
         "androidx.compose.foundation.layout.Box",
-        "androidx.compose.foundation.text.BasicText",
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.Alignment",
         "androidx.compose.ui.text.TextStyle",
-        "androidx.compose.ui.text.style.TextOverflow",
     )
 
 internal val HazeBlurImports: List<String> =

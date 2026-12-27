@@ -128,6 +128,11 @@ internal class PenpotDesign(
                 readsUnfinished = readsUnfinished,
                 componentsGlow =
                     components.files.any { ".${PenpotPictureGlow.Function}(" in it.content },
+                componentsText =
+                    PenpotBaseText.isIn(
+                        components.files.map { it.content },
+                        config.themeName.toPascalName(),
+                    ),
                 masks =
                     PenpotComponents.parseDrawings(this.components, customMarks)
                         .images

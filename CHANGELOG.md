@@ -4,6 +4,9 @@
 
 ### Added
 
+- `SampleBaseText`, one composable that every generated text is drawn with, and that the texts written by
+  hand can use: it takes the most lines, if it ends with an ellipsis and the smallest size that it can
+  have, and no letter is lost without a sign of it
 - a copy of a component, or a board, of a screen with the proportion lock of Penpot that fills its width
   keeps its ratio, `fillMaxWidth().aspectRatio(800f / 320f)`, as the layers of the components. Before, its
   height was a violation
@@ -318,6 +321,8 @@
 
 ### Fixed
 
+- a text with `@shrink` that doesn't fit at its smallest size, as an amount in a narrow window, takes another
+  line. Before, it ended with an ellipsis and lost its last digits
 - a field lost the first digit typed after a click or after Ctrl+A when the app gives back the text some
   time later, as from the background: the field took the late answer as a change of the app
 - the lines that Penpot Blueprint gives to a text of a copy inside another one, as the text of a cell of a

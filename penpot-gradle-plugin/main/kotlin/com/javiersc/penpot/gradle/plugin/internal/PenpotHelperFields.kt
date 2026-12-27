@@ -47,7 +47,7 @@ internal val FractionGradientImports: List<String> =
     )
 
 /** The placeholder of a text field, shown while its value is empty. */
-internal val PlaceholderDecoration: String =
+internal fun placeholderDecoration(prefix: String): String =
     """
     |/**
     | * Shows [placeholder] in [style] while [value] is empty, as the empty field of the design: on one
@@ -62,11 +62,10 @@ internal val PlaceholderDecoration: String =
     |): @Composable (innerTextField: @Composable () -> Unit) -> Unit = { innerTextField ->
     |    Box(contentAlignment = contentAlignment) {
     |        if (value.isEmpty() && placeholder != null) {
-    |            BasicText(
+    |            ${PenpotBaseText.function(prefix)}(
     |                text = placeholder,
     |                style = style,
     |                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
-    |                overflow = TextOverflow.Ellipsis,
     |            )
     |        }
     |        innerTextField()

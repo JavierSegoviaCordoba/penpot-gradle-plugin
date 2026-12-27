@@ -6,8 +6,11 @@ package com.javiersc.penpot.gradle.plugin.internal
  */
 internal object PenpotFaultBox {
 
-    /** The file of the box, the composable [function], of [packageName]. */
-    fun file(function: String, packageName: String, visibility: String): String =
+    /**
+     * The file of the box, the composable [function], of [packageName], with the base [text] of the
+     * design.
+     */
+    fun file(function: String, packageName: String, visibility: String, text: String): String =
         """
         |// Generated from Penpot. Do not edit it.
         |
@@ -18,7 +21,6 @@ internal object PenpotFaultBox {
         |import androidx.compose.foundation.layout.Column
         |import androidx.compose.foundation.layout.defaultMinSize
         |import androidx.compose.foundation.layout.padding
-        |import androidx.compose.foundation.text.BasicText
         |import androidx.compose.runtime.Composable
         |import androidx.compose.ui.Alignment
         |import androidx.compose.ui.Modifier
@@ -29,7 +31,6 @@ internal object PenpotFaultBox {
         |import androidx.compose.ui.text.TextStyle
         |import androidx.compose.ui.text.style.TextAlign
         |import androidx.compose.ui.text.style.TextDecoration
-        |import androidx.compose.ui.text.style.TextOverflow
         |import androidx.compose.ui.unit.dp
         |import androidx.compose.ui.unit.sp
         |
@@ -58,9 +59,9 @@ internal object PenpotFaultBox {
         |                }
         |                .defaultMinSize(minWidth = 8.dp, minHeight = 8.dp),
         |    ) {
-        |        BasicText(name, style = FaultText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        |        $text(name, style = FaultText, maxLines = 1)
         |        for ((screen, onClick) in links) {
-        |            BasicText(
+        |            $text(
         |                text = screen,
         |                style = FaultText.copy(textDecoration = TextDecoration.Underline),
         |                modifier = Modifier.clickable(onClick = onClick).padding(4.dp),
