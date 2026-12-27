@@ -16,7 +16,7 @@ internal class PenpotMarksTest {
     @Test
     fun `custom marks are declared with a valid name 1`() {
         PenpotMarks.customMarks(listOf("heatmap", "line-chart"))
-            .shouldBe(setOf("heatmap", "line-chart"))
+            .shouldBe(setOf("heatmap", "line-chart") + PenpotScreenReferences.BarMarks)
         shouldThrow<PenpotGenerationException> { PenpotMarks.customMarks(listOf("Line Chart")) }
             .message
             .orEmpty()
@@ -404,6 +404,33 @@ internal class PenpotMarksTest {
             .shouldContain("without `@text-field`")
         PenpotMarks("@text-field\n@error").errors.size.shouldBe(1)
         PenpotMarks.ofCopy(listOf("@focused")).errors.size.shouldBe(1)
+    }
+
+    @Test
+    fun `a field can say which variants have its focus and its error 1`() {
+        with(PenpotMarks("@text-field\n@focused: state = typing\n@error: help | state = wrong")) {
+            errors.shouldBeEmpty()
+            focused.shouldBe(true)
+            focusedDuration.shouldBe(null)
+            focusedVariant.shouldBe(PenpotStateVariant("state", "typing"))
+            error.shouldBe("help")
+            errorVariant.shouldBe(PenpotStateVariant("state", "wrong"))
+        }
+        with(PenpotMarks("@text-field\n@focused: motion.fast\n@error: help")) {
+            focusedVariant.shouldBe(null)
+            errorVariant.shouldBe(null)
+        }
+    }
+
+    @Test
+    fun `a copy of a clickable component can say that it isn't clicked 1`() {
+        with(PenpotMarks.ofCopy(listOf("@not-clickable"))) {
+            errors.shouldBeEmpty()
+            isNotClickable.shouldBe(true)
+        }
+        PenpotMarks.ofCopy(listOf("@navigate: Trips")).isNotClickable.shouldBe(false)
+        // In a component, it says which of its copies
+        PenpotMarks("@not-clickable").errors.size.shouldBe(1)
     }
 
     @Test

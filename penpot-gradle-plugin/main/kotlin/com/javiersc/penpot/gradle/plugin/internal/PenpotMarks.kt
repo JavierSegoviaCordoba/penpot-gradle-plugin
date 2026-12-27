@@ -163,20 +163,22 @@ internal data class PenpotShrink(val layer: String, val token: String) {
 }
 
 /**
- * The variants of a calendar that are only a smaller drawing of it, from its mark `@scaled: size =
- * compact`: the ones whose [property] is [drawn].
+ * The variants that are only another drawing of their component, the ones whose [property] is
+ * [drawn]: the smaller one of a calendar, from its mark `@scaled: size = compact`, and the ones of
+ * a field with the focus or with an error, from `@focused: state = typing` and `@error: supporting
+ * | state = wrong`.
  */
-internal data class PenpotScaled(val property: String, val drawn: String) {
+internal data class PenpotStateVariant(val property: String, val drawn: String) {
 
     /** The value of its mark, as `size = compact`. */
     val value: String = "$property = $drawn"
 
     companion object {
         /** The property and the value of the [value] of a mark, or null if it isn't valid. */
-        fun of(value: String?): PenpotScaled? {
+        fun of(value: String?): PenpotStateVariant? {
             val parts: List<String> = value.orEmpty().split("=").map { it.trim() }
             return if (parts.size != 2 || parts.any(String::isEmpty)) null
-            else PenpotScaled(parts[0], parts[1])
+            else PenpotStateVariant(parts[0], parts[1])
         }
     }
 }
@@ -255,7 +257,7 @@ internal class PenpotCopyMarks(layerName: String) {
  * - `@codegen: skip`: it is not generated. Only on a main.
  * - `@clickable`, or `@clickable: button`, with a value of [PenpotClickable]: it is clicked whole.
  * - `@not-clickable: <layer>`: the copy with that name, of a clickable component, isn't clicked.
- *   Only on a main.
+ *   Only on a main. In the name of a copy of a screen, `@not-clickable` says it of that copy.
  * - `@text-field`, or `@text-field: search`, with a value of [PenpotTextField]: its text is edited.
  * - `@enter: next` or `@enter: submit`, with a value of [PenpotEnter]: what Enter does in a text
  *   field; on a `@clickable: button`, `@enter: submit` says that Enter clicks it.
@@ -266,9 +268,9 @@ internal class PenpotCopyMarks(layerName: String) {
  * - `@select-on-focus`: its text field selects all of its text when it gets the focus.
  * - `@focused`, or `@focused: motion.fast`: its variant `state=focused` is what its text field
  *   draws while it has the focus, and the number token says how many milliseconds the change takes.
- *   Only on a main.
+ *   `@focused: state = typing` says another variant. Only on a main.
  * - `@error: <text>`: its variant `state=error` is what its text field draws with an error, whose
- *   message is that text. Only on a main.
+ *   message is that text. `@error: <text> | state = wrong` says another variant. Only on a main.
  * - `@key: arrow-up = increment`, a [PenpotKey] and a [PenpotKeyAction]: what a key does while its
  *   text field has the focus. One line for each key.
  * - `@material: NavigationBar`, with a [PenpotMaterial3Component]: it is that one in the theme of
@@ -284,8 +286,8 @@ internal class PenpotCopyMarks(layerName: String) {
  * - `@calendar: month`, with a value of [PenpotCalendarView]: its days are the ones of a calendar,
  *   which takes real dates. On a main, `month`, `week` or `months`, and on a board of a screen with
  *   the twelve copies of a `@calendar: month`, `year`.
- * - `@scaled: size = compact`, a [PenpotScaled]: those variants are only a smaller drawing of a
- *   calendar, or of its days, which its composable scales itself. Only on a main.
+ * - `@scaled: size = compact`, a [PenpotStateVariant]: those variants are only a smaller drawing of
+ *   a calendar, or of its days, which its composable scales itself. Only on a main.
  * - `@lines: 2`, with [PenpotLines]: the most lines of a text, which ends with an ellipsis if it
  *   has more. On a main or on a copy, `@lines: title = 2` says which text.
  * - `@shrink: value = type.title`, a [PenpotShrink]: a text gets smaller to fit in its line, or in
@@ -367,6 +369,9 @@ private constructor(
     /** The names of the copies that aren't clicked. */
     val notClickable: List<String>
 
+    /** The copy of a clickable component whose name has the mark isn't clicked. */
+    val isNotClickable: Boolean
+
     val textField: PenpotTextField?
 
     /** What Enter does in its text field, or that Enter clicks it, on a button. */
@@ -387,11 +392,17 @@ private constructor(
     /** The number token with the milliseconds of the change to `focused` or to `error`. */
     val focusedDuration: String?
 
+    /** The variant of `@focused`, if it isn't the one whose value is `focused`. */
+    val focusedVariant: PenpotStateVariant?
+
     /** The text with the message of the error of its text field, with `@error`. */
     val error: String?
 
+    /** The variant of `@error`, if it isn't the one whose value is `error`. */
+    val errorVariant: PenpotStateVariant?
+
     /** The variants that are only a smaller drawing, with `@scaled`. */
-    val scaled: PenpotScaled?
+    val scaled: PenpotStateVariant?
 
     /** What each key does while its text field has the focus, with `@key`. */
     val keys: List<PenpotKeyBinding>
@@ -551,12 +562,18 @@ private constructor(
                 else PenpotClickable.entries.firstOrNull { it.value == value?.lowercase() }
             }
         notClickable = values(NotClickable).filterNotNull()
+        isNotClickable = place == Place.Copy && null in values(NotClickable)
         notFocusable = values(NotFocusable).filterNotNull()
         selectOnFocus = values(SelectOnFocus).isNotEmpty()
         focused = values(Focused).isNotEmpty()
-        focusedDuration = values(Focused).firstOrNull()
-        error = values(Error).firstOrNull()
-        scaled = PenpotScaled.of(values(Scaled).firstOrNull())
+        focusedVariant = PenpotStateVariant.of(values(Focused).firstOrNull())
+        focusedDuration = values(Focused).firstOrNull().takeIf { focusedVariant == null }
+        errorVariant = errorVariantOf(values(Error).firstOrNull())
+        error =
+            values(Error).firstOrNull()?.let {
+                if (errorVariant == null) it else it.substringBeforeLast(ErrorSeparator).trim()
+            }
+        scaled = PenpotStateVariant.of(values(Scaled).firstOrNull())
         keys = values(Key).mapNotNull(PenpotKeyBinding::of).distinct()
         keys
             .groupBy { it.key }
@@ -802,6 +819,7 @@ private constructor(
                 return "${place.subject} has `$line`, which names a text, and the mark is already " +
                     "of this one: write `${mark(Lines, "2")}`"
             }
+            if (place == Place.Copy && key == NotClickable && value == null) return null
             if (place == Place.Copy && key in MainOnly) {
                 return "${place.subject} has `$line`, which says how its component is generated, " +
                     "so it is only a mark of the annotation of its main: move it there, or remove it"
@@ -819,6 +837,12 @@ private constructor(
             "${suggestion.ifEmpty { "the " }}marks are ${keys.joinToString { "`${mark(it)}`" }}; " +
             "declare one of the project with `customMarks(\"…\")` in `components {}` of `penpot {}`"
     }
+
+    /** The variant of the [value] of `@error: supporting | state = wrong`, or null without it. */
+    private fun errorVariantOf(value: String?): PenpotStateVariant? =
+        value
+            ?.takeIf { ErrorSeparator in it && it.substringBeforeLast(ErrorSeparator).isNotBlank() }
+            ?.let { PenpotStateVariant.of(it.substringAfterLast(ErrorSeparator)) }
 
     /** Why a [line] without `@` isn't free text: it is exactly a valid mark without it. */
     private fun missingSignError(line: String, key: String, value: String?): String? {
@@ -935,7 +959,7 @@ private constructor(
                             "`${mark(key, "{count} seat | {count} seats")}`"
                 }
                 Scaled -> {
-                    return if (PenpotScaled.of(value) != null) null
+                    return if (PenpotStateVariant.of(value) != null) null
                     else
                         "${place.subject} has `${mark(key, value)}`, which isn't a property and " +
                             "its value: write `${mark(key, "<property> = <value>")}`, as " +
@@ -1196,6 +1220,12 @@ private constructor(
                 .map { it.removePrefix(Sign).substringBefore(":").trim().lowercase() }
                 .toSet()
 
+        /** What is between the text of an `@error` and its variant. */
+        private const val ErrorSeparator: String = "|"
+
+        /** The marks of the bars, which the generation draws, so no project declares them. */
+        private val BarMarks: Set<String> = PenpotScreenReferences.BarMarks
+
         /** What a line of a mark starts with. */
         private const val Sign: String = "@"
 
@@ -1206,8 +1236,8 @@ private constructor(
         private val CustomName: Regex = Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
         /**
-         * The [names] of the marks that a project declares with `customMarks("heatmap")`, or it
-         * fails if one is a built-in mark or isn't a valid name.
+         * The [names] of the marks that a project declares with `customMarks("heatmap")`, and the
+         * ones of the bars, or it fails if one is a built-in mark or isn't a valid name.
          */
         fun customMarks(names: List<String>): Set<String> =
             names
@@ -1233,7 +1263,7 @@ private constructor(
                         )
                     }
                 }
-                .toSet()
+                .toSet() + BarMarks
 
         /** The line of a mark, as `@clickable: button`. */
         fun mark(key: String, value: String? = null): String =

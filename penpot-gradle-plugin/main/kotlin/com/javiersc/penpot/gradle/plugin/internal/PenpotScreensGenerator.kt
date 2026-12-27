@@ -4870,6 +4870,10 @@ internal class PenpotScreensGenerator(
             return PenpotClickable.Plain.takeIf { !isClicked && hasLink(node) }
         }
 
+        /** If the name of the copy [node] says that it isn't clicked, with `@not-clickable`. */
+        private fun isNotClickable(node: JsonObject): Boolean =
+            PenpotMarks.ofCopy(node.strings("marks"), customMarks).isNotClickable
+
         private fun hasLink(layer: JsonObject): Boolean =
             layer.objects("interactions").any {
                 it.string("event") == null && PenpotScreenLinks.ProblemKey !in it
@@ -7402,6 +7406,10 @@ internal class PenpotScreensGenerator(
                     }
                     val clickedLayers: Map<String, JsonObject> = clickedLayers(node, api)
                     val isWhole: Boolean = parameter.name == ClickCallback
+                    // The screen says that this copy isn't clicked, although its component can be
+                    if (parameter.name in RootClicks && isNotClickable(node)) {
+                        return undrawnArgument(parameter)?.code
+                    }
                     // The copy, or the layer of it with a click of its own, as its `back`
                     val clicked: JsonObject? = if (isWhole) node else clickedLayers[parameter.name]
                     if (clicked != null && !isWhole) {
@@ -8349,15 +8357,9 @@ internal class PenpotScreensGenerator(
 
         /** The file of the arrangement of the screens that spreads layers with a gap. */
         const val MinimumGapFile: String = "PenpotScreenMinimumGap.kt"
-        const val StatusBarMark: String = "status-bar"
-        const val NavigationBarMark: String = "navigation-bar"
-
-        /**
-         * The mark of a spacer as high as the bars pinned over the start or the end of the content
-         * of a screen, which the board draws so the content isn't under them, and the screen takes
-         * from the height of the bars.
-         */
-        const val BarInsetMark: String = "bar-inset"
+        const val StatusBarMark: String = PenpotScreenReferences.StatusBarMark
+        const val NavigationBarMark: String = PenpotScreenReferences.NavigationBarMark
+        const val BarInsetMark: String = PenpotScreenReferences.BarInsetMark
         const val IconsGroup: String = "Icons"
         const val ImagesGroup: String = "Images"
         const val IconName: String = "name"

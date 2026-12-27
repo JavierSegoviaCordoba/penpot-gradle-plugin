@@ -146,6 +146,7 @@ internal object PenpotScreenLinks {
         private fun ofMain(copy: JsonObject, written: List<JsonObject>): List<JsonObject> {
             val annotation: String = copy.child("copy")?.string("annotation") ?: return emptyList()
             if (written.any { it.string("event") == null }) return emptyList()
+            if (PenpotMarks.ofCopy(copy.strings("marks")).isNotClickable) return emptyList()
             return annotation
                 .lines()
                 .flatMap { PenpotLinkMarks(it.trim()).marks }

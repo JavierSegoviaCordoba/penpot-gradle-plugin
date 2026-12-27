@@ -62,6 +62,10 @@ internal class PenpotDesignFolder(val directory: File) {
         return file.readText()
     }
 
+    /** The file [id], as Penpot gives it, already read. */
+    fun file(id: String): JsonObject =
+        Json.parseToJsonElement(json(id)).asObject("the Penpot file $id")
+
     fun imageFile(id: String): File = images.resolve(id)
 
     /** The bytes of the image [id]. */

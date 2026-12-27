@@ -4,6 +4,13 @@
 
 ### Added
 
+- the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says the same
+  as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
+  rest, with its translations as `values-<language>`. Data that can't be read is an error with its
+  layer, and what the code can't do is a warning, or a fault with `strict()`
+- `@focused: state = typing` and `@error: supporting | state = wrong` say which variants a field has
+  for its focus and its error, `@not-clickable` in the name of a copy of a screen says that it isn't
+  clicked, and `@status-bar`, `@navigation-bar` and `@bar-inset` need no `customMarks`
 - a component that takes combinations of its variants that are not drawn in Penpot says so in the
   report, with how many and a few of them: a call with one of them draws another variant
 - what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is

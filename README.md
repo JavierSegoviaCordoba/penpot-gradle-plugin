@@ -1023,14 +1023,14 @@ only do what the marks say.
 | `@clickable`, `@clickable: button`, `tab`, `checkbox`, `radio` or `switch` | It is clicked whole, with that role | A copy of a component that isn't clicked is clicked whole with `@clickable` or `@clickable: button`, with a callback of the screen. The other values, or a component clicked otherwise, are a violation | `banner @clickable: button` |
 | `@clickable` or `@clickable: button` in the name of a board inside a main, after its name | The board is clicked, with a callback of the component named after it, as `onMinusClick`, as a board with a click interaction in Penpot; `button` gives it the role of a button. The other marks, the other values, or a layer that isn't a board are a violation | The copies of its component take the callback | `minus @clickable: button` |
 | `@scroll: horizontal` | Its root, a row of one line, scrolls the layers that don't fit in its width, with a `scrollState` parameter. The same mark in the name of a board inside the main, after its name, makes that row scroll, with a parameter as `chipsScrollState`. A column, a row that wraps or a layer that fills the row is a violation | That copy scrolls whole in its place, with `horizontalScroll`: its width fills its parent or is fixed, or it is a violation. In the name of a board of a screen, that board scrolls (see [Screens](#screens)); a board of a screen takes no other mark, except `@calendar: year` and `@navigation` | `filters @scroll: horizontal` |
-| `@not-clickable: <layer>` | The copy `<layer>` inside it isn't clicked | A violation: it says how the component is generated | `@not-clickable: action` |
+| `@not-clickable: <layer>` | The copy `<layer>` inside it isn't clicked | `@not-clickable`, without a layer, in a copy of a screen: it isn't clicked, though its component is | `@not-clickable: action` |
 | `@text-field`, `@text-field: search`, `password`, `code` or `multiline` | Its text is edited, with the keyboard and the lines of that field | A copy of a field that isn't a password nor a code edits another one: `multiline` wraps its text, `@text-field` keeps it on one line, `search` has a search key, `password` hides it with dots. `code` is a violation | `notes @text-field: multiline` |
 | `@enter: next` or `@enter: submit` | The action key of its field: `next` moves the focus to the next layer that takes it, `submit` clicks the button of the board. On a `@clickable: button`, `@enter: submit` makes it the button that Enter clicks | The same, for that copy only. A copy of a password gives it to the field in its slot | `password @enter: submit` |
 | `@focus: start` | The copy of it has the focus when its screen or overlay opens | That copy has it | `from @focus: start` |
 | `@not-focusable: <layer>` | The clicked board or the copy `<layer>` inside it is still clicked, but the focus of the keyboard skips it, as the − and + of a stepper | The focus skips the content of the slot `<layer>` of that copy. A layer that isn't a slot is a violation | `@not-focusable: minus` |
 | `@select-on-focus` | Its field selects all of its text when it gets the focus, with a key or with a click, so typing replaces it. The next click places the cursor | That copy selects it. Only on a `@text-field` | `count @select-on-focus` |
-| `@focused` or `@focused: <number token>` | The variant `focused` of a `@text-field` is drawn while it has the focus, and it isn't a parameter. The token has the milliseconds of the change (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@focused: motion.fast` |
-| `@error: <text>` | The variant `error` of a `@text-field` is drawn while its parameter `error`, the message that `<text>` shows, isn't null (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@error: supporting` |
+| `@focused` or `@focused: <number token>` | The variant `focused` of a `@text-field` is drawn while it has the focus, and it isn't a parameter. The token has the milliseconds of the change. With `@focused: state = typing`, it is that variant (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@focused: motion.fast` |
+| `@error: <text>` | The variant `error` of a `@text-field` is drawn while its parameter `error`, the message that `<text>` shows, isn't null. With `@error: supporting \| state = wrong`, it is that variant (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@error: supporting` |
 | `@scaled: <property> = <value>` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy (see [Calendars](#calendars)) | A violation: it says how the component is generated | `@scaled: size = compact` |
 | `@key: <key> = <action>`, one line for each key | A key does that while its field has the focus, before its own handling. The keys are `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `enter`, `escape`, `tab` and `shift-tab`; the actions are `increment` and `decrement`, which step the number of the field by one between `minValue` and `maxValue`, `next` and `previous`, which move the focus, `submit`, which calls `onSubmit`, and `dismiss`, which calls `onDismiss`. Another key or action, a key twice, `@key: enter` with `@enter`, or a component that isn't a `@text-field` is a violation | The same, for that copy only, over the keys of its main. `submit` clicks the button of the board, as `@enter: submit` | `@key: arrow-up = increment` |
 | `@lines: <number>` or `@lines: <text> = <number>` | The text, its only one or `<text>`, has that many lines at most, with an ellipsis. The same mark in the name of a text, of a main or of a screen, limits that text, and no other mark is read there. A number under 1, a text that isn't there, or two numbers for one text are a violation | That copy limits it, with a parameter of its component, as `titleMaxLines` | `card @lines: title = 2` |
@@ -1109,6 +1109,44 @@ only do what the marks say.
   `increment` or `decrement`, `onSubmit` and `onDismiss` of a field with `submit` or `dismiss`,
   and the `modifier`, with `focusRequester`, `clickable`, `onKey` or
   `focusProperties { canFocus = false }`.
+
+### Penpot Blueprint
+
+[Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) is a plugin of Penpot
+where people choose what each layer is, instead of writing marks. It saves it in the layers, and
+`penpotGenerate`, `penpotAnalyze` and the rest of the tasks read it from the same download, without any
+configuration. A design can have marks, Blueprint, or both: what Blueprint says of a layer takes the
+place of the marks that say the same thing there, and a design without Blueprint is read as always.
+
+| Blueprint | As the mark |
+|---|---|
+| `text` fixed, with its key and its data, or data | `@string`, `@plural`, `@data` |
+| `room`: the lines, and ellipsis, smaller or only its icon | `@lines`, `@shrink`, `@collapse` |
+| `click` to a screen of any file, an action or a link | `@navigate`, `@action`. A link is `@action: opens <url>`: the app opens it |
+| `click` as a button, a tab, a checkbox, a radio or a switch | `@clickable: <role>`, a button without it |
+| `click` taken away in a copy | `@not-clickable` |
+| `field`: the type, the text and the variant of the error, the variant of the focus, select all | `@text-field`, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value>`, `@select-on-focus` |
+| `keyboard`: starts here, Enter, the arrows step, Tab skips it | `@focus: start`, `@enter`, `@key`, `@not-focusable` |
+| `effects`, `scroll`, `calendar`, `responsive` | `@spin` and `@glow`, `@scroll`, `@calendar`, `@scaled` |
+| `list` | `[]` at the end of the name |
+| `native` with Material | `@material`, with the component that its clicks and its lists say |
+| `custom` | The mark of `customMarks` with that name, as `@route-map` for `Route map`, or else `@codegen: skip` |
+| `navigation`, `systemBar` | `@navigation`, and `@status-bar`, `@navigation-bar` or `@bar-inset`, which need no `customMarks` |
+| `screen`: its name, size, kind, state, title, outside, under construction | The name of the board, as `Orders · Paid (dialog) [wide]`, with `@state`, `@title`, `@entry` and `@under-construction` |
+| `description` | Nothing: it is free text |
+
+- **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
+  take away everything, as the Enter key of its component: that is a fault with what to do.
+- **Translations.** With `strings {}`, the strings that Blueprint has in other languages are generated
+  next to the ones of the design, as `values-es/strings.xml`. A file of the project with that name is
+  an error, as with `values`: keep the translations in one place.
+- **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
+  say and the code doesn't have yet is told in the build: a warning if the code does something near it,
+  as the keyboard of an email, and a fault that `strict()` fails with if it is lost.
+- **Only marks.** Blueprint has nothing for `@external`, `@missing`, `@shadow-from-image`, the token of
+  `@focused` and of `@shrink`, which is the smallest typography of the design, the keys that aren't the
+  arrows that step, the `@under-construction` of the component with the notice, nor the `(drawer)` of
+  the name of a panel. They stay as marks.
 
 ### Calendars
 

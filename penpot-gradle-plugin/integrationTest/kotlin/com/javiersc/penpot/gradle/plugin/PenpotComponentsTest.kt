@@ -669,6 +669,35 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
+    fun `a field can say which variants have its focus and its error 1`() {
+        fun code(change: (String) -> String): Map<String, String> {
+            val code: MutableMap<String, String> = mutableMapOf()
+            componentsProject("states", tokens = "states-tokens") { generate ->
+                componentsFile.writeText(
+                    change(componentsFile.readText().replace("@focused: motion.fast", "@focused"))
+                )
+                generate.generateFiles()
+                generate.report().shouldContain("Violations by rule: 0")
+                listOf("Field", "Password").associateWithTo(code, generate::generated)
+            }
+            return code
+        }
+        val expected: Map<String, String> = code { it }
+        code {
+                it.replace("@focused", "@focused: state = focused")
+                    .replace("@error: message", "@error: message | state = error")
+            }
+            .shouldBe(expected)
+        code {
+                it.replace("@focused", "@focused: state = typing")
+                    .replace("@error: message", "@error: message | state = wrong")
+                    .replace("\"state\": \"focused\"", "\"state\": \"typing\"")
+                    .replace("\"state\": \"error\"", "\"state\": \"wrong\"")
+            }
+            .shouldBe(expected)
+    }
+
+    @Test
     fun `a copy gives another border to a field, which keeps the ones of its states 1`() {
         val search: String =
             """

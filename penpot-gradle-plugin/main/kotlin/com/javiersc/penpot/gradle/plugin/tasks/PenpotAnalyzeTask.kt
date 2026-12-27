@@ -10,6 +10,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotFixesPage
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
+import com.javiersc.penpot.gradle.plugin.internal.PenpotStringEntry
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringsXml
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTranslationCheck
@@ -85,7 +86,8 @@ constructor(private val execOperations: ExecOperations) :
                 // `penpot-cli` says the same of the same layer, and it can have its fix
                 it.id.endsWith(TokensEnd) && it.layer.ends() in withoutToken
             }
-        val faults: List<PenpotFault> = PenpotFault.named(known + own + translations(source))
+        val faults: List<PenpotFault> =
+            PenpotFault.named(known + own + source.blueprint.asFaults() + translations(source))
         directory.resolve(FaultsFile).writeText(PenpotFault.write(faults))
         PenpotFixesPage.write(faults, directory, "./gradlew ${PenpotApplyTask.NAME}")
     }
@@ -157,7 +159,7 @@ constructor(private val execOperations: ExecOperations) :
         val screens: String = source.drawnScreens ?: return emptyList()
         if (!hasStrings.get()) return emptyList()
         val design: PenpotDesign = design(source.tokens, components, screens)
-        val english: Map<String, PenpotStringValue> =
+        val entries: List<PenpotStringEntry> =
             design
                 .screens(
                     screens = screens,
@@ -168,18 +170,22 @@ constructor(private val execOperations: ExecOperations) :
                 .strings
                 ?.entries
                 .orEmpty()
-                .associate { it.key to PenpotStringValue.of(it) }
+        val english: Map<String, PenpotStringValue> = entries.associate {
+            it.key to PenpotStringValue.of(it)
+        }
+        val blueprint: Set<String> = source.blueprint.languages
         val files: Map<String, File> =
             translations.files.filter(File::exists).associateBy {
                 it.parentFile.name.removePrefix(ValuesPrefix)
             }
-        return (files.keys + languages.get()).sorted().flatMap { language ->
+        return (files.keys + languages.get() + blueprint).sorted().flatMap { language ->
             PenpotTranslationCheck.of(
                     language = language,
                     translation =
-                        files[language]
-                            ?.let { PenpotStringsXml.read(it.readText(), it.path) }
-                            .orEmpty(),
+                        source.blueprint.translation(language, entries) +
+                            files[language]
+                                ?.let { PenpotStringsXml.read(it.readText(), it.path) }
+                                .orEmpty(),
                     english = english,
                 )
                 .asFaults(strictTranslations.get())

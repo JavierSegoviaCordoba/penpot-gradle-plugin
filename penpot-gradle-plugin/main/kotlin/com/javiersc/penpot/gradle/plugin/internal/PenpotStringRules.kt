@@ -481,6 +481,9 @@ internal class PenpotStringRules(
         private const val ListSuffix: String = "[]"
 
         private val Key: Regex = Regex("""[a-z][a-z0-9]*([._-][a-z0-9]+)*""")
+
+        /** If a [key] can be the one of a string, as `payments.record`. */
+        fun isKey(key: String): Boolean = Key.matches(key)
     }
 }
 

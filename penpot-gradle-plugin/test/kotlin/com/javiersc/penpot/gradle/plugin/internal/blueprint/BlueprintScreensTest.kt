@@ -1,0 +1,451 @@
+package com.javiersc.penpot.gradle.plugin.internal.blueprint
+
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Change
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Component
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Layer
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.board
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.copy
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.file
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.text
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+import kotlinx.serialization.json.JsonObject
+
+/** What Blueprint says of the screens, as the names that say the same. */
+internal class BlueprintScreensTest {
+
+    private fun screen(json: String): Map<String, String> = mapOf("screen" to json)
+
+    private fun click(json: String): Map<String, String> = mapOf("click" to json)
+
+    private val trips: Layer = board("trips", "Trips [wide]")
+
+    private fun shop(vararg layers: Layer): Pair<String, JsonObject> =
+        "shop" to file("Shop", listOf(board("home", "Home [wide]", *layers), trips))
+
+    private fun library(vararg components: Component): Pair<String, JsonObject> =
+        "library" to file("Library", emptyList(), components.toList())
+
+    // region boards
+
+    private fun nameOf(name: String, screen: String, width: Int = 1440): String =
+        design(
+                "shop" to
+                    file(
+                        "Shop",
+                        listOf(
+                            board("b", name, says = screen(screen), more = """{"width": $width}""")
+                        ),
+                    )
+            )
+            .name("b")
+
+    @Test
+    fun `a board has the name, the width and the kind of its screen 1`() {
+        nameOf("Frame 1", """{"name": "Trips", "size": "wide", "opens": "page"}""")
+            .shouldBe("Trips [wide]")
+        nameOf("Share", """{"name": "Share", "size": "narrow", "opens": "sheet"}""")
+            .shouldBe("Share (sheet) [narrow]")
+        // The name of the board can have all of it already
+        nameOf(
+                "Share (dialog) [wide]",
+                """{"name": "Share (dialog) [wide]", "size": "wide", "opens": "dialog"}""",
+            )
+            .shouldBe("Share (dialog) [wide]")
+        nameOf("Menu (drawer) [narrow]", """{"name": "Menu", "size": "narrow", "opens": "panel"}""")
+            .shouldBe("Menu (drawer) [narrow]")
+        nameOf("Trips", """{"name": "Trips", "size": "both", "opens": "page"}""", width = 390)
+            .shouldBe("Trips [narrow]")
+        nameOf("Trips", """{"name": "Trips", "size": "both", "opens": "page"}""")
+            .shouldBe("Trips [wide]")
+    }
+
+    @Test
+    fun `a board has its state and what else its screen is 1`() {
+        nameOf(
+                "Orders · Paid [wide] @state",
+                """{"name": "Orders", "size": "wide", "opens": "page", "state": "Paid"}""",
+            )
+            .shouldBe("Orders · Paid [wide] @state: Orders")
+        nameOf(
+                "Orders",
+                """{"name": "Orders", "size": "wide", "opens": "page", "title": "My orders",
+                    "outside": true, "underConstruction": true}""",
+            )
+            .shouldBe("Orders [wide] @title: My orders @entry @under-construction")
+        // What the board says with its marks is of the past
+        nameOf(
+                "Orders [wide] @under-construction",
+                """{"name": "Orders", "size": "wide", "opens": "page"}""",
+            )
+            .shouldBe("Orders [wide]")
+    }
+
+    // endregion
+
+    // region clicks
+
+    @Test
+    fun `a click goes to the board that it says, of any file, whatever its name is 1`() {
+        val design: BlueprintDesign =
+            design(
+                shop(
+                    text(
+                        "help",
+                        "help",
+                        "Help",
+                        says = click("""{"kind": "screen", "id": "trips", "name": "Old name"}"""),
+                    ),
+                    board(
+                        "card",
+                        "card",
+                        says =
+                            click(
+                                """{"kind": "screen", "id": "paid", "name": "Orders", "file": "pay"}"""
+                            ),
+                    ),
+                    board(
+                        "gone",
+                        "gone",
+                        says =
+                            click(
+                                """{"kind": "screen", "id": "x", "name": "Gone (dialog) [wide]"}"""
+                            ),
+                    ),
+                ),
+                "pay" to
+                    file(
+                        "Pay",
+                        listOf(
+                            board(
+                                "paid",
+                                "Frame 7",
+                                says =
+                                    screen(
+                                        """{"name": "Orders", "size": "wide", "opens": "page", "state": "Paid"}"""
+                                    ),
+                            )
+                        ),
+                    ),
+            )
+        design.name("help").shouldBe("help @navigate: Trips")
+        design.name("card").shouldBe("card @navigate: Orders @state: Paid")
+        // The generation says that it goes nowhere
+        design.name("gone").shouldBe("gone @navigate: Gone")
+        design.notes.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a click does something in the app 1`() {
+        val design: BlueprintDesign =
+            design(
+                shop(
+                    board(
+                        "send",
+                        "send",
+                        says = click("""{"kind": "action", "description": "sends\n a code"}"""),
+                    ),
+                    board(
+                        "terms",
+                        "terms",
+                        says = click("""{"kind": "link", "url": "https://example.com/terms"}"""),
+                    ),
+                    board("late", "late", says = click("""{"kind": "undecided"}""")),
+                )
+            )
+        design.name("send").shouldBe("send @action: sends a code")
+        design.name("terms").shouldBe("terms @action: opens https://example.com/terms")
+        design.notes
+            .map { it.text }
+            .shouldContainExactly(
+                "`Home [wide] > late` of the Penpot file `Shop`: nobody has decided what its " +
+                    "click does: choose its screen, or what the app does"
+            )
+    }
+
+    @Test
+    fun `a copy only says what its component doesn't 1`() {
+        val button: Layer =
+            board(
+                "button",
+                "button",
+                says = click("""{"kind": "action", "description": "saves"}"""),
+            )
+        val tab: Layer = board("tab", "tab", says = click("""{"kind": "undecided", "as": "tab"}"""))
+        val plain: Layer = board("plain", "plain")
+        val go = """{"kind": "screen", "id": "trips", "name": "Trips"}"""
+        val design: BlueprintDesign =
+            design(
+                library(
+                    Component(button, "Button"),
+                    Component(tab, "Tab"),
+                    Component(plain, "Plain"),
+                    Component(board("old", "old"), "Old", annotation = "@clickable: tab"),
+                ),
+                shop(
+                    copy("save", "save", button),
+                    copy("go", "go", button, says = click(go)),
+                    copy("trips-tab", "trips", tab, says = click(go)),
+                    copy("card", "card", plain, says = click(go)),
+                    copy("still", "still", button, says = click("null")),
+                    copy("menu", "menu", board("old", "old"), says = click(go)),
+                ),
+            )
+        design.annotation("button").shouldBe("@clickable: button")
+        design.name("save").shouldBe("save @action: saves")
+        design.name("go").shouldBe("go @navigate: Trips")
+        design.name("trips-tab").shouldBe("trips @navigate: Trips")
+        design.name("card").shouldBe("card @clickable: button @navigate: Trips")
+        design.name("still").shouldBe("still @not-clickable")
+        design.name("menu").shouldBe("menu @navigate: Trips")
+        design.notes.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a layer of a copy goes to its own screen, and the others are as in the component 1`() {
+        val header: Layer =
+            board(
+                "header",
+                "header",
+                board("back", "back", says = click("""{"kind": "undecided"}""")),
+                board("help", "help", says = click("""{"kind": "undecided"}""")),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(Component(header, "Header")),
+                shop(
+                    copy(
+                        "top",
+                        "top",
+                        header,
+                        changes =
+                            mapOf(
+                                "back" to
+                                    Change(
+                                        says =
+                                            click(
+                                                """{"kind": "screen", "id": "trips", "name": "Trips"}"""
+                                            )
+                                    )
+                            ),
+                    )
+                ),
+            )
+        design.name("back").shouldBe("back @clickable: button")
+        design.name("top-back").shouldBe("back @clickable: button @navigate: Trips")
+        design.name("top-help").shouldBe("help @clickable: button")
+        design.isRenamed("top-back").shouldBe(false)
+    }
+
+    @Test
+    fun `a copy can't take away what its component says 1`() {
+        val field: Layer =
+            board(
+                "field",
+                "field",
+                says =
+                    mapOf(
+                        "field" to """{"type": "text", "selectAll": true}""",
+                        "keyboard" to """{"enter": "next", "tabSkips": true}""",
+                    ),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(Component(field, "Field")),
+                shop(
+                    copy(
+                        "email",
+                        "email",
+                        field,
+                        says =
+                            mapOf(
+                                "field" to """{"type": "password"}""",
+                                "keyboard" to """{"enter": "submit"}""",
+                            ),
+                    )
+                ),
+            )
+        design.name("email").shouldBe("email @text-field: password @enter: submit")
+        design.notes
+            .map { it.message }
+            .shouldContainExactly(
+                "its `field` takes away what its component says, `@select-on-focus`, and a copy " +
+                    "can only add to it: change the component, or use another one"
+            )
+    }
+
+    // endregion
+
+    // region texts
+
+    private fun fixed(key: String, vararg data: Pair<String, String>): Map<String, String> {
+        val pieces: String = data.joinToString { (name, words) ->
+            """{"name": "$name", "words": "$words", "data": true}"""
+        }
+        return mapOf("text" to """{"kind": "fixed", "key": "$key", "pieces": [$pieces]}""")
+    }
+
+    @Test
+    fun `a text is a string with its data, or data 1`() {
+        val design: BlueprintDesign =
+            design(
+                shop(
+                    text("a", "a", "Pay now", says = fixed("payment.pay_now")),
+                    text("b", "b", "Hello", says = fixed("")),
+                    text(
+                        "c",
+                        "c",
+                        "Jane Doe",
+                        says = mapOf("text" to """{"kind": "data", "name": "name"}"""),
+                    ),
+                    text(
+                        "d",
+                        "d @string",
+                        "12 of 20 seats at North gate",
+                        says =
+                            fixed(
+                                "seats.left",
+                                "taken" to "12",
+                                "total" to "20",
+                                "pickup_point" to "North gate",
+                            ),
+                    ),
+                    text("e", "e", "Hello", says = fixed("", "name" to "Jane")),
+                    text("f", "f", "Hello", says = fixed("Not a key")),
+                )
+            )
+        design.name("a").shouldBe("a @string: payment.pay_now")
+        design.name("b").shouldBe("b @string")
+        design.name("c").shouldBe("c @data")
+        design
+            .name("d")
+            .shouldBe("d @string: seats.left @string: {taken} of {total} seats at {pickup point}")
+        design.notes
+            .map { it.layer }
+            .distinct()
+            .shouldContainExactlyInAnyOrder("Home [wide] > e", "Home [wide] > f")
+    }
+
+    @Test
+    fun `a string that changes with a number has its two texts 1`() {
+        val design: BlueprintDesign =
+            design(
+                "shop" to
+                    file(
+                        "Shop",
+                        listOf(
+                            board(
+                                "home",
+                                "Home [wide]",
+                                text("a", "a", "3 seats", says = fixed("seats", "count" to "3")),
+                            )
+                        ),
+                        data =
+                            mapOf(
+                                "string:seats" to
+                                    """{"en": {"one": "{count} seat", "other": "{count} <b>seats</b>"}}"""
+                            ),
+                    )
+            )
+        design.name("a").shouldBe("a @string: seats @plural: {count} seat | {count} seats")
+    }
+
+    @Test
+    fun `a text of a copy with other words is another string, unless only its data changes 1`() {
+        val main: Layer =
+            board(
+                "main",
+                "main",
+                text("title", "title", "Trips", says = fixed("trips.title")),
+                text("seats", "seats", "3 seats", says = fixed("seats", "count" to "3")),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(Component(main, "Card")),
+                shop(
+                    copy("same", "same", main),
+                    copy(
+                        "other",
+                        "other",
+                        main,
+                        changes =
+                            mapOf(
+                                "title" to Change(words = "Orders"),
+                                "seats" to Change(words = "8 seats"),
+                            ),
+                    ),
+                    copy(
+                        "own",
+                        "own",
+                        main,
+                        changes =
+                            mapOf(
+                                "title" to Change(words = "Orders", says = fixed("orders.title"))
+                            ),
+                    ),
+                ),
+            )
+        design.name("title").shouldBe("title @string: trips.title")
+        design.name("same-title").shouldBe("title @string: trips.title")
+        design.isRenamed("same-title").shouldBe(false)
+        design.name("other-title").shouldBe("title @string")
+        design.isRenamed("other-title").shouldBe(true)
+        design.name("other-seats").shouldBe("seats @string: seats @string: {count} seats")
+        design.isRenamed("other-seats").shouldBe(false)
+        design.name("own-title").shouldBe("title @string: orders.title")
+        design.isRenamed("own-title").shouldBe(true)
+    }
+
+    @Test
+    fun `a text of a copy that is data takes the place of what its component says 1`() {
+        val main: Layer = board("main", "main", text("title", "title", "Trips", says = fixed("")))
+        val design: BlueprintDesign =
+            design(
+                library(Component(main, "Card")),
+                shop(
+                    copy(
+                        "own",
+                        "own",
+                        main,
+                        changes =
+                            mapOf(
+                                "title" to
+                                    Change(
+                                        says =
+                                            mapOf(
+                                                "text" to """{"kind": "data", "name": "title"}""",
+                                                "room" to """{"lines": 2, "tooLong": "ellipsis"}""",
+                                            )
+                                    )
+                            ),
+                    )
+                ),
+            )
+        design.name("own-title").shouldBe("title @data")
+        design.name("own").shouldBe("own @lines: title = 2")
+    }
+
+    // endregion
+
+    @Test
+    fun `nobody is told of what is in a draft, but it has to be readable 1`() {
+        design(
+                "shop" to
+                    file(
+                        "Shop",
+                        listOf(
+                            board(
+                                "draft",
+                                "Old ideas",
+                                board("late", "late", says = click("""{"kind": "undecided"}""")),
+                            )
+                        ),
+                    )
+            )
+            .notes
+            .shouldBeEmpty()
+    }
+}

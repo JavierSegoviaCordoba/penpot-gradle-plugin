@@ -629,8 +629,19 @@ internal object PenpotComponents {
         fileJson: String,
         iconsGroup: String = DefaultIconsGroup,
         imagesGroup: String = DefaultImagesGroup,
+    ): String =
+        extract(
+            Json.parseToJsonElement(fileJson).asObject("the Penpot file"),
+            iconsGroup,
+            imagesGroup,
+        )
+
+    /** The same, of a [file] that is already read. */
+    fun extract(
+        file: JsonObject,
+        iconsGroup: String = DefaultIconsGroup,
+        imagesGroup: String = DefaultImagesGroup,
     ): String {
-        val file: JsonObject = Json.parseToJsonElement(fileJson).asObject("the Penpot file")
         val data: JsonObject =
             file["data"]?.asObject("the data of the Penpot file")
                 ?: error("The Penpot file has no data")

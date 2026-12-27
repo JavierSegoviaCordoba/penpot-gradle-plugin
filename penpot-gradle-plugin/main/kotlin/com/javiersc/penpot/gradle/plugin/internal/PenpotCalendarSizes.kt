@@ -20,7 +20,7 @@ internal class PenpotCalendarSizes(componentsJson: String, customMarks: Set<Stri
         val name: String,
         /** The name of the calendar of each variant, by its properties. */
         val names: Map<Map<String, String>, String>,
-        val scaled: PenpotScaled?,
+        val scaled: PenpotStateVariant?,
     ) {
         fun isScaled(properties: Map<String, String>): Boolean =
             scaled != null && properties[scaled.property] == scaled.drawn
@@ -38,7 +38,7 @@ internal class PenpotCalendarSizes(componentsJson: String, customMarks: Set<Stri
                     all.firstNotNullOfOrNull { it.string("annotation") }
                         ?.let { PenpotMarks(it, customMarks) } ?: return@mapNotNull null
                 if (marks.calendar == null) return@mapNotNull null
-                val scaled: PenpotScaled? = marks.scaled
+                val scaled: PenpotStateVariant? = marks.scaled
                 val drawn: List<Map<String, String>> =
                     all.map { it.child("properties").values() }
                         .filterNot { scaled != null && it[scaled.property] == scaled.drawn }

@@ -45,8 +45,10 @@ internal data class PenpotStringValue(val texts: Map<String, String>) {
         fun data(text: String): Set<Int> =
             Data.findAll(text).map { it.groupValues[1].toInt() }.toSet()
 
+        /** A [text] as a resources file has it, with its lines and its backslashes escaped. */
+        fun written(text: String): String = text.replace("\\", "\\\\").replace("\n", "\\n")
+
         fun of(entry: PenpotStringEntry): PenpotStringValue {
-            fun written(text: String): String = text.replace("\\", "\\\\").replace("\n", "\\n")
             return PenpotStringValue(
                 if (entry.one == null) mapOf("" to written(entry.text))
                 else mapOf(One to written(entry.one), Other to written(entry.text))
@@ -69,6 +71,13 @@ internal object PenpotStringsXml {
             append("    <!-- ${comment(entry.note)} -->\n")
             append(PenpotStringValue.of(entry).xml(entry.key))
         }
+        append("</resources>\n")
+    }
+
+    /** The file of the [strings] of another language, by key. */
+    fun writeTranslation(strings: Map<String, PenpotStringValue>): String = buildString {
+        append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n$Header\n<resources>\n")
+        strings.toSortedMap().forEach { (key, value) -> append(value.xml(key)) }
         append("</resources>\n")
     }
 
