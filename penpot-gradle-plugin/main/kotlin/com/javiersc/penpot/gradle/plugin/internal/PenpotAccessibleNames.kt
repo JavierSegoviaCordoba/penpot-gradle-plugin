@@ -65,4 +65,28 @@ internal object PenpotAccessibleNames {
             said in Meaningless || said == component?.said() || said.none(Char::isLetter)
         return if (isMeaningless) null else said.replaceFirstChar(Char::uppercaseChar)
     }
+
+    /**
+     * What a click that goes somewhere says, by its [action] in the prototype: the last part of the
+     * name of its [screen], as `Record payment` for `Payments · Record payment (dialog)`, `Back` or
+     * `Close`. Null if it goes nowhere.
+     */
+    fun ofLink(action: String?, screen: String?): String? =
+        when (action) {
+            "navigate",
+            "open-overlay",
+            "toggle-overlay" ->
+                screen
+                    ?.let(PenpotOverlayKind::withoutKind)
+                    ?.split(ScreenSeparator)
+                    ?.last()
+                    ?.trim()
+                    ?.takeIf { it.any(Char::isLetter) }
+            "back" -> "Back"
+            "close-overlay" -> "Close"
+            else -> null
+        }
+
+    /** What separates the parts of the name of a screen, as in `Payments · Record payment`. */
+    private val ScreenSeparator: Regex = Regex("""\s[·•\-–—/›>|]\s""")
 }

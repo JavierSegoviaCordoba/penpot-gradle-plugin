@@ -81,6 +81,30 @@ class PenpotAccessibleNamesTest {
     }
 
     @Test
+    fun `without a name that says it, the screen that its link opens does 1`() {
+        fun arrow(name: String, link: String): String =
+            screen(
+                component("Buttons / arrow", "@clickable: button", icon()),
+                ScreenFixture.copy(name, "Buttons / arrow", more = """, "interactions": [$link]"""),
+            )
+        val opens = """{ "action": "open-overlay", "screen": "Orders · New order (dialog)" }"""
+        arrow("action", opens).shouldContain("contentDescription = \"New order\"")
+        arrow("add", opens).shouldContain("contentDescription = \"Add\"")
+        arrow("action", """{ "action": "back" }""").shouldContain("contentDescription = \"Back\"")
+    }
+
+    @Test
+    fun `the last part of the name of a screen says where a link goes 1`() {
+        fun name(screen: String?): String? = PenpotAccessibleNames.ofLink("navigate", screen)
+        name("Orders - New order (sheet)").shouldBe("New order")
+        name("Check-in").shouldBe("Check-in")
+        name("Orders · 12").shouldBeNull()
+        name(null).shouldBeNull()
+        PenpotAccessibleNames.ofLink("close-overlay", null).shouldBe("Close")
+        PenpotAccessibleNames.ofLink("open-url", null).shouldBeNull()
+    }
+
+    @Test
     fun `the name of a layer is read as words 1`() {
         PenpotAccessibleNames.ofLayer("previous-day", component = "Buttons / arrow")
             .shouldBe("Previous day")

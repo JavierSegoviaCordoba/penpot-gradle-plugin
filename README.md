@@ -303,10 +303,11 @@ The screens fill it in, with a string to translate. It is, in this order:
 
 1. what the copy says, in Penpot Blueprint or with `@accessible-name: Previous day`,
 2. what its component says,
-3. the name of the layer: `previous-day` is `Previous day`.
+3. the name of the layer: `previous-day` is `Previous day`,
+4. where its link goes: `New order` if it opens `Orders · New order (dialog)`, or `Back` and `Close`.
 
-A name that says nothing, as `icon-button` or the name of its component, isn't used: the layer is in the
-report, with what to do.
+A name that says nothing, as `action`, `icon-button` or the name of its component, isn't used. If nothing
+says it, the layer is in the report of `penpotCheck`, with what to do.
 
 ### Text fields
 

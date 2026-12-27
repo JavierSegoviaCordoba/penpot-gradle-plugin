@@ -7553,8 +7553,8 @@ internal class PenpotScreensGenerator(
 
         /**
          * What the copy [node] is for who can't see it, or its clicked layer of the [parameter]: a
-         * string of the resources, from what the design says or from the name of the layer. Null if
-         * its words already say it, or if nobody clicks it.
+         * string of the resources, from what the design says, from the name of the layer or from
+         * where its link goes. Null if its words already say it, or if nobody clicks it.
          */
         private fun accessibleName(
             node: JsonObject,
@@ -7579,6 +7579,9 @@ internal class PenpotScreensGenerator(
                 own
                     ?: (if (isWhole) api.marks.accessibleName else api.accessibleNames[name])
                     ?: PenpotAccessibleNames.ofLayer(name, api.penpotName)
+                    ?: clicks(clicked).firstNotNullOfOrNull { (_, link) ->
+                        PenpotAccessibleNames.ofLink(link.string("action"), link.string("screen"))
+                    }
             if (words == null) {
                 notes.getOrPut(PenpotScreenNotes.Nameless, ::linkedSetOf) +=
                     "$label: `${(path + listOfNotNull(inner)).joinToString(" › ")}`"

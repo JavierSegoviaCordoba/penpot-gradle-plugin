@@ -47,7 +47,7 @@ internal object PenpotScreenNotes {
             "wide as a window if they are screens"
 
     const val Nameless: String =
-        "Clicked layers without words nor a name that says what they are, so nobody who can't see " +
+        "Clicked layers without words, a name nor a link that say what they are, so nobody who can't see " +
             "them knows it: say it in Penpot Blueprint, as what they are for a screen reader, or " +
             "name the layer after what it does, as `previous day`"
 

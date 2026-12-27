@@ -18,7 +18,8 @@
   being a fault
 - a clicked layer without words, as an arrow, says what it is to who can't see it: the generated component
   has `contentDescription`, or `minusContentDescription` for a layer inside, and the screens fill it in
-  with `accessibleName` of Penpot Blueprint, with `@accessible-name`, or with the name of the layer
+  with `accessibleName` of Penpot Blueprint, with `@accessible-name`, with the name of the layer, or with
+  the screen that its link opens
 - the layers fixed when scrolling of a dialog, a sheet or a drawer stay in sight, as its buttons, and only
   the other ones scroll. Before, they were ignored without saying it
 - a copy whose text the app chooses among several strings, as the label of a status, has its variants as

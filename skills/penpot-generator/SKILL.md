@@ -114,3 +114,4 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | The rounded border of a picture was cut in its corners | The copy was bigger than its main, and its border kept the corners of the main | Comparing the pixels of the corners of each picture that is not of the size of its main |
 | A field showed the end of a long text, and the design the start | The cursor started at the end, and a field scrolls to its cursor | Opening each dialog with values longer than their fields |
 | The buttons with only an icon said nothing to a screen reader | The icon was drawn as a picture without a name, and nobody asked for one | Listing the clickables without words nor a name, as the report does |
+| The + of a top bar on a phone said nothing to who can't see it | Its layer is called `action`, in the slot of a bar, and only a note of the report said it | A test of the app that asks every clicked thing of each picture for its words or its name |

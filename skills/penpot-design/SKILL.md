@@ -103,7 +103,7 @@ When a copy looks wrong, ask why the component is not right:
 7. Keep a closed list of allowed names. Nothing is published with a name that is not on it.
 8. A token can always be swapped for another later, so a doubtful space does not stop the work: write it down and go on.
 
-Watch out: Penpot can drop the token of a size when the drawn size differs a little (an icon of 19.99), when the theme changes, or when a library update is accepted. Read the tokens again after each of those.
+Watch out: Penpot can drop the token of a size when the drawn size differs a little (an icon of 19.99), when the theme changes, when a library update is accepted, or when its board is laid out again or combined in variants. Read the tokens again after each of those, and at the end of a list of operations: `do` of `penpot-cli` does it by itself.
 
 ## Order of work
 
