@@ -13,7 +13,6 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
-import java.io.File
 import kotlin.test.Test
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -281,14 +280,6 @@ private fun Project.dependencyNames(taskName: String): List<String> {
     val task: Task = tasks.named(taskName).get()
     return task.taskDependencies.getDependencies(task).map(Task::getName)
 }
-
-private fun Project.commonMainKotlinDirs(): Set<File> =
-    extensions
-        .getByType<KotlinMultiplatformExtension>()
-        .sourceSets
-        .getByName("commonMain")
-        .kotlin
-        .srcDirs
 
 private fun Project.commonMainLibraries(): List<String> =
     configurations.getByName("commonMainImplementation").dependencies.map {

@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
-import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -10,8 +9,6 @@ import java.io.File
 import kotlin.test.Test
 import org.gradle.api.GradleException
 import org.gradle.api.Project
-import org.gradle.kotlin.dsl.getByType
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /** Generates the components of the fixtures in `penpot/components`, with their tokens. */
 internal class PenpotComponentsTest : GradleProjectTest() {
@@ -929,44 +926,5 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             }
             generate.report().shouldContain("Violations by rule: 0")
         }
-    }
-
-    /** A click on a layer, with the effects of the theme. */
-    private fun clickable(onClick: String, role: String? = null): Regex =
-        Regex(
-            """Modifier\.clickable\(\n\s+enabled = true,\n""" +
-                (role?.let { """\s+role = Role\.$it,\n""" } ?: "") +
-                """\s+interactionSource = null,\n\s+indication = effects,\n""" +
-                """\s+onClick = $onClick,\n"""
-        )
-
-    private fun componentsProject(
-        fixture: String,
-        tokens: String = "tokens",
-        components: PenpotExtension.Components.() -> Unit = {},
-        test: Project.(PenpotGenerateTask) -> Unit,
-    ) {
-        gradleProjectTest(name = "sample-design") {
-            group = "com.example"
-            pluginManager.apply("org.jetbrains.kotlin.multiplatform")
-            pluginManager.apply("com.javiersc.penpot")
-            extensions.getByType<KotlinMultiplatformExtension>().jvm()
-            extensions.getByType<PenpotExtension>().apply {
-                fileId(SampleFileId)
-                packageName("com.example.design")
-                name("Sample")
-                components { it.components() }
-            }
-            evaluate()
-            tokensFile.writeFixture("$tokens.json")
-            componentsFile.writeFixture("components/$fixture.json")
-            test(generateTask())
-        }
-    }
-
-    private fun Project.generatedTheme(): String {
-        val generate: PenpotGenerateTask = generateTask()
-        generate.generateFiles()
-        return generate.generated("SampleTheme")
     }
 }

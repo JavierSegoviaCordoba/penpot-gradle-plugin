@@ -1,5 +1,16 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.Board
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.Button
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.Config
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.Design
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.MainLabel
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.Tokens
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.design
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.differences
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.file
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.home
+import com.javiersc.penpot.gradle.plugin.internal.ClickedDesignFixture.library
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
@@ -37,7 +48,7 @@ internal class PenpotScreenLinksTest {
                 file("Web 2", Board("Payments · Card [wide]", Button("done"))),
                 file("Phone 2", Board("Payments · Card [narrow]", Button("done"))),
             )
-        marked.faults().shouldBeEmpty()
+        marked.otherFaults().shouldBeEmpty()
         val screens: PenpotGeneratedScreens = marked.generated()
         screens.generated.shouldBe(
             mapOf(
@@ -72,7 +83,7 @@ internal class PenpotScreenLinksTest {
                 file("Phone 1", Board("Orders [narrow]", Button("pay @navigate: Card"))),
                 file("Phone 2", Board("Card [narrow]", Button("done"))),
             )
-        design.faults().shouldBeEmpty()
+        design.otherFaults().shouldBeEmpty()
         design.generated().links.shouldContain("Orders: `pay` → `Card` ([narrow] [wide])")
     }
 
@@ -89,10 +100,10 @@ internal class PenpotScreenLinksTest {
         // The boards of a page have links of the prototype, and the ones of another page a name
         val marked: Design =
             design(file("Shop", orders { Button("pay @navigate: Card") }, card + receipt))
-        marked.faults().shouldBeEmpty()
+        marked.otherFaults().shouldBeEmpty()
         val native: Design =
             design(file("Shop", orders { Button("pay", "Card [$it]") } + card + receipt))
-        native.faults().shouldBeEmpty()
+        native.otherFaults().shouldBeEmpty()
         val screens: PenpotGeneratedScreens = marked.generated()
         screens.links.shouldContainExactlyInAnyOrder(
             "Orders: `pay` → `Card` ([narrow] [wide])",
@@ -100,7 +111,7 @@ internal class PenpotScreenLinksTest {
         )
         differences(screens.files, native.generated().files).shouldBeEmpty()
         design(file("Shop", orders { Button("pay @navigate: Refunds") }, card + receipt))
-            .faults()
+            .otherFaults()
             .first()
             .shouldContain("no file of the design has a screen named `Refunds`")
     }
@@ -108,10 +119,10 @@ internal class PenpotScreenLinksTest {
     @Test
     fun `a layer inside a copy and a hotspot have links too 1`() {
         val label: Design = home(Button("pay", label = "label @navigate: Card"))
-        label.faults().shouldBeEmpty()
+        label.otherFaults().shouldBeEmpty()
         label.generated().links.shouldContainExactly("Home: `pay` → `Card` ([narrow] [wide])")
         val hotspot: Design = home(Button("pay"), hotspot = "hotspot-pay @navigate: Card")
-        hotspot.faults().shouldBeEmpty()
+        hotspot.otherFaults().shouldBeEmpty()
         hotspot.generated().links.shouldBe(label.generated().links)
     }
 
@@ -120,14 +131,14 @@ internal class PenpotScreenLinksTest {
         // The label of the main has the link, and the copies take it
         val inherited: Design =
             home(Button("pay"), library = library(label = "label @navigate: Card"))
-        inherited.faults().shouldBeEmpty()
+        inherited.otherFaults().shouldBeEmpty()
         inherited.generated().links.shouldContain("Home: `pay` → `Card` ([narrow] [wide])")
         val renamed: Design =
             home(
                 Button("pay", label = "label", isRenamed = true),
                 library = library(label = "label @navigate: Card"),
             )
-        renamed.faults().shouldBeEmpty()
+        renamed.otherFaults().shouldBeEmpty()
         renamed.generated().links.shouldContainExactly("Card: `done` → `Card` ([narrow] [wide])")
     }
 
@@ -136,7 +147,7 @@ internal class PenpotScreenLinksTest {
         val library: String =
             library(annotation = """@clickable: button\n@navigate: Card""", label = "label")
         val design: Design = home(Button("pay"), Button("back @navigate: Home"), library = library)
-        design.faults().shouldBeEmpty()
+        design.otherFaults().shouldBeEmpty()
         design
             .generated()
             .links
@@ -149,7 +160,7 @@ internal class PenpotScreenLinksTest {
                 Button("pay @clickable: button"),
                 library = library(annotation = "@navigate: Card", label = "label"),
             )
-            .faults()
+            .otherFaults()
             .first()
             .shouldBe(
                 "Actions / button: it is `@navigate: Card`, and the component isn't clickable: add " +
@@ -174,7 +185,7 @@ internal class PenpotScreenLinksTest {
                         Board("Share (sheet) [narrow]", Button("done")),
                     ),
                 )
-            design.faults().shouldBeEmpty()
+            design.otherFaults().shouldBeEmpty()
             design
                 .generated()
                 .links
@@ -187,7 +198,7 @@ internal class PenpotScreenLinksTest {
         val fault =
             "`row › pay` has `@navigate: %s`, which goes nowhere: no file of the design has a "
         home(Button("pay @navigate: Refunds"))
-            .faults()
+            .otherFaults()
             .shouldContainExactly(
                 listOf("narrow", "wide").map {
                     "Home [$it]: " +
@@ -196,21 +207,21 @@ internal class PenpotScreenLinksTest {
                 }
             )
         home(Button("pay @navigate: card"))
-            .faults()
+            .otherFaults()
             .first()
             .shouldBe(
                 "Home [narrow]: ${fault.format("card")}screen named `card`: did you mean " +
                     "`@navigate: Card`?"
             )
         home(Button("pay @navigate: Card [wide]"))
-            .faults()
+            .otherFaults()
             .first()
             .shouldBe(
                 "Home [narrow]: `row › pay` has `@navigate: Card [wide]`, which has a width, and a link " +
                     "goes to the screen at both: write `@navigate: Card`"
             )
         home(Button("pay @navigate"))
-            .faults()
+            .otherFaults()
             .first()
             .shouldContain(
                 "`row › pay` has `@navigate`, which has no screen: write the name of the one"
@@ -235,7 +246,7 @@ internal class PenpotScreenLinksTest {
                 ),
                 file("Payments", Board("Refunds", Button("done"))),
             )
-            .faults()
+            .otherFaults()
             .first()
             .shouldBe(
                 "Home [narrow]: `row › pay` has `@navigate: Refunds`, which goes nowhere: the board " +
@@ -259,7 +270,7 @@ internal class PenpotScreenLinksTest {
                     Board("Card [narrow]", Button("done")),
                 ),
             )
-            .faults()
+            .otherFaults()
             .shouldContain(
                 "Home [narrow]: `row › pay` has `@navigate: Card`, which goes nowhere: there are several " +
                     "boards with that name, `Card [wide]` in `Orders` and `Card [wide]` in " +
@@ -279,10 +290,10 @@ internal class PenpotScreenLinksTest {
                     Board("Card [narrow]", Button("done")),
                 )
             )
-        both("Card").faults().shouldBeEmpty()
+        both("Card").otherFaults().shouldBeEmpty()
         val other: Design = both("Home")
         other
-            .faults()
+            .otherFaults()
             .shouldContainExactly(
                 listOf("narrow", "wide").map {
                     "Home [$it]: `pay` links to `Card` in the prototype and to `Home` with " +
@@ -298,7 +309,7 @@ internal class PenpotScreenLinksTest {
     @Test
     fun `two links of a name are a fault 1`() {
         home(Button("pay @navigate: Card @navigate: Home"))
-            .faults()
+            .otherFaults()
             .first()
             .shouldBe("Home [narrow]: `pay` links to `Card` and `Home`: leave one")
     }
@@ -306,7 +317,7 @@ internal class PenpotScreenLinksTest {
     @Test
     fun `a link on a board is its click 1`() {
         val home: Design = home(Button("pay"), row = "row @navigate: Card")
-        home.faults().shouldBeEmpty()
+        home.otherFaults().shouldBeEmpty()
         home.generated().links.shouldContain("Home: `row` → `Card` ([narrow] [wide])")
     }
 
@@ -389,184 +400,6 @@ internal class PenpotScreenLinksTest {
 
     // region design
 
-    /** The lines of the generated [files] that the [others] don't have, and the other way round. */
-    private fun differences(files: Map<String, String>, others: Map<String, String>): List<String> =
-        (files.keys + others.keys).flatMap { file ->
-            val lines: List<String> = files[file].orEmpty().lines()
-            val otherLines: List<String> = others[file].orEmpty().lines()
-            if (lines == otherLines) emptyList()
-            else listOf(file) + (lines - otherLines.toSet()) + (otherLines - lines.toSet())
-        }
-
-    /** A copy of the button, by its layer name, that goes to the board [link] in the prototype. */
-    private class Button(
-        val name: String,
-        val link: String? = null,
-        /** The name of the label in the copy, null for the one of its main. */
-        val label: String? = null,
-        val isRenamed: Boolean = false,
-    )
-
-    private class Board(
-        val name: String,
-        vararg val buttons: Button,
-        /** The name of a layer over the first button. */
-        val hotspot: String? = null,
-        /** The name of the board with the buttons. */
-        val row: String = "row",
-    )
-
-    private class Design(val files: List<String>, val library: String) {
-
-        private val screens: String =
-            PenpotScreensExtractor.extract(
-                screenFiles = files.map { PenpotScreensExtractor.Source(it) },
-                libraryFile = library,
-                image = { ByteArray(0) },
-            )
-
-        private val design =
-            PenpotDesign(
-                tokens = Tokens,
-                components = PenpotComponents.extract(library),
-                screens = screens,
-                config = Config,
-                customMarks = emptySet(),
-            )
-
-        fun generated(): PenpotGeneratedScreens =
-            design.screens(PenpotUnderConstruction.reduced(screens), design.components(), null)
-
-        fun faults(): List<String> =
-            PenpotDesignCheck.check(design, screens, hasStrings = false, tokens = { emptyList() })
-                .faults
-                .filter { it.rule != PenpotScreenRule.Navigation.name }
-                .map { "${it.owner}: ${it.message}" }
-    }
-
-    private fun design(vararg files: String, library: String = library()): Design =
-        Design(files.toList(), library)
-
-    /** `Home`, with the [buttons], and `Card`, in another file. */
-    private fun home(
-        vararg buttons: Button,
-        hotspot: String? = null,
-        row: String = "row",
-        library: String = library(),
-    ): Design =
-        design(
-            file(
-                "Home",
-                Board("Home [wide]", *buttons, hotspot = hotspot, row = row),
-                Board("Home [narrow]", *buttons, hotspot = hotspot, row = row),
-            ),
-            file(
-                "Payments",
-                Board("Card [wide]", Button("done")),
-                Board("Card [narrow]", Button("done")),
-            ),
-            library = library,
-        )
-
-    private fun library(
-        annotation: String = "@clickable: button",
-        label: String = "label",
-    ): String =
-        """
-        {
-          "name": "Library",
-          "data": {
-            "components": {
-              "c-button": {
-                "name": "button", "path": "Actions", "annotation": "$annotation",
-                "mainInstanceId": "m-button", "mainInstancePage": "p"
-              }
-            },
-            "pagesIndex": { "p": { "name": "Library", "objects": {
-              "$Root": { "shapes": ["m-button"] },
-              "m-button": {
-                "id": "m-button", "name": "button", "componentId": "c-button", "mainInstance": true,
-                $Hugs, "shapes": ["m-label"]
-              },
-              "m-label": { "id": "m-label", "name": "$label", $Label }
-            } } }
-          }
-        }
-        """
-
-    /** A Penpot file whose [boards] are in one page. */
-    private fun file(name: String, vararg boards: Board): String = file(name, boards.toList())
-
-    /** A Penpot file with the boards of each one of its [pages]. */
-    private fun file(name: String, vararg pages: List<Board>): String {
-        val indexed: String =
-            pages
-                .mapIndexed { index, boards -> """"p$index": ${page("Page $index", boards)}""" }
-                .joinToString()
-        return """{ "name": "$name", "data": { "pagesIndex": { $indexed } } }"""
-    }
-
-    private fun page(name: String, boards: List<Board>): String {
-        val objects: List<String> = boards.flatMap { board ->
-            val id: String = id(board.name)
-            val copies: List<String> = board.buttons.indices.map { "$id-$it" }
-            val hotspots: List<String> =
-                listOfNotNull("$id-hotspot".takeIf { board.hotspot != null })
-            listOf(
-                """
-                "$id": {
-                  "id": "$id", "name": "${board.name}", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                  "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "x": 0, "y": 0, "width": 390, "height": 844,
-                  "shapes": [${(listOf("$id-row") + hotspots).joinToString { "\"$it\"" }}]
-                }
-                """,
-                """
-                "$id-row": {
-                  "id": "$id-row", "name": "${board.row}", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                  "layoutItemHSizing": "auto", "layoutItemVSizing": "auto", "x": 0, "y": 0, "width": 80, "height": 80,
-                  "shapes": [${copies.joinToString { "\"$it\"" }}]
-                }
-                """,
-                """
-                "$id-hotspot": {
-                  "id": "$id-hotspot", "name": "${board.hotspot}", "type": "rect", "layoutItemAbsolute": true,
-                  "x": 0, "y": 0, "width": 10, "height": 10
-                }
-                """,
-            ) +
-                board.buttons.zip(copies).flatMap { (button, copy) ->
-                    val link: String =
-                        if (button.link == null) ""
-                        else
-                            """"interactions": [{ "eventType": "click", "actionType": "navigate", "destination": "${id(button.link)}" }],"""
-                    val touched: String =
-                        if (button.isRenamed) """"touched": ["name-group"],""" else ""
-                    listOf(
-                        """
-                        "$copy": {
-                          "id": "$copy", "name": "${button.name}", "componentId": "c-button",
-                          "shapeRef": "m-button", $link $Hugs, "shapes": ["$copy-label"]
-                        }
-                        """,
-                        """
-                        "$copy-label": {
-                          "id": "$copy-label", "name": "${button.label ?: "label"}", "shapeRef": "m-label", $touched $Label
-                        }
-                        """,
-                    )
-                }
-        }
-        val shapes: String = boards.joinToString { "\"${id(it.name)}\"" }
-        return """
-            {
-              "name": "$name",
-              "objects": { "$Root": { "shapes": [$shapes] }, ${objects.joinToString()} }
-            }
-            """
-    }
-
-    private fun id(board: String): String = PenpotDesignJson.slug(board)
-
     private fun components(json: String): PenpotGeneratedComponents =
         PenpotComponentGenerator(
                 sources = PenpotComponents.parse(json),
@@ -577,50 +410,4 @@ internal class PenpotScreenLinksTest {
 
     // endregion
 
-    private companion object {
-        const val Root: String = "00000000-0000-0000-0000-000000000000"
-
-        const val Hugs: String =
-            """"type": "frame", "layout": "flex", "layoutFlexDir": "row", "layoutItemHSizing": "auto",
-            "layoutItemVSizing": "auto", "x": 0, "y": 0, "width": 80, "height": 40"""
-
-        const val Label: String =
-            """"type": "text", "growType": "auto-width", "layoutItemHSizing": "auto",
-            "layoutItemVSizing": "auto", "x": 0, "y": 0, "width": 80, "height": 20,
-            "appliedTokens": { "fill": "color.ink", "typography": "type.body" },
-            "content": { "type": "root", "children": [{ "type": "paragraph", "children": [{ "text": "Go" }] }] }"""
-
-        const val MainLabel: String =
-            """
-            {
-              "name": "label", "type": "text", "text": "Go", "growType": "auto-width",
-              "layoutItemHSizing": "auto", "layoutItemVSizing": "auto", "width": 80, "height": 20,
-              "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
-            }
-            """
-
-        val Config =
-            PenpotComponentsConfig(packageName = "com.example.design", themeName = "Sample")
-
-        const val Tokens: String =
-            """
-            {
-              "base": {
-                "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "768" } },
-                "color": { "ink": { "${'$'}type": "color", "${'$'}value": "#102030" } },
-                "type": {
-                  "body": {
-                    "${'$'}type": "typography",
-                    "${'$'}value": {
-                      "fontFamilies": ["Sample"], "fontSizes": "14", "fontWeights": "400",
-                      "lineHeights": "1.4", "letterSpacing": "0"
-                    }
-                  }
-                }
-              },
-              "${'$'}themes": [],
-              "${'$'}metadata": { "tokenSetOrder": ["base"] }
-            }
-            """
-    }
 }

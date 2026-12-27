@@ -1,5 +1,38 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.apis
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.board
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.button
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.buttonApis
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.click
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.closeOverlay
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.generate
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.generateWith
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.hugs
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.menu
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.navigate
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.openOverlay
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.panel
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.panelWidth
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.screens
+import com.javiersc.penpot.gradle.plugin.internal.ScreensGeneratorFixture.tokens
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.bar
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.barApi
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.bars
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.buttonMain
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.chips
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.day
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.dayApis
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.fixedCopy
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.hero
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.home
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.inset
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.layoutTokens
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.menu
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.menuRow
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.picture
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.pinned
+import com.javiersc.penpot.gradle.plugin.internal.ScreensLayoutFixture.text
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -12,119 +45,6 @@ import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
 internal class PenpotScreensGeneratorTest {
-
-    private val tokens: String =
-        """
-        {
-          "base": {
-            "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "840" } }
-          }
-        }
-        """
-
-    /** A code input whose cells are copies of `Inputs / cell`, with a state and a digit. */
-    private val apis: Map<String, PenpotComponentApi> =
-        mapOf(
-            "Inputs / code" to
-                PenpotComponentApi(
-                    penpotName = "Inputs / code",
-                    function = "Code",
-                    typeParameters = emptyList(),
-                    parameters =
-                        listOf(
-                            PenpotComponentParameter(
-                                name = "value",
-                                type = "String",
-                                kind = PenpotComponentParameter.Kind.Value,
-                                doc = "the characters of the code that are written.",
-                                hasDefault = false,
-                            ),
-                            PenpotComponentParameter(
-                                name = "cell",
-                                type = "@Composable (state: CellState, digit: String) -> Unit",
-                                kind = PenpotComponentParameter.Kind.Slot,
-                                doc = "a cell, a copy of `Inputs / cell`, with its state.",
-                                hasDefault = false,
-                            ),
-                        ),
-                    iconFunction = "SampleIcon",
-                    itemIcons = emptyMap(),
-                    variants = emptyMap(),
-                ),
-            "Inputs / cell" to
-                PenpotComponentApi(
-                    penpotName = "Inputs / cell",
-                    function = "Cell",
-                    typeParameters = emptyList(),
-                    parameters =
-                        listOf(
-                            PenpotComponentParameter(
-                                name = "state",
-                                type = "CellState",
-                                kind = PenpotComponentParameter.Kind.Variant,
-                                doc = "the `state` variant.",
-                                hasDefault = false,
-                            ),
-                            PenpotComponentParameter(
-                                name = "digit",
-                                type = "String",
-                                kind = PenpotComponentParameter.Kind.Value,
-                                doc = "the text of `digit`.",
-                                hasDefault = false,
-                            ),
-                        ),
-                    iconFunction = "SampleIcon",
-                    itemIcons = emptyMap(),
-                    variants =
-                        mapOf(
-                            "state" to
-                                PenpotComponentVariant(
-                                    enum = "CellState",
-                                    entries =
-                                        mapOf(
-                                            "filled" to "Filled",
-                                            "active" to "Active",
-                                            "empty" to "Empty",
-                                        ),
-                                )
-                        ),
-                ),
-        )
-
-    private fun cell(state: String, digit: String): String =
-        """
-        {
-          "name": "cell", "type": "frame",
-          "copy": { "component": "Inputs / cell", "group": "Inputs", "properties": { "state": "$state" } },
-          "children": [{ "name": "digit", "type": "text", "text": "$digit" }]
-        }
-        """
-
-    /** A screen with a code whose design has two filled cells, the active one and empty ones. */
-    private val screens: String =
-        """
-        {
-          "screens": [{
-            "screen": "Verify", "width": "narrow",
-            "root": {
-              "name": "Verify [narrow]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-              "children": [{
-                "name": "code", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-                "copy": { "component": "Inputs / code", "group": "Inputs" },
-                "children": [{
-                  "name": "cells", "type": "frame",
-                  "children": [
-                    ${cell("filled", "4")}, ${cell("filled", "8")}, ${cell("active", "|")},
-                    ${cell("empty", " ")}, ${cell("empty", "")}
-                  ]
-                }]
-              }]
-            }
-          }],
-          "components": {},
-          "images": {}
-        }
-        """
 
     @Test
     fun `the value of a code is the characters of its filled cells 1`() {
@@ -147,86 +67,6 @@ internal class PenpotScreensGeneratorTest {
         }
         generated.files.getValue("VerifyScreen.kt").shouldContain("value = value,")
     }
-
-    /** A button with a label and a click. */
-    private val buttonApis: Map<String, PenpotComponentApi> =
-        mapOf(
-            "Inputs / button" to
-                PenpotComponentApi(
-                    penpotName = "Inputs / button",
-                    function = "Button",
-                    typeParameters = emptyList(),
-                    parameters =
-                        listOf(
-                            PenpotComponentParameter(
-                                name = "label",
-                                type = "String",
-                                kind = PenpotComponentParameter.Kind.Value,
-                                doc = "the text of `label`.",
-                                hasDefault = false,
-                            ),
-                            PenpotComponentParameter(
-                                name = "onClick",
-                                type = "() -> Unit",
-                                kind = PenpotComponentParameter.Kind.Click,
-                                doc = "called on a click.",
-                                hasDefault = false,
-                            ),
-                        ),
-                    iconFunction = "SampleIcon",
-                    itemIcons = emptyMap(),
-                    variants = emptyMap(),
-                )
-        )
-
-    /**
-     * A board of [screen] with a copy of `Inputs / button`, `next`, whose label has the
-     * [interactions].
-     */
-    private fun board(screen: String, width: String, label: String, interactions: String): String =
-        """
-        {
-          "screen": "$screen", "width": "$width",
-          "root": {
-            "name": "$screen [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-            "children": [{
-              "name": "next", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "copy": { "component": "Inputs / button", "group": "Inputs" },
-              "children": [{ "name": "label", "type": "text", "text": "$label", "interactions": [$interactions] }]
-            }, {
-              "name": "note", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-              "layoutItemHSizing": "auto", "layoutItemVSizing": "auto"
-            }]
-          }
-        }
-        """
-
-    private fun navigate(screen: String): String =
-        """{ "action": "navigate", "screen": "$screen" }"""
-
-    private fun generate(vararg boards: String): PenpotGeneratedScreens =
-        generateWith(tokens, *boards)
-
-    private fun generateWith(tokensJson: String, vararg boards: String): PenpotGeneratedScreens =
-        PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
-                tokensJson = tokensJson,
-                apis = buttonApis,
-                packageName = "com.example.design",
-                themeName = "Sample",
-            )
-            .generate()
-
-    /** A copy of `Inputs / button` named [name], with the text [label]. */
-    private fun button(name: String, label: String, hidden: Boolean = false): String =
-        """
-        {
-          "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-          "copy": { "component": "Inputs / button", "group": "Inputs" },
-          "children": [{ "name": "label", "type": "text", "text": "$label", "hidden": $hidden }]
-        }
-        """
 
     @Test
     fun `copies with the same name in a board are numbered and told 1`() {
@@ -506,61 +346,6 @@ internal class PenpotScreensGeneratorTest {
         generated.mismatches.shouldBeEmpty()
     }
 
-    private fun click(name: String, doc: String): PenpotComponentParameter =
-        PenpotComponentParameter(
-            name = name,
-            type = "() -> Unit",
-            kind = PenpotComponentParameter.Kind.Click,
-            doc = doc,
-            hasDefault = false,
-        )
-
-    /** `Home` and `Settings`, whose boards have a copy of `Bars / bar`, of [api], with [layers]. */
-    private fun bars(api: PenpotComponentApi, layers: String): PenpotGeneratedScreens {
-        val bar =
-            """
-            {
-              "name": "bar", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "copy": { "component": "Bars / bar", "group": "Bars", "properties": { "type": "child" } },
-              "children": [$layers]
-            }
-            """
-        val root =
-            """
-            {
-              "name": "bar", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "copy": { "component": "Bars / bar", "group": "Bars", "properties": { "type": "root" } },
-              "children": []
-            }
-            """
-        val boards: List<String> =
-            home(bar).toList() + home(root).map { it.replace("Home", "Settings") }
-        return PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
-                tokensJson = tokens,
-                apis = mapOf("Bars / bar" to api),
-                packageName = "com.example.design",
-                themeName = "Sample",
-            )
-            .generate()
-    }
-
-    private fun barApi(
-        parameters: List<PenpotComponentParameter>,
-        sealed: Map<String, PenpotComponentSealed> = emptyMap(),
-    ): PenpotComponentApi =
-        PenpotComponentApi(
-            penpotName = "Bars / bar",
-            function = "Bar",
-            typeParameters = emptyList(),
-            parameters = parameters,
-            iconFunction = "SampleIcon",
-            itemIcons = emptyMap(),
-            variants = emptyMap(),
-            sealed = sealed,
-        )
-
     @Test
     fun `the click of a layer that only a variant has goes where the prototype links 1`() {
         val type: PenpotComponentParameter =
@@ -790,11 +575,6 @@ internal class PenpotScreensGeneratorTest {
         generated.files.getValue("ShareOverlay.kt")
     }
 
-    private fun openOverlay(screen: String): String =
-        """{ "action": "open-overlay", "screen": "$screen" }"""
-
-    private val closeOverlay: String = """{ "action": "close-overlay" }"""
-
     @Test
     fun `an overlay is a dialog where the screens are wide and a sheet where they are narrow 1`() {
         val generated: PenpotGeneratedScreens =
@@ -891,13 +671,6 @@ internal class PenpotScreensGeneratorTest {
             )
         generated.drawingViolations.shouldBe(emptyList())
     }
-
-    /** The panel [name] of [width], [root] of whose board has its size. */
-    private fun panel(name: String, width: String, root: String): String =
-        board("$name (panel)", width, "Close", closeOverlay)
-            .replaceFirst("\"type\": \"frame\",", "\"type\": \"frame\", $root")
-
-    private val panelWidth: String = """"appliedTokens": { "width": "size.column" },"""
 
     @Test
     fun `a panel is at the end of a wide window and as big as a narrow one 1`() {
@@ -1071,13 +844,6 @@ internal class PenpotScreensGeneratorTest {
         }
     }
 
-    private fun menu(name: String, size: String): String =
-        board(name, "wide", "Newest", closeOverlay)
-            .replaceFirst(""""type": "frame",""", """"type": "frame", $size""")
-
-    private val hugs: String =
-        """"width": 240, "layoutItemHSizing": "auto", "layoutItemVSizing": "auto","""
-
     @Test
     fun `a menu is as big as its layers and opens next to what opens it 1`() {
         val generated: PenpotGeneratedScreens =
@@ -1136,144 +902,6 @@ internal class PenpotScreensGeneratorTest {
         named(orders, menu("Orders - Sort", """"width": 240,""")).shouldNotContain("(menu)")
     }
 
-    /** The tokens of the layouts. */
-    private val layoutTokens: String =
-        """
-        {
-          "base": {
-            "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "840" } },
-            "space": {
-              "sm": { "${'$'}type": "spacing", "${'$'}value": "12" },
-              "md": { "${'$'}type": "spacing", "${'$'}value": "16" }
-            },
-            "size": { "column": { "${'$'}type": "sizing", "${'$'}value": "256" } },
-            "type": { "body": { "${'$'}type": "typography", "${'$'}value": { "fontSize": "14" } } },
-            "radius": { "xl": { "${'$'}type": "borderRadius", "${'$'}value": "24" } },
-            "color": { "surface": { "${'$'}type": "color", "${'$'}value": "#ffffff" } },
-            "shadow": {
-              "md": {
-                "${'$'}type": "shadow",
-                "${'$'}value": [{ "offsetX": "0", "offsetY": "4", "blur": "8", "spread": "0", "color": "#00000020" }]
-              },
-              "glass": {
-                "${'$'}type": "shadow",
-                "${'$'}value": [
-                  { "offsetX": "0", "offsetY": "4", "blur": "8", "spread": "0", "color": "#00000020" },
-                  { "offsetX": "0", "offsetY": "1", "blur": "2", "spread": "0", "color": "#00000020", "inset": true }
-                ]
-              }
-            }
-          }
-        }
-        """
-
-    /**
-     * The narrow and the wide boards of `Home`, whose root has [root] and the layers [children].
-     */
-    /** A day of a calendar whose `purpose` is sealed: events have a dot, a status its state. */
-    private val dayApis: Map<String, PenpotComponentApi> =
-        mapOf(
-            "Calendar / day" to
-                PenpotComponentApi(
-                    penpotName = "Calendar / day",
-                    function = "Day",
-                    typeParameters = emptyList(),
-                    parameters =
-                        listOf(
-                            PenpotComponentParameter(
-                                name = "purpose",
-                                type = "DayPurpose",
-                                kind = PenpotComponentParameter.Kind.Variant,
-                                doc = "the `purpose` variant, with what only its variants have.",
-                                hasDefault = false,
-                            ),
-                            PenpotComponentParameter(
-                                name = "day",
-                                type = "String",
-                                kind = PenpotComponentParameter.Kind.Value,
-                                doc = "the text of `day`.",
-                                hasDefault = false,
-                            ),
-                        ),
-                    iconFunction = "SampleIcon",
-                    itemIcons = emptyMap(),
-                    variants = emptyMap(),
-                    sealed =
-                        mapOf(
-                            "purpose" to
-                                PenpotComponentSealed(
-                                    type = "DayPurpose",
-                                    values =
-                                        mapOf(
-                                            "events" to
-                                                PenpotComponentSealedValue(
-                                                    type = "DayPurpose.Events",
-                                                    parameters =
-                                                        listOf(
-                                                            PenpotComponentParameter(
-                                                                name = "dot",
-                                                                type = "String",
-                                                                kind =
-                                                                    PenpotComponentParameter.Kind
-                                                                        .Value,
-                                                                doc = "the text of `dot`.",
-                                                                hasDefault = false,
-                                                            )
-                                                        ),
-                                                    variants = emptyMap(),
-                                                ),
-                                            "status" to
-                                                PenpotComponentSealedValue(
-                                                    type = "DayPurpose.Status",
-                                                    parameters =
-                                                        listOf(
-                                                            PenpotComponentParameter(
-                                                                name = "state",
-                                                                type = "DayState",
-                                                                kind =
-                                                                    PenpotComponentParameter.Kind
-                                                                        .Variant,
-                                                                doc = "the `state` variant.",
-                                                                hasDefault = false,
-                                                            )
-                                                        ),
-                                                    variants =
-                                                        mapOf(
-                                                            "state" to
-                                                                PenpotComponentVariant(
-                                                                    enum = "DayState",
-                                                                    entries =
-                                                                        mapOf(
-                                                                            "balanced" to
-                                                                                "Balanced",
-                                                                            "variance" to
-                                                                                "Variance",
-                                                                        ),
-                                                                )
-                                                        ),
-                                                ),
-                                            "holiday" to
-                                                PenpotComponentSealedValue(
-                                                    type = "DayPurpose.Holiday",
-                                                    parameters = emptyList(),
-                                                    variants = emptyMap(),
-                                                ),
-                                        ),
-                                )
-                        ),
-                )
-        )
-
-    /** A copy of `Calendar / day` named [name], with its [properties] and its [texts]. */
-    private fun day(name: String, properties: String, vararg texts: Pair<String, String>): String =
-        """
-        {
-          "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-          "copy": { "component": "Calendar / day", "group": "Calendar", "properties": { $properties } },
-          "children": [${texts.joinToString { (layer, text) -> """{ "name": "$layer", "type": "text", "text": "$text" }""" }}]
-        }
-        """
-
     @Test
     fun `a copy of a sealed variant property takes the class of its value 1`() {
         val days: String =
@@ -1316,32 +944,6 @@ internal class PenpotScreensGeneratorTest {
             shouldContain("closedDay = \"19\",")
         }
     }
-
-    private fun home(children: String, root: String = ""): Array<String> =
-        arrayOf("narrow", "wide")
-            .map { width ->
-                """
-                {
-                  "screen": "Home", "width": "$width",
-                  "root": {
-                    "name": "Home [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                    $root
-                    "children": [$children]
-                  }
-                }
-                """
-            }
-            .toTypedArray()
-
-    /** A text with its tokens and [extra] properties. */
-    private fun text(name: String, extra: String = ""): String =
-        """
-        {
-          "name": "$name", "type": "text", "text": "$name", "growType": "auto-width",
-          $extra
-          "appliedTokens": { "typography": "type.body", "fill": "color.surface" }
-        }
-        """
 
     @Test
     fun `a board that spreads its layers keeps its gap as the minimum one 1`() {
@@ -1761,49 +1363,6 @@ internal class PenpotScreensGeneratorTest {
             )
     }
 
-    /**
-     * A copy of `Inputs / button` named `next`, 320 by 48 and fixed, in the row `actions`, whose
-     * main is [main]: the screen keeps the size of the main of a copy, so only the main says it.
-     */
-    private fun fixedCopy(
-        main: String,
-        handWritten: Set<String> = emptySet(),
-    ): PenpotGeneratedScreens {
-        val copy =
-            """
-            {
-              "name": "actions", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-              "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "children": [{
-                "name": "next", "type": "frame", "width": 320, "height": 48,
-                "layoutItemHSizing": "fix", "layoutItemVSizing": "fix",
-                "copy": { "component": "Inputs / button", "group": "Inputs", "mainWidth": 320, "mainHeight": 48 },
-                "children": [{ "name": "label", "type": "text", "text": "Next" }]
-              }]
-            }
-            """
-        return PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${home(copy).joinToString()}], "components": { "Inputs / button": [$main] }, "images": {} }""",
-                tokensJson = layoutTokens,
-                apis = buttonApis,
-                packageName = "com.example.design",
-                themeName = "Sample",
-                handWritten = handWritten,
-            )
-            .generate()
-    }
-
-    /** A main of `Inputs / button`, 320 by 48, with [extra] properties. */
-    private fun buttonMain(extra: String): String =
-        """
-        {
-          "name": "Inputs / button", "type": "frame", "layout": "flex", "width": 320, "height": 48,
-          $extra
-          "copy": { "component": "Inputs / button", "group": "Inputs" }
-        }
-        """
-
     @Test
     fun `a copy that keeps the fixed width that its main leaves to the layout is a violation 1`() {
         val generated: PenpotGeneratedScreens =
@@ -1970,24 +1529,6 @@ internal class PenpotScreensGeneratorTest {
             shouldContain(".verticalScroll(rememberScrollState()),")
         }
     }
-
-    /**
-     * A row named `chips` with [extra] properties, as its marks, and [tokens] after the one of its
-     * gap, whose layers are the texts `all`, `food` and `home`, 120 wide each.
-     */
-    private fun chips(extra: String, tokens: String = "", children: String = chipTexts): String =
-        """
-        {
-          "name": "chips", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-          "layoutItemVSizing": "auto", "layoutGap": { "columnGap": 12 },
-          "appliedTokens": { "columnGap": "space.sm" $tokens },
-          $extra
-          "children": [$children]
-        }
-        """
-
-    private val chipTexts: String =
-        listOf("all", "food", "home").joinToString { text(it, """"width": 120,""") }
 
     @Test
     fun `a row marked to scroll horizontally scrolls its layers with its padding 1`() {
@@ -2179,18 +1720,6 @@ internal class PenpotScreensGeneratorTest {
         }
     }
 
-    /** A bar of [height] pinned with [constraint] at [offsets] of the board. */
-    private fun bar(name: String, constraint: String, offsets: String): String =
-        """
-        {
-          "name": "$name", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-          "absolute": true, "constraintsH": "leftright", "constraintsV": "$constraint",
-          "layoutItemHSizing": "fix", "layoutItemVSizing": "auto",
-          "offsets": $offsets,
-          "children": [${text("$name label")}]
-        }
-        """
-
     @Test
     fun `the bars pinned to the edges of a screen are its insets 1`() {
         val generated: PenpotGeneratedScreens =
@@ -2232,15 +1761,6 @@ internal class PenpotScreensGeneratorTest {
             .getValue("PenpotScreenBars.kt")
             .shouldContain("internal fun PenpotScreenBars(")
     }
-
-    /** A spacer as high as the bars pinned over the content, a copy marked with `@bar-inset`. */
-    private fun inset(name: String): String =
-        """
-        {
-          "name": "$name", "type": "frame", "layoutItemHSizing": "fill",
-          "copy": { "component": "System / bar-inset", "annotation": "@bar-inset" }
-        }
-        """
 
     @Test
     fun `a bar pinned over content without an inset is a violation 1`() {
@@ -2577,44 +2097,6 @@ internal class PenpotScreensGeneratorTest {
             )
     }
 
-    /**
-     * `Home`, whose wide board is a row of [menu] and `main`, with a header that doesn't scroll.
-     */
-    private fun menuRow(
-        menu: String,
-        pinned: List<String> = emptyList(),
-        end: List<String> = emptyList(),
-    ): PenpotGeneratedScreens {
-        val header: String = text("header", """"fixedScroll": true,""")
-        val (narrow: String, _) = home(text("header") + "," + text("body"))
-        val wide =
-            """
-            {
-              "screen": "Home", "width": "wide",
-              "root": {
-                "name": "Home [wide]", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-                "layoutAlignItems": "stretch", "layoutItemHSizing": "fix", "layoutItemVSizing": "auto",
-                "width": 1440, "height": 1600,
-                "children": [${(pinned + menu).joinToString()}, {
-                  "name": "main", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                  "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
-                  "children": [${(listOf(header, text("body")) + end).joinToString()}]
-                }]
-              }
-            }
-            """
-        return generateWith(layoutTokens, narrow, wide)
-    }
-
-    private fun menu(mark: String): String =
-        """
-        {
-          "name": "menu", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-          "layoutItemHSizing": "auto", "layoutItemVSizing": "fill", "marks": [$mark],
-          "children": [${text("entry")}]
-        }
-        """
-
     @Test
     fun `a board that is a row of a menu and a column scrolls the column only 1`() {
         val generated: PenpotGeneratedScreens = menuRow(menu(mark = "\"@navigation\""))
@@ -2707,34 +2189,6 @@ internal class PenpotScreensGeneratorTest {
             .message
             .shouldContain("a row with a `@navigation` menu first")
     }
-
-    /**
-     * A board without a flex layout, `hero`, whose layers [children] overlap: a picture under a
-     * label and a badge.
-     */
-    private fun hero(children: String): Array<String> =
-        home(
-            """
-            {
-              "name": "hero", "type": "frame", "layoutItemHSizing": "fill", "layoutItemVSizing": "fix",
-              "width": 400, "height": 256, "appliedTokens": { "height": "size.column" },
-              "children": [$children]
-            }
-            """
-        )
-
-    /** A text of a stacked board pinned as [constraints] say, at the distances [offsets]. */
-    private fun pinned(name: String, constraints: String, offsets: String): String =
-        text(name, """$constraints "width": 80, "height": 20, "offsets": $offsets,""")
-
-    private val picture: String =
-        """
-        {
-          "name": "picture", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
-          "constraintsH": "leftright", "constraintsV": "topbottom", "width": 400, "height": 256,
-          "offsets": { "top": 0, "left": 0, "bottom": 0, "right": 0 }
-        }
-        """
 
     @Test
     fun `a board without a flex layout whose layers overlap stacks them in a box 1`() {

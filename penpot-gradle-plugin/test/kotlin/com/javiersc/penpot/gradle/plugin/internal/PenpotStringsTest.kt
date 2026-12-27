@@ -1,11 +1,24 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.apis
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.button
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.clicked
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.clickedButton
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.copy
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.generate
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.list
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.messages
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.resources
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.screen
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.section
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.text
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.texts
+import com.javiersc.penpot.gradle.plugin.internal.StringsFixture.tokens
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -13,110 +26,6 @@ import kotlin.test.Test
 
 /** The screens whose fixed texts are strings of the resources of Compose. */
 internal class PenpotStringsTest {
-
-    private val tokens: String =
-        """
-        {
-          "base": {
-            "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "840" } },
-            "color": { "ink": { "${'$'}type": "color", "${'$'}value": "#1c2b33" } },
-            "type": { "body": { "${'$'}type": "typography", "${'$'}value": { "fontSizes": "16" } } }
-          }
-        }
-        """
-
-    private fun parameter(name: String, doc: String = "the text of `$name`.") =
-        PenpotComponentParameter(
-            name = name,
-            type = "String",
-            kind = PenpotComponentParameter.Kind.Value,
-            doc = doc,
-            hasDefault = false,
-        )
-
-    private val button =
-        PenpotComponentApi(
-            penpotName = "Actions / button",
-            function = "Button",
-            typeParameters = emptyList(),
-            parameters = listOf(parameter("label")),
-            iconFunction = "SampleIcon",
-            itemIcons = emptyMap(),
-            variants = emptyMap(),
-        )
-
-    private val apis: Map<String, PenpotComponentApi> =
-        mapOf(
-            "Actions / button" to button,
-            "Status / chip" to button.copy(penpotName = "Status / chip", function = "Chip"),
-        )
-
-    /** A copy of [component] named [name], whose main has [annotation], with the text [label]. */
-    private fun copy(
-        name: String,
-        label: String,
-        component: String = "Actions / button",
-        annotation: String = "",
-        marks: String = "",
-    ): String =
-        """
-        {
-          "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
-          "copy": {
-            "component": "$component", "group": "${component.substringBefore(" ")}",
-            "annotation": "$annotation"
-          },
-          "children": [{ "name": "label", "type": "text", "text": "$label" }]
-        }
-        """
-
-    private fun text(name: String, text: String, marks: String = ""): String =
-        """
-        {
-          "name": "$name", "type": "text", "text": "$text", "growType": "auto-width",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
-          "appliedTokens": { "typography": "type.body", "fill": "color.ink" }
-        }
-        """
-
-    /** The narrow and the wide board of [screen]. */
-    private fun screen(screen: String, vararg layers: String): List<String> =
-        listOf("narrow", "wide").map { width ->
-            """
-            {
-              "screen": "$screen", "width": "$width",
-              "root": {
-                "name": "$screen [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                "children": [${layers.joinToString()}]
-              }
-            }
-            """
-        }
-
-    private val resources = PenpotResources("com.example.resources", "Res")
-
-    private fun generate(
-        vararg screens: List<String>,
-        resources: PenpotResources? = this.resources,
-    ): PenpotGeneratedScreens =
-        PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${screens.toList().flatten().joinToString()}], "components": {}, "images": {} }""",
-                tokensJson = tokens,
-                apis = apis,
-                packageName = "com.example.design",
-                themeName = "Sample",
-                stringResources = resources,
-            )
-            .generate()
-
-    private val PenpotGeneratedScreens.messages: List<String>
-        get() = drawingViolations.map { it.toString() }.distinct()
-
-    /** The texts of the strings, by key. */
-    private val PenpotGeneratedScreens.texts: Map<String, String>
-        get() = strings.shouldNotBeNull().entries.associate { it.key to it.text }
 
     @Test
     fun `without the resources the texts are parameters 1`() {
@@ -318,17 +227,6 @@ internal class PenpotStringsTest {
             .shouldContainExactly("trips_first_label", "trips_second_label")
     }
 
-    /** A list of the [rows], whose name is marked as [marks]. */
-    private fun list(vararg rows: String, marks: String = ""): String =
-        """
-        {
-          "name": "rows[]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-          "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
-          "children": [${rows.joinToString()}]
-        }
-        """
-
     @Test
     fun `the fixed options of a list are strings with a mark, and are reported without it 1`() {
         fun rows(annotation: String = ""): Array<String> =
@@ -409,108 +307,6 @@ internal class PenpotStringsTest {
             .orEmpty()
             .shouldContainExactly("`open` is `Actions / button › label`, `Status / chip › label`")
     }
-
-    /** A button with an icon, called on a click. */
-    private val clickedButton: PenpotComponentApi =
-        button.copy(
-            parameters =
-                listOf(
-                    parameter("label"),
-                    PenpotComponentParameter(
-                        name = "icon",
-                        type = "SampleIconVector?",
-                        kind = PenpotComponentParameter.Kind.OptionalLayer,
-                        doc = "the icon of `icon`, or null without it.",
-                        hasDefault = true,
-                    ),
-                    PenpotComponentParameter(
-                        name = "onClick",
-                        type = "() -> Unit",
-                        kind = PenpotComponentParameter.Kind.Click,
-                        doc = "called on a click.",
-                        hasDefault = false,
-                    ),
-                )
-        )
-
-    /** The title of a section with the button of its `action`, as a slot. */
-    private val sectionTitle: PenpotComponentApi =
-        button.copy(
-            penpotName = "Titles / section-title",
-            function = "SectionTitle",
-            parameters =
-                listOf(
-                    parameter("title"),
-                    PenpotComponentParameter(
-                        name = "action",
-                        type = "(@Composable () -> Unit)?",
-                        kind = PenpotComponentParameter.Kind.OptionalSlot,
-                        doc = "the content of `action`, a copy of `Actions / button`.",
-                        hasDefault = true,
-                    ),
-                ),
-        )
-
-    /** A board named [name] with a copy of the title of a section, `head`. */
-    private fun section(
-        name: String,
-        action: String,
-        icon: String? = null,
-        link: String? = null,
-        marks: String = "",
-        hidden: Boolean = false,
-        copy: String = "head",
-    ): String {
-        val iconCopy: String =
-            icon
-                ?.let {
-                    """, {
-                      "name": "icon", "type": "frame",
-                      "copy": { "component": "Icons / icon", "group": "Icons", "properties": { "name": "$it" } }
-                    }"""
-                }
-                .orEmpty()
-        val interactions: String =
-            link?.let { """{ "action": "navigate", "screen": "$it" }""" }.orEmpty()
-        return """
-            {
-              "name": "$name", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-              "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "children": [{
-                "name": "$copy", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-                "copy": { "component": "Titles / section-title", "group": "Titles" },
-                "children": [{ "name": "title", "type": "text", "text": "Section" }, {
-                  "name": "action", "type": "frame", "hidden": $hidden, "marks": [$marks],
-                  "interactions": [$interactions],
-                  "copy": { "component": "Actions / button", "group": "Actions" },
-                  "children": [{ "name": "label", "type": "text", "text": "$action" }$iconCopy]
-                }]
-              }]
-            }
-            """
-    }
-
-    private fun clicked(
-        vararg layers: String,
-        buttonApi: PenpotComponentApi = clickedButton,
-    ): List<String> =
-        PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${(screen("Home", *layers) + screen("Trips") + screen("Notes")).joinToString()}], "components": {}, "images": {} }""",
-                tokensJson = tokens,
-                apis =
-                    mapOf(
-                        "Actions / button" to buttonApi,
-                        "Titles / section-title" to sectionTitle,
-                    ),
-                packageName = "com.example.design",
-                themeName = "Sample",
-                stringResources = resources,
-            )
-            .generate()
-            .let { generated -> generated.drawingViolations + generated.mismatches }
-            .filter { it.screen == "Home [wide]" }
-            .map { "${it.rule}: ${it.message}" }
 
     @Test
     fun `copies with the same name whose clicks say other texts are told apart 1`() {
