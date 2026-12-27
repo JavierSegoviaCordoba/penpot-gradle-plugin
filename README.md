@@ -1143,8 +1143,9 @@ place of the marks that say the same thing there, and a design without Blueprint
   take away everything, as the Enter key of its component: that is a fault with what to do.
 - **Words of a copy.** When a component says that its text is fixed and a copy writes other words
   there without saying what they are, a value, as `48.00 €`, is data; words with a number or a quote,
-  as `Day 2`, are data too, with a warning; and the rest is another fixed text. A mark in the name of
-  the text, of the copy or of a board around it says it first.
+  as `Day 2`, are data too, with a warning; and the rest is another fixed text, or another one of the
+  strings with `chosen`. A mark in the name of the text, of the copy or of a board around it says it
+  first.
 - **Translations.** With `strings {}`, the strings that Blueprint has in other languages are generated
   next to the ones of the design, as `values-es/strings.xml`. A file of the project with that name is
   an error, as with `values`: keep the translations in one place.

@@ -37,14 +37,14 @@ internal class BlueprintTextMarks(
                     sayer.words == layer.words || said.form?.values(layer.words) != null
                 when {
                     isSame -> said.marks
-                    // Another one of the strings that the app chooses
-                    text.isChosen -> Chosen
                     // Nobody has said it of these words, and an amount or a date is of the app
                     PenpotTextRule.isValue(layer.words) -> listOf(BlueprintMark(PenpotMarks.Data))
                     PenpotTextRule.hasDataInside(layer.words) -> {
                         if (place != null) undecided(place)
                         listOf(BlueprintMark(PenpotMarks.Data))
                     }
+                    // Another one of the strings that the app chooses
+                    text.isChosen -> Chosen
                     // Other words are fixed too, and they are another string
                     else -> listOf(BlueprintMark(PenpotMarks.Text))
                 }

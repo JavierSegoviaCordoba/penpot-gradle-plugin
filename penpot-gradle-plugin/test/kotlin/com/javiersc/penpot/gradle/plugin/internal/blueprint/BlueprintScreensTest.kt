@@ -481,7 +481,19 @@ internal class BlueprintScreensTest {
                         "other",
                         "other",
                         chip,
-                        changes = mapOf("label" to Change(words = "Day 2")),
+                        changes = mapOf("label" to Change(words = "Pending")),
+                    ),
+                    copy(
+                        "amount",
+                        "amount",
+                        chip,
+                        changes = mapOf("label" to Change(words = "50.00 €")),
+                    ),
+                    copy(
+                        "number",
+                        "number",
+                        chip,
+                        changes = mapOf("label" to Change(words = "2 left")),
                     ),
                     copy(
                         "own",
@@ -498,8 +510,10 @@ internal class BlueprintScreensTest {
         design.name("label").shouldBe("label @data @string: status.paid")
         design.name("same-label").shouldBe("label @data @string: status.paid")
         design.name("other-label").shouldBe("label @data @string")
+        design.name("amount-label").shouldBe("label @data")
+        design.name("number-label").shouldBe("label @data")
         design.name("own-label").shouldBe("label @data @string: status.back")
-        design.notes.shouldBeEmpty()
+        design.notes.map { it.layer }.shouldContainExactly("Home [wide] > number > label")
     }
 
     @Test
