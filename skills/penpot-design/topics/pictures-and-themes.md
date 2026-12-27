@@ -19,6 +19,8 @@
 17. Nothing with a glow lives in a board that clips its content, at any level above it.
 18. A layer that is covered whole by another one has no fill. It is seen as a thin line of its colour around the corners.
 19. A photo keeps its proportions: if its frame has others, it is cut, never stretched.
+20. The look of the pictures of a design, as round corners and glow, is set once in the components that show pictures, in each variant and size. Look at each picture
+    of the screens for it: a component without its corners gives square ones everywhere, and no check says it.
 
 *Example: a card had the photo and a blurred copy behind. In forty copies only the front one was changed, and the glow of Rome was the one of Beijing.*
 

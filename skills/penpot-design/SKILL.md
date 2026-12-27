@@ -120,6 +120,11 @@ Watch out: Penpot can drop the token of a size when the drawn size differs a lit
 7. Join the component changes and publish the library once. Take the pictures after the last change.
 8. Accept the library update in every file that uses it before working on that file again.
 
+## Asking the owner
+
+A choice about how something looks is asked with pictures: the whole screen, today beside the proposal, the widest size that is used first. A new piece is shown
+in every place where it lives, as before and after logging in. A crop, a piece on its own or words alone are not enough to choose.
+
 ## What counts as a painting fault
 
 Stops a screen: not aligned (columns, left edges, amounts, an icon with its text, unequal gaps between equal rows), moved, cut, overlapping, sticking out, stretched, missing, wrong colour or component, clipped text (texts wrap or end in an ellipsis).
