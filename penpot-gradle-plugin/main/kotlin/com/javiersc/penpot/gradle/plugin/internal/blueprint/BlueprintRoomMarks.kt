@@ -32,10 +32,10 @@ internal class BlueprintRoomMarks(
                 edits
                     .annotationOfAll(place.layer.file, main)
                     .add(BlueprintMark(PenpotMarks.Collapse, name))
-            // The mark says the smallest size too, which Blueprint doesn't
-            isShrunk(place.layer.file, main, name) -> Unit
+            // The mark says the smallest size too, and nobody has said it in Blueprint
+            room.smallest == null && isShrunk(place.layer.file, main, name) -> Unit
             else -> {
-                val token: String? = smallest
+                val token: String? = room.smallest ?: smallest
                 if (token == null) {
                     problems.fault(
                         place,
@@ -43,9 +43,12 @@ internal class BlueprintRoomMarks(
                             "says the smallest size: add one",
                     )
                 } else {
-                    edits
-                        .annotationOfAll(place.layer.file, main)
-                        .add(BlueprintMark(PenpotMarks.Shrink, PenpotShrink(name, token).value))
+                    val annotations: BlueprintAnnotations =
+                        edits.annotationOfAll(place.layer.file, main)
+                    annotations.drop { mark -> shrinks(mark, name) }
+                    annotations.add(
+                        BlueprintMark(PenpotMarks.Shrink, PenpotShrink(name, token).value)
+                    )
                 }
             }
         }
@@ -58,8 +61,11 @@ internal class BlueprintRoomMarks(
             .filterKeys { file.fullName(it) == file.fullName(component) }
             .values
             .any { variant ->
-                PenpotMarks(variant.string("annotation")).shrinks.any { it.layer == text }
+                shrinks(variant.string("annotation"), text)
             }
+
+    private fun shrinks(annotation: String?, text: String): Boolean =
+        PenpotMarks(annotation).shrinks.any { it.layer == text }
 
     /** The marks of the name of a copy, for the text [name] that it has in [place]. */
     fun ofCopied(
@@ -71,6 +77,7 @@ internal class BlueprintRoomMarks(
         val before: BlueprintRoom.TooLong = ofComponent?.tooLong ?: BlueprintRoom.TooLong.Ellipsis
         val canChange: Boolean =
             room != null &&
+                (room.smallest == null || room.smallest == ofComponent?.smallest) &&
                 (room.tooLong == before ||
                     room.tooLong == BlueprintRoom.TooLong.Icon &&
                         before == BlueprintRoom.TooLong.Ellipsis)

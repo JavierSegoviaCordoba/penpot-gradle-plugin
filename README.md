@@ -329,7 +329,8 @@ Its focus and its error are drawn as variants, and their marks say that no calle
 
 - **Focus.** `@focused` is the mark of the variant `focused`, as `state=focused`: the field draws it
   while it has the focus. It changes in the milliseconds of the number token of the mark, or in the
-  ones of the clicks, 120, without a token.
+  ones of the clicks, 120, without a token. If the variant has another name, the mark says both:
+  `@focused: state = typing | motion.fast`.
 - **Error.** `@error: supporting` is the mark of the variant `error`, and `supporting` is its text
   with the message. The field has a parameter for it, which a screen reader says too. The message is
   in the place of the text, or under the field if the other variants hide it. It grows and fades in and
@@ -1029,7 +1030,7 @@ only do what the marks say.
 | `@focus: start` | The copy of it has the focus when its screen or overlay opens | That copy has it | `from @focus: start` |
 | `@not-focusable: <layer>` | The clicked board or the copy `<layer>` inside it is still clicked, but the focus of the keyboard skips it, as the − and + of a stepper | The focus skips the content of the slot `<layer>` of that copy. A layer that isn't a slot is a violation | `@not-focusable: minus` |
 | `@select-on-focus` | Its field selects all of its text when it gets the focus, with a key or with a click, so typing replaces it. The next click places the cursor | That copy selects it. Only on a `@text-field` | `count @select-on-focus` |
-| `@focused` or `@focused: <number token>` | The variant `focused` of a `@text-field` is drawn while it has the focus, and it isn't a parameter. The token has the milliseconds of the change. With `@focused: state = typing`, it is that variant (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@focused: motion.fast` |
+| `@focused` or `@focused: <number token>` | The variant `focused` of a `@text-field` is drawn while it has the focus, and it isn't a parameter. The token has the milliseconds of the change. With `@focused: state = typing`, it is that variant, and `@focused: state = typing \| motion.fast` says both (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@focused: motion.fast` |
 | `@error: <text>` | The variant `error` of a `@text-field` is drawn while its parameter `error`, the message that `<text>` shows, isn't null. With `@error: supporting \| state = wrong`, it is that variant (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@error: supporting` |
 | `@scaled: <property> = <value>` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy (see [Calendars](#calendars)) | A violation: it says how the component is generated | `@scaled: size = compact` |
 | `@key: <key> = <action>`, one line for each key | A key does that while its field has the focus, before its own handling. The keys are `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `enter`, `escape`, `tab` and `shift-tab`; the actions are `increment` and `decrement`, which step the number of the field by one between `minValue` and `maxValue`, `next` and `previous`, which move the focus, `submit`, which calls `onSubmit`, and `dismiss`, which calls `onDismiss`. Another key or action, a key twice, `@key: enter` with `@enter`, or a component that isn't a `@text-field` is a violation | The same, for that copy only, over the keys of its main. `submit` clicks the button of the board, as `@enter: submit` | `@key: arrow-up = increment` |
@@ -1120,19 +1121,21 @@ place of the marks that say the same thing there, and a design without Blueprint
 
 | Blueprint | As the mark |
 |---|---|
-| `text` fixed, with its key and its data, or data | `@string`, `@plural`, `@data` |
-| `room`: the lines, and ellipsis, smaller or only its icon | `@lines`, `@shrink`, `@collapse` |
+| `text` fixed, with its key and its data, or data. A fixed one that the app chooses among several | `@string`, `@plural`, `@data`. With `chosen`, `@data` and `@string` together |
+| `room`: the lines, and ellipsis, smaller or only its icon | `@lines`, `@shrink`, `@collapse`. The token of `@shrink` is its `smallest`, or else the smallest typography of the design |
 | `click` to a screen of any file, an action or a link | `@navigate`, `@action`. A link is `@action: opens <url>`: the app opens it |
 | `click` as a button, a tab, a checkbox, a radio or a switch | `@clickable: <role>`, a button without it |
+| `click` that leaves the app, and the screen that it comes back to | `@external: <where>`, with the `@navigate` of that screen |
+| `click` to a screen that isn't drawn yet | `@missing` or `@missing: <screen>` |
 | `click` taken away in a copy | `@not-clickable` |
-| `field`: the type, the text and the variant of the error, the variant of the focus, select all | `@text-field`, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value>`, `@select-on-focus` |
-| `keyboard`: starts here, Enter, the arrows step, Tab skips it | `@focus: start`, `@enter`, `@key`, `@not-focusable` |
-| `effects`, `scroll`, `calendar`, `responsive` | `@spin` and `@glow`, `@scroll`, `@calendar`, `@scaled` |
+| `field`: the type, the text and the variant of the error, the variant of the focus and the token of the time of its change, select all | `@text-field`, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value> \| <number token>`, `@select-on-focus` |
+| `keyboard`: starts here, Enter, the arrows step, what each other key does, Tab skips it | `@focus: start`, `@enter`, `@key`, `@not-focusable` |
+| `effects`, `scroll`, `calendar`, `responsive` | `@spin` and `@glow`, `@scroll`, `@calendar`, `@scaled`. The glow `shadow` of a component is `@shadow-from-image` |
 | `list` | `[]` at the end of the name |
 | `native` with Material | `@material`, with the component that its clicks and its lists say |
 | `custom` | The mark of `customMarks` with that name, as `@route-map` for `Route map`, or else `@codegen: skip` |
-| `navigation`, `systemBar` | `@navigation`, and `@status-bar`, `@navigation-bar` or `@bar-inset`, which need no `customMarks` |
-| `screen`: its name, size, kind, state, title, outside, under construction | The name of the board, as `Orders · Paid (dialog) [wide]`, with `@state`, `@title`, `@entry` and `@under-construction` |
+| `navigation`, `notice`, `systemBar` | `@navigation`, `@under-construction` in the component that is the notice, and `@status-bar`, `@navigation-bar` or `@bar-inset`, which need no `customMarks` |
+| `screen`: its name, size, kind, state, title, outside, under construction | The name of the board, as `Orders · Paid (dialog) [wide]` or `Menu (drawer) [narrow]`, with `@state`, `@title`, `@entry` or `@entry: <text>`, and `@under-construction` |
 | `description` | Nothing: it is free text |
 
 - **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
@@ -1147,10 +1150,9 @@ place of the marks that say the same thing there, and a design without Blueprint
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
   as the keyboard of an email, and a fault that `strict()` fails with if it is lost.
-- **Only marks.** Blueprint has nothing for `@external`, `@missing`, `@shadow-from-image`, the token of
-  `@focused` and of `@shrink`, which is the smallest typography of the design, the keys that aren't the
-  arrows that step, the `@under-construction` of the component with the notice, nor the `(drawer)` of
-  the name of a panel. They stay as marks.
+- **No mark is needed.** Blueprint says all that the marks say, so a design can have none. A board named
+  `(drawer)` that Blueprint opens as a `panel`, as its first version had no drawer, is still a drawer,
+  with a warning: choose `drawer`.
 
 ### Calendars
 

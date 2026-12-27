@@ -8,6 +8,11 @@
   as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
   rest, with its translations as `values-<language>`. Data that can't be read is an error with its
   layer, and what the code can't do is a warning, or a fault with `strict()`
+- Penpot Blueprint says what only the marks said: the clicks that leave the app or go to a screen that
+  isn't drawn yet, the strings that the app chooses, the token of the smallest size of a text and of the
+  time of the change of a field, what each key does, the shadow with the color of a picture, the notice
+  of the screens under construction, the drawers, and what opens a screen from outside
+- `@focused: state = typing | motion.fast` says the variant and the time of its change together
 - a bare `@clickable` on a copy of a component marked as `@clickable: button` is the click of that
   button, instead of a fault
 - `@focused: state = typing` and `@error: supporting | state = wrong` say which variants a field has

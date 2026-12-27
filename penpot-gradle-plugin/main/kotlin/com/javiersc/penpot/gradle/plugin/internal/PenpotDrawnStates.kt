@@ -129,10 +129,7 @@ private constructor(
                 else {
                     val variant: PenpotStateVariant? = marks.focusedVariant
                     value(
-                        PenpotMarks.mark(
-                            PenpotMarks.Focused,
-                            variant?.value ?: marks.focusedDuration,
-                        ),
+                        PenpotMarks.mark(PenpotMarks.Focused, marks.focusedChange),
                         variant?.drawn ?: Focused,
                         variant?.property,
                     )

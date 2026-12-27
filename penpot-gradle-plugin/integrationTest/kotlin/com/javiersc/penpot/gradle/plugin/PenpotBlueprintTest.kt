@@ -4,6 +4,7 @@ import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignFolder
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -32,14 +33,32 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
     fun `a design with Blueprint and no marks generates the same as with the marks 1`() {
         val expected: Map<String, String> = generated(marked)
         val blueprint: Map<String, String> = BlueprintVersion(marked).files()
-        // Only the notice of the screens under construction, which Blueprint doesn't have
-        Regex("@[a-z-]+")
-            .findAll(blueprint.values.joinToString())
-            .map { it.value }
-            .toSet()
-            .shouldBe(setOf("@under-construction"))
+        Regex("@[a-z-]+").findAll(blueprint.values.joinToString()).toList().shouldBeEmpty()
         generated(blueprint).shouldBe(expected)
         expected.shouldContainKey("resources/values/strings.xml")
+    }
+
+    @Test
+    fun `what goes nowhere, what the app chooses and what shrinks generate the same 1`() {
+        val library: String =
+            marked
+                .getValue(SampleFileId)
+                .replace("message @string: notice.soon", "message @data @string: notice.soon")
+                .replace("@under-construction", "@under-construction\\n@shrink: title = type.body")
+        val screens: String =
+            marked
+                .getValue(ScreensFileId)
+                .replace("\"name\": \"back\"", "\"name\": \"back @external: Help center\"")
+                .replace("link @navigate: Trips", "link @missing: Refunds")
+                .replace("@entry", "@entry: A link of an email")
+        val files: Map<String, String> = mapOf(SampleFileId to library, ScreensFileId to screens)
+        val blueprint: Map<String, String> = BlueprintVersion(files).files()
+        Regex("@[a-z-]+").findAll(blueprint.values.joinToString()).toList().shouldBeEmpty()
+        val expected: Map<String, String> = generated(files)
+        generated(blueprint).shouldBe(expected)
+        // They change what is generated, so the two are not equal because nobody reads them
+        val all: String = expected.values.joinToString("\n")
+        listOf("Refunds", "Help center", "minFontSize").forEach { all.shouldContain(it) }
     }
 
     @Test

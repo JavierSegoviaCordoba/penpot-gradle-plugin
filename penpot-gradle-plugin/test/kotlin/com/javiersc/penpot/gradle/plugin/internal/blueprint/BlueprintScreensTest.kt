@@ -55,6 +55,9 @@ internal class BlueprintScreensTest {
                 """{"name": "Share (dialog) [wide]", "size": "wide", "opens": "dialog"}""",
             )
             .shouldBe("Share (dialog) [wide]")
+        nameOf("Menu", """{"name": "Menu", "size": "narrow", "opens": "drawer"}""")
+            .shouldBe("Menu (drawer) [narrow]")
+        // The first version of Blueprint had no drawer
         nameOf("Menu (drawer) [narrow]", """{"name": "Menu", "size": "narrow", "opens": "panel"}""")
             .shouldBe("Menu (drawer) [narrow]")
         nameOf("Trips", """{"name": "Trips", "size": "both", "opens": "page"}""", width = 390)
@@ -76,6 +79,12 @@ internal class BlueprintScreensTest {
                     "outside": true, "underConstruction": true}""",
             )
             .shouldBe("Orders [wide] @title: My orders @entry @under-construction")
+        nameOf(
+                "Orders",
+                """{"name": "Orders", "size": "wide", "opens": "page",
+                    "outside": "A link of an email", "underConstruction": true}""",
+            )
+            .shouldBe("Orders [wide] @entry: A link of an email @under-construction")
         // What the board says with its marks is of the past
         nameOf(
                 "Orders [wide] @under-construction",
@@ -84,9 +93,79 @@ internal class BlueprintScreensTest {
             .shouldBe("Orders [wide]")
     }
 
+    @Test
+    fun `a panel whose board says that it is a drawer is told 1`() {
+        fun notes(opens: String): List<BlueprintNote> =
+            design(
+                    "shop" to
+                        file(
+                            "Shop",
+                            listOf(
+                                board(
+                                    "menu",
+                                    "Menu (drawer) [narrow]",
+                                    says =
+                                        screen(
+                                            """{"name": "Menu", "size": "narrow", "opens": "$opens"}"""
+                                        ),
+                                )
+                            ),
+                        )
+                )
+                .notes
+        notes("drawer").shouldBeEmpty()
+        val note: BlueprintNote = notes("panel").single()
+        note.isFault.shouldBe(false)
+        note.message.shouldBe(
+            "`screen.opens` is `panel`, and the name of its board says that it is a drawer, so it " +
+                "opens at the start side: choose `drawer`, or take `(drawer)` out of its name"
+        )
+    }
+
     // endregion
 
     // region clicks
+
+    @Test
+    fun `a click leaves the app, or goes to a screen that isn't drawn 1`() {
+        val back = """{"id": "trips", "name": "Trips"}"""
+        val link: Layer =
+            board("link", "link", says = click("""{"kind": "missing", "name": "Refunds"}"""))
+        val design: BlueprintDesign =
+            design(
+                library(Component(link, "Link")),
+                shop(
+                    board(
+                        "help",
+                        "help @external: Old place",
+                        says =
+                            click("""{"kind": "outside", "name": "Help center", "back": $back}"""),
+                    ),
+                    text(
+                        "terms",
+                        "terms",
+                        "Terms",
+                        says = click("""{"kind": "outside", "name": "Terms"}"""),
+                    ),
+                    board("refund", "refund", says = click("""{"kind": "missing"}""")),
+                    board("late", "late", says = click("""{"kind": "outside", "name": ""}""")),
+                    copy("same", "same", link),
+                    copy(
+                        "own",
+                        "own",
+                        link,
+                        says = click("""{"kind": "outside", "name": "Bank"}"""),
+                    ),
+                ),
+            )
+        design.name("help").shouldBe("help @external: Help center @navigate: Trips")
+        design.name("terms").shouldBe("terms @external: Terms")
+        design.name("refund").shouldBe("refund @missing")
+        design.annotation("link").shouldBe("@clickable: button\n@missing: Refunds")
+        design.name("same").shouldBe("same")
+        design.name("own").shouldBe("own @external: Bank")
+        design.notes.map { it.layer }.shouldContainExactly("Home [wide] > late")
+    }
 
     @Test
     fun `a click goes to the board that it says, of any file, whatever its name is 1`() {
@@ -327,6 +406,43 @@ internal class BlueprintScreensTest {
             .map { it.layer }
             .distinct()
             .shouldContainExactlyInAnyOrder("Home [wide] > e", "Home [wide] > f")
+    }
+
+    @Test
+    fun `the app chooses a text among several strings, also in the copies 1`() {
+        fun chosen(key: String): Map<String, String> =
+            mapOf("text" to """{"kind": "fixed", "key": "$key", "chosen": true}""")
+        val chip: Layer =
+            board("chip", "chip", text("label", "label", "Paid", says = chosen("status.paid")))
+        val design: BlueprintDesign =
+            design(
+                library(Component(chip, "Chip")),
+                shop(
+                    text("a", "a @string", "Paid", says = chosen("")),
+                    copy("same", "same", chip),
+                    copy(
+                        "other",
+                        "other",
+                        chip,
+                        changes = mapOf("label" to Change(words = "Day 2")),
+                    ),
+                    copy(
+                        "own",
+                        "own",
+                        chip,
+                        changes =
+                            mapOf(
+                                "label" to Change(words = "Refunded", says = chosen("status.back"))
+                            ),
+                    ),
+                ),
+            )
+        design.name("a").shouldBe("a @data @string")
+        design.name("label").shouldBe("label @data @string: status.paid")
+        design.name("same-label").shouldBe("label @data @string: status.paid")
+        design.name("other-label").shouldBe("label @data @string")
+        design.name("own-label").shouldBe("label @data @string: status.back")
+        design.notes.shouldBeEmpty()
     }
 
     @Test

@@ -4,6 +4,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -119,7 +121,102 @@ internal class BlueprintPartReaderTest {
     }
 
     @Test
+    fun `it reads a click that leaves the app, or goes to what isn't drawn 1`() {
+        read(
+                BlueprintKey.Click,
+                """{"kind": "outside", "name": "Help center", "as": "tab",
+                    "back": {"id": "b-1", "name": "Trips", "file": "f"}}""",
+            )
+            .shouldBe(
+                BlueprintClick.Outside(
+                    name = "Help center",
+                    back = BlueprintClick.Screen("b-1", "Trips"),
+                    role = PenpotClickable.Tab,
+                )
+            )
+        read(BlueprintKey.Click, """{"kind": "outside", "name": "Terms"}""")
+            .shouldBe(BlueprintClick.Outside("Terms"))
+        // The window writes it before somebody says where to
+        read(BlueprintKey.Click, """{"kind": "outside", "name": ""}""")
+            .shouldBe(BlueprintClick.Undecided())
+        read(BlueprintKey.Click, """{"kind": "missing", "name": "Refunds"}""")
+            .shouldBe(BlueprintClick.Missing("Refunds"))
+        read(BlueprintKey.Click, """{"kind": "missing"}""").shouldBe(BlueprintClick.Missing())
+    }
+
+    @Test
+    fun `it reads what else the marks said 1`() {
+        read(BlueprintKey.Text, """{"kind": "fixed", "key": "status.paid", "chosen": true}""")
+            .shouldBe(BlueprintText.Fixed("status.paid", isChosen = true))
+        read(
+                BlueprintKey.Room,
+                """{"lines": 1, "tooLong": "shrink", "smallest": "type.small"}""",
+            )
+            .shouldBe(BlueprintRoom(1, BlueprintRoom.TooLong.Shrink, "type.small"))
+        read(
+                BlueprintKey.Field,
+                """{"type": "text", "focusedVariant": "state = typing",
+                    "duration": "motion.fast"}""",
+            )
+            .shouldBe(
+                BlueprintField(
+                    BlueprintField.Type.Text,
+                    focusedVariant = "state = typing",
+                    duration = "motion.fast",
+                )
+            )
+        read(
+                BlueprintKey.Keyboard,
+                """{"keys": {"arrowRight": "increment", "shiftTab": "previous",
+                    "escape": "dismiss"}}""",
+            )
+            .shouldBe(
+                BlueprintKeyboard(
+                    keys =
+                        mapOf(
+                            PenpotKey.ArrowRight to PenpotKeyAction.Increment,
+                            PenpotKey.ShiftTab to PenpotKeyAction.Previous,
+                            PenpotKey.Escape to PenpotKeyAction.Dismiss,
+                        )
+                )
+            )
+        read(BlueprintKey.Effects, """{"glow": "shadow"}""")
+            .shouldBe(BlueprintEffects(hasShadowOfPicture = true))
+        read(BlueprintKey.Notice, "\"underConstruction\"").shouldBe(BlueprintNotice)
+        read(
+                BlueprintKey.Screen,
+                """{"name": "Menu", "size": "narrow", "opens": "drawer",
+                    "outside": "A notification"}""",
+            )
+            .shouldBe(
+                BlueprintScreen(
+                    name = "Menu",
+                    size = BlueprintScreen.Size.Narrow,
+                    opens = BlueprintScreen.Opens.Drawer,
+                    isOpenedFromOutside = true,
+                    opener = "A notification",
+                )
+            )
+    }
+
+    @Test
     fun `it says why a value can't be read 1`() {
+        fault(BlueprintKey.Keyboard, """{"keys": {"space": "next"}}""")
+            .shouldBe(
+                "`keys` has `space`, and it can only have `arrowUp` or `arrowDown` or " +
+                    "`arrowLeft` or `arrowRight` or `enter` or `escape` or `tab` or `shiftTab`"
+            )
+        fault(BlueprintKey.Keyboard, """{"keys": {"tab": "jump"}}""")
+            .shouldBe(
+                "`keys.tab` is `jump`, and it has to be `increment` or `decrement` or `next` or " +
+                    "`previous` or `submit` or `dismiss`"
+            )
+        fault(
+                BlueprintKey.Screen,
+                """{"name": "Trips", "size": "wide", "opens": "page",
+            "outside": false}""",
+            )
+            .shouldBe("`outside` is false, and it can only be true: without it, it is false")
         fault(BlueprintKey.Room, """{"lines": 0, "tooLong": "ellipsis"}""")
             .shouldBe("`lines` is 0, and it has to be a whole number from 1")
         fault(BlueprintKey.Room, """{"lines": 1, "tooLong": "cut"}""")

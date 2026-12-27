@@ -62,6 +62,21 @@ internal class BlueprintValue(private val json: JsonElement, private val path: S
         (json as? JsonObject)?.mapValues { (key, item) -> BlueprintValue(item, at(key)) }
             ?: fail("is $json, and it has to be an object")
 
+    /** What [value] reads of each one of the [options] that there are, which have a [name]. */
+    fun <K, V> mapOf(
+        options: Iterable<K>,
+        name: (K) -> String,
+        value: (BlueprintValue) -> V,
+    ): Map<K, V> =
+        map().entries.associate { (key, item) ->
+            val option: K =
+                options.firstOrNull { name(it) == key }
+                    ?: fail(
+                        "has `$key`, and it can only have ${options.joinToString(" or ") { "`${name(it)}`" }}"
+                    )
+            option to value(item)
+        }
+
     fun fields(): Fields = Fields(map())
 
     private fun at(key: String): String = if (path.isEmpty()) key else "$path.$key"

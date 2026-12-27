@@ -4,6 +4,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 
 /** Each thing that Penpot Blueprint says of a layer, by the [key] that has it in the layer. */
 internal enum class BlueprintKey(val key: String) {
@@ -21,6 +23,7 @@ internal enum class BlueprintKey(val key: String) {
     Calendar("calendar"),
     Custom("custom"),
     Navigation("navigation"),
+    Notice("notice"),
     SystemBar("systemBar"),
     Responsive("responsive"),
     Description("description"),
@@ -32,9 +35,15 @@ internal sealed interface BlueprintPart
 /** If a text is fixed, and so a string of the app, or data. */
 internal sealed interface BlueprintText : BlueprintPart {
 
-    /** It says the string [key], empty until somebody chooses it, with its [pieces] in order. */
-    data class Fixed(val key: String, val pieces: List<BlueprintPiece> = emptyList()) :
-        BlueprintText
+    /**
+     * It says the string [key], empty until somebody chooses it, with its [pieces] in order. If it
+     * [isChosen], it is one of several strings, and the app says which one.
+     */
+    data class Fixed(
+        val key: String,
+        val pieces: List<BlueprintPiece> = emptyList(),
+        val isChosen: Boolean = false,
+    ) : BlueprintText
 
     data class Data(val name: String) : BlueprintText
 }
@@ -47,8 +56,15 @@ internal data class BlueprintPiece(
     val hasLook: Boolean = false,
 )
 
-/** The most [lines] of a text, and what happens when it needs more. */
-internal data class BlueprintRoom(val lines: Int, val tooLong: TooLong) : BlueprintPart {
+/**
+ * The most [lines] of a text, and what happens when it needs more. A text that shrinks does it down
+ * to the typography token [smallest], or to the smallest one of the design without it.
+ */
+internal data class BlueprintRoom(
+    val lines: Int,
+    val tooLong: TooLong,
+    val smallest: String? = null,
+) : BlueprintPart {
 
     enum class TooLong(val value: String) {
         Ellipsis("ellipsis"),
@@ -79,6 +95,17 @@ internal sealed interface BlueprintClick : BlueprintPart {
 
     data class Link(val url: String, override val role: PenpotClickable? = null) : BlueprintClick
 
+    /** It leaves the app to the place [name], and comes [back] to a screen, or it doesn't. */
+    data class Outside(
+        val name: String,
+        val back: Screen? = null,
+        override val role: PenpotClickable? = null,
+    ) : BlueprintClick
+
+    /** It goes to a screen that isn't drawn yet, with its [name] if somebody has said it. */
+    data class Missing(val name: String? = null, override val role: PenpotClickable? = null) :
+        BlueprintClick
+
     /** Nobody has said it yet. */
     data class Undecided(override val role: PenpotClickable? = null) : BlueprintClick
 }
@@ -98,6 +125,8 @@ internal data class BlueprintScreen(
     val title: String? = null,
     val state: String? = null,
     val isOpenedFromOutside: Boolean = false,
+    /** What opens it from outside, if somebody has said it. */
+    val opener: String? = null,
     val isUnderConstruction: Boolean = false,
 ) : BlueprintPart {
 
@@ -112,16 +141,21 @@ internal data class BlueprintScreen(
         Dialog("dialog"),
         Sheet("sheet"),
         Panel("panel"),
+        Drawer("drawer"),
         Menu("menu"),
     }
 }
 
-/** What a person writes in, with the layer of its [error] and the variants that draw it. */
+/**
+ * What a person writes in, with the layer of its [error] and the variants that draw it, whose
+ * change takes the milliseconds of the token [duration].
+ */
 internal data class BlueprintField(
     val type: Type,
     val error: String? = null,
     val focusedVariant: String? = null,
     val errorVariant: String? = null,
+    val duration: String? = null,
     val selectsAll: Boolean = false,
 ) : BlueprintPart {
 
@@ -144,12 +178,16 @@ internal data class BlueprintKeyboard(
     val enter: PenpotEnter? = null,
     val arrowsStep: Boolean = false,
     val tabSkips: Boolean = false,
+    /** What other keys do. */
+    val keys: Map<PenpotKey, PenpotKeyAction> = emptyMap(),
 ) : BlueprintPart
 
 internal data class BlueprintEffects(
     val spins: Boolean = false,
     val glow: PenpotGlow? = null,
     val appears: Appears? = null,
+    /** The shadow of a whole component has the color of its picture. */
+    val hasShadowOfPicture: Boolean = false,
 ) : BlueprintPart {
 
     enum class Appears(val value: String) {
@@ -177,6 +215,9 @@ internal data class BlueprintCalendar(val view: PenpotCalendarView) : BlueprintP
 internal data class BlueprintCustom(val name: String) : BlueprintPart
 
 internal data object BlueprintNavigation : BlueprintPart
+
+/** The component that the screens under construction show in the place of what isn't made. */
+internal data object BlueprintNotice : BlueprintPart
 
 internal enum class BlueprintSystemBar(val value: String) : BlueprintPart {
     Status("status"),

@@ -56,7 +56,7 @@ internal class BlueprintCopyLowering(
         val ofComponent: BlueprintClick? = seen.findInherited<BlueprintClick>()
         val role: PenpotClickable? = ofComponent?.roleOrButton ?: component.role
         if (BlueprintKey.Click !in seen.own) {
-            // The annotation of a component only says the screen that its copies go to
+            // The annotation of a component doesn't say what the app does
             val isSaid: Boolean =
                 ofComponent == null || clicks.isOfMain(ofComponent) || component.hasOwnLink
             if (!isSaid) edit.add(clicks.destination(ofComponent, place.layer))

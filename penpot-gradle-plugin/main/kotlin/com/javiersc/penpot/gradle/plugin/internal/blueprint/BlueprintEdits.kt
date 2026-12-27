@@ -131,4 +131,6 @@ internal class BlueprintEdits(
 internal class BlueprintAnnotations(private val edits: List<BlueprintEdit>) {
 
     fun add(mark: BlueprintMark): Unit = edits.forEach { it.add(mark) }
+
+    fun drop(isDropped: (String) -> Boolean): Unit = edits.forEach { it.drop(isDropped) }
 }

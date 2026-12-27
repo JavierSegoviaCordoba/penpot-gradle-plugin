@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignJson
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFocusedChange
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyBinding
@@ -26,7 +27,7 @@ internal class BlueprintPartMarks(
         when (part) {
             is BlueprintField -> field(part, place)
             is BlueprintKeyboard -> keyboard(part)
-            is BlueprintEffects -> effects(part)
+            is BlueprintEffects -> effects(part, place)
             is BlueprintScroll ->
                 if (part == BlueprintScroll.Vertical) emptyList()
                 else listOf(BlueprintMark(PenpotMarks.Scroll, PenpotScroll.Horizontal.value))
@@ -39,6 +40,7 @@ internal class BlueprintPartMarks(
                     .orEmpty()
             is BlueprintCustom -> listOf(custom(part, place))
             is BlueprintNavigation -> listOf(BlueprintMark(PenpotMarks.Navigation))
+            is BlueprintNotice -> listOf(BlueprintMark(PenpotMarks.UnderConstruction))
             is BlueprintSystemBar -> listOf(BlueprintMark(systemBar(part)))
             is BlueprintClick,
             is BlueprintDescription,
@@ -68,7 +70,9 @@ internal class BlueprintPartMarks(
         val error: PenpotStateVariant? = field.errorVariant?.let { variant(it, place) }
         return listOfNotNull(
             BlueprintMark(PenpotMarks.TextField, type.value),
-            focused?.let { BlueprintMark(PenpotMarks.Focused, it.value) },
+            focused?.let {
+                BlueprintMark(PenpotMarks.Focused, PenpotFocusedChange(it, field.duration).value)
+            },
             error
                 ?.takeIf { field.error != null }
                 ?.let {
@@ -95,6 +99,13 @@ internal class BlueprintPartMarks(
                     "layer has its message: choose its `error` too",
             )
         }
+        if (field.duration != null && field.focusedVariant == null) {
+            problems.fault(
+                place,
+                "`field.duration` says that `${field.duration}` is the time of its change, but not " +
+                    "how the field is drawn while it is written in: choose its `focusedVariant` too",
+            )
+        }
         if (field.type in WithKeyboard) {
             problems.warning(
                 place,
@@ -105,23 +116,30 @@ internal class BlueprintPartMarks(
 
     /** All but `tabSkips`, which is said around the layer. */
     private fun keyboard(keyboard: BlueprintKeyboard): List<BlueprintMark> {
-        val keys: List<PenpotKeyBinding> =
-            if (!keyboard.arrowsStep) emptyList()
+        val arrows: Map<PenpotKey, PenpotKeyAction> =
+            if (!keyboard.arrowsStep) emptyMap()
             else
-                listOf(
-                    PenpotKeyBinding(PenpotKey.ArrowUp, PenpotKeyAction.Increment),
-                    PenpotKeyBinding(PenpotKey.ArrowDown, PenpotKeyAction.Decrement),
+                mapOf(
+                    PenpotKey.ArrowUp to PenpotKeyAction.Increment,
+                    PenpotKey.ArrowDown to PenpotKeyAction.Decrement,
                 )
+        // What one key says is more precise than what all the arrows do
+        val keys: List<PenpotKeyBinding> =
+            (arrows + keyboard.keys).map { (key, action) -> PenpotKeyBinding(key, action) }
         return listOfNotNull(
             BlueprintMark(PenpotMarks.Focus, "start").takeIf { keyboard.startsHere },
             keyboard.enter?.let { BlueprintMark(PenpotMarks.Enter, it.value) },
         ) + keys.map { BlueprintMark(PenpotMarks.Key, it.value) }
     }
 
-    private fun effects(effects: BlueprintEffects): List<BlueprintMark> =
+    private fun effects(effects: BlueprintEffects, place: BlueprintPlace): List<BlueprintMark> =
         listOfNotNull(
             BlueprintMark(PenpotMarks.Spin).takeIf { effects.spins },
             effects.glow?.let { BlueprintMark(PenpotMarks.Glow, it.value) },
+            // The copies have the one of their component
+            BlueprintMark(PenpotMarks.ShadowFromImage).takeIf {
+                effects.hasShadowOfPicture && place.kind == BlueprintPlace.Kind.Main
+            },
         )
 
     private fun variant(written: String, place: BlueprintPlace): PenpotStateVariant? =
@@ -199,7 +217,7 @@ internal class BlueprintPartMarks(
             part: BlueprintPart?,
             customMarks: Set<String>,
         ): Set<String> =
-            // Where a click goes can be said with a mark that Blueprint doesn't have, as `@missing`
+            // Until somebody decides it in Blueprint, a mark can say where a click goes
             if (part is BlueprintClick.Undecided) setOf(PenpotMarks.Clickable)
             else keys(key, customMarks)
 
@@ -218,12 +236,14 @@ internal class BlueprintPartMarks(
                     )
                 BlueprintKey.Keyboard ->
                     setOf(PenpotMarks.Focus, PenpotMarks.Enter, PenpotMarks.Key)
-                BlueprintKey.Effects -> setOf(PenpotMarks.Spin, PenpotMarks.Glow)
+                BlueprintKey.Effects ->
+                    setOf(PenpotMarks.Spin, PenpotMarks.Glow, PenpotMarks.ShadowFromImage)
                 BlueprintKey.Native -> setOf(PenpotMarks.Material)
                 BlueprintKey.Calendar -> setOf(PenpotMarks.Calendar)
                 BlueprintKey.Custom ->
                     customMarks - PenpotScreenReferences.BarMarks + PenpotMarks.Codegen
                 BlueprintKey.Navigation -> setOf(PenpotMarks.Navigation)
+                BlueprintKey.Notice -> setOf(PenpotMarks.UnderConstruction)
                 BlueprintKey.SystemBar -> PenpotScreenReferences.BarMarks
                 BlueprintKey.Responsive -> setOf(PenpotMarks.Scaled)
                 BlueprintKey.List,

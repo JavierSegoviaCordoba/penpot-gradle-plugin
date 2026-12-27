@@ -4,6 +4,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 
 /**
  * Reads each part of a layer with the format of Penpot Blueprint:
@@ -13,6 +15,9 @@ internal object BlueprintPartReader {
 
     /** The name of a piece of a text, as `count` or `pickup_point`. */
     private val Name: Regex = Regex("[a-zA-Z][a-zA-Z0-9_]*")
+
+    /** The glow of a component whose whole shadow has the color of its picture. */
+    private const val ShadowGlow: String = "shadow"
 
     fun read(key: BlueprintKey, value: BlueprintValue): BlueprintPart =
         when (key) {
@@ -38,6 +43,10 @@ internal object BlueprintPartReader {
                 value.yes()
                 BlueprintNavigation
             }
+            BlueprintKey.Notice -> {
+                value.option(listOf("underConstruction")) { it }
+                BlueprintNotice
+            }
             BlueprintKey.SystemBar -> value.option(BlueprintSystemBar.entries) { it.value }
             BlueprintKey.Responsive ->
                 value.fields().run { only(BlueprintResponsive(get("variant").string())) }
@@ -52,6 +61,7 @@ internal object BlueprintPartReader {
                         BlueprintText.Fixed(
                             key = get("key").string(),
                             pieces = find("pieces")?.list().orEmpty().map(::piece),
+                            isChosen = find("chosen")?.yes() == true,
                         )
                     else -> BlueprintText.Data(get("name").string())
                 }
@@ -86,6 +96,7 @@ internal object BlueprintPartReader {
                 BlueprintRoom(
                     lines = get("lines").count(),
                     tooLong = get("tooLong").option(BlueprintRoom.TooLong.entries) { it.value },
+                    smallest = find("smallest")?.words(),
                 )
             )
         }
@@ -96,23 +107,40 @@ internal object BlueprintPartReader {
                 find("as")?.option(PenpotClickable.entries.filter { it.value != null }) {
                     it.value.orEmpty()
                 }
-            val kinds: List<String> = listOf("screen", "action", "link", "undecided")
+            val kinds: List<String> =
+                listOf("screen", "action", "link", "outside", "missing", "undecided")
             val click: BlueprintClick =
                 when (get("kind").option(kinds) { it }) {
-                    "screen" -> {
-                        // Its board says the screen, so its file isn't needed to find it
-                        find("file")?.string()
-                        BlueprintClick.Screen(get("id").string(), get("name").string(), role)
-                    }
+                    "screen" -> screenOf(role)
                     "action" -> BlueprintClick.Action(get("description").string(), role)
                     "link" -> BlueprintClick.Link(get("url").string(), role)
+                    "outside" -> {
+                        val back: BlueprintClick.Screen? =
+                            find("back")?.fields()?.run { only(screenOf(role = null)) }
+                        // Until somebody says where to, nobody has decided it
+                        get("name")
+                            .string()
+                            .ifBlank { null }
+                            ?.let {
+                                BlueprintClick.Outside(it, back, role)
+                            } ?: BlueprintClick.Undecided(role)
+                    }
+                    "missing" ->
+                        BlueprintClick.Missing(find("name")?.string()?.ifBlank { null }, role)
                     else -> BlueprintClick.Undecided(role)
                 }
             only(click)
         }
 
+    /** The screen of a click. Its board says it, so its file isn't needed to find it. */
+    private fun BlueprintValue.Fields.screenOf(role: PenpotClickable?): BlueprintClick.Screen {
+        find("file")?.string()
+        return BlueprintClick.Screen(get("id").string(), get("name").string(), role)
+    }
+
     private fun screen(value: BlueprintValue): BlueprintScreen =
         value.fields().run {
+            val outside: BlueprintValue? = find("outside")
             only(
                 BlueprintScreen(
                     name = get("name").words(),
@@ -120,7 +148,8 @@ internal object BlueprintPartReader {
                     opens = get("opens").option(BlueprintScreen.Opens.entries) { it.value },
                     title = find("title")?.string()?.ifBlank { null },
                     state = find("state")?.string()?.ifBlank { null },
-                    isOpenedFromOutside = find("outside")?.yes() == true,
+                    isOpenedFromOutside = outside != null && (outside.isText || outside.yes()),
+                    opener = outside?.takeIf { it.isText }?.words(),
                     isUnderConstruction = find("underConstruction")?.yes() == true,
                 )
             )
@@ -134,6 +163,7 @@ internal object BlueprintPartReader {
                     error = find("error")?.string()?.ifBlank { null },
                     focusedVariant = find("focusedVariant")?.string()?.ifBlank { null },
                     errorVariant = find("errorVariant")?.string()?.ifBlank { null },
+                    duration = find("duration")?.words(),
                     selectsAll = find("selectAll")?.yes() == true,
                 )
             )
@@ -147,16 +177,32 @@ internal object BlueprintPartReader {
                     enter = find("enter")?.option(PenpotEnter.entries) { it.value },
                     arrowsStep = find("arrowsStep")?.yes() == true,
                     tabSkips = find("tabSkips")?.yes() == true,
+                    keys =
+                        find("keys")
+                            ?.mapOf(PenpotKey.entries, ::nameOf) { does ->
+                                does.option(PenpotKeyAction.entries) { it.value }
+                            }
+                            .orEmpty(),
                 )
             )
         }
 
+    /** The name of a [key] in Blueprint, as `arrowUp` for `arrow-up`. */
+    private fun nameOf(key: PenpotKey): String =
+        key.value
+            .split("-")
+            .joinToString("") { it.replaceFirstChar(Char::uppercase) }
+            .replaceFirstChar(Char::lowercase)
+
     private fun effects(value: BlueprintValue): BlueprintEffects =
         value.fields().run {
+            val glow: String? =
+                find("glow")?.option(PenpotGlow.entries.map { it.value } + ShadowGlow) { it }
             only(
                 BlueprintEffects(
                     spins = find("spins")?.yes() == true,
-                    glow = find("glow")?.option(PenpotGlow.entries) { it.value },
+                    glow = PenpotGlow.entries.firstOrNull { it.value == glow },
+                    hasShadowOfPicture = glow == ShadowGlow,
                     appears =
                         find("appears")?.option(BlueprintEffects.Appears.entries) { it.value },
                 )

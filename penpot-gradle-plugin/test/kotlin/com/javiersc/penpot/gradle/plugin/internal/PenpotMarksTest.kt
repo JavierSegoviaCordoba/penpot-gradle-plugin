@@ -416,6 +416,18 @@ internal class PenpotMarksTest {
             error.shouldBe("help")
             errorVariant.shouldBe(PenpotStateVariant("state", "wrong"))
         }
+        with(PenpotMarks("@text-field\n@focused: state = typing | motion.fast")) {
+            errors.shouldBeEmpty()
+            focusedVariant.shouldBe(PenpotStateVariant("state", "typing"))
+            focusedDuration.shouldBe("motion.fast")
+            focusedChange.shouldBe("state = typing | motion.fast")
+        }
+        listOf("a = b | c = d", "motion.fast | motion.slow", "state = typing |").forEach { value ->
+            PenpotMarks("@text-field\n@focused: $value")
+                .errors
+                .single()
+                .shouldContain("write `@focused: state = typing | motion.fast`")
+        }
         with(PenpotMarks("@text-field\n@focused: motion.fast\n@error: help")) {
             focusedVariant.shouldBe(null)
             errorVariant.shouldBe(null)

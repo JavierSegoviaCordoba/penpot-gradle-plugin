@@ -698,6 +698,23 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
+    fun `a field says the variant of its focus and the time of the change together 1`() {
+        fun code(mark: String): Map<String, String> {
+            val code: MutableMap<String, String> = mutableMapOf()
+            componentsProject("states", tokens = "states-tokens") { generate ->
+                componentsFile.writeText(
+                    componentsFile.readText().replace("@focused: motion.fast", mark)
+                )
+                generate.generateFiles()
+                generate.report().shouldContain("Violations by rule: 0")
+                listOf("Field", "Password").associateWithTo(code, generate::generated)
+            }
+            return code
+        }
+        code("@focused: state = focused | motion.fast").shouldBe(code("@focused: motion.fast"))
+    }
+
+    @Test
     fun `a copy gives another border to a field, which keeps the ones of its states 1`() {
         val search: String =
             """

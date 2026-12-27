@@ -13,10 +13,7 @@ internal class BlueprintClickMarks(
     /** What a click on [layer] does, or nothing if nobody has decided it. */
     fun destination(click: BlueprintClick, layer: BlueprintLayer): List<BlueprintMark> =
         when (click) {
-            is BlueprintClick.Screen ->
-                reader.find(click.id, layer.file)?.let(screens::navigation)
-                    // Its board isn't in the design: the generation says that it goes nowhere
-                    ?: listOf(BlueprintMark(PenpotMarks.Navigate, screens.plain(click.name)))
+            is BlueprintClick.Screen -> navigation(click, layer)
             is BlueprintClick.Action ->
                 listOf(
                     BlueprintMark(
@@ -26,14 +23,36 @@ internal class BlueprintClickMarks(
                 )
             is BlueprintClick.Link ->
                 listOf(BlueprintMark(PenpotMarks.Action, "opens ${click.url.oneLine()}"))
+            // The link next to it is the one that comes back
+            is BlueprintClick.Outside ->
+                listOf(BlueprintMark(PenpotMarks.External, click.name.oneLine())) +
+                    click.back?.let { navigation(it, layer) }.orEmpty()
+            is BlueprintClick.Missing ->
+                listOf(BlueprintMark(PenpotMarks.Missing, click.name?.oneLine()))
             is BlueprintClick.Undecided -> emptyList()
         }
+
+    private fun navigation(
+        screen: BlueprintClick.Screen,
+        layer: BlueprintLayer,
+    ): List<BlueprintMark> =
+        reader.find(screen.id, layer.file)?.let(screens::navigation)
+            // Its board isn't in the design: the generation says that it goes nowhere
+            ?: listOf(BlueprintMark(PenpotMarks.Navigate, screens.plain(screen.name)))
 
     fun clickable(role: PenpotClickable?): BlueprintMark =
         BlueprintMark(PenpotMarks.Clickable, (role ?: PenpotClickable.Button).value)
 
-    /** If the annotation of a main can say what a click does, which is only to go to a screen. */
-    fun isOfMain(click: BlueprintClick): Boolean = click is BlueprintClick.Screen
+    /** If the annotation of a main can say what a click does: what the app does is of each copy. */
+    fun isOfMain(click: BlueprintClick): Boolean =
+        when (click) {
+            is BlueprintClick.Screen,
+            is BlueprintClick.Outside,
+            is BlueprintClick.Missing -> true
+            is BlueprintClick.Action,
+            is BlueprintClick.Link,
+            is BlueprintClick.Undecided -> false
+        }
 
     fun undecided(place: BlueprintPlace): Unit =
         problems.fault(

@@ -268,7 +268,8 @@ internal class PenpotCopyMarks(layerName: String) {
  * - `@select-on-focus`: its text field selects all of its text when it gets the focus.
  * - `@focused`, or `@focused: motion.fast`: its variant `state=focused` is what its text field
  *   draws while it has the focus, and the number token says how many milliseconds the change takes.
- *   `@focused: state = typing` says another variant. Only on a main.
+ *   `@focused: state = typing` says another variant, and `@focused: state = typing | motion.fast`
+ *   says both. Only on a main.
  * - `@error: <text>`: its variant `state=error` is what its text field draws with an error, whose
  *   message is that text. `@error: <text> | state = wrong` says another variant. Only on a main.
  * - `@key: arrow-up = increment`, a [PenpotKey] and a [PenpotKeyAction]: what a key does while its
@@ -391,6 +392,9 @@ private constructor(
 
     /** The number token with the milliseconds of the change to `focused` or to `error`. */
     val focusedDuration: String?
+
+    /** What `@focused` has written after it. */
+    val focusedChange: String?
 
     /** The variant of `@focused`, if it isn't the one whose value is `focused`. */
     val focusedVariant: PenpotStateVariant?
@@ -566,8 +570,10 @@ private constructor(
         notFocusable = values(NotFocusable).filterNotNull()
         selectOnFocus = values(SelectOnFocus).isNotEmpty()
         focused = values(Focused).isNotEmpty()
-        focusedVariant = PenpotStateVariant.of(values(Focused).firstOrNull())
-        focusedDuration = values(Focused).firstOrNull().takeIf { focusedVariant == null }
+        val change: PenpotFocusedChange? = PenpotFocusedChange.of(values(Focused).firstOrNull())
+        focusedVariant = change?.variant
+        focusedDuration = change?.duration
+        focusedChange = change?.value
         errorVariant = errorVariantOf(values(Error).firstOrNull())
         error =
             values(Error).firstOrNull()?.let {
@@ -697,7 +703,7 @@ private constructor(
                     "the text of a field, so mark the component as a field, or remove it"
         }
         listOfNotNull(
-                mark(Focused, focusedDuration).takeIf { focused },
+                mark(Focused, focusedChange).takeIf { focused },
                 error?.let { mark(Error, it) },
             )
             .filter { !field }
@@ -890,11 +896,18 @@ private constructor(
                             PenpotKeyAction.entries.joinToString { it.value }
                 }
                 Focused -> {
-                    return if (value == null || value.isNotEmpty()) null
-                    else
-                        "${place.subject} has `${mark(key)}:` without a token: write " +
-                            "`${mark(key)}`, or `${mark(key, "motion.fast")}` with a number token " +
-                            "of its milliseconds"
+                    return when {
+                        value == null || PenpotFocusedChange.of(value) != null -> null
+                        value.isEmpty() ->
+                            "${place.subject} has `${mark(key)}:` without a token: write " +
+                                "`${mark(key)}`, or `${mark(key, "motion.fast")}` with a number " +
+                                "token of its milliseconds"
+                        else ->
+                            "${place.subject} has `${mark(key, value)}`, which isn't a variant " +
+                                "and a token: write " +
+                                "`${mark(key, "state = typing | motion.fast")}`, with a number " +
+                                "token of its milliseconds"
+                    }
                 }
                 Error -> {
                     return if (!value.isNullOrEmpty()) null

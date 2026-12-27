@@ -37,6 +37,8 @@ internal class BlueprintTextMarks(
                     sayer.words == layer.words || said.form?.values(layer.words) != null
                 when {
                     isSame -> said.marks
+                    // Another one of the strings that the app chooses
+                    text.isChosen -> Chosen
                     // Nobody has said it of these words, and an amount or a date is of the app
                     PenpotTextRule.isValue(layer.words) -> listOf(BlueprintMark(PenpotMarks.Data))
                     PenpotTextRule.hasDataInside(layer.words) -> {
@@ -91,13 +93,17 @@ internal class BlueprintTextMarks(
         }
         val marks: List<BlueprintMark> =
             listOfNotNull(
+                    // With both marks, the app chooses one of the strings
+                    BlueprintMark(PenpotMarks.Data).takeIf {
+                        text.isChosen && (isKey || form != null)
+                    },
                     text.key.takeIf { isKey }?.let { BlueprintMark(PenpotMarks.Text, it) },
                     form?.let {
                         if (it.one == null) BlueprintMark(PenpotMarks.Text, it.other)
                         else BlueprintMark(PenpotMarks.Plural, "${it.one} | ${it.other}")
                     },
                 )
-                .ifEmpty { listOf(BlueprintMark(PenpotMarks.Text)) }
+                .ifEmpty { if (text.isChosen) Chosen else listOf(BlueprintMark(PenpotMarks.Text)) }
         return Said(marks, form)
     }
 
@@ -140,6 +146,10 @@ internal class BlueprintTextMarks(
         }
     }
 }
+
+/** The marks of a text that is one of several strings, and the app says which one. */
+private val Chosen: List<BlueprintMark> =
+    listOf(BlueprintMark(PenpotMarks.Data), BlueprintMark(PenpotMarks.Text))
 
 /** The words of a text cut by its [pieces], each one after the one before it. */
 internal class BlueprintTemplate(words: String, pieces: List<BlueprintPiece>) {

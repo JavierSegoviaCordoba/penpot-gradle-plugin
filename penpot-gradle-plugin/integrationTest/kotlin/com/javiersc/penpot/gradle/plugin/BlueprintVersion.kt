@@ -9,7 +9,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The Penpot files of a design with marks as they are once Penpot Blueprint says the same: its data
- * in the layers and no marks, but the ones that Blueprint doesn't have.
+ * in the layers and no marks.
  */
 internal class BlueprintVersion(files: Map<String, String>) {
 
@@ -43,7 +43,8 @@ internal class BlueprintVersion(files: Map<String, String>) {
         val layers =
             JsonObject(
                 objects(file).mapValues { (id, layer) ->
-                    layer(layer as JsonObject, ofMains[id].orEmpty() + more[id].orEmpty())
+                    val room: Map<String, String> = room(components, id, layer as JsonObject)
+                    layer(layer, ofMains[id].orEmpty() + more[id].orEmpty(), room)
                 }
             )
         val page = JsonObject(mapOf("objects" to layers))
@@ -64,9 +65,13 @@ internal class BlueprintVersion(files: Map<String, String>) {
     }
 
     private fun ofComponent(annotation: String): Map<String, String> =
-        when (annotation) {
+        annotation.lines().map(::ofMark).fold(emptyMap()) { all, says -> all + says }
+
+    private fun ofMark(mark: String): Map<String, String> =
+        when (mark) {
             "@clickable: button" -> mapOf("click" to """{"kind": "undecided"}""")
             "@navigation" -> mapOf("navigation" to "true")
+            "@under-construction" -> mapOf("notice" to "\"underConstruction\"")
             else -> emptyMap()
         }
 
@@ -78,13 +83,38 @@ internal class BlueprintVersion(files: Map<String, String>) {
         else JsonObject(json + ("annotation" to JsonPrimitive("")))
     }
 
-    private fun layer(layer: JsonObject, says: Map<String, String>): JsonObject {
+    /** The room of a text whose component says in its annotation how much it shrinks. */
+    private fun room(components: JsonObject, id: String, text: JsonObject): Map<String, String> {
+        val name: String = name(text)
+        val smallest: String =
+            components.values
+                .filterIsInstance<JsonObject>()
+                .firstOrNull {
+                    id.startsWith("${it.getValue("mainInstanceId").jsonPrimitive.content}-")
+                }
+                ?.getValue("annotation")
+                ?.jsonPrimitive
+                ?.content
+                ?.lines()
+                ?.firstOrNull { it.startsWith("@shrink: ${name.substringBefore(" @")} = ") }
+                ?.substringAfter(" = ") ?: return emptyMap()
+        val lines: String = name.substringAfter("@lines: ", "1").substringBefore(" @")
+        return mapOf(
+            "room" to """{"lines": $lines, "tooLong": "shrink", "smallest": "$smallest"}"""
+        )
+    }
+
+    private fun layer(
+        layer: JsonObject,
+        says: Map<String, String>,
+        room: Map<String, String>,
+    ): JsonObject {
         val id: String = layer["id"]?.jsonPrimitive?.contentOrNull ?: return layer
         val name: String = name(layer)
         val screen: String? = screen(name)
         val marks: List<String> = name.split(" @").drop(1)
         val parts: Map<String, String> =
-            if (screen == null) says + marks.associate(::part) else mapOf("screen" to screen)
+            if (screen == null) says + partsOf(marks) + room else mapOf("screen" to screen)
         if (parts.isEmpty()) return layer
         val data: Map<String, String> = parts.mapValues { (_, value) ->
             """{"of": "$id", "value": $value}"""
@@ -95,6 +125,13 @@ internal class BlueprintVersion(files: Map<String, String>) {
         )
     }
 
+    /** With `@data` next to its `@string`, the app chooses the string. */
+    private fun partsOf(marks: List<String>): Map<String, String> {
+        val parts: Map<String, String> = (marks - "data").associate(::part)
+        val text: String = parts["text"]?.takeIf { "data" in marks } ?: return parts
+        return parts + ("text" to text.replaceFirst("{", "{\"chosen\": true, "))
+    }
+
     /** The part of Blueprint that says a [mark] of a layer. */
     private fun part(mark: String): Pair<String, String> {
         val value: String = mark.substringAfter(": ", "")
@@ -103,6 +140,8 @@ internal class BlueprintVersion(files: Map<String, String>) {
             "navigate" ->
                 "click" to
                     """{"kind": "screen", "id": "${boards.getValue(value)}", "name": "$value"}"""
+            "external" -> "click" to """{"kind": "outside", "name": "$value"}"""
+            "missing" -> "click" to """{"kind": "missing", "name": "$value"}"""
             "string" -> "text" to """{"kind": "fixed", "key": "$value", "pieces": []}"""
             "lines" -> "room" to """{"lines": $value, "tooLong": "ellipsis"}"""
             else -> error("Blueprint has nothing for `@$mark` in this test")
@@ -116,7 +155,10 @@ internal class BlueprintVersion(files: Map<String, String>) {
                 add(
                     """"name": "$screen", "size": "$width", "opens": "${kind.ifEmpty { "page" }}""""
                 )
-                if ("@entry" in marks) add(""""outside": true""")
+                if ("@entry" in marks) {
+                    val opener: String = marks.substringAfter("@entry: ", "").substringBefore(" @")
+                    add("\"outside\": ${if (opener.isEmpty()) "true" else "\"$opener\""}")
+                }
                 if ("@under-construction" in marks) add(""""underConstruction": true""")
             }
             .joinToString(prefix = "{", postfix = "}")

@@ -9,6 +9,7 @@ import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.file
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.text
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -92,6 +93,120 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
+    fun `a field takes the time of a token to change, which goes with its variant 1`() {
+        annotationOf(
+                "field" to
+                    """{"type": "text", "focusedVariant": "state = typing",
+                        "duration": "motion.fast"}""",
+                annotation = "@focused: motion.slow",
+            )
+            .shouldBe("@text-field\n@focused: state = typing | motion.fast")
+        val alone = """{"type": "text", "duration": "motion.fast"}"""
+        design(library(Component(board("main", "main", says = mapOf("field" to alone)), "Main")))
+            .notes
+            .single()
+            .message
+            .shouldBe(
+                "`field.duration` says that `motion.fast` is the time of its change, but not how " +
+                    "the field is drawn while it is written in: choose its `focusedVariant` too"
+            )
+    }
+
+    @Test
+    fun `each key does what Blueprint says, before what all the arrows do 1`() {
+        annotationOf(
+                "keyboard" to
+                    """{"arrowsStep": true, "keys": {"arrowDown": "next", "arrowRight": "increment",
+                        "enter": "submit", "shiftTab": "previous", "escape": "dismiss"}}""",
+                annotation = "@key: tab = next",
+            )
+            .shouldBe(
+                """
+                @key: arrow-up = increment
+                @key: arrow-down = next
+                @key: arrow-right = increment
+                @key: enter = submit
+                @key: shift-tab = previous
+                @key: escape = dismiss
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun `a component is the notice, or has the color of its picture in its shadow 1`() {
+        annotationOf(
+                "notice" to "\"underConstruction\"",
+                annotation = "@under-construction\nWhat isn't made yet",
+            )
+            .shouldBe("What isn't made yet\n@under-construction")
+        annotationOf(
+                "effects" to """{"glow": "shadow"}""",
+                annotation = "@shadow-from-image",
+            )
+            .shouldBe("@shadow-from-image")
+    }
+
+    @Test
+    fun `only a component says that its shadow has the color of its picture 1`() {
+        val shadow: Pair<String, String> = "effects" to """{"glow": "shadow"}"""
+        val cover: Layer = board("cover", "cover", says = mapOf(shadow))
+        val plain: Layer = board("plain", "plain")
+        val main: Layer =
+            board(
+                "main",
+                "main",
+                copy("same", "same", cover),
+                copy(
+                    "spinning",
+                    "spinning",
+                    cover,
+                    says = mapOf("effects" to """{"spins": true}"""),
+                ),
+                copy("own", "own", plain, says = mapOf(shadow)),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(
+                    Component(cover, "Cover"),
+                    Component(plain, "Plain"),
+                    Component(main, "Main"),
+                )
+            )
+        design.annotation("cover").shouldBe("@shadow-from-image")
+        design.name("same").shouldBe("same")
+        design.name("own").shouldBe("own")
+        design.notes
+            .map { Triple(it.layer, it.isFault, it.message) }
+            .shouldContainExactlyInAnyOrder(
+                Triple(
+                    "main > spinning",
+                    true,
+                    "its `effects` takes away that its shadow has the color of its picture, and " +
+                        "only its component says it: change the component, or use another one",
+                ),
+                Triple(
+                    "main > own",
+                    true,
+                    "`effects.glow` is `shadow`, and it is a copy: only a component says that its " +
+                        "shadow has the color of its picture",
+                ),
+            )
+    }
+
+    @Test
+    fun `the annotation of a component says where its copies leave to or what isn't drawn 1`() {
+        annotationOf("click" to """{"kind": "outside", "name": "Help center"}""")
+            .shouldBe("@clickable: button\n@external: Help center")
+        annotationOf(
+                "click" to """{"kind": "missing", "name": "Refunds", "as": "tab"}""",
+                annotation = "@missing",
+            )
+            .shouldBe("@clickable: tab\n@missing: Refunds")
+        annotationOf("click" to """{"kind": "missing"}""").shouldBe("@clickable: button\n@missing")
+    }
+
+    @Test
     fun `the other parts are their marks 1`() {
         annotationOf("effects" to """{"spins": true, "glow": "reflection"}""")
             .shouldBe("@spin\n@glow: reflection")
@@ -146,7 +261,7 @@ internal class BlueprintComponentsTest {
                 annotation = "The tab of a menu\n@clickable: button\n@lines: label = 2",
             )
             .shouldBe("The tab of a menu\n@lines: label = 2\n@clickable: tab")
-        // Blueprint doesn't know the marks that say why a click goes nowhere
+        // Until somebody decides it, a mark can say where it goes
         annotationOf(
                 "click" to """{"kind": "undecided"}""",
                 annotation = "@clickable: tab\n@missing: Help",
@@ -204,18 +319,16 @@ internal class BlueprintComponentsTest {
               "body": { "${'$'}type": "typography", "${'$'}value": { "fontSizes": "16" } },
               "small": { "${'$'}type": "typography", "${'$'}value": { "fontSizes": "12" } } } } }
             """
-        fun main(annotation: String = ""): Pair<String, JsonObject> =
+        fun main(
+            annotation: String = "",
+            room: String = """{"lines": 2, "tooLong": "shrink"}""",
+        ): Pair<String, JsonObject> =
             library(
                 Component(
                     board(
                         "main",
                         "main",
-                        text(
-                            "value",
-                            "value",
-                            "120",
-                            says = mapOf("room" to """{"lines": 2, "tooLong": "shrink"}"""),
-                        ),
+                        text("value", "value", "120", says = mapOf("room" to room)),
                     ),
                     "Amount",
                     annotation = annotation,
@@ -224,7 +337,17 @@ internal class BlueprintComponentsTest {
         val design: BlueprintDesign = design(main(), tokens = tokens)
         design.annotation("main").shouldBe("@shrink: value = type.small")
         design.name("value").shouldBe("value @lines: 2")
-        // The mark says the size too
+        // Blueprint says the size, and the marks of the other texts stay
+        design(
+                main(
+                    "@shrink: value = type.body\n@shrink: other = type.body",
+                    room = """{"lines": 1, "tooLong": "shrink", "smallest": "type.tiny"}""",
+                ),
+                tokens = tokens,
+            )
+            .annotation("main")
+            .shouldBe("@shrink: other = type.body\n@shrink: value = type.tiny")
+        // The mark says the size, and Blueprint doesn't
         design(main("@shrink: value = type.body"), tokens = tokens)
             .annotation("main")
             .shouldBe("@shrink: value = type.body")

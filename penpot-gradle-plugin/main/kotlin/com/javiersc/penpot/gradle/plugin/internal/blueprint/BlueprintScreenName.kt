@@ -21,21 +21,22 @@ internal class BlueprintScreenName(private val reader: BlueprintReader) {
                 else -> screen.size.value
             }
         val name: String = nameOf(screen)
-        val isDrawer: Boolean =
-            PenpotOverlayKind.of(board.name.replace(Suffix, ""))?.second == PenpotOverlayKind.Drawer
         val kind: String =
             when (screen.opens) {
                 BlueprintScreen.Opens.Page -> ""
-                // Blueprint has no drawer: it is a panel, of the start side if the board says it
+                // The first version of Blueprint had no drawer, and the name of the board said it
                 BlueprintScreen.Opens.Panel ->
-                    if (isDrawer) " (${PenpotOverlayKind.Drawer.suffix})" else " (panel)"
+                    if (isNamedDrawer(board)) " (${PenpotOverlayKind.Drawer.suffix})"
+                    else " (panel)"
                 else -> " (${screen.opens.value})"
             }
         val marks: List<BlueprintMark> =
             listOfNotNull(
                 screen.state?.let { BlueprintMark(PenpotMarks.State, name) },
                 screen.title?.let { BlueprintMark(PenpotMarks.Title, it.oneLine()) },
-                BlueprintMark(PenpotMarks.Entry).takeIf { screen.isOpenedFromOutside },
+                BlueprintMark(PenpotMarks.Entry, screen.opener?.oneLine()).takeIf {
+                    screen.isOpenedFromOutside
+                },
                 BlueprintMark(PenpotMarks.UnderConstruction).takeIf { screen.isUnderConstruction },
             )
         val state: String = screen.state?.let { "$Separator${it.oneLine()}" }.orEmpty()
@@ -74,6 +75,10 @@ internal class BlueprintScreenName(private val reader: BlueprintReader) {
     companion object {
         /** The width at the end of the name of a board, and the marks after it. */
         val Suffix: Regex = PenpotScreensExtractor.SuffixRegex
+
+        /** If the name of a [board] says that it is a drawer, as `Menu (drawer) [narrow]`. */
+        fun isNamedDrawer(board: BlueprintLayer): Boolean =
+            PenpotOverlayKind.of(board.name.replace(Suffix, ""))?.second == PenpotOverlayKind.Drawer
 
         private const val Separator: String = " · "
 
