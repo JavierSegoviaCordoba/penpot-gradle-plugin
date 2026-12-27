@@ -2894,7 +2894,6 @@ internal class PenpotScreensGenerator(
             if (!scrolls && board.flag(PenpotTestStates.StateKey) != true) {
                 modifiers += scrollIfTaller(children)
             }
-            val arrangement: List<String> = arrangement(board, vertical = true)
             if (!scrolls) {
                 modifiers += padding(board)
                 if (bars != null) barsPadding(bars)?.let { modifiers += it }
@@ -2902,15 +2901,36 @@ internal class PenpotScreensGenerator(
                     "Column",
                     modifier,
                     modifiers,
-                    arrangement,
+                    arrangement(board, vertical = true),
                     children,
                     Parent.Column,
                     indent = 1,
                 )
             }
+            return scrolledCode(board, modifier, modifiers, children, bars)
+        }
+
+        /**
+         * The column of the [children] of a [board] that scrolls. An [isWrapped] one is as high as
+         * them up to the window, as a dialog, whose buttons stay in sight if they are fixed.
+         */
+        private fun scrolledCode(
+            board: JsonObject,
+            modifier: String,
+            modifiers: MutableList<String>,
+            children: List<JsonObject>,
+            bars: String? = null,
+            isWrapped: Boolean = false,
+        ): String {
+            val arrangement: List<String> = arrangement(board, vertical = true)
             // The layers that are fixed when scrolling stay out of the scroll, the first ones on
             // top and the last ones at the bottom
-            val fixed: List<Boolean> = children.map { it.flag("fixedScroll") == true }
+            val marked: List<Boolean> = children.map { it.flag("fixedScroll") == true }
+            // The handle of a sheet stays with its header, also if only the header is fixed
+            val isHandleFixed: Boolean =
+                isWrapped && marked.getOrNull(1) == true && marked.drop(1).any { !it }
+            val fixed: List<Boolean> =
+                marked.mapIndexed { index, isFixed -> isFixed || index == 0 && isHandleFixed }
             val firstScrolled: Int = fixed.indexOfFirst { !it }
             val lastScrolled: Int = fixed.indexOfLast { !it }
             if (firstScrolled >= 0 && (firstScrolled..lastScrolled).any { fixed[it] }) {
@@ -2961,8 +2981,9 @@ internal class PenpotScreensGenerator(
                             padding(board, scrolledPadding.toSet()) +
                             listOfNotNull(bars?.let(::barsPadding)))
                         .joinToString("") { "\n                .$it" }
+                val weight: String = if (isWrapped) "weight(1f, fill = false)" else "weight(1f)"
                 code.append(
-                    "        Column(\n            modifier = Modifier\n                .weight(1f)\n                .verticalScroll(rememberScrollState())$barsPadding,\n"
+                    "        Column(\n            modifier = Modifier\n                .$weight\n                .verticalScroll(rememberScrollState())$barsPadding,\n"
                 )
                 arrangement.forEach { code.append("            $it,\n") }
                 code.append("        ) {\n")
@@ -3009,6 +3030,8 @@ internal class PenpotScreensGenerator(
             modifiers += style(board)
             if (!scrolls) {
                 modifiers += scrollIfTaller(children(board))
+            } else if (!isMenu && board.objects("children").any { it.flag("fixedScroll") == true }) {
+                return scrolledCode(board, "modifier", modifiers, children(board), isWrapped = true)
             } else if (!isMenu) {
                 imports += "androidx.compose.foundation.rememberScrollState"
                 imports += "androidx.compose.foundation.verticalScroll"

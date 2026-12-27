@@ -110,3 +110,4 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | Most screens of a file disappeared with a new kind of data, and the build was green | Every page has the same root id, so the layers of the last page took the place of the others | Counting the screens before and after, and a test file with two pages |
 | Amounts in copies became strings to translate | The component said that its text was fixed, and the copy only had other words | Generating the same design from the marks and from the data, and comparing every file |
 | A right total was painted in red, as an error | The app gave the words of the status, and its color stayed as the design drew it | Using the app with data that is not the one of the design |
+| The Close button of a long dialog was out of the window | The whole dialog scrolled, and its layers fixed when scrolling were ignored in silence | A dialog with more data than the one of the design |

@@ -490,6 +490,9 @@ the layout, the tokens and the prototype of the boards:
   ```kotlin
   Column(modifier = modifier.width(SampleTheme.size.panel).fillMaxHeight()) { … }
   ```
+- **Taller than the window.** A dialog, a sheet or a drawer scrolls whole if it doesn't fit. With
+  its header and its buttons fixed when scrolling, they and its handle stay in sight and only the rest
+  scrolls: do it in the ones with a list of data.
 - **Menus.** `Orders - Sort (menu) [wide]` is a floating menu, `OrdersSortOverlay`. It opens under the
   layer that was clicked, with the same start, or over it if it doesn't fit there, and never out of
   the window, where it scrolls if it is taller. It has no dark behind, and closes with a click

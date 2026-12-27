@@ -16,6 +16,8 @@
   that goes to it is a fault
 - a click that Penpot Blueprint leaves undecided goes where its link of the prototype says, instead of
   being a fault
+- the layers fixed when scrolling of a dialog, a sheet or a drawer stay in sight, as its buttons, and only
+  the other ones scroll. Before, they were ignored without saying it
 - a copy whose text the app chooses among several strings, as the label of a status, has its variants as
   optional parameters of the screen: `stateKind: StatusChipKind? = null` keeps the one of the design.
   Before, a status was painted always as in the design, whatever it said
