@@ -1025,7 +1025,7 @@ only do what the marks say.
 | `@clickable` or `@clickable: button` in the name of a board inside a main, after its name | The board is clicked, with a callback of the component named after it, as `onMinusClick`, as a board with a click interaction in Penpot; `button` gives it the role of a button. The other marks, the other values, or a layer that isn't a board are a violation | The copies of its component take the callback | `minus @clickable: button` |
 | `@scroll: horizontal` | Its root, a row of one line, scrolls the layers that don't fit in its width, with a `scrollState` parameter. The same mark in the name of a board inside the main, after its name, makes that row scroll, with a parameter as `chipsScrollState`. A column, a row that wraps or a layer that fills the row is a violation | That copy scrolls whole in its place, with `horizontalScroll`: its width fills its parent or is fixed, or it is a violation. In the name of a board of a screen, that board scrolls (see [Screens](#screens)); a board of a screen takes no other mark, except `@calendar: year` and `@navigation` | `filters @scroll: horizontal` |
 | `@not-clickable: <layer>` | The copy `<layer>` inside it isn't clicked | `@not-clickable`, without a layer, in a copy of a screen: it isn't clicked, though its component is | `@not-clickable: action` |
-| `@text-field`, `@text-field: search`, `password`, `code` or `multiline` | Its text is edited, with the keyboard and the lines of that field | A copy of a field that isn't a password nor a code edits another one: `multiline` wraps its text, `@text-field` keeps it on one line, `search` has a search key, `password` hides it with dots. `code` is a violation | `notes @text-field: multiline` |
+| `@text-field`, `@text-field: email`, `number`, `amount`, `phone`, `search`, `password`, `code` or `multiline` | Its text is edited, with the keyboard and the lines of that field. An `amount` is a number with decimals. The value is always a `String` | A copy of a field that isn't a password nor a code edits another one: `multiline` wraps its text, `@text-field` keeps it on one line, `search` has a search key, `email` and the others have their keyboard, `password` hides it with dots. `code` is a violation | `notes @text-field: multiline` |
 | `@enter: next` or `@enter: submit` | The action key of its field: `next` moves the focus to the next layer that takes it, `submit` clicks the button of the board. On a `@clickable: button`, `@enter: submit` makes it the button that Enter clicks | The same, for that copy only. A copy of a password gives it to the field in its slot | `password @enter: submit` |
 | `@focus: start` | The copy of it has the focus when its screen or overlay opens | That copy has it | `from @focus: start` |
 | `@not-focusable: <layer>` | The clicked board or the copy `<layer>` inside it is still clicked, but the focus of the keyboard skips it, as the − and + of a stepper | The focus skips the content of the slot `<layer>` of that copy. A layer that isn't a slot is a violation | `@not-focusable: minus` |
@@ -1128,7 +1128,7 @@ place of the marks that say the same thing there, and a design without Blueprint
 | `click` that leaves the app, and the screen that it comes back to | `@external: <where>`, with the `@navigate` of that screen |
 | `click` to a screen that isn't drawn yet | `@missing` or `@missing: <screen>` |
 | `click` taken away in a copy | `@not-clickable` |
-| `field`: the type, the text and the variant of the error, the variant of the focus and the token of the time of its change, select all | `@text-field`, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value> \| <number token>`, `@select-on-focus` |
+| `field`: the type, the text and the variant of the error, the variant of the focus and the token of the time of its change, select all | `@text-field` with its type, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value> \| <number token>`, `@select-on-focus` |
 | `keyboard`: starts here, Enter, the arrows step, what each other key does, Tab skips it | `@focus: start`, `@enter`, `@key`, `@not-focusable` |
 | `effects`, `scroll`, `calendar`, `responsive` | `@spin` and `@glow`, `@scroll`, `@calendar`, `@scaled`. The glow `shadow` of a component is `@shadow-from-image` |
 | `list` | `[]` at the end of the name |
@@ -1136,6 +1136,7 @@ place of the marks that say the same thing there, and a design without Blueprint
 | `custom` | The mark of `customMarks` with that name, as `@route-map` for `Route map`, or else `@codegen: skip` |
 | `navigation`, `notice`, `systemBar` | `@navigation`, `@under-construction` in the component that is the notice, and `@status-bar`, `@navigation-bar` or `@bar-inset`, which need no `customMarks` |
 | `screen`: its name, size, kind, state, title, outside, under construction | The name of the board, as `Orders · Paid (dialog) [wide]` or `Menu (drawer) [narrow]`, with `@state`, `@title`, `@entry` or `@entry: <text>`, and `@under-construction` |
+| `screen` taken away, as in a sheet of icons or a page of notes | Nothing: that board is skipped, whatever its name is, but not the mains in it. A click that goes to it is a fault |
 | `description` | Nothing: it is free text |
 
 - **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
@@ -1149,7 +1150,9 @@ place of the marks that say the same thing there, and a design without Blueprint
   an error, as with `values`: keep the translations in one place.
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
-  as the keyboard of an email, and a fault that `strict()` fails with if it is lost.
+  as a picture that appears with a fade, which is shown at once, and a fault that `strict()` fails with if it is lost.
+- **Dates.** A `field` of a `date` has the keyboard of a text: the ones of numbers of some phones have
+  no separator.
 - **No mark is needed.** Blueprint says all that the marks say, so a design can have none. A board named
   `(drawer)` that Blueprint opens as a `panel`, as its first version had no drawer, is still a drawer,
   with a warning: choose `drawer`.

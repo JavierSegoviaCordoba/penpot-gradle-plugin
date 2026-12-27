@@ -250,6 +250,16 @@ private fun BlueprintDesign.layer(id: String): JsonObject =
 /** The name that the generation reads in the layer [id]. */
 internal fun BlueprintDesign.name(id: String): String = layer(id).string("name").orEmpty()
 
+/** The ids of the boards of the pages of [file]. */
+internal fun BlueprintDesign.tops(file: String): List<String> =
+    files.getValue(file).child("data")?.child("pagesIndex").orEmpty().values.flatMap { page ->
+        (page as JsonObject)
+            .child("objects")
+            ?.child(PenpotScreensExtractor.RootId)
+            ?.strings("shapes")
+            .orEmpty()
+    }
+
 internal fun BlueprintDesign.isRenamed(id: String): Boolean =
     "name-group" in layer(id).strings("touched")
 

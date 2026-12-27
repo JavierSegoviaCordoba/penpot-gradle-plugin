@@ -70,7 +70,7 @@ internal class BlueprintLowering(
                 null -> Unit
                 is BlueprintClick -> {
                     edit.add(clicks.clickable(part.role))
-                    if (clicks.isOfMain(part)) edit.add(clicks.destination(part, place.layer))
+                    if (clicks.isOfMain(part)) edit.add(clicks.destination(part, place))
                 }
                 is BlueprintNative ->
                     parts
@@ -122,7 +122,7 @@ internal class BlueprintLowering(
         place: BlueprintPlace,
         written: Set<String>,
     ): List<BlueprintMark> {
-        val destination: List<BlueprintMark> = clicks.destination(click, place.layer)
+        val destination: List<BlueprintMark> = clicks.destination(click, place)
         // Only a layer of a component has a click before it has a destination
         if (place.kind == BlueprintPlace.Kind.Layer) {
             return listOf(clicks.clickable(click.role)) + destination

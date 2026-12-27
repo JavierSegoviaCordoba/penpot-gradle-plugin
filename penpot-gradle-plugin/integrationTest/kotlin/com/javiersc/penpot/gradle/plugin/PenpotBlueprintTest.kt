@@ -7,6 +7,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import java.io.File
 import kotlin.test.Test
@@ -59,6 +60,28 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
         // They change what is generated, so the two are not equal because nobody reads them
         val all: String = expected.values.joinToString("\n")
         listOf("Refunds", "Help center", "minFontSize").forEach { all.shouldContain(it) }
+    }
+
+    @Test
+    fun `a board that isn't a screen changes nothing 1`() {
+        val blueprint: Map<String, String> = BlueprintVersion(marked).files()
+        val icons: String =
+            """"icons": {"id": "icons", "name": "Icons [wide]", "type": "frame", "shapes": ["note"],
+                "x": 0, "y": 0, "width": 900, "height": 900, "pluginData":{"penpotBlueprint":
+                {"screen": "{\"of\": \"icons\", \"value\": null}"}}},
+                "note": {"id": "note", "name": "note", "type": "rect", "width": 10, "height": 10},"""
+        val screens: String =
+            blueprint
+                .getValue(ScreensFileId)
+                .replaceFirst("\"shapes\":[", "\"shapes\":[\"icons\",")
+                .replaceFirst("\"objects\":{", "\"objects\":{$icons")
+        screens.shouldContain("[\"icons\",\"trips-wide\"")
+        generated(blueprint + (ScreensFileId to screens)).shouldBe(generated(blueprint))
+        // Without what Blueprint says of it, the same board is one more screen
+        val asScreen: String =
+            screens.replaceFirst("\"pluginData\":{\"penpotBlueprint\"", "\"x\":{\"x\"")
+        asScreen.shouldNotBe(screens)
+        generated(blueprint + (ScreensFileId to asScreen)).shouldNotBe(generated(blueprint))
     }
 
     @Test

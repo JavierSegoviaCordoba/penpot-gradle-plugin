@@ -59,7 +59,7 @@ internal class BlueprintCopyLowering(
             // The annotation of a component doesn't say what the app does
             val isSaid: Boolean =
                 ofComponent == null || clicks.isOfMain(ofComponent) || component.hasOwnLink
-            if (!isSaid) edit.add(clicks.destination(ofComponent, place.layer))
+            if (!isSaid) edit.add(clicks.destination(ofComponent, place))
             return
         }
         val click: BlueprintClick? = seen.find<BlueprintClick>()
@@ -91,7 +91,7 @@ internal class BlueprintCopyLowering(
             role != null && click.role != null && click.role != role ->
                 edit.add(clicks.clickable(click.role))
         }
-        edit.add(clicks.destination(click, place.layer))
+        edit.add(clicks.destination(click, place))
     }
 
     /** A layer inside a copy, whose component draws it: only what is of its own changes. */
@@ -200,6 +200,6 @@ internal class BlueprintCopyLowering(
         }
         if (click == null || click is BlueprintClick.Undecided) return
         edit.replace(PenpotMarks.ClickMarks)
-        edit.add(clicks.destination(click, place.layer))
+        edit.add(clicks.destination(click, place))
     }
 }

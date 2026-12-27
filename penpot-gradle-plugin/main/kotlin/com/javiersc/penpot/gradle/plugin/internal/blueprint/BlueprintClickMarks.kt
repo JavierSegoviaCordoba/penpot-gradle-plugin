@@ -10,10 +10,10 @@ internal class BlueprintClickMarks(
     private val problems: BlueprintProblems,
 ) {
 
-    /** What a click on [layer] does, or nothing if nobody has decided it. */
-    fun destination(click: BlueprintClick, layer: BlueprintLayer): List<BlueprintMark> =
+    /** What a click on the layer of [place] does, or nothing if nobody has decided it. */
+    fun destination(click: BlueprintClick, place: BlueprintPlace): List<BlueprintMark> =
         when (click) {
-            is BlueprintClick.Screen -> navigation(click, layer)
+            is BlueprintClick.Screen -> navigation(click, place)
             is BlueprintClick.Action ->
                 listOf(
                     BlueprintMark(
@@ -26,7 +26,7 @@ internal class BlueprintClickMarks(
             // The link next to it is the one that comes back
             is BlueprintClick.Outside ->
                 listOf(BlueprintMark(PenpotMarks.External, click.name.oneLine())) +
-                    click.back?.let { navigation(it, layer) }.orEmpty()
+                    click.back?.let { navigation(it, place) }.orEmpty()
             is BlueprintClick.Missing ->
                 listOf(BlueprintMark(PenpotMarks.Missing, click.name?.oneLine()))
             is BlueprintClick.Undecided -> emptyList()
@@ -34,11 +34,21 @@ internal class BlueprintClickMarks(
 
     private fun navigation(
         screen: BlueprintClick.Screen,
-        layer: BlueprintLayer,
-    ): List<BlueprintMark> =
-        reader.find(screen.id, layer.file)?.let(screens::navigation)
-            // Its board isn't in the design: the generation says that it goes nowhere
-            ?: listOf(BlueprintMark(PenpotMarks.Navigate, screens.plain(screen.name)))
+        place: BlueprintPlace,
+    ): List<BlueprintMark> {
+        val board: BlueprintLayer? = reader.find(screen.id, place.layer.file)
+        val isScreen: Boolean = board != null && !reader.see(board).isNotScreen
+        if (board != null && isScreen) return screens.navigation(board)
+        if (board != null) {
+            problems.fault(
+                place,
+                "its click goes to `${board.name}`, and Blueprint says that it isn't a screen: " +
+                    "choose another one, or turn off `Not a screen` in that board",
+            )
+        }
+        // Without its board in the design, the generation says that it goes nowhere
+        return listOf(BlueprintMark(PenpotMarks.Navigate, screens.plain(screen.name)))
+    }
 
     fun clickable(role: PenpotClickable?): BlueprintMark =
         BlueprintMark(PenpotMarks.Clickable, (role ?: PenpotClickable.Button).value)

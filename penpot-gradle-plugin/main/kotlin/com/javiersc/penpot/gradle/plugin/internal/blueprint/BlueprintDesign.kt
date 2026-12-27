@@ -69,6 +69,7 @@ private constructor(
                     problems = problems,
                 )
             all.forEach { file ->
+                file.tops.filter { reader.see(it).isNotScreen }.forEach(edits::skip)
                 BlueprintPlaces(file, reader).all().forEach { place ->
                     if (place.kind == BlueprintPlace.Kind.Screen) edits.screen(place.layer)
                     lowering.lower(place)

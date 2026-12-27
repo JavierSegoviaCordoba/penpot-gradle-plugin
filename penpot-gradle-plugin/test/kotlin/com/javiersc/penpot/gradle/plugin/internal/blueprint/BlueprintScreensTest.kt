@@ -122,6 +122,63 @@ internal class BlueprintScreensTest {
         )
     }
 
+    @Test
+    fun `a board that isn't a screen is skipped, and a click to it is a fault 1`() {
+        val star: Layer = board("star", "star", says = click("""{"kind": "undecided"}"""))
+        fun go(id: String): Map<String, String> =
+            click("""{"kind": "screen", "id": "$id", "name": "Icons"}""")
+        val back = """{"id": "icons", "name": "Icons"}"""
+        val design: BlueprintDesign =
+            design(
+                "shop" to
+                    file(
+                        "Shop",
+                        listOf(
+                            board(
+                                "home",
+                                "Home [wide]",
+                                board("go", "go", says = go("icons")),
+                                board("trip", "trip", says = go("trips")),
+                                board(
+                                    "help",
+                                    "help",
+                                    says =
+                                        click(
+                                            """{"kind": "outside", "name": "Help", "back": $back}"""
+                                        ),
+                                ),
+                            ),
+                            trips,
+                            // Its name says that it is a screen, and Blueprint goes first
+                            board(
+                                "icons",
+                                "Icons [wide]",
+                                board("late", "late", says = click("""{"kind": "undecided"}""")),
+                                says = screen("null"),
+                            ),
+                            board("notes", "Notes", says = screen("null")),
+                        ),
+                        listOf(Component(star, "Star")),
+                    )
+            )
+        design.tops("shop").shouldContainExactlyInAnyOrder("home", "trips", "star")
+        design.annotation("star").shouldBe("@clickable: button")
+        design.name("trip").shouldBe("trip @navigate: Trips")
+        design.notes
+            .map { it.layer to it.isFault }
+            .shouldContainExactlyInAnyOrder(
+                "Home [wide] > go" to true,
+                "Home [wide] > help" to true,
+            )
+        design.notes
+            .first()
+            .message
+            .shouldBe(
+                "its click goes to `Icons [wide]`, and Blueprint says that it isn't a screen: " +
+                    "choose another one, or turn off `Not a screen` in that board"
+            )
+    }
+
     // endregion
 
     // region clicks

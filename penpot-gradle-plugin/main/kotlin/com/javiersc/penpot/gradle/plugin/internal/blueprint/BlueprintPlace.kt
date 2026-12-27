@@ -144,10 +144,13 @@ internal class BlueprintPlaces(
         )
     }
 
-    /** If a board has a width, in its name or in what Blueprint says of it. */
-    private fun isScreen(layer: BlueprintLayer): Boolean =
-        BlueprintScreenName.Suffix.containsMatchIn(layer.name) ||
-            reader.see(layer).find<BlueprintScreen>() != null
+    /** If a board has a width, in its name or in what Blueprint says of it, which goes first. */
+    private fun isScreen(layer: BlueprintLayer): Boolean {
+        val seen: BlueprintSeen = reader.see(layer)
+        return !seen.isNotScreen &&
+            (BlueprintScreenName.Suffix.containsMatchIn(layer.name) ||
+                seen.find<BlueprintScreen>() != null)
+    }
 }
 
 /** The name of a component with its group, as `Inputs / Text field`, which its variants share. */

@@ -401,6 +401,22 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
+    fun `a field has the keyboard of what is written in it 1`() {
+        fun annotationOf(type: String): String {
+            val main: Layer =
+                board("main", "main", says = mapOf("field" to """{"type": "$type"}"""))
+            val design: BlueprintDesign = design(library(Component(main, "Main")))
+            design.notes.shouldBeEmpty()
+            return design.annotation("main")
+        }
+        listOf("email", "number", "amount", "phone").forEach { type ->
+            annotationOf(type).shouldBe("@text-field: $type")
+        }
+        // The keyboards of numbers of some phones have no separator of a date
+        listOf("text", "date").forEach { annotationOf(it).shouldBe("@text-field") }
+    }
+
+    @Test
     fun `the code doesn't have all that Blueprint says, and it is told 1`() {
         val main: Layer =
             board(
@@ -427,11 +443,6 @@ internal class BlueprintComponentsTest {
                     true,
                     "`field.error` says that `help` has the message of the error, but not how the " +
                         "field is drawn with it: choose its `errorVariant` too",
-                ),
-                Triple(
-                    "main",
-                    false,
-                    "`field.type` is `email`, and the code has the keyboard of any text",
                 ),
                 Triple(
                     "main > photo",

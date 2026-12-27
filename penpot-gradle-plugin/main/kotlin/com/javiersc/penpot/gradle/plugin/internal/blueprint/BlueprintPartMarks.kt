@@ -59,11 +59,12 @@ internal class BlueprintPartMarks(
                 BlueprintField.Type.Password -> PenpotTextField.Password
                 BlueprintField.Type.Search -> PenpotTextField.Search
                 BlueprintField.Type.Code -> PenpotTextField.Code
+                BlueprintField.Type.Email -> PenpotTextField.Email
+                BlueprintField.Type.Number -> PenpotTextField.Number
+                BlueprintField.Type.Amount -> PenpotTextField.Amount
+                BlueprintField.Type.Phone -> PenpotTextField.Phone
                 BlueprintField.Type.Text,
-                BlueprintField.Type.Email,
-                BlueprintField.Type.Number,
-                BlueprintField.Type.Amount,
-                BlueprintField.Type.Phone,
+                // The keyboards of numbers of some phones have no separator of a date
                 BlueprintField.Type.Date -> PenpotTextField.Plain
             }
         val focused: PenpotStateVariant? = field.focusedVariant?.let { variant(it, place) }
@@ -104,12 +105,6 @@ internal class BlueprintPartMarks(
                 place,
                 "`field.duration` says that `${field.duration}` is the time of its change, but not " +
                     "how the field is drawn while it is written in: choose its `focusedVariant` too",
-            )
-        }
-        if (field.type in WithKeyboard) {
-            problems.warning(
-                place,
-                "`field.type` is `${field.type.value}`, and the code has the keyboard of any text",
             )
         }
     }
@@ -200,16 +195,6 @@ internal class BlueprintPartMarks(
     }
 
     companion object {
-
-        /** The fields whose keyboard isn't the one of a text. */
-        private val WithKeyboard: Set<BlueprintField.Type> =
-            setOf(
-                BlueprintField.Type.Email,
-                BlueprintField.Type.Number,
-                BlueprintField.Type.Amount,
-                BlueprintField.Type.Phone,
-                BlueprintField.Type.Date,
-            )
 
         /** The keys of the marks that the [part] of [key] takes the place of. */
         fun keys(

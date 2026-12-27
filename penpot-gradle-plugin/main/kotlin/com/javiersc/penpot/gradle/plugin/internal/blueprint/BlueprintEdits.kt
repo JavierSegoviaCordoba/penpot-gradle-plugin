@@ -26,6 +26,9 @@ internal class BlueprintEdits(
     /** The boards of the screens, whose whole name is the one of what Blueprint says. */
     private val boards: MutableSet<BlueprintLayer> = mutableSetOf()
 
+    /** The boards that aren't screens. */
+    private val skipped: MutableSet<BlueprintLayer> = mutableSetOf()
+
     /** How the name of [layer] changes. */
     fun name(layer: BlueprintLayer): BlueprintEdit = names.getOrPut(layer, ::BlueprintEdit)
 
@@ -48,6 +51,11 @@ internal class BlueprintEdits(
         boards += board
     }
 
+    /** Takes a [board] out of its page. Its layers stay, as it can have the mains of components. */
+    fun skip(board: BlueprintLayer) {
+        skipped += board
+    }
+
     /** The JSON of [file] with its new names and annotations, or itself without them. */
     fun applied(file: BlueprintFile): JsonObject {
         val data: JsonObject = file.json.child("data") ?: return file.json
@@ -65,7 +73,7 @@ internal class BlueprintEdits(
             file.pages.mapValues { (_, page) ->
                 val objects: Map<String, JsonElement> =
                     page.child("objects").orEmpty().mapValues { (id, json) ->
-                        file.layers[id]?.let(::applied) ?: json
+                        file.layers[id]?.let(::applied) ?: root(file, json)
                     }
                 JsonObject(page + ("objects" to JsonObject(objects)))
             }
@@ -74,6 +82,14 @@ internal class BlueprintEdits(
             if ("pagesIndex" in data) put("pagesIndex", JsonObject(pages))
         }
         return JsonObject(file.json + ("data" to JsonObject(data + changed)))
+    }
+
+    /** The [root] of a page of [file], without the boards that aren't screens. */
+    private fun root(file: BlueprintFile, root: JsonElement): JsonElement {
+        val ids: Set<String> = skipped.filter { it.file == file }.map { it.id }.toSet()
+        if (ids.isEmpty() || root !is JsonObject) return root
+        val shapes: List<String> = root.strings("shapes") - ids
+        return JsonObject(root + ("shapes" to JsonArray(shapes.map(::JsonPrimitive))))
     }
 
     private fun applied(layer: BlueprintLayer): JsonObject {

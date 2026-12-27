@@ -7333,8 +7333,8 @@ internal class PenpotComponentGenerator(
             }
 
             /**
-             * The keyboard of the field, from its marks: one with a search key, one for passwords,
-             * and the action key of its `@enter`.
+             * The keyboard of the field, from its marks: one with a search key, one for passwords
+             * or for what is written in it, as an email, and the action key of its `@enter`.
              */
             private fun keyboard(field: PenpotTextField? = marks.textField): String {
                 val options: PenpotKeyboard.Code = PenpotKeyboard.options(field, marks.enter)

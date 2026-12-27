@@ -151,6 +151,19 @@ internal class PenpotMarksTest {
         PenpotKeyboard.options(PenpotTextField.Plain, PenpotEnter.Next)
             .code
             .shouldBe("KeyboardOptions(imeAction = ImeAction.Next)")
+        mapOf("email" to "Email", "number" to "Number", "amount" to "Decimal", "phone" to "Phone")
+            .forEach { (value, type) ->
+                val field: PenpotTextField? = PenpotMarks("@text-field: $value").textField
+                PenpotKeyboard.options(field, null)
+                    .code
+                    .shouldBe("KeyboardOptions(keyboardType = KeyboardType.$type)")
+                PenpotKeyboard.options(field, PenpotEnter.Next)
+                    .code
+                    .shouldBe(
+                        "KeyboardOptions(keyboardType = KeyboardType.$type, imeAction = ImeAction.Next)"
+                    )
+                PenpotStyledValues.isField("@text-field: $value").shouldBe(true)
+            }
         PenpotKeyboard.submit(PenpotTextField.Search, "onSearchClick()")
             .code
             .shouldBe("KeyboardActions(onSearch = { onSearchClick() })")

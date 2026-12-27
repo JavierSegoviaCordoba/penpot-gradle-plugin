@@ -25,10 +25,20 @@ internal enum class PenpotClickable(
 }
 
 /** What the text of a component edits, from its mark `@text-field: search`. */
-internal enum class PenpotTextField(val value: String?) {
+internal enum class PenpotTextField(
+    val value: String?,
+    /** The `KeyboardType` of Compose with its keys, or null with the ones of any text. */
+    val keyboardType: String? = null,
+) {
     Plain(null),
+    Email("email", keyboardType = "Email"),
+    /** Only digits, as how many people travel. */
+    Number("number", keyboardType = "Number"),
+    /** A number with decimals, as a price. */
+    Amount("amount", keyboardType = "Decimal"),
+    Phone("phone", keyboardType = "Phone"),
     Search("search"),
-    Password("password"),
+    Password("password", keyboardType = "Password"),
     /** A code, with a cell for each character. */
     Code("code"),
     Multiline("multiline"),

@@ -12,6 +12,10 @@
   isn't drawn yet, the strings that the app chooses, the token of the smallest size of a text and of the
   time of the change of a field, what each key does, the shadow with the color of a picture, the notice
   of the screens under construction, the drawers, and what opens a screen from outside
+- a board that Penpot Blueprint says that isn't a screen, as a sheet of icons, is skipped, and a click
+  that goes to it is a fault
+- `@text-field: email`, `number`, `amount` and `phone`, and the same types in Penpot Blueprint: the field
+  has their keyboard, and its value is still a `String`
 - `@focused: state = typing | motion.fast` says the variant and the time of its change together
 - a bare `@clickable` on a copy of a component marked as `@clickable: button` is the click of that
   button, instead of a fault

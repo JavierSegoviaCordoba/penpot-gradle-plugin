@@ -23,6 +23,9 @@ internal class BlueprintSeen(
         inherited.values.firstNotNullOfOrNull { it as? T }
 
     val isEmpty: Boolean = own.isEmpty() && inherited.isEmpty()
+
+    /** Somebody said that this board isn't a screen, as a sheet of icons or a page of notes. */
+    val isNotScreen: Boolean = BlueprintKey.Screen in own && own[BlueprintKey.Screen] == null
 }
 
 /** Finds what each layer of the [files] is, with the rules of Blueprint for the copies. */
