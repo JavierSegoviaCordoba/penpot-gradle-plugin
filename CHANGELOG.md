@@ -8,6 +8,8 @@
   as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
   rest, with its translations as `values-<language>`. Data that can't be read is an error with its
   layer, and what the code can't do is a warning, or a fault with `strict()`
+- a bare `@clickable` on a copy of a component marked as `@clickable: button` is the click of that
+  button, instead of a fault
 - `@focused: state = typing` and `@error: supporting | state = wrong` say which variants a field has
   for its focus and its error, `@not-clickable` in the name of a copy of a screen says that it isn't
   clicked, and `@status-bar`, `@navigation-bar` and `@bar-inset` need no `customMarks`

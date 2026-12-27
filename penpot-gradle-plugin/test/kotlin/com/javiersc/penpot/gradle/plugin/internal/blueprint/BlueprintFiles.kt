@@ -147,12 +147,16 @@ internal object BlueprintFiles {
         val variant: String? = null,
     )
 
-    /** A file with [boards] and the mains of [components]; [data] is what Blueprint saves in it. */
+    /**
+     * A file with [boards] and the mains of [components]; [data] is what Blueprint saves in it. It
+     * has another page for each one of [otherPages], with its boards.
+     */
     fun file(
         name: String,
         boards: List<Layer>,
         components: List<Component> = emptyList(),
         data: Map<String, String> = emptyMap(),
+        otherPages: List<List<Layer>> = emptyList(),
     ): JsonObject {
         val mains: List<Layer> = components.map { component ->
             val main: Layer = component.main
@@ -165,6 +169,28 @@ internal object BlueprintFiles {
                 main.layers,
             )
         }
+        val pages: Map<String, JsonObject> =
+            mapOf("page" to page("Page", boards + mains)) +
+                otherPages.withIndex().associate { (index, others) ->
+                    "page-${index + 2}" to page("Page ${index + 2}", others)
+                }
+        return JsonObject(
+            mapOf(
+                "name" to JsonPrimitive(name),
+                "data" to
+                    JsonObject(
+                        buildMap {
+                            put("pagesIndex", JsonObject(pages))
+                            put("components", JsonObject(components.associate { json(it) }))
+                            if (data.isNotEmpty()) put("pluginData", pluginData(data))
+                        }
+                    ),
+            )
+        )
+    }
+
+    /** The root of every page of Penpot has the same id. */
+    private fun page(name: String, layers: List<Layer>): JsonObject {
         val root =
             Layer(
                 PenpotScreensExtractor.RootId,
@@ -172,23 +198,10 @@ internal object BlueprintFiles {
                 "frame",
                 emptyMap(),
                 emptyMap(),
-                boards + mains,
+                layers,
             )
         val objects = JsonObject(root.all().associate { it.id to it.json() })
-        val page = JsonObject(mapOf("name" to JsonPrimitive("Page"), "objects" to objects))
-        return JsonObject(
-            mapOf(
-                "name" to JsonPrimitive(name),
-                "data" to
-                    JsonObject(
-                        buildMap {
-                            put("pagesIndex", JsonObject(mapOf("page" to page)))
-                            put("components", JsonObject(components.associate { json(it) }))
-                            if (data.isNotEmpty()) put("pluginData", pluginData(data))
-                        }
-                    ),
-            )
-        )
+        return JsonObject(mapOf("name" to JsonPrimitive(name), "objects" to objects))
     }
 
     private fun json(component: Component): Pair<String, JsonObject> {

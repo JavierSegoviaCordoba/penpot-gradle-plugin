@@ -400,6 +400,68 @@ internal class BlueprintScreensTest {
     }
 
     @Test
+    fun `the words of a copy with an amount or a number are of the app 1`() {
+        val main: Layer = board("main", "main", text("label", "label", "All", says = fixed("")))
+        fun chip(id: String, words: String): Layer =
+            copy(id, id, main, changes = mapOf("label" to Change(words = words)))
+        val design: BlueprintDesign =
+            design(
+                library(Component(main, "Chip")),
+                shop(chip("amount", "50.00 €"), chip("day", "Day 2"), chip("open", "Open")),
+            )
+        design.name("amount-label").shouldBe("label @data")
+        design.name("day-label").shouldBe("label @data")
+        design.name("open-label").shouldBe("label @string")
+        design.notes
+            .map { it.isFault to it.message }
+            .shouldContainExactly(
+                false to
+                    "its component says that it is fixed, and the words of this copy, `Day 2`, have " +
+                        "a number or a quote, so the app gives them: say that it is data, or " +
+                        "choose its string, with what changes in it as data"
+            )
+    }
+
+    @Test
+    fun `the marks of a copy say its texts before Blueprint says the ones of its component 1`() {
+        val main: Layer =
+            board(
+                "main",
+                "main",
+                text("title", "title", "Trips", says = fixed("")),
+                text("detail", "detail", "Trips of the week", says = fixed("")),
+            )
+        fun card(id: String, name: String, title: String = "title"): Layer =
+            copy(
+                id,
+                name,
+                main,
+                changes =
+                    mapOf(
+                        "title" to Change(name = title, words = "Day 2"),
+                        "detail" to Change(words = "3 seats"),
+                    ),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(Component(main, "Card")),
+                shop(
+                    card("text", "text", title = "title @string"),
+                    card("whole", "whole @string"),
+                    card("one", "one @string: title"),
+                    board("days", "days @string", card("inside", "inside")),
+                ),
+            )
+        design.name("text-title").shouldBe("title @string")
+        design.name("text-detail").shouldBe("detail @data")
+        design.name("whole-title").shouldBe("title @string")
+        design.isRenamed("whole-title").shouldBe(false)
+        design.isRenamed("one-title").shouldBe(false)
+        design.name("one-detail").shouldBe("detail @data")
+        design.isRenamed("inside-title").shouldBe(false)
+    }
+
+    @Test
     fun `a text of a copy that is data takes the place of what its component says 1`() {
         val main: Layer = board("main", "main", text("title", "title", "Trips", says = fixed("")))
         val design: BlueprintDesign =

@@ -55,6 +55,7 @@ internal class BlueprintPlace(
                 BlueprintKey.Room,
                 BlueprintKey.Click,
                 BlueprintKey.Keyboard,
+                BlueprintKey.Effects,
                 BlueprintKey.Picture,
             ),
         ),

@@ -1,6 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
+import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.strings
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -135,6 +138,40 @@ internal class BlueprintReaderTest {
                     "be read: this version of the plugin doesn't know it",
             )
     }
+
+    @Test
+    fun `every page of a file keeps its own boards 1`() {
+        val file: JsonObject =
+            BlueprintFiles.file(
+                "Shop",
+                listOf(BlueprintFiles.board("home", "Home [wide]")),
+                otherPages =
+                    listOf(
+                        listOf(
+                            BlueprintFiles.board(
+                                "trips",
+                                "Trips",
+                                says =
+                                    mapOf(
+                                        "screen" to
+                                            """{"name": "Trips", "size": "wide", "opens": "page"}"""
+                                    ),
+                            )
+                        )
+                    ),
+            )
+        val pages: JsonObject? =
+            design("shop" to file).files.getValue("shop").child("data")?.child("pagesIndex")
+        pages.boards("page").shouldContainExactly("home")
+        pages.boards("page-2").shouldContainExactly("trips")
+    }
+
+    private fun JsonObject?.boards(page: String): List<String> =
+        this?.child(page)
+            ?.child("objects")
+            ?.child(PenpotScreensExtractor.RootId)
+            ?.strings("shapes")
+            .orEmpty()
 
     @Test
     fun `the languages and the strings of a file that can't be read are errors too 1`() {

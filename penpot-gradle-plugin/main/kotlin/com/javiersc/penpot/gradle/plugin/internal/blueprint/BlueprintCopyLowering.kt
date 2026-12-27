@@ -99,6 +99,7 @@ internal class BlueprintCopyLowering(
         val edit: BlueprintEdit = edits.name(place.layer)
         val name: String = BlueprintName(place.layer.name, place.layer.isText).base
         nestedText(place, seen, edit)
+        nestedEffects(place, seen, edit)
         val copy: BlueprintLayer = place.copy?.layer ?: return
         if (BlueprintKey.Room in seen.own) {
             val room: BlueprintRoom? = seen.find<BlueprintRoom>()
@@ -125,8 +126,25 @@ internal class BlueprintCopyLowering(
         }
     }
 
+    /** If a mark in the name of a text, or of a copy or a board around it, says what it is. */
+    private fun isMarked(place: BlueprintPlace): Boolean {
+        val keys: Set<String> = BlueprintPartMarks.keys(BlueprintKey.Text, part = null, customMarks)
+        val name = BlueprintName(place.layer.name, isText = true)
+        if (PenpotMarks.keysOf(name.marks).any { it in keys }) return true
+        return place.names.dropLast(1).any { around ->
+            BlueprintName(around, isText = false).marks.any { mark ->
+                val layers: List<String> =
+                    mark.substringAfter(":", "").substringBefore("=").split(",").map(String::trim)
+                PenpotMarks.keysOf(listOf(mark)).any { it in keys } &&
+                    (layers == listOf("") || name.base in layers)
+            }
+        }
+    }
+
     private fun nestedText(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {
         if (!place.layer.isText) return
+        // What a copy says with its own marks is newer than what it has of its component
+        if (BlueprintKey.Text !in seen.own && isMarked(place)) return
         val marks: List<BlueprintMark>? = texts.of(place)
         val ofComponent: List<BlueprintMark>? = texts.ofOrigin(place)
         if (marks == ofComponent) return
@@ -144,6 +162,15 @@ internal class BlueprintCopyLowering(
         edit.add(marks)
         // Penpot only says that the copy gives it a name if somebody renames it
         edit.isRenamed = true
+    }
+
+    /** A picture that glows, or that turns, in the place of the one of its component. */
+    private fun nestedEffects(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {
+        if (BlueprintKey.Effects !in seen.own) return
+        val effects: BlueprintEffects = seen.find<BlueprintEffects>() ?: BlueprintEffects()
+        if (effects == seen.findInherited<BlueprintEffects>()) return
+        edit.replace(BlueprintPartMarks.keys(BlueprintKey.Effects, effects, customMarks))
+        edit.add(parts.of(effects, place))
     }
 
     private fun nestedClick(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {

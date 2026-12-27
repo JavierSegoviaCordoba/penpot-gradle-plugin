@@ -70,10 +70,11 @@ internal class BlueprintFile(val id: String, val json: JsonObject) {
             page.asObject("the page $id of the Penpot file $name")
         }
 
-    /** The layers of all of its pages, by id. */
+    /** The layers of all of its pages, by id, without the root of each page, which has the same. */
     val layers: Map<String, BlueprintLayer> = buildMap {
         pages.values.forEach { page ->
-            page.child("objects").orEmpty().forEach { (id, layer) ->
+            (page.child("objects").orEmpty() - PenpotScreensExtractor.RootId).forEach { (id, layer)
+                ->
                 put(id, BlueprintLayer(this@BlueprintFile, id, layer.asObject("the layer $id")))
             }
         }

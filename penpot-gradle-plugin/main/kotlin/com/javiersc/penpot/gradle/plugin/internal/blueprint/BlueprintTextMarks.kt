@@ -3,6 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringForm
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringRules
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextRule
 
 /**
  * The marks that say the same as what Blueprint says of a text: a string, with its data, or data.
@@ -34,11 +35,29 @@ internal class BlueprintTextMarks(
                 val said: Said = fixed(text, sayer, place = null)
                 val isSame: Boolean =
                     sayer.words == layer.words || said.form?.values(layer.words) != null
-                // Other words are fixed too, and they are another string
-                if (isSame) said.marks else listOf(BlueprintMark(PenpotMarks.Text))
+                when {
+                    isSame -> said.marks
+                    // Nobody has said it of these words, and an amount or a date is of the app
+                    PenpotTextRule.isValue(layer.words) -> listOf(BlueprintMark(PenpotMarks.Data))
+                    PenpotTextRule.hasDataInside(layer.words) -> {
+                        if (place != null) undecided(place)
+                        listOf(BlueprintMark(PenpotMarks.Data))
+                    }
+                    // Other words are fixed too, and they are another string
+                    else -> listOf(BlueprintMark(PenpotMarks.Text))
+                }
             }
         }
     }
+
+    /** Words with a number or a quote, as `Day 2`, of a copy whose component says other ones. */
+    private fun undecided(place: BlueprintPlace): Unit =
+        problems.warning(
+            place,
+            "its component says that it is fixed, and the words of this copy, " +
+                "`${place.layer.words.oneLine()}`, have a number or a quote, so the app gives " +
+                "them: say that it is data, or choose its string, with what changes in it as data",
+        )
 
     private class Said(val marks: List<BlueprintMark>, val form: PenpotStringForm?)
 

@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Change
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Component
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Layer
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.board
@@ -252,6 +253,28 @@ internal class BlueprintComponentsTest {
         design.annotation("main").shouldBe("@not-clickable: action")
         design.name("action").shouldBe("action")
         design.name("other").shouldBe("other")
+    }
+
+    @Test
+    fun `a picture inside a copy glows only in the component that says it 1`() {
+        val cover: Layer = board("cover", "cover", board("photo", "photo"))
+        fun card(id: String, says: Map<String, String> = emptyMap()): Layer =
+            board(
+                id,
+                id,
+                copy("$id-cover", "cover", cover, changes = mapOf("photo" to Change(says = says))),
+            )
+        val design: BlueprintDesign =
+            design(
+                library(
+                    Component(cover, "Cover"),
+                    Component(card("one", mapOf("effects" to """{"glow": "reflection"}""")), "One"),
+                    Component(card("two"), "Two"),
+                )
+            )
+        design.name("one-cover-photo").shouldBe("photo @glow: reflection")
+        design.name("two-cover-photo").shouldBe("photo")
+        design.notes.shouldBeEmpty()
     }
 
     @Test
