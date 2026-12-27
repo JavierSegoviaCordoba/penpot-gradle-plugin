@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
+import com.javiersc.penpot.gradle.plugin.internal.PenpotMarkSets
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.string
 
@@ -135,7 +136,7 @@ internal class BlueprintLowering(
                     "a copy of one",
             )
         }
-        if (destination.isEmpty() && written.none { it in PenpotMarks.ClickMarks })
+        if (destination.isEmpty() && written.none { it in PenpotMarkSets.ClickMarks })
             clicks.undecided(place)
         return destination
     }

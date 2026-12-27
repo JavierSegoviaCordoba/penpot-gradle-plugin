@@ -14,6 +14,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Config
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeSelection
+import com.javiersc.penpot.gradle.plugin.internal.customMarks
 import org.gradle.api.GradleException
 import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection

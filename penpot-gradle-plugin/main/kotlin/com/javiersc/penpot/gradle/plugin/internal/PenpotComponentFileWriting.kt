@@ -299,7 +299,7 @@ internal fun PenpotComponentWriter.variantTypes(members: Map<SealedValue, List<P
             val holders: List<SealedValue> =
                 plan?.values?.filter { property in it.nested }.orEmpty()
             when {
-                plan != null && property == plan.property -> sealedInterface(plan, members)
+                plan != null && property == plan.property -> append(sealedInterface(plan, members))
                 holders.isNotEmpty() ->
                     holders
                         .groupBy { it.enums.getValue(property) }

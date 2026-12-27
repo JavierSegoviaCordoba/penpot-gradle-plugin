@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
+import com.javiersc.penpot.gradle.plugin.internal.PenpotMarkSets
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 
 /**
@@ -199,7 +200,7 @@ internal class BlueprintCopyLowering(
             clicks.undecided(place)
         }
         if (click == null || click is BlueprintClick.Undecided) return
-        edit.replace(PenpotMarks.ClickMarks)
+        edit.replace(PenpotMarkSets.ClickMarks)
         edit.add(clicks.destination(click, place))
     }
 }

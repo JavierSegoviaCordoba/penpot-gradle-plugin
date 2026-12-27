@@ -101,8 +101,8 @@ internal fun PenpotScreenWriter.image(node: JsonObject, parent: ScreenParent, in
 }
 
 /**
- * The stroke of an image of another size than its main. The one of its drawing is scaled
- * with it, so the corners of the copy, which Penpot does not scale, would cut it.
+ * The stroke of an image of another size than its main. The one of its drawing is scaled with it,
+ * so the corners of the copy, which Penpot does not scale, would cut it.
  */
 internal fun PenpotScreenWriter.scaledBorder(node: JsonObject, shape: String?): String? =
     if (shape == null || (node.double("strokes") ?: 0.0) == 0.0 || !isScaled(node)) null

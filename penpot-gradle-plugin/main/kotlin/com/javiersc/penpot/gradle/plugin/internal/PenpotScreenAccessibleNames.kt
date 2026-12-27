@@ -3,9 +3,9 @@ package com.javiersc.penpot.gradle.plugin.internal
 import kotlinx.serialization.json.JsonObject
 
 /**
- * What the copy [node] is for who can't see it, or its clicked layer of the [parameter]: a
- * string of the resources, from what the design says, from the name of the layer or from
- * where its link goes. Null if its words already say it, or if nobody clicks it.
+ * What the copy [node] is for who can't see it, or its clicked layer of the [parameter]: a string
+ * of the resources, from what the design says, from the name of the layer or from where its link
+ * goes. Null if its words already say it, or if nobody clicks it.
  */
 internal fun PenpotScreenWriter.accessibleName(
     node: JsonObject,
@@ -15,8 +15,7 @@ internal fun PenpotScreenWriter.accessibleName(
     path: List<String>,
 ): String? {
     val inner: String? = parameter.layer?.takeIf(String::isNotEmpty)
-    val clicked: JsonObject =
-        (if (inner == null) node else findLayer(node, inner)) ?: return null
+    val clicked: JsonObject = (if (inner == null) node else findLayer(node, inner)) ?: return null
     if (clicked.flag("hidden") == true) return null
     val isWhole: Boolean = inner == null
     if (isWhole && (isUnclicked(api, copy) || isNotClickable(node))) return null

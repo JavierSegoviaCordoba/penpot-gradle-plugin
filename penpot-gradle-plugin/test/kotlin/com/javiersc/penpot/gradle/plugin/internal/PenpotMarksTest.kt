@@ -88,7 +88,7 @@ internal class PenpotMarksTest {
 
     @Test
     fun `a mark that says how a component is generated is only one of its main 1`() {
-        PenpotMarks.MainOnly.forEach { key ->
+        PenpotMarkSets.MainOnly.forEach { key ->
             val line: String = if (key == PenpotMarks.ShadowFromImage) "@$key" else "@$key: x"
             PenpotMarks.ofCopy(listOf(line))
                 .errors

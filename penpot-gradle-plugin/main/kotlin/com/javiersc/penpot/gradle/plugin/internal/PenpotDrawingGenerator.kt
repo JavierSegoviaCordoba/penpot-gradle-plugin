@@ -49,54 +49,9 @@ internal class PenpotDrawingGenerator(
 
     private val skipped: MutableList<String> = mutableListOf()
 
-    /** A drawing with the [path] of names that read it, and its name in Penpot. */
-    private class Named(
-        val component: String,
-        val variant: Map<String, String>,
-        val path: List<String>,
-        val drawing: PenpotDrawing,
-        /** If the theme paints it in each component: see [PenpotDrawnComponent.mask]. */
-        val isMask: Boolean = false,
-    ) {
-        /** Its name in Penpot, as `Icons / icon (name=home)`. */
-        val label: String =
-            if (variant.isEmpty()) component
-            else
-                "$component (" +
-                    variant.entries.joinToString { (name, value) -> "$name=$value" } +
-                    ")"
-
-        /** It can't be drawn as in Penpot, so a crossed box is in its place. */
-        fun boxed(): Named {
-            val (width: Double, height: Double) = drawing.width to drawing.height
-            val box =
-                PenpotDrawnPath(
-                    data =
-                        "M1 1H${width - 1}V${height - 1}H1ZL${width - 1} ${height - 1}" +
-                            "M${width - 1} 1L1 ${height - 1}",
-                    isEvenOdd = false,
-                    fill = null,
-                    stroke =
-                        PenpotDrawnStroke(
-                            paint = PenpotPaint(color = null, gradient = null, opacity = 1.0),
-                            width = 1.0,
-                            cap = null,
-                            join = null,
-                            miter = null,
-                        ),
-                )
-            return Named(
-                component,
-                variant,
-                path,
-                drawing.copy(layers = listOf(box), unsupported = emptyList()),
-            )
-        }
-    }
-
     fun generate(): PenpotGeneratedDrawings {
-        val icons: List<Named> = valid(icons(), what = "icon")
-        val images: List<Named> = valid(images(), what = "image")
+        val icons: List<PenpotNamedDrawing> = valid(icons(), what = "icon")
+        val images: List<PenpotNamedDrawing> = valid(images(), what = "image")
         val files: List<PenpotGeneratedFile> =
             (if (icons.isEmpty()) emptyList() else listOf(iconsFile(icons))) +
                 (if (images.isEmpty()) emptyList() else listOf(imagesFile(images))) +
@@ -118,7 +73,7 @@ internal class PenpotDrawingGenerator(
     /**
      * The color tokens that change with the theme, by the name of the parameter that takes each.
      */
-    private fun Named.themeColors(): Map<String, String> {
+    private fun PenpotNamedDrawing.themeColors(): Map<String, String> {
         // The theme paints a mask in each component
         if (themes == null || isMask) return emptyMap()
         return drawing.layers
@@ -130,7 +85,8 @@ internal class PenpotDrawingGenerator(
             .associateBy { it.toCamelName() }
     }
 
-    private fun Named.access(property: String): String = (listOf(property) + path).joinToString(".")
+    private fun PenpotNamedDrawing.access(property: String): String =
+        (listOf(property) + path).joinToString(".")
 
     private fun violation(component: String, rule: PenpotComponentRule, message: String) {
         violations += PenpotComponentViolation(component, rule, message)
@@ -149,22 +105,27 @@ internal class PenpotDrawingGenerator(
 
     // region names
 
-    private fun icons(): List<Named> =
+    private fun icons(): List<PenpotNamedDrawing> =
         drawings.icons.selected().flatMap { component ->
-            val named: List<Named> =
+            val named: List<PenpotNamedDrawing> =
                 component.drawings.map { drawing ->
                     val variant: Map<String, String> =
                         drawing.variants.first().filterKeys { it == PenpotComponents.IconName }
                     val name: String =
                         variant[PenpotComponents.IconName] ?: component.name.shortName()
-                    Named(component.name, variant, listOf(name.toDrawingName()), drawing)
+                    PenpotNamedDrawing(
+                        component.name,
+                        variant,
+                        listOf(name.toDrawingName()),
+                        drawing,
+                    )
                 }
             // The variants of an icon with other colors are one drawing
             named
                 .groupBy { it.path }
                 .values
                 .map { same ->
-                    val first: Named = same.first()
+                    val first: PenpotNamedDrawing = same.first()
                     val colors: List<String> = same.flatMap { it.drawing.colors }.distinct()
                     val subject =
                         PenpotIconSubject(
@@ -183,7 +144,7 @@ internal class PenpotDrawingGenerator(
                 }
         }
 
-    private fun images(): List<Named> =
+    private fun images(): List<PenpotNamedDrawing> =
         drawings.images.selected().flatMap { component ->
             component.drawings.map { drawing ->
                 val variant: Map<String, String> = drawing.variants.first()
@@ -193,7 +154,13 @@ internal class PenpotDrawingGenerator(
                     (if (isName) value else "$property $value").toDrawingName()
                 }
                 val path: List<String> = listOf(component.name.shortName().toDrawingName()) + values
-                Named(component.name, variant, path, drawing, isMask = component.mask != null)
+                PenpotNamedDrawing(
+                    component.name,
+                    variant,
+                    path,
+                    drawing,
+                    isMask = component.mask != null,
+                )
             }
         }
 
@@ -206,9 +173,9 @@ internal class PenpotDrawingGenerator(
      * The ones with a name, once each one, without the ones that have the name of a group of
      * others: the ones that can't be drawn are boxes.
      */
-    private fun valid(all: List<Named>, what: String): List<Named> {
+    private fun valid(all: List<PenpotNamedDrawing>, what: String): List<PenpotNamedDrawing> {
         // Two paths can be one file, as `city.map` and `cityMap`
-        val byPath: Map<String, List<Named>> = all.groupBy { it.fileName() }
+        val byPath: Map<String, List<PenpotNamedDrawing>> = all.groupBy { it.fileName() }
         val groups: Set<String> =
             all.flatMap { named ->
                     (1 until named.path.size).map { size ->
@@ -218,7 +185,7 @@ internal class PenpotDrawingGenerator(
                 .toSet()
         return all.mapNotNull { named ->
             val access: String = named.access(what)
-            val same: List<Named> = byPath.getValue(named.fileName()) - named
+            val same: List<PenpotNamedDrawing> = byPath.getValue(named.fileName()) - named
             val isNameless: Boolean = named.path.any { it.isEmpty() }
             val subject =
                 PenpotDrawingNameSubject(
@@ -275,7 +242,7 @@ internal class PenpotDrawingGenerator(
                     .trimEnd() + "\n",
         )
 
-    private fun iconsFile(icons: List<Named>): PenpotGeneratedFile {
+    private fun iconsFile(icons: List<PenpotNamedDrawing>): PenpotGeneratedFile {
         val imports: MutableSet<String> = VectorImports.toMutableSet()
         val name = "${theme}Icons"
         val body: String = buildString {
@@ -305,9 +272,9 @@ internal class PenpotDrawingGenerator(
     }
 
     /** The names of the images, in an object for each part of their path. */
-    private fun imagesFile(images: List<Named>): PenpotGeneratedFile {
+    private fun imagesFile(images: List<PenpotNamedDrawing>): PenpotGeneratedFile {
         val resources: PenpotResources? = config.resources
-        val (themed: List<Named>, fixed: List<Named>) =
+        val (themed: List<PenpotNamedDrawing>, fixed: List<PenpotNamedDrawing>) =
             images.partition { it.themeColors().isNotEmpty() }
         val imports: Set<String> = buildSet {
             add("androidx.compose.runtime.Composable")
@@ -326,7 +293,7 @@ internal class PenpotDrawingGenerator(
                 fixed.forEach { add("${resources.packageName}.${it.resourceName()}") }
             }
         }
-        fun painter(image: Named): String {
+        fun painter(image: PenpotNamedDrawing): String {
             val colors: List<String> =
                 image.themeColors().values.map { "${theme}Theme.${PenpotTokenFolder.path(it)}" }
             return when {
@@ -339,14 +306,15 @@ internal class PenpotDrawingGenerator(
             }
         }
         val name = "${theme}Images"
-        fun StringBuilder.appendGroup(group: List<Named>, depth: Int) {
+        fun StringBuilder.appendGroup(group: List<PenpotNamedDrawing>, depth: Int) {
             val indent: String = "    ".repeat(depth)
             group
                 .groupBy { it.path[depth - 1] }
                 .entries
                 .forEachIndexed { index, (property, list) ->
                     if (index > 0) appendLine()
-                    val image: Named? = list.singleOrNull()?.takeIf { it.path.size == depth }
+                    val image: PenpotNamedDrawing? =
+                        list.singleOrNull()?.takeIf { it.path.size == depth }
                     if (image != null) {
                         appendLine("$indent/** The Penpot image `${image.label}`. */")
                         appendLine("${indent}public val $property: Painter")
@@ -387,7 +355,7 @@ internal class PenpotDrawingGenerator(
         return file(name, "the Penpot images", imports, body)
     }
 
-    private fun imageFile(image: Named): PenpotGeneratedFile {
+    private fun imageFile(image: PenpotNamedDrawing): PenpotGeneratedFile {
         val imports: MutableSet<String> = VectorImports.toMutableSet()
         val property: String = image.vectorName()
         val body: String = buildString {
@@ -413,7 +381,7 @@ internal class PenpotDrawingGenerator(
     }
 
     /** The vector drawable of an image, as `illustration_city_ratio2_1.xml`. */
-    private fun drawable(image: Named): PenpotGeneratedFile =
+    private fun drawable(image: PenpotNamedDrawing): PenpotGeneratedFile =
         PenpotGeneratedFile(
             fileName = "${image.fileName()}.xml",
             content =
@@ -430,7 +398,7 @@ internal class PenpotDrawingGenerator(
         )
 
     /** The name of the file of an image, as `illustration_city_ratio2_1`. */
-    private fun Named.fileName(): String =
+    private fun PenpotNamedDrawing.fileName(): String =
         path.joinToString("_") { part ->
             part
                 .removeSurrounding("`")
@@ -441,141 +409,17 @@ internal class PenpotDrawingGenerator(
     /**
      * The property of the resources with an image, as `Res.drawable.illustration_city_ratio2_1`.
      */
-    private fun Named.resourceName(): String =
+    private fun PenpotNamedDrawing.resourceName(): String =
         fileName().let { if (it.isKeyword()) "`$it`" else it }
 
     /** The property with the vector of an image, as `illustrationCityRatio2_1Vector`. */
-    private fun Named.vectorName(): String =
+    private fun PenpotNamedDrawing.vectorName(): String =
         path
             .mapIndexed { index, part ->
                 val name: String = part.removeSurrounding("`")
                 if (index == 0) name else name.replaceFirstChar(Char::uppercaseChar)
             }
             .joinToString("") + "Vector"
-
-    // endregion
-
-    // region vectors
-
-    private fun StringBuilder.appendVector(
-        named: Named,
-        name: String,
-        indent: String,
-        imports: MutableSet<String>,
-        themeColors: Map<String, String> = emptyMap(),
-    ) {
-        val drawing: PenpotDrawing = named.drawing
-        val colors: Map<String, String> = themeColors.entries.associate { it.value to it.key }
-        appendLine("${indent}ImageVector.Builder(")
-        appendLine("$indent        name = \"$name\",")
-        appendLine("$indent        defaultWidth = ${drawing.width.short()}.dp,")
-        appendLine("$indent        defaultHeight = ${drawing.height.short()}.dp,")
-        appendLine("$indent        viewportWidth = ${drawing.width.short()}f,")
-        appendLine("$indent        viewportHeight = ${drawing.height.short()}f,")
-        appendLine("$indent    )")
-        appendLine("$indent    .apply {")
-        // The theme paints the board of a mask
-        val layers: List<PenpotDrawingLayer> =
-            if (named.isMask) drawing.maskLayers else drawing.layers
-        layers.forEach { appendLayer(it, "$indent        ", imports, colors) }
-        appendLine("$indent    }")
-        appendLine("$indent    .build()")
-    }
-
-    private fun StringBuilder.appendLayer(
-        layer: PenpotDrawingLayer,
-        indent: String,
-        imports: MutableSet<String>,
-        /** The parameter with each color token of the theme. */
-        colors: Map<String, String>,
-    ) {
-        when (layer) {
-            is PenpotDrawnClip -> {
-                imports += "androidx.compose.ui.graphics.vector.group"
-                appendLine("${indent}group(clipPathData = addPathNodes(\"${layer.data}\")) {")
-                layer.layers.forEach { appendLayer(it, "$indent    ", imports, colors) }
-                appendLine("$indent}")
-            }
-            is PenpotDrawnPath -> {
-                appendLine("${indent}addPath(")
-                appendLine("$indent    pathData = addPathNodes(\"${layer.data}\"),")
-                if (layer.isEvenOdd) {
-                    imports += "androidx.compose.ui.graphics.PathFillType"
-                    appendLine("$indent    pathFillType = PathFillType.EvenOdd,")
-                }
-                layer.fill?.let { fill ->
-                    appendLine("$indent    fill = ${brush(fill, imports, colors)},")
-                    if (fill.opacity != 1.0) {
-                        appendLine("$indent    fillAlpha = ${fill.opacity.short()}f,")
-                    }
-                }
-                layer.stroke?.let { appendStroke(it, "$indent    ", imports, colors) }
-                appendLine("$indent)")
-            }
-        }
-    }
-
-    private fun StringBuilder.appendStroke(
-        stroke: PenpotDrawnStroke,
-        indent: String,
-        imports: MutableSet<String>,
-        colors: Map<String, String>,
-    ) {
-        appendLine("${indent}stroke = ${brush(stroke.paint, imports, colors)},")
-        if (stroke.paint.opacity != 1.0) {
-            appendLine("${indent}strokeAlpha = ${stroke.paint.opacity.short()}f,")
-        }
-        appendLine("${indent}strokeLineWidth = ${stroke.width.short()}f,")
-        stroke.cap?.let { cap ->
-            imports += "androidx.compose.ui.graphics.StrokeCap"
-            appendLine("${indent}strokeLineCap = StrokeCap.${cap.toPascalName()},")
-        }
-        stroke.join?.let { join ->
-            imports += "androidx.compose.ui.graphics.StrokeJoin"
-            appendLine("${indent}strokeLineJoin = StrokeJoin.${join.toPascalName()},")
-        }
-        stroke.miter?.let { appendLine("${indent}strokeLineMiter = ${it.short()}f,") }
-    }
-
-    private fun brush(
-        paint: PenpotPaint,
-        imports: MutableSet<String>,
-        colors: Map<String, String>,
-    ): String {
-        imports += "androidx.compose.ui.graphics.Color"
-        val gradient: PenpotDrawnGradient? = paint.gradient
-        if (gradient == null) {
-            imports += "androidx.compose.ui.graphics.SolidColor"
-            colors[paint.token]?.let {
-                return "SolidColor($it)"
-            }
-            return "SolidColor(${paint.color?.let { color(it, 1.0) } ?: "Color.Black"})"
-        }
-        imports += "androidx.compose.ui.graphics.Brush"
-        imports += "androidx.compose.ui.geometry.Offset"
-        fun offset(x: Double, y: Double): String = "Offset(${x.short()}f, ${y.short()}f)"
-        val stops: String =
-            gradient.stops.painted().joinToString { stop ->
-                "${stop.offset.short()}f to ${color(stop.color, stop.opacity)}"
-            }
-        val start: String = offset(gradient.startX, gradient.startY)
-        return if (gradient.isRadial) {
-            "Brush.radialGradient($stops, center = $start, radius = ${gradient.radius.short()}f)"
-        } else {
-            val end: String = offset(gradient.endX, gradient.endY)
-            "Brush.linearGradient($stops, start = $start, end = $end)"
-        }
-    }
-
-    /** `#3e8e7e` with an opacity of 1 is `Color(0xFF3E8E7E)`. */
-    private fun color(hex: String, opacity: Double): String {
-        val alpha: Int = Math.round(opacity.coerceIn(0.0, 1.0) * 255).toInt()
-        val alphaHex: String = alpha.toString(16).padStart(2, '0')
-        return "Color(0x${(alphaHex + hex.removePrefix("#")).uppercase()})"
-    }
-
-    /** `24.0` is `24`. */
-    private fun Double.short(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
 
     // endregion
 

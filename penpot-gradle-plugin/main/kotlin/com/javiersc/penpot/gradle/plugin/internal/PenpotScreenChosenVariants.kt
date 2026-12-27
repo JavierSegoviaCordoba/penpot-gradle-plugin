@@ -3,8 +3,8 @@ package com.javiersc.penpot.gradle.plugin.internal
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The variant [drawn] in the design, which the app can change if it also chooses the text
- * of the copy among several ones: a status with other words has its own color.
+ * The variant [drawn] in the design, which the app can change if it also chooses the text of the
+ * copy among several ones: a status with other words has its own color.
  */
 internal fun PenpotScreenWriter.chosenVariant(
     node: JsonObject,
@@ -15,8 +15,7 @@ internal fun PenpotScreenWriter.chosenVariant(
 ): String {
     // The `state` of a button is what is done with it, whatever its text says
     if (parameter.layer == "state") return drawn
-    if (literal > 0 || drawsNotice || path.isEmpty() || !choosesText(node, api))
-        return drawn
+    if (literal > 0 || drawsNotice || path.isEmpty() || !choosesText(node, api)) return drawn
     fun leaf(local: String): ScreenLeaf =
         ScreenLeaf(
             path = path,

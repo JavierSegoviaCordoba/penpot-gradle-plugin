@@ -66,9 +66,9 @@ internal fun PenpotMarks.fieldErrors(): List<String> {
 
 /** Why a [line] that starts with `@` isn't a mark, or null if it is one. */
 internal fun PenpotMarks.markError(line: String, key: String, value: String?): String? {
-    val keys: List<String> = PenpotMarks.Keys + customMarks
+    val keys: List<String> = PenpotMarkSets.Keys + customMarks
     if (key in keys) {
-        if (place == PenpotMarks.Place.Screen && key !in PenpotMarks.ScreenMarks) {
+        if (place == PenpotMarks.Place.Screen && key !in PenpotMarkSets.ScreenMarks) {
             return "${place.subject} has `$line`, but a whole screen is only marked as " +
                 "`${PenpotMarks.mark(PenpotMarks.UnderConstruction)}`, with its title, as " +
                 "`${PenpotMarks.mark(PenpotMarks.Title, "Start")}`, as opened from outside the app, with " +
@@ -123,7 +123,7 @@ internal fun PenpotMarks.markError(line: String, key: String, value: String?): S
                     "annotation of the main of a component, and draw a copy of it"
             }
         }
-        if (place == PenpotMarks.Place.Layer && key !in PenpotMarks.LayerMarks) {
+        if (place == PenpotMarks.Place.Layer && key !in PenpotMarkSets.LayerMarks) {
             return "${place.subject} has `$line`, but a layer inside a component that isn't a " +
                 "copy is only marked as clicked, with `${PenpotMarks.mark(PenpotMarks.Clickable)}` or " +
                 "`${PenpotMarks.mark(PenpotMarks.Clickable, PenpotClickable.Button.value)}`, as scrolled, with " +
@@ -131,7 +131,7 @@ internal fun PenpotMarks.markError(line: String, key: String, value: String?): S
                 "`${PenpotMarks.mark(PenpotMarks.Spin)}`, or as a picture with a glow, with " +
                 "`${PenpotMarks.mark(PenpotMarks.Glow, PenpotGlow.Reflection.value)}`: move the mark to the annotation of its main, or remove it"
         }
-        if (place == PenpotMarks.Place.Board && key !in PenpotMarks.BoardMarks) {
+        if (place == PenpotMarks.Place.Board && key !in PenpotMarkSets.BoardMarks) {
             return "${place.subject} has `$line`, but a board of a screen that isn't a copy " +
                 "is only marked as scrolled, with " +
                 "`${PenpotMarks.mark(PenpotMarks.Scroll, PenpotScroll.Horizontal.value)}`, as a calendar, with " +
@@ -164,7 +164,7 @@ internal fun PenpotMarks.markError(line: String, key: String, value: String?): S
                 "`${PenpotMarks.mark(PenpotMarks.Clickable, PenpotClickable.Button.value)}`, or make it a copy of a " +
                 "component marked as `$line`"
         }
-        if (place == PenpotMarks.Place.Text && key !in PenpotMarks.TextMarks) {
+        if (place == PenpotMarks.Place.Text && key !in PenpotMarkSets.TextMarks) {
             return "${place.subject} has `$line`, but a text is only marked with the most " +
                 "lines that it takes, as `${PenpotMarks.mark(PenpotMarks.Lines, "2")}`, or with what it is, with " +
                 "`${PenpotMarks.mark(PenpotMarks.Data)}`, `${PenpotMarks.mark(PenpotMarks.Text)}` or `${PenpotMarks.mark(PenpotMarks.Plural)}`: remove the mark"
@@ -180,7 +180,7 @@ internal fun PenpotMarks.markError(line: String, key: String, value: String?): S
         if (place == PenpotMarks.Place.Copy && key == PenpotMarks.NotClickable && value == null) {
             return null
         }
-        if (place == PenpotMarks.Place.Copy && key in PenpotMarks.MainOnly) {
+        if (place == PenpotMarks.Place.Copy && key in PenpotMarkSets.MainOnly) {
             return "${place.subject} has `$line`, which says how its component is generated, " +
                 "so it is only a mark of the annotation of its main: move it there, or remove it"
         }
@@ -205,14 +205,14 @@ internal fun PenpotMarks.missingSignError(line: String, key: String, value: Stri
             // The title is only a mark of a screen, so here it is free text, and `data` and
             // `string` are words of any text
             (key in
-                PenpotMarks.Keys -
+                PenpotMarkSets.Keys -
                     (setOf(
                         PenpotMarks.Title,
                         PenpotMarks.Data,
                         PenpotMarks.Text,
                         PenpotMarks.Plural,
-                    ) + PenpotMarks.NavigationWords) || key in customMarks) &&
-            (key in PenpotMarks.NamedValues ||
+                    ) + PenpotMarkSets.NavigationWords) || key in customMarks) &&
+            (key in PenpotMarkSets.NamedValues ||
                 key == PenpotMarks.Material ||
                 line == line.lowercase()) &&
             valueError(key, value) == null
@@ -224,7 +224,7 @@ internal fun PenpotMarks.missingSignError(line: String, key: String, value: Stri
 }
 
 internal fun PenpotMarks.valueError(key: String, value: String?): String? {
-    if (key in customMarks || key in PenpotMarks.WithoutValue) {
+    if (key in customMarks || key in PenpotMarkSets.WithoutValue) {
         return if (value == null) null
         else
             "${place.subject} has a value in `${PenpotMarks.mark(key)}`, which takes none: write " +

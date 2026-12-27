@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotFocusedChange
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyBinding
+import com.javiersc.penpot.gradle.plugin.internal.PenpotMarkSets
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Component
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenReferences
@@ -212,7 +213,7 @@ internal class BlueprintPartMarks(
             when (key) {
                 BlueprintKey.Text -> setOf(PenpotMarks.Data, PenpotMarks.Text, PenpotMarks.Plural)
                 BlueprintKey.Room -> setOf(PenpotMarks.Lines)
-                BlueprintKey.Click -> PenpotMarks.ClickMarks + PenpotMarks.Clickable
+                BlueprintKey.Click -> PenpotMarkSets.ClickMarks + PenpotMarks.Clickable
                 BlueprintKey.Scroll -> setOf(PenpotMarks.Scroll)
                 BlueprintKey.Field ->
                     setOf(

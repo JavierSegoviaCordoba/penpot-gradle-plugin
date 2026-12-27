@@ -19,13 +19,13 @@ internal object PenpotUnderConstruction {
     const val DestinationsList: String = "destinations[]"
 
     /** The board of the notice with [DestinationsList] and what goes with it, as a caption. */
-    private const val DestinationsBoard: String = "destinations"
+    internal const val DestinationsBoard: String = "destinations"
 
     /** The text of the button of the notice that goes back, if no omitted layer has one. */
-    private const val BackLabel: String = "Back"
+    internal const val BackLabel: String = "Back"
 
     /** The value of the variant of the notice for a board that isn't an overlay. */
-    private const val PageValue: String = "page"
+    internal const val PageValue: String = "page"
 
     /** The key of the screens file with the names of the notices of the library. */
     const val NoticesKey: String = "notices"
@@ -63,7 +63,7 @@ internal object PenpotUnderConstruction {
         return JsonObject(out).toString()
     }
 
-    private fun reduced(
+    internal fun reduced(
         screens: List<JsonObject>,
         notices: List<JsonObject>,
     ): List<JsonObject> {
@@ -129,14 +129,16 @@ internal object PenpotUnderConstruction {
         width: String,
         screens: Map<String, String>,
         notices: List<JsonObject>,
-    ): Board = Reducer(rooted(board), name, screens, notice(name, width, notices)).board()
+    ): Board =
+        PenpotUnderConstructionBoard(rooted(board), name, screens, notice(name, width, notices))
+            .board()
 
     /**
      * The variant of the notice for a board: the one with a value named after its kind, as
      * `dialog`, or else after its width, as `narrow`, or else `page` in a screen, or the first one
      * without them. A panel is as narrow as a phone also where the screens are wide.
      */
-    private fun notice(name: String, width: String, notices: List<JsonObject>): JsonObject? {
+    internal fun notice(name: String, width: String, notices: List<JsonObject>): JsonObject? {
         fun has(notice: JsonObject, value: String): Boolean {
             val properties: JsonObject = notice.child("copy")?.child("properties") ?: return false
             return properties.keys.any { properties.string(it).equals(value, ignoreCase = true) }
@@ -149,18 +151,18 @@ internal object PenpotUnderConstruction {
     }
 
     /** The marks of the layers that a screen under construction draws. */
-    private val KeptMarks: Set<String> =
+    internal val KeptMarks: Set<String> =
         setOf(
             PenpotMarks.Navigation,
             PenpotScreenReferences.StatusBarMark,
             PenpotScreenReferences.NavigationBarMark,
         )
 
-    private fun marks(layer: JsonObject): Set<String> =
+    internal fun marks(layer: JsonObject): Set<String> =
         if (layer.child("copy") != null) PenpotScreenReferences.marks(layer)
         else PenpotMarks.keysOf(layer.strings("marks"))
 
-    private fun isKept(layer: JsonObject): Boolean = marks(layer).any { it in KeptMarks }
+    internal fun isKept(layer: JsonObject): Boolean = marks(layer).any { it in KeptMarks }
 
     /**
      * The layers of a [board] that its screen draws while it is under construction: the ones that
@@ -181,17 +183,17 @@ internal object PenpotUnderConstruction {
     }
 
     /** [layer] is a board that is only drawn to place the navigation inside it. */
-    private fun isContainer(layer: JsonObject): Boolean =
+    internal fun isContainer(layer: JsonObject): Boolean =
         !isKept(layer) &&
             layer.child("copy") == null &&
             layer.objects("children").any { isKept(it) || isContainer(it) }
 
-    private fun isPinned(layer: JsonObject): Boolean = layer.flag("absolute") == true
+    internal fun isPinned(layer: JsonObject): Boolean = layer.flag("absolute") == true
 
-    private fun isRow(board: JsonObject): Boolean =
+    internal fun isRow(board: JsonObject): Boolean =
         board.string("layoutFlexDir")?.startsWith("column") != true
 
-    private fun area(layer: JsonObject): Double =
+    internal fun area(layer: JsonObject): Double =
         (layer.double("width") ?: 0.0) * (layer.double("height") ?: 0.0)
 
     /**
@@ -200,7 +202,7 @@ internal object PenpotUnderConstruction {
      * bars, is a column with them at its ends. Any other one stays as it is, as nothing says where
      * its navigation goes, and the generator reports it.
      */
-    private fun rooted(board: JsonObject): JsonObject {
+    internal fun rooted(board: JsonObject): JsonObject {
         val children: List<JsonObject> = board.objects("children")
         if (board.string("layout") == "flex") {
             if (!isRow(board)) return board
@@ -224,7 +226,7 @@ internal object PenpotUnderConstruction {
     }
 
     /** [board] as a column of [children] without a gap nor a padding. */
-    private fun column(board: JsonObject, children: List<JsonObject>): JsonObject =
+    internal fun column(board: JsonObject, children: List<JsonObject>): JsonObject =
         JsonObject(
             board.filterKeys { it !in LayoutKeys } +
                 mapOf(
@@ -234,291 +236,11 @@ internal object PenpotUnderConstruction {
                 )
         )
 
-    private class Reducer(
-        private val root: JsonObject,
-        private val name: String,
-        private val screens: Map<String, String>,
-        private val notice: JsonObject?,
-    ) {
-
-        /** An overlay that hugs its layers, and isn't a panel, has no room to center the notice. */
-        private val fillsHeight: Boolean =
-            PenpotOverlayKind.of(name)?.second.let {
-                it == null || it == PenpotOverlayKind.Panel
-            } || root.string("layoutItemVSizing") != "auto"
-
-        /** The board that omits the most, out of the pinned ones, where the notice goes. */
-        private val place: JsonObject = run {
-            fun containers(board: JsonObject): List<JsonObject> =
-                listOf(board) +
-                    board
-                        .objects("children")
-                        .filter { isContainer(it) && !isPinned(it) }
-                        .flatMap(::containers)
-            containers(root).maxBy { board -> omitted(board).sumOf(::area) }
-        }
-
-        /** The layer of [place] that the notice replaces, or null if nothing is omitted there. */
-        private val replaced: JsonObject? = omitted(place).maxByOrNull(::area)
-
-        /** A menu that is all navigation has nothing to say with the notice. */
-        private val isWholeMenu: Boolean =
-            PenpotOverlayKind.of(name)?.second == PenpotOverlayKind.Menu && replaced == null
-
-        private fun omitted(board: JsonObject): List<JsonObject> =
-            board.objects("children").filter { !isKept(it) && !isContainer(it) && !isPinned(it) }
-
-        fun board(): Board {
-            val kept: List<JsonObject> = links(root, isOmitted = false)
-            val omitted: List<JsonObject> = links(root, isOmitted = true)
-            val reached: Set<String> =
-                kept.mapNotNull(::destination).toSet() + PenpotOverlayKind.screen(name)
-            val destinations: List<JsonObject> =
-                omitted
-                    .filter { link -> destination(link)?.let { it in screens - reached } == true }
-                    .distinctBy(::destination)
-            // Without it, a dialog whose navigation has no button to close it can't be closed
-            val back: JsonObject? = omitted.firstOrNull(::goesBack).takeIf { kept.none(::goesBack) }
-            val buttons: List<JsonObject> = destinations + listOfNotNull(back)
-            return Board(
-                root = JsonObject(drawable(root) + ("children" to children(root, buttons))),
-                omitsBack = back != null && notice?.let(::hasButton) != true,
-            )
-        }
-
-        /** If a [layer] of the notice has a button, in its list of [DestinationsList]. */
-        private fun hasButton(layer: JsonObject): Boolean {
-            val children: List<JsonObject> = layer.objects("children")
-            return if (layer.string("name").orEmpty().trim() == DestinationsList) {
-                children.any { it.child("copy") != null }
-            } else children.any(::hasButton)
-        }
-
-        // region links
-
-        /** The clicks of the prototype of the omitted layers of [layer], or of the other ones. */
-        private fun links(layer: JsonObject, isOmitted: Boolean): List<JsonObject> {
-            if (layer !== root && !isContainer(layer)) {
-                return if (isKept(layer) == isOmitted) emptyList() else allLinks(layer)
-            }
-            // A container only places its layers, so its own click is omitted
-            val own: List<JsonObject> = if (isOmitted) clicks(layer) else emptyList()
-            return own + layer.objects("children").flatMap { links(it, isOmitted) }
-        }
-
-        private fun allLinks(layer: JsonObject): List<JsonObject> =
-            if (layer.flag("hidden") == true) emptyList()
-            else clicks(layer) + layer.objects("children").flatMap(::allLinks)
-
-        private fun clicks(layer: JsonObject): List<JsonObject> =
-            layer.objects("interactions").filter { it.string("event") == null }
-
-        /** The screen or the overlay that a [link] opens, or null if it goes back. */
-        private fun destination(link: JsonObject): String? =
-            link.string("screen")?.let(PenpotOverlayKind::screen)
-
-        private fun goesBack(link: JsonObject): Boolean =
-            link.string("action") in setOf("back", "close-overlay")
-
-        /** What the button that goes back says: the text of an omitted layer that does, if any. */
-        private val backLabel: String by lazy {
-            fun texts(layer: JsonObject): List<String> =
-                if (layer.flag("hidden") == true) emptyList()
-                else
-                    listOfNotNull(layer.string("text")?.trim()?.takeIf(String::isNotEmpty)) +
-                        layer.objects("children").flatMap(::texts)
-            fun labels(layer: JsonObject): List<String> =
-                when {
-                    layer.flag("hidden") == true || isKept(layer) -> emptyList()
-                    clicks(layer).any(::goesBack) -> texts(layer).take(1)
-                    else -> layer.objects("children").flatMap(::labels)
-                }
-            root.objects("children").firstNotNullOfOrNull { labels(it).firstOrNull() } ?: BackLabel
-        }
-
-        // endregion
-
-        private fun children(board: JsonObject, destinations: List<JsonObject>): JsonArray {
-            val out: MutableList<JsonObject> = mutableListOf()
-            for (layer: JsonObject in board.objects("children")) {
-                when {
-                    isKept(layer) -> out += layer
-                    isContainer(layer) -> out += container(layer, board, destinations)
-                    layer === replaced -> out += content(board, destinations)
-                    // The notice takes all the room that its board has
-                    board === place || isPinned(layer) || !leavesRoom(layer, board) -> Unit
-                    else -> {
-                        // What is omitted together leaves one room
-                        val last: JsonObject? = out.lastOrNull()?.takeIf { it.isRoom() }
-                        if (last != null) out.removeAt(out.lastIndex)
-                        out += room(board, fills = last?.fills(board) == true || layer.fills(board))
-                    }
-                }
-            }
-            if (board === place && replaced == null && !isWholeMenu) {
-                val isAfter: (JsonObject) -> Boolean = { layer ->
-                    isPinned(layer) || PenpotScreenReferences.NavigationBarMark in marks(layer)
-                }
-                out.add(out.indexOfLast { !isAfter(it) } + 1, content(board, destinations))
-            }
-            // The layers of a stack go from the top one to the bottom one, which the notice is
-            if (board === place && board.string("layout") != "flex") {
-                out.sortBy { it.string("name") == ContentName }
-            }
-            return JsonArray(out)
-        }
-
-        /** A board that only places the navigation inside it, and the notice, if it is there. */
-        private fun container(
-            layer: JsonObject,
-            parent: JsonObject,
-            destinations: List<JsonObject>,
-        ): JsonObject {
-            val out: MutableMap<String, JsonElement> = drawable(layer).toMutableMap()
-            out["children"] = children(layer, destinations)
-            if (holdsPlace(layer)) {
-                // Around the notice it is all the room that its parent has
-                AroundNoticeKeys.forEach(out::remove)
-                out["layoutItemHSizing"] = JsonPrimitive("fill")
-                out["layoutItemVSizing"] = JsonPrimitive(if (fillsHeight) "fill" else "auto")
-                return JsonObject(out)
-            }
-            fun isFixedWithoutToken(sizing: String, dimension: String): Boolean =
-                isFixed(layer, sizing) && !layer.hasToken(dimension)
-            if (isFixedWithoutToken("layoutItemHSizing", "width")) {
-                out["layoutItemHSizing"] = JsonPrimitive(if (isRow(parent)) "auto" else "fill")
-            }
-            if (isFixedWithoutToken("layoutItemVSizing", "height")) {
-                out["layoutItemVSizing"] = JsonPrimitive("auto")
-            }
-            return JsonObject(out)
-        }
-
-        private fun holdsPlace(layer: JsonObject): Boolean =
-            layer === place || layer.objects("children").any(::holdsPlace)
-
-        /** The room of the notice, which is in its center. */
-        private fun content(board: JsonObject, destinations: List<JsonObject>): JsonObject {
-            val copy: JsonObject? = notice?.let { copy(it, destinations) }
-            val content: Map<String, JsonElement> =
-                mapOf(
-                    "name" to JsonPrimitive(ContentName),
-                    "type" to JsonPrimitive("frame"),
-                    "layout" to JsonPrimitive("flex"),
-                    "layoutFlexDir" to JsonPrimitive("column"),
-                    "layoutJustifyContent" to JsonPrimitive("center"),
-                    "layoutAlignItems" to JsonPrimitive("center"),
-                    "layoutItemHSizing" to JsonPrimitive("fill"),
-                    "layoutItemVSizing" to JsonPrimitive(if (fillsHeight) "fill" else "auto"),
-                    "children" to JsonArray(listOfNotNull(copy)),
-                )
-            if (board.string("layout") == "flex") return JsonObject(content)
-            val sides: List<String> = listOf("top", "left", "bottom", "right")
-            return JsonObject(
-                content +
-                    board.filterKeys { it == "width" || it == "height" } +
-                    mapOf(
-                        "constraintsH" to JsonPrimitive("leftright"),
-                        "constraintsV" to JsonPrimitive("topbottom"),
-                        "offsets" to JsonObject(sides.associateWith { JsonPrimitive(0) }),
-                    )
-            )
-        }
-
-        // region notice
-
-        /** The copy of the [main] of the notice, with a button for each one of [destinations]. */
-        private fun copy(main: JsonObject, destinations: List<JsonObject>): JsonObject {
-            val out: MutableMap<String, JsonElement> =
-                filled(main, destinations).filterKeys { it !in PlaceKeys }.toMutableMap()
-            // A width without a token is the one of its place, and its height is always its own
-            if (isFixed(main, "layoutItemHSizing") && !main.hasToken("width")) {
-                out["layoutItemHSizing"] = JsonPrimitive("fill")
-            }
-            out["layoutItemVSizing"] = JsonPrimitive("auto")
-            return JsonObject(out)
-        }
-
-        /** A [layer] of the notice, which doesn't draw its buttons without [destinations]. */
-        private fun filled(layer: JsonObject, destinations: List<JsonObject>): JsonObject {
-            val name: String = layer.string("name").orEmpty().trim()
-            val children: List<JsonObject> = layer.objects("children")
-            val items: List<JsonObject> =
-                if (name != DestinationsList) children.map { filled(it, destinations) }
-                else {
-                    // Its first copy is the button of every destination
-                    val button: JsonObject? = children.firstOrNull { it.child("copy") != null }
-                    if (button == null) emptyList() else destinations.map { button(button, it) }
-                }
-            val isHidden: Boolean =
-                destinations.isEmpty() && (name == DestinationsList || name == DestinationsBoard)
-            val hidden: Map<String, JsonElement> =
-                if (isHidden) mapOf("hidden" to JsonPrimitive(true)) else emptyMap()
-            if (children.isEmpty()) return JsonObject(layer + hidden)
-            return JsonObject(layer + hidden + ("children" to JsonArray(items)))
-        }
-
-        /** The copy [button] with the title of the destination of [link], or [backLabel]. */
-        private fun button(button: JsonObject, link: JsonObject): JsonObject {
-            val label: String =
-                if (goesBack(link)) backLabel else destination(link)?.let(screens::get).orEmpty()
-            var isNamed = false
-            fun named(layer: JsonObject): JsonObject {
-                if (isNamed || layer.flag("hidden") == true) return layer
-                if (layer.string("type") == "text") {
-                    isNamed = true
-                    return JsonObject(layer + ("text" to JsonPrimitive(label)))
-                }
-                val children: List<JsonObject> = layer.objects("children")
-                if (children.isEmpty()) return layer
-                return JsonObject(layer + ("children" to JsonArray(children.map(::named))))
-            }
-            return JsonObject(named(button) + ("interactions" to JsonArray(listOf(link))))
-        }
-
-        // endregion
-
-        // region room
-
-        private fun JsonObject.fills(board: JsonObject): Boolean =
-            string(if (isRow(board)) "layoutItemHSizing" else "layoutItemVSizing") == "fill"
-
-        /**
-         * If the navigation of [board] would move without the omitted [layer]: it fills the board,
-         * or the board spreads its layers.
-         */
-        private fun leavesRoom(layer: JsonObject, board: JsonObject): Boolean =
-            board.string("layout") == "flex" &&
-                (layer.fills(board) ||
-                    board.string("layoutJustifyContent")?.startsWith("space-") == true)
-
-        private fun JsonObject.isRoom(): Boolean = string("name") == RoomName
-
-        /** An empty layer in the place of the omitted ones of [board], which [fills] it as them. */
-        private fun room(board: JsonObject, fills: Boolean): JsonObject {
-            val filled: String = if (isRow(board)) "layoutItemHSizing" else "layoutItemVSizing"
-            fun sizing(key: String): JsonPrimitive =
-                JsonPrimitive(if (fills && key == filled) "fill" else "auto")
-            return JsonObject(
-                mapOf(
-                    "name" to JsonPrimitive(RoomName),
-                    "type" to JsonPrimitive("frame"),
-                    "layout" to JsonPrimitive("flex"),
-                    "layoutFlexDir" to JsonPrimitive("row"),
-                    "layoutItemHSizing" to sizing("layoutItemHSizing"),
-                    "layoutItemVSizing" to sizing("layoutItemVSizing"),
-                )
-            )
-        }
-
-        // endregion
-    }
-
     /**
      * A board that only places the navigation inside it, without what the generator can't draw of
      * it, as a padding or a fill without a token: only the navigation is checked.
      */
-    private fun drawable(board: JsonObject): JsonObject {
+    internal fun drawable(board: JsonObject): JsonObject {
         val out: MutableMap<String, JsonElement> = board.toMutableMap()
         listOf("interactions", "strokes").forEach(out::remove)
         if (board.hasToken("fill") && "fills" in board) out["fills"] = JsonPrimitive(1)
@@ -536,31 +258,31 @@ internal object PenpotUnderConstruction {
         return JsonObject(out)
     }
 
-    private fun isFixed(layer: JsonObject, sizing: String): Boolean =
+    internal fun isFixed(layer: JsonObject, sizing: String): Boolean =
         layer.string(sizing).let { it == null || it == "fix" }
 
-    private fun JsonObject.hasToken(key: String): Boolean =
+    internal fun JsonObject.hasToken(key: String): Boolean =
         child("appliedTokens")?.string(key) != null
 
     /** The name of the room of the notice. */
-    private const val ContentName: String = "under construction"
+    internal const val ContentName: String = "under construction"
 
     /** The name of the empty layers in the place of the omitted ones. */
-    private const val RoomName: String = "omitted"
+    internal const val RoomName: String = "omitted"
 
-    private val RadiusKeys: Set<String> = setOf("r1", "r2", "r3", "r4")
+    internal val RadiusKeys: Set<String> = setOf("r1", "r2", "r3", "r4")
 
-    private val LimitKeys: Set<String> =
+    internal val LimitKeys: Set<String> =
         setOf("layoutItemMinW", "layoutItemMaxW", "layoutItemMinH", "layoutItemMaxH")
 
     /** The values that a board only has with a token. */
-    private val TokenKeys: Set<String> = RadiusKeys + LimitKeys
+    internal val TokenKeys: Set<String> = RadiusKeys + LimitKeys
 
     /** What a board paints, which stays in it when its layers go in a row inside it. */
-    private val PaintKeys: Set<String> = RadiusKeys + setOf("fills", "strokes", "shadows")
+    internal val PaintKeys: Set<String> = RadiusKeys + setOf("fills", "strokes", "shadows")
 
     /** How a board places its layers. */
-    private val LayoutKeys: Set<String> =
+    internal val LayoutKeys: Set<String> =
         setOf(
             "layoutGap",
             "layoutPadding",
@@ -570,10 +292,10 @@ internal object PenpotUnderConstruction {
         )
 
     /** What the boards around the notice don't have, as they are all the room of their parents. */
-    private val AroundNoticeKeys: Set<String> = LimitKeys + setOf("marks", "layoutWrapType")
+    internal val AroundNoticeKeys: Set<String> = LimitKeys + setOf("marks", "layoutWrapType")
 
     /** Where a main is in its own page, which says nothing of a copy of it. */
-    private val PlaceKeys: Set<String> =
+    internal val PlaceKeys: Set<String> =
         setOf(
             "absolute",
             "fixedScroll",

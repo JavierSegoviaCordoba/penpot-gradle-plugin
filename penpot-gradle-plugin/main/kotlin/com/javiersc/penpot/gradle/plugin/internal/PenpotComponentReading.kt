@@ -17,7 +17,7 @@ internal fun PenpotComponents.drawings(
 ): JsonObject {
     class Entry(
         val annotation: String?,
-        val shape: PenpotDrawingExtractor.Shape,
+        val shape: PenpotReadDrawing,
         val variants: MutableList<Map<String, String>>,
     )
 
@@ -28,9 +28,9 @@ internal fun PenpotComponents.drawings(
             val objects: JsonObject = objectsOf(component) ?: return@forEach
             val root: String = component.string("mainInstanceId") ?: return@forEach
             val isIcon: Boolean = kind == PenpotComponentKind.Icon
-            val drawn: PenpotDrawingExtractor.Shape =
+            val drawn: PenpotReadDrawing =
                 PenpotDrawingExtractor(objects, root, isImage = !isIcon).extract() ?: return@forEach
-            val shape: PenpotDrawingExtractor.Shape = if (isIcon) drawn.withoutColor() else drawn
+            val shape: PenpotReadDrawing = if (isIcon) drawn.withoutColor() else drawn
             val properties: Map<String, String> = properties(component)
             val annotation: String? = annotation(component)
             val list: MutableList<Entry> = entries.getOrPut(fullName(component), ::mutableListOf)

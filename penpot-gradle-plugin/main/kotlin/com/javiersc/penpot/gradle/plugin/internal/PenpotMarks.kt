@@ -418,24 +418,6 @@ private constructor(
         this.errors = errors.distinct()
     }
 
-    /**
-     * How many letters to add, remove or change to write [key], whatever its spaces and hyphens.
-     */
-    internal fun String.distanceTo(key: String): Int {
-        val first: String = filter(Char::isLetter)
-        val second: String = key.filter(Char::isLetter)
-        var previous: List<Int> = (0..second.length).toList()
-        first.forEachIndexed { row, letter ->
-            val current: MutableList<Int> = mutableListOf(row + 1)
-            second.forEachIndexed { column, other ->
-                val change: Int = previous[column] + if (letter == other) 0 else 1
-                current += minOf(change, previous[column + 1] + 1, current[column] + 1)
-            }
-            previous = current
-        }
-        return previous.last()
-    }
-
     companion object {
         const val Codegen: String = "codegen"
         const val Clickable: String = "clickable"
@@ -447,26 +429,6 @@ private constructor(
         const val NotFocusable: String = "not-focusable"
         const val SelectOnFocus: String = "select-on-focus"
         const val Key: String = "key"
-
-        /** The marks whose value has the name of a layer, which keeps its case. */
-        internal val NamedValues: Set<String> =
-            setOf(
-                "not-clickable",
-                "not-focusable",
-                "lines",
-                "shrink",
-                "focused",
-                "error",
-                "scaled",
-                "collapse",
-                "navigate",
-                "state",
-                "external",
-                "missing",
-                "action",
-                "entry",
-                "accessible-name",
-            )
 
         const val Material: String = "material"
         const val ShadowFromImage: String = "shadow-from-image"
@@ -491,87 +453,9 @@ private constructor(
         const val Entry: String = "entry"
         const val AccessibleName: String = "accessible-name"
 
-        /** The marks that say where a click goes, or why it goes nowhere. */
-        val ClickMarks: Set<String> = setOf(Navigate, State, External, Missing, Action)
-
-        /** The words of those marks, which are free text in an annotation without their `@`. */
-        internal val NavigationWords: Set<String> = ClickMarks + Entry
-
-        /** The marks of the whole board of a screen. */
-        internal val ScreenMarks: Set<String> = setOf(UnderConstruction, Title, Entry, State)
         const val Data: String = "data"
         const val Text: String = "string"
         const val Plural: String = "plural"
-
-        /** The marks of a board of a screen that isn't a copy. */
-        internal val BoardMarks: Set<String> =
-            setOf(Scroll, Calendar, Glow, Navigation, Data, Text) + ClickMarks
-
-        /** The marks of a layer inside a main that isn't a copy. */
-        internal val LayerMarks: Set<String> =
-            setOf(Clickable, Glow, Scroll, Spin, AccessibleName) + ClickMarks
-
-        /** The marks of a text. */
-        internal val TextMarks: Set<String> = setOf(Lines, Data, Text, Plural) + ClickMarks
-
-        /** The marks that take no value. */
-        internal val WithoutValue: Set<String> =
-            setOf(ShadowFromImage, SelectOnFocus, Spin, Navigation, UnderConstruction)
-
-        internal val Keys: List<String> =
-            listOf(
-                Codegen,
-                Clickable,
-                NotClickable,
-                TextField,
-                Enter,
-                Focus,
-                NotFocusable,
-                SelectOnFocus,
-                Key,
-                Focused,
-                Error,
-                Material,
-                ShadowFromImage,
-                Glow,
-                Scroll,
-                Lines,
-                Shrink,
-                Calendar,
-                Scaled,
-                Collapse,
-                Spin,
-                Navigation,
-                UnderConstruction,
-                Title,
-                Navigate,
-                State,
-                External,
-                Missing,
-                Action,
-                Entry,
-                AccessibleName,
-                Data,
-                Text,
-                Plural,
-            )
-
-        /**
-         * The marks that say how a component is generated, so they are only marks of the annotation
-         * of its main: a copy can't have them in its name.
-         */
-        val MainOnly: Set<String> =
-            setOf(
-                Codegen,
-                NotClickable,
-                Material,
-                ShadowFromImage,
-                Calendar,
-                Shrink,
-                Focused,
-                Error,
-                Scaled,
-            )
 
         /**
          * The [marks] in the layer name of a copy, as `@text-field: multiline`, read with the rules
@@ -613,23 +497,6 @@ private constructor(
         fun ofScreen(marks: List<String>): PenpotMarks =
             PenpotMarks(marks, emptySet(), Place.Screen)
 
-        /** Why [screen] can't be the name of the screen of a `@navigate`, or null if it can. */
-        fun navigateError(screen: String): String? {
-            val name: String = screen.replace(WidthSuffix, "")
-            return when {
-                name.isBlank() ->
-                    "has no screen: write the name of the one that it goes to, as " +
-                        "`${mark(Navigate, "Payments · Card")}`"
-                name != screen ->
-                    "has a width, and a link goes to the screen at both: write " +
-                        "`${mark(Navigate, name)}`"
-                else -> null
-            }
-        }
-
-        /** The width of a board, as the one of `Home [wide]`. */
-        internal val WidthSuffix: Regex = Regex("""\s*\[(narrow|wide)]\s*$""")
-
         /** The `@lines` mark of [count] lines of the text [layer], as `@lines: title = 2`. */
         fun linesMark(count: Int, layer: String?): String =
             mark(Lines, if (layer == null) "$count" else "$layer = $count")
@@ -645,47 +512,11 @@ private constructor(
                 .map { it.removePrefix(Sign).substringBefore(":").trim().lowercase() }
                 .toSet()
 
-        /** The marks of the bars, which the generation draws, so no project declares them. */
-        private val BarMarks: Set<String> = PenpotScreenReferences.BarMarks
-
         /** What a line of a mark starts with. */
         internal const val Sign: String = "@"
 
         /** How many letters a mistyped mark can have wrong, to suggest the one it looks like. */
         internal const val SimilarLetters: Int = 2
-
-        /** The name of a mark, as `heat-map`. */
-        internal val CustomName: Regex = Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*")
-
-        /**
-         * The [names] of the marks that a project declares with `customMarks("heatmap")`, and the
-         * ones of the bars, or it fails if one is a built-in mark or isn't a valid name.
-         */
-        fun customMarks(names: List<String>): Set<String> =
-            names
-                .onEach { name ->
-                    val valid: String =
-                        name
-                            .trim()
-                            .lowercase()
-                            .split(Regex("[^a-z0-9]+"))
-                            .filter(String::isNotEmpty)
-                            .joinToString("-")
-                    if (valid in Keys) {
-                        penpotFail(
-                            "`${mark(valid)}` is a built-in mark; remove it from `customMarks`"
-                        )
-                    }
-                    if (!CustomName.matches(name)) {
-                        val example: String = valid.takeIf(CustomName::matches) ?: "map"
-                        penpotFail(
-                            "`customMarks(\"$name\")` isn't a valid name of a mark: write it without " +
-                                "the `$Sign`, in lowercase letters, digits and hyphens, and with a " +
-                                "letter first, as `customMarks(\"$example\")`"
-                        )
-                    }
-                }
-                .toSet() + BarMarks
 
         /** The line of a mark, as `@clickable: button`. */
         fun mark(key: String, value: String? = null): String =

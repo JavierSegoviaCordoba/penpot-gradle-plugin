@@ -28,7 +28,7 @@ internal class PenpotLinkMarks(layerName: String) {
         /** A link, up to the next mark: the name of a screen can have anything but an `@`. */
         val Mark: Regex =
             Regex(
-                """(?:^|\s+)@(?:${PenpotMarks.ClickMarks.joinToString("|")})\s*(?=:|$|\s@)(?::(?:(?!\s@).)*)?""",
+                """(?:^|\s+)@(?:${PenpotMarkSets.ClickMarks.joinToString("|")})\s*(?=:|$|\s@)(?::(?:(?!\s@).)*)?""",
                 setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
             )
     }
