@@ -14,6 +14,8 @@
   of the screens under construction, the drawers, and what opens a screen from outside
 - a board that Penpot Blueprint says that isn't a screen, as a sheet of icons, is skipped, and a click
   that goes to it is a fault
+- a click that Penpot Blueprint leaves undecided goes where its link of the prototype says, instead of
+  being a fault
 - `@text-field: email`, `number`, `amount` and `phone`, and the same types in Penpot Blueprint: the field
   has their keyboard, and its value is still a `String`
 - `@focused: state = typing | motion.fast` says the variant and the time of its change together

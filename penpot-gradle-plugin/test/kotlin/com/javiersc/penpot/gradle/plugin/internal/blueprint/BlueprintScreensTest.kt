@@ -275,6 +275,56 @@ internal class BlueprintScreensTest {
     }
 
     @Test
+    fun `an undecided click goes where the prototype says 1`() {
+        fun link(action: String): String =
+            """{"interactions": [{"eventType": "click", "actionType": $action}]}"""
+        val toTrips: String = link(""""navigate", "destination": "trips"""")
+        val undecided: Map<String, String> = click("""{"kind": "undecided"}""")
+        fun row(id: String, more: String): Layer = board(id, id, says = undecided, more = more)
+        val go = """{"kind": "screen", "id": "trips", "name": "Trips"}"""
+        val button: Layer = board("button", "button", says = click(go))
+        val header: Layer = board("header", "header", board("back", "back", says = click(go)))
+        val design: BlueprintDesign =
+            design(
+                library(Component(button, "Button"), Component(header, "Header")),
+                "shop" to
+                    file(
+                        "Shop",
+                        listOf(
+                            board(
+                                "home",
+                                "Home [wide]",
+                                row("linked", toTrips),
+                                row("overlay", link(""""open-overlay", "destination": "trips"""")),
+                                row("previous", link(""""prev-screen"""")),
+                                row("close", link(""""close-overlay"""")),
+                                copy("own", "own", button, says = undecided, more = toTrips),
+                                // They go nowhere, so somebody has to decide
+                                row("gone", link(""""navigate", "destination": "x"""")),
+                                row("icon", link(""""navigate", "destination": "icons"""")),
+                                row("web", link(""""open-url", "url": "https://example.com"""")),
+                                row("hover", toTrips.replace("click", "mouse-enter")),
+                                copy("none", "none", button, says = undecided),
+                                copy(
+                                    "top",
+                                    "top",
+                                    header,
+                                    changes = mapOf("back" to Change(says = undecided)),
+                                ),
+                            ),
+                            trips,
+                            board("icons", "Icons", says = screen("null")),
+                        ),
+                    ),
+            )
+        design.notes
+            .map { it.layer.substringAfter(" > ") }
+            .shouldContainExactlyInAnyOrder("gone", "icon", "web", "hover", "none", "top > back")
+        design.name("linked").shouldBe("linked")
+        design.name("own").shouldBe("own")
+    }
+
+    @Test
     fun `a click does something in the app 1`() {
         val design: BlueprintDesign =
             design(

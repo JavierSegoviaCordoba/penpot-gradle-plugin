@@ -2,6 +2,8 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.string
 
 /** The marks that say the same as a click of Blueprint: where it goes, or what the app does. */
 internal class BlueprintClickMarks(
@@ -64,9 +66,32 @@ internal class BlueprintClickMarks(
             is BlueprintClick.Undecided -> false
         }
 
-    fun undecided(place: BlueprintPlace): Unit =
+    /** Tells that nobody has decided what a click does, unless the prototype of Penpot says it. */
+    fun undecided(place: BlueprintPlace) {
+        if (goesByPrototype(place.layer)) return
         problems.fault(
             place,
             "nobody has decided what its click does: choose its screen, or what the app does",
         )
+    }
+
+    /** If [layer] has a link of the prototype that goes back, or to a board that is a screen. */
+    private fun goesByPrototype(layer: BlueprintLayer): Boolean =
+        layer.json
+            .objects("interactions")
+            .filter { it.string("eventType") == "click" }
+            .any { link ->
+                when (link.string("actionType")) {
+                    "prev-screen",
+                    "close-overlay" -> true
+                    "navigate",
+                    "open-overlay",
+                    "toggle-overlay" ->
+                        link
+                            .string("destination")
+                            ?.let { reader.find(it, layer.file) }
+                            ?.let { !reader.see(it).isNotScreen } == true
+                    else -> false
+                }
+            }
 }
