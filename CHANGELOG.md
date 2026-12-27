@@ -315,6 +315,8 @@
 
 ### Fixed
 
+- a field lost the first digit typed after a click or after Ctrl+A when the app gives back the text some
+  time later, as from the background: the field took the late answer as a change of the app
 - the lines that Penpot Blueprint gives to a text of a copy inside another one, as the text of a cell of a
   table, were asked to the outer copy, which has no such text, so its component wasn't generated
 - the message of a field that is drawn with an error is only its `error`: before, the same text was

@@ -731,7 +731,8 @@ internal class BlueprintScreensTest {
     fun `the lines of a text of a copy inside another one are of the inner copy 1`() {
         val cell: Layer = board("cell", "cell", text("value", "value", "Cash and banks"))
         val table: Layer = board("table", "table", copy("first", "first", cell))
-        val lines: Change = Change(says = mapOf("room" to """{"lines": 2, "tooLong": "ellipsis"}"""))
+        val lines: Change =
+            Change(says = mapOf("room" to """{"lines": 2, "tooLong": "ellipsis"}"""))
         val design: BlueprintDesign =
             design(
                 library(Component(cell, "Cell"), Component(table, "Table")),

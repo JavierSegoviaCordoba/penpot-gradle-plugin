@@ -319,6 +319,9 @@ A field, of a component marked as `@text-field`, behaves as the ones of the syst
   the keyboard or from its box, and it stays there while its caller changes the text, as a date
   with its separators. With `@select-on-focus`, all of its text is selected instead.
 - Without the focus, a text longer than its field shows its start.
+- No key is lost when its caller gives back what is typed later, as from the background: what it still
+  shows of before the last key is not a change of its own. What the caller doesn't take, as a letter in
+  a number, goes after half a second.
 - It is as high empty as with a text: the height of a line of its typography token.
 
 Its example, the text `placeholder`, is drawn while the field is empty. Next to a visible `value`, as

@@ -1,0 +1,42 @@
+package com.javiersc.penpot.gradle.plugin
+
+import com.javiersc.gradle.testkit.test.extensions.GradleTestKitTest
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLibraries
+import com.javiersc.penpot.gradle.plugin.internal.SelectableTextField
+import com.javiersc.penpot.gradle.plugin.internal.SelectableTextFieldImports
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import java.io.File
+import kotlin.test.Test
+import org.gradle.testkit.runner.TaskOutcome
+
+/** The generated text field, in a window: it is typed in as a person does. */
+internal class PenpotTextFieldFunctionalTest : GradleTestKitTest() {
+
+    @Test
+    fun `nothing that is typed in a field is lost 1`() {
+        gradleTestKitTest("penpot-text-field") {
+            projectDir.resolve("src/main/kotlin/Field.kt").writeField()
+            // The one that the plugin adds to the projects
+            val composeVersion: String = PenpotLibraries.ofTests().first().substringAfterLast(":")
+            gradlew("test", "-Pcompose.version=$composeVersion", "--no-scan")
+                .task(":test")
+                .shouldNotBeNull()
+                .outcome
+                .shouldBe(TaskOutcome.SUCCESS)
+        }
+    }
+
+    private fun File.writeField() {
+        parentFile.mkdirs()
+        val imports: String =
+            SelectableTextFieldImports.sorted().joinToString("\n") { "import $it" }
+        // Its test is in another file
+        val field: String =
+            SelectableTextField.replace(
+                "private fun SelectableTextField",
+                "internal fun SelectableTextField",
+            )
+        writeText("package com.example.design\n\n$imports\n\n$field")
+    }
+}

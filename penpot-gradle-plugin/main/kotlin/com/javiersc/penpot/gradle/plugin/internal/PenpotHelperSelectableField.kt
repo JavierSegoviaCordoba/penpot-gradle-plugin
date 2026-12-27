@@ -16,6 +16,10 @@ internal val SelectableTextField: String =
     | * it selected while its caller changes [value], so typing replaces it. The click that gives it
     | * the focus selects all of it too, and the next one places the cursor; dragging from the first
     | * one selects a part, as usual.
+    | *
+    | * Its caller can give back what is typed later, as from the background: what it still shows of
+    | * before the last key is not a change of its own, so no key is lost. What it doesn't take goes
+    | * after half a second.
     | */
     |@Composable
     |private fun SelectableTextField(
@@ -39,9 +43,16 @@ internal val SelectableTextField: String =
     |    }
     |    var isFocused: Boolean by remember { mutableStateOf(false) }
     |    var isFocusClick: Boolean by remember { mutableStateOf(false) }
+    |    // What was in the field before the last keys: the caller may still give it back
+    |    var late: Set<String> by remember { mutableStateOf(emptySet()) }
+    |    LaunchedEffect(state.text, value) {
+    |        delay(500)
+    |        late = emptySet()
+    |    }
     |    val field: TextFieldValue =
     |        when {
     |            state.text == value -> state
+    |            isFocused && value in late -> state
     |            isFocused && selectOnFocus -> TextFieldValue(value, TextRange(0, value.length))
     |            !isFocused -> TextFieldValue(value)
     |            state.selection.end == state.text.length ->
@@ -52,6 +63,10 @@ internal val SelectableTextField: String =
     |    BasicTextField(
     |        value = field,
     |        onValueChange = { new ->
+    |            if (new.text != field.text) {
+    |                late = late + field.text + value
+    |                isFocusClick = false
+    |            }
     |            state =
     |                if (selectOnFocus && isFocusClick && new.text == field.text) {
     |                    new.copy(selection = TextRange(0, new.text.length))
@@ -147,11 +162,13 @@ internal val SelectableTextFieldImports: List<String> =
         "androidx.compose.ui.layout.Placeable",
         "androidx.compose.ui.unit.Constraints",
         "kotlin.math.ceil",
+        "kotlinx.coroutines.delay",
         "androidx.compose.foundation.interaction.MutableInteractionSource",
         "androidx.compose.foundation.text.BasicTextField",
         "androidx.compose.foundation.text.KeyboardActions",
         "androidx.compose.foundation.text.KeyboardOptions",
         "androidx.compose.runtime.Composable",
+        "androidx.compose.runtime.LaunchedEffect",
         "androidx.compose.runtime.SideEffect",
         "androidx.compose.runtime.getValue",
         "androidx.compose.runtime.mutableStateOf",

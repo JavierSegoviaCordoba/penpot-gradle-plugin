@@ -91,6 +91,7 @@ tasks.withType<ProcessResources>().configureEach {
 val pluginUnderTestClasspath: Configuration by configurations.creating
 
 dependencies { //
+    pluginUnderTestClasspath(libs.jetbrains.kotlin.compose.compiler.gradle.plugin)
     pluginUnderTestClasspath(libs.jetbrains.kotlin.gradle.plugin)
 }
 
