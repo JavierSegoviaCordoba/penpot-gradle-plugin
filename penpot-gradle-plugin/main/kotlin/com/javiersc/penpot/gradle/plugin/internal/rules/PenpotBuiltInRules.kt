@@ -46,6 +46,8 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
     override val skippedComponents: List<PenpotRule<PenpotComponent, PenpotComponentViolation>> =
         listOf(SkippedAnnotationMarksRule)
 
+    override val values: List<PenpotRule<PenpotComponent, String>> = listOf(PlaceholderValueRule)
+
     override val drawnComponents:
         List<PenpotRule<PenpotDrawnComponentSubject, PenpotComponentViolation>> =
         listOf(ShadowFromImageRule)

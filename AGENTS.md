@@ -34,7 +34,8 @@ In `penpot-gradle-plugin/main/kotlin/com/javiersc/penpot/gradle/plugin`:
 | `PenpotExtension.kt` | `penpot { … }`, what a project configures |
 | `tasks/` | The tasks, one in each file |
 | `internal/register*.kt`, `internal/configure*.kt` | How the tasks and Kotlin are joined |
-| `internal/Penpot*.kt` | The reading of the design, its rules, and the code that comes out |
+| `internal/Penpot*.kt` | The reading of the design and the code that comes out, with a file for each thing that they do |
+| `internal/rules/` | The checks of a design, one in each file, and the list of them |
 | `internal/blueprint/` | What Penpot Blueprint says, as the marks that the rest reads |
 
 The versions are in `gradle/libs.versions.toml`, and the build is configured with [Hubdle](https://github.com/JavierSegoviaCordoba/hubdle).
@@ -44,7 +45,7 @@ The versions are in `gradle/libs.versions.toml`, and the build is configured wit
 1. **Nothing of a real design**: no name, id, text or size, in the code, the tests, the docs or the commits. Examples are invented, as `Orders` and John Doe.
 2. **Never silent, and only general fixes.** The rest of the rules are in the skill of the generator.
 3. **A test that fails first**, with a small invented design.
-4. **One rule in each file.** Do not make the big files bigger: a new rule has its own.
+4. **One rule in each file.** Do not make the big files bigger: a new rule has its own, a file is about 500 lines at most, and what several tests use goes in a `*Fixture.kt`.
 5. **Look at the `server` of a project before running its Penpot tasks** with a token: the token is sent there.
 6. A change that is seen from outside updates the README, [CHANGELOG.md](CHANGELOG.md) and, if a designer or who changes the plugin can avoid the fault, its skill.
 7. Everything in English, with LF at the end of the lines. Do not edit what is generated.

@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
@@ -77,6 +78,19 @@ internal class PenpotManyVariantsTest {
                 variant("dark", "round", "start"),
             )
         generate(drawn).warnings.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a value left with the placeholder of Penpot is a warning 1`() {
+        val drawn: List<String> =
+            listOf(variant("calm", "flat", "start"), variant("Value 6", "flat", "start"))
+        generate(drawn)
+            .warnings
+            .single()
+            .shouldBe(
+                "`Cards / badge`: the variant value `tone=Value 6` is the placeholder of Penpot, so the " +
+                    "code has `Value6`: name it after what it is"
+            )
     }
 
     @Test

@@ -315,6 +315,7 @@ internal class PenpotComponentGenerator(
             val items: Map<String, PenpotComponentApi> =
                 if (component.marks.calendar == null) emptyMap()
                 else generatedByName.mapValues { it.value.api }
+            warnings += PenpotRules.values.check(component)
             val generation = PenpotComponentWriter(this, component, functionNames, items)
             generation.generate()?.let {
                 generatedByName[component.name] = it

@@ -79,6 +79,16 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 - [ ] Looked at by eye, and used as a person does. "It does not crash" is not "it looks right".
 - [ ] A list of what is wrong or does not work goes with it.
 
+## Where a change goes
+
+- A check of the design is a file of its own in `internal/rules/`, listed in `PenpotBuiltInRules`.
+  What the generator cannot draw stays where it is drawn.
+- One file for one thing, about 500 lines at most: `PenpotSourceSizeTest` fails over 600. Split by what
+  each part does, never by size alone. What several tests use goes in a `*Fixture.kt`.
+- A change that only moves code is proven by generating a real design before and after: no file of
+  the code nor of the reports changes. A name that moves to another file can resolve, with no error,
+  to another declaration with the same name: the tests found two that the real design did not.
+
 ## Lessons
 
 Faults that came out without a warning. Before closing a new one, see if it is one of these again.
@@ -126,3 +136,4 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | A field showed the end of a long text, and the design the start | The cursor started at the end, and a field scrolls to its cursor | Opening each dialog with values longer than their fields |
 | The buttons with only an icon said nothing to a screen reader | The icon was drawn as a picture without a name, and nobody asked for one | Listing the clickables without words nor a name, as the report does |
 | The + of a top bar on a phone said nothing to who can't see it | Its layer is called `action`, in the slot of a bar, and only a note of the report said it | A test of the app that asks every clicked thing of each picture for its words or its name |
+| An enum entry `Value6` in the code of an app | A variant value kept the placeholder of Penpot, and it is a valid name, so nobody said it | A warning for each value that is a placeholder |

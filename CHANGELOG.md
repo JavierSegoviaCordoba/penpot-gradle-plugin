@@ -33,6 +33,8 @@
 - `@focused: state = typing` and `@error: supporting | state = wrong` say which variants a field has
   for its focus and its error, `@not-clickable` in the name of a copy of a screen says that it isn't
   clicked, and `@status-bar`, `@navigation-bar` and `@bar-inset` need no `customMarks`
+- a value of a variant that still has the placeholder of Penpot, as `Value 6`, is a warning of the
+  components report, with the component and the property: the code would have `Value6`
 - a component that takes combinations of its variants that are not drawn in Penpot says so in the
   report, with how many and a few of them: a call with one of them draws another variant
 - what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is
