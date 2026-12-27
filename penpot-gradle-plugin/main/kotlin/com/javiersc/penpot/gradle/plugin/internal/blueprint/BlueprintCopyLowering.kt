@@ -101,7 +101,8 @@ internal class BlueprintCopyLowering(
         val name: String = BlueprintName(place.layer.name, place.layer.isText).base
         nestedText(place, seen, edit)
         nestedEffects(place, seen, edit)
-        val copy: BlueprintLayer = place.copy?.layer ?: return
+        // The name of a copy says the lines of its own texts, and not of the ones of its copies
+        val copy: BlueprintLayer = place.closestCopy?.layer ?: return
         if (BlueprintKey.Room in seen.own) {
             val room: BlueprintRoom? = seen.find<BlueprintRoom>()
             val ofComponent: BlueprintRoom? = seen.findInherited<BlueprintRoom>()

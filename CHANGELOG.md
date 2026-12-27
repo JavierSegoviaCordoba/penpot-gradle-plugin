@@ -315,6 +315,8 @@
 
 ### Fixed
 
+- the lines that Penpot Blueprint gives to a text of a copy inside another one, as the text of a cell of a
+  table, were asked to the outer copy, which has no such text, so its component wasn't generated
 - the message of a field that is drawn with an error is only its `error`: before, the same text was
   its `supporting` too, so the field said it also when it was right
 - a text longer than its field shows its start when the field has no focus, as in the browser, and not

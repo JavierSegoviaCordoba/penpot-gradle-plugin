@@ -14,6 +14,8 @@ internal class BlueprintPlace(
     val main: String?,
     /** The copy that has it, the outermost one, whose name says what is inside it. */
     val copy: BlueprintPlace?,
+    /** The closest copy that has it, which can be inside [copy], as the cell of a table. */
+    val closestCopy: BlueprintPlace?,
     /** It is in the main of a component, or in the board of a screen, and not in a draft. */
     val isGenerated: Boolean,
 ) {
@@ -139,6 +141,7 @@ internal class BlueprintPlaces(
             names = parent?.let { it.names + layer.name } ?: listOf(layer.name),
             main = main,
             copy = copy,
+            closestCopy = parent?.takeIf { it.layer.component != null } ?: parent?.closestCopy,
             isGenerated =
                 main != null ||
                     kind == BlueprintPlace.Kind.Variants ||
