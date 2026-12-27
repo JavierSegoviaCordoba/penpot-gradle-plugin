@@ -317,6 +317,56 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
+    fun `the message of a field drawn with an error is only its error 1`() {
+        fun code(state: String): String {
+            val field: String =
+                ScreenFixture.copy(
+                        "kind",
+                        "Inputs / field",
+                        ScreenFixture.text("supporting", "Choose a kind"),
+                    )
+                    .replace(
+                        "\"group\": \"Inputs\"",
+                        "\"group\": \"Inputs\", \"properties\": { \"state\": \"$state\" }",
+                    )
+            val (name: String, api: PenpotComponentApi) =
+                ScreenFixture.api(
+                    "Inputs / field",
+                    ScreenFixture.parameter(
+                        "supporting",
+                        "String?",
+                        "the text of `supporting`, or null without it.",
+                        hasDefault = true,
+                    ),
+                    ScreenFixture.parameter(
+                        "error",
+                        "String?",
+                        "the message of the error that `supporting` shows, or null without one.",
+                        hasDefault = true,
+                    ),
+                )
+            val states =
+                PenpotComponentStates(
+                    values = mapOf("state" to mapOf("error" to "default")),
+                    error = "state" to "error",
+                    scaled = null,
+                )
+            val generated: PenpotGeneratedScreens =
+                ScreenFixture.generate(
+                    ScreenFixture.screens("Home", field),
+                    name to api.copy(states = states),
+                )
+            generated.drawingViolations.shouldBe(emptyList())
+            return generated.files.getValue("HomeScreen.kt")
+        }
+        with(code("error")) {
+            shouldContain("error = error,")
+            shouldNotContain("supporting =")
+        }
+        code("default").shouldContain("supporting =")
+    }
+
+    @Test
     fun `the text of a field that a copy hides is empty 1`() {
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(

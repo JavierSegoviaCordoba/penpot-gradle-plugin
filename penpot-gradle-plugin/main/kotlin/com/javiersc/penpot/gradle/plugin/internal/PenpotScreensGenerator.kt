@@ -6979,6 +6979,18 @@ internal class PenpotScreensGenerator(
         private fun hasError(api: PenpotComponentApi, copy: JsonObject): Boolean =
             api.states?.hasError { copy.child("properties")?.string(it) } == true
 
+        /** If the text of [parameter] is where the [copy], drawn with an error, says it. */
+        private fun isErrorText(
+            api: PenpotComponentApi,
+            copy: JsonObject,
+            parameter: PenpotComponentParameter,
+        ): Boolean =
+            hasError(api, copy) &&
+                api.parameters.any {
+                    it.content == PenpotComponentParameter.Content.Error &&
+                        it.layer == parameter.layer
+                }
+
         private fun argument(
             node: JsonObject,
             copy: JsonObject,
@@ -7070,6 +7082,8 @@ internal class PenpotScreensGenerator(
                         layer?.string("text") ?: main(api, parameter.layer!!)?.string("text")
                     when {
                         layer == null && parameter.hasDefault -> null
+                        // It is the example of the error, which goes in its own parameter
+                        parameter.hasDefault && isErrorText(api, copy, parameter) -> null
                         text == null -> {
                             problem(
                                 PenpotScreenRule.Copies,

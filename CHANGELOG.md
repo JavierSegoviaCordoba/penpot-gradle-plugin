@@ -313,6 +313,8 @@
 
 ### Fixed
 
+- the message of a field that is drawn with an error is only its `error`: before, the same text was
+  its `supporting` too, so the field said it also when it was right
 - a text longer than its field shows its start when the field has no focus, as in the browser, and not
   its end
 - the border of an image of another size than its main goes round the corners of the copy. Before, it
