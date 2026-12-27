@@ -51,6 +51,7 @@ internal fun PenpotComponentWriter.api(
                 .mapNotNull { text -> text.maxLines?.let { text.name.trim() to it } }
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, lines) -> lines.max() },
+        accessibleNames = PenpotAccessibleNames.of(component.variants.map { it.root }),
         typeParameters = typeParameters.values.toList(),
         parameters = params.map(::parameter),
         iconFunction = generator.iconFunction,

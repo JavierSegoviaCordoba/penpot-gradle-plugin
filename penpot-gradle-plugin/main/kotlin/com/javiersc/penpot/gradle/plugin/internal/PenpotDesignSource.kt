@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.PenpotScreenFile
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
 import java.io.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -27,6 +28,8 @@ internal class PenpotDesignSource(
     val screens: String?,
     /** The photos that the components show, the data of their tests, by Penpot id. */
     val photos: Map<String, JsonElement> = emptyMap(),
+    /** What Penpot Blueprint says of it that isn't in the other parts. */
+    val blueprint: BlueprintDesign = BlueprintDesign.Empty,
 ) {
 
     /** The screens as the generation draws them. */
@@ -35,17 +38,32 @@ internal class PenpotDesignSource(
 
     companion object {
 
-        /** Reads the [files] of the design in [folder], or null if there is no design there. */
-        fun read(folder: PenpotDesignFolder, files: PenpotDesignFiles): PenpotDesignSource? {
+        /**
+         * Reads the [files] of the design in [folder], where some components can have the
+         * [customMarks] of the build, or null if there is no design there.
+         */
+        fun read(
+            folder: PenpotDesignFolder,
+            files: PenpotDesignFiles,
+            customMarks: Set<String> = emptySet(),
+        ): PenpotDesignSource? {
             if (folder.entries().isEmpty()) return null
-            val library: String = folder.json(files.library)
-            val root: JsonObject =
-                Json.parseToJsonElement(library).asObject("the Penpot file ${files.library}")
+            val blueprint: BlueprintDesign =
+                BlueprintDesign.read(
+                    files =
+                        (listOf(files.library) + files.screens.map { it.id })
+                            .distinct()
+                            .associateWith(folder::file),
+                    customMarks = customMarks,
+                    drawings = files.drawings,
+                    tokens = { tokens(folder.file(files.library)) },
+                )
+            val library: JsonObject = blueprint.files.getValue(files.library)
             val components: String? =
                 if (!files.hasComponents) null
                 else
                     PenpotComponents.extract(
-                        fileJson = library,
+                        file = library,
                         iconsGroup = files.drawings.icons,
                         imagesGroup = files.drawings.images,
                     )
@@ -56,7 +74,7 @@ internal class PenpotDesignSource(
                         screenFiles =
                             files.screens.map { file ->
                                 PenpotScreensExtractor.Source(
-                                    json = folder.json(file.id),
+                                    file = blueprint.files.getValue(file.id),
                                     app = file.app?.let(PenpotDesignJson::slug),
                                     width = file.width,
                                 )
@@ -66,10 +84,11 @@ internal class PenpotDesignSource(
                         image = folder::image,
                     )
             return PenpotDesignSource(
-                tokens = tokens(root),
+                tokens = tokens(library),
                 components = components,
                 screens = screens?.let(PenpotMenus::named),
                 photos = components?.let { photos(it, folder) }.orEmpty(),
+                blueprint = blueprint,
             )
         }
 

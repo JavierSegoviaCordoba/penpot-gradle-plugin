@@ -276,6 +276,10 @@ internal fun PenpotComponentGenerator.drawsText(shape: PenpotShape): Boolean =
 internal fun PenpotComponentGenerator.drawsValue(shape: PenpotShape): Boolean =
     anyText(shape, valuesByComponent) { it.isValue }
 
+/** [shape] has words that say what it is, which a value, as the count of a bell, doesn't. */
+internal fun PenpotComponentGenerator.drawsWords(shape: PenpotShape): Boolean =
+    anyText(shape, wordsByComponent) { !it.isValue && !it.isHidden }
+
 internal fun PenpotComponentGenerator.anyText(
     shape: PenpotShape,
     found: MutableMap<String, Boolean>,

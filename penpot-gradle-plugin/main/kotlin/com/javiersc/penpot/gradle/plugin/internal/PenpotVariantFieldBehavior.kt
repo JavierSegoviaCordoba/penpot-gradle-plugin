@@ -110,8 +110,8 @@ internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg
 }
 
 /**
- * The keyboard of the field, from its marks: one with a search key, one for passwords, and the
- * action key of its `@enter`.
+ * The keyboard of the field, from its marks: one with a search key, one for passwords or
+ * for what is written in it, as an email, and the action key of its `@enter`.
  */
 internal fun PenpotVariantWriter.keyboard(
     field: PenpotTextField? = writing.marks.textField

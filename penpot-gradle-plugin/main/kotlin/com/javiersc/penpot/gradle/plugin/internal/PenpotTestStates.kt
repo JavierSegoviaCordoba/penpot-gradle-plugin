@@ -68,7 +68,7 @@ internal object PenpotTestStates {
         states: List<PenpotTestState>,
         customMarks: Set<String>,
     ): Set<PenpotTestState> {
-        val marks: Map<String, PenpotScaled> =
+        val marks: Map<String, PenpotStateVariant> =
             mains(components)
                 .mapNotNull { (name, variants) ->
                     variants

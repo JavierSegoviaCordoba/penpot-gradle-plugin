@@ -279,6 +279,7 @@ internal class PenpotComponentGenerator(
     /** What the texts of each component are, by its name: see [drawsText]. */
     internal val textsByComponent: MutableMap<String, Boolean> = mutableMapOf()
     internal val valuesByComponent: MutableMap<String, Boolean> = mutableMapOf()
+    internal val wordsByComponent: MutableMap<String, Boolean> = mutableMapOf()
 
     internal val optionalLayers: MutableMap<Pair<String, String>, OptionalLayer> = mutableMapOf()
 

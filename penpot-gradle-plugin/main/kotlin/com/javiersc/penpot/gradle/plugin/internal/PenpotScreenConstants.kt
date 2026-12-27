@@ -15,15 +15,9 @@ internal const val SideBorderFile: String = "PenpotScreenSideBorder.kt"
 
 /** The file of the arrangement of the screens that spreads layers with a gap. */
 internal const val MinimumGapFile: String = "PenpotScreenMinimumGap.kt"
-internal const val StatusBarMark: String = "status-bar"
-internal const val NavigationBarMark: String = "navigation-bar"
-
-/**
- * The mark of a spacer as high as the bars pinned over the start or the end of the content of a
- * screen, which the board draws so the content isn't under them, and the screen takes from the
- * height of the bars.
- */
-internal const val BarInsetMark: String = "bar-inset"
+internal const val StatusBarMark: String = PenpotScreenReferences.StatusBarMark
+internal const val NavigationBarMark: String = PenpotScreenReferences.NavigationBarMark
+internal const val BarInsetMark: String = PenpotScreenReferences.BarInsetMark
 internal const val IconsGroup: String = "Icons"
 internal const val ImagesGroup: String = "Images"
 internal const val IconName: String = "name"

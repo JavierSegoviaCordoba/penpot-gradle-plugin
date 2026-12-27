@@ -1,0 +1,159 @@
+package com.javiersc.penpot.gradle.plugin.internal
+
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import kotlin.test.Test
+
+/** The variants of a copy whose text is chosen by the app, as the color of a status. */
+internal class PenpotChosenVariantsTest {
+
+    private fun chip(size: String, property: String): PenpotComponentParameter =
+        PenpotComponentParameter(
+            name = property,
+            type = "Chip${size}Kind",
+            kind = PenpotComponentParameter.Kind.Variant,
+            doc = "the `$property` variant.",
+            hasDefault = false,
+        )
+
+    private fun api(name: String, size: String, property: String = "kind"): PenpotComponentApi =
+        ScreenFixture.api(
+                name,
+                chip(size, property),
+                ScreenFixture.parameter("label", "String", "the text of `label`."),
+            )
+            .second
+            .copy(
+                variants =
+                    mapOf(
+                        property to
+                            PenpotComponentVariant(
+                                "Chip${size}Kind",
+                                mapOf("good" to "Good", "bad" to "Bad"),
+                            )
+                    )
+            )
+
+    private fun copy(
+        name: String,
+        component: String,
+        kind: String,
+        text: String,
+        property: String = "kind",
+    ): String =
+        """
+        {
+          "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
+          "copy": {
+            "component": "$component", "group": "Status", "properties": { "$property": "$kind" }
+          },
+          "children": [{ "name": "label", "type": "text", "text": "$text" }]
+        }
+        """
+
+    /** The main of a chip, whose label has [marks]. */
+    private fun main(marks: String): String =
+        """[{ "name": "chip", "type": "frame", "children": [
+          { "name": "label", "type": "text", "text": "Paid", "marks": [$marks] }
+        ] }]"""
+
+    private fun generate(marks: String, vararg boards: String): PenpotGeneratedScreens =
+        PenpotScreensGenerator(
+                screensJson =
+                    """{ "screens": [${boards.joinToString()}], "images": {}, "components": {
+                      "Status / chip": ${main(marks)}, "Status / tag": ${main(marks)},
+                      "Buttons / button": ${main(marks)}
+                    } }""",
+                tokensJson = ScreenFixture.Tokens,
+                apis =
+                    mapOf(
+                        "Status / chip" to api("Status / chip", "Small"),
+                        "Status / tag" to api("Status / tag", "Large").copy(function = "Chip"),
+                        "Buttons / button" to api("Buttons / button", "Small", "state"),
+                    ),
+                packageName = "com.example.design",
+                themeName = "Sample",
+                stringResources = PenpotResources("com.example.resources", "Res"),
+            )
+            .generate()
+
+    private val chosen = """"@data", "@string""""
+
+    @Test
+    fun `the app can change the variant of a copy whose text it chooses 1`() {
+        val generated: PenpotGeneratedScreens =
+            generate(
+                chosen,
+                ScreenFixture.screens(
+                    "Order",
+                    copy("state", "Status / chip", "bad", "−2.30 €"),
+                    copy("payment", "Status / chip", "good", "Paid"),
+                ),
+            )
+        generated.drawingViolations.shouldBeEmpty()
+        generated.files.getValue("OrderScreen.kt").run {
+            shouldContain("stateKind: ChipSmallKind? = null,\n")
+            shouldContain("kind = stateKind ?: ChipSmallKind.Bad,")
+            shouldContain("kind = paymentKind ?: ChipSmallKind.Good,")
+            shouldContain("@param stateKind the `kind` of `state`, which goes with its text")
+        }
+        generated.samples().shouldNotContain("stateKind")
+    }
+
+    @Test
+    fun `each width keeps the variant that it draws 1`() {
+        val generated: PenpotGeneratedScreens =
+            generate(
+                chosen,
+                ScreenFixture.screen(
+                    "Order",
+                    "narrow",
+                    copy("state", "Status / chip", "bad", "Paid"),
+                ),
+                ScreenFixture.screen(
+                    "Order",
+                    "wide",
+                    copy("state", "Status / tag", "good", "Paid"),
+                ),
+            )
+        generated.drawingViolations.shouldBeEmpty()
+        generated.files.getValue("OrderScreen.kt").run {
+            shouldContain("kind = kind ?: ChipSmallKind.Bad,")
+            shouldContain("kind = largeKind ?: ChipLargeKind.Good,")
+        }
+    }
+
+    @Test
+    fun `the state of a button does not go with its text 1`() {
+        val generated: PenpotGeneratedScreens =
+            generate(
+                chosen,
+                ScreenFixture.screens(
+                    "Order",
+                    copy("pay", "Buttons / button", "good", "Pay now", property = "state"),
+                ),
+            )
+        generated.drawingViolations.shouldBeEmpty()
+        generated.files.getValue("OrderScreen.kt").run {
+            shouldContain("state = ChipSmallKind.Good,")
+            shouldNotContain("ChipSmallKind?")
+        }
+    }
+
+    @Test
+    fun `the variant is the one of the design when the text is fixed or data 1`() {
+        for (marks: String in listOf("\"@string\"", "\"@data\"")) {
+            generate(
+                    marks,
+                    ScreenFixture.screens("Order", copy("state", "Status / chip", "bad", "Paid")),
+                )
+                .files
+                .getValue("OrderScreen.kt")
+                .run {
+                    shouldContain("kind = ChipSmallKind.Bad,")
+                    shouldNotContain("ChipSmallKind?")
+                }
+        }
+    }
+}

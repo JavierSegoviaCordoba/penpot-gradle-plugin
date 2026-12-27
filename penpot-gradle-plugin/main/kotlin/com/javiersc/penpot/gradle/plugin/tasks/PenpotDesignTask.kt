@@ -106,6 +106,7 @@ internal fun PenpotDesignTask.source(): PenpotDesignSource? =
                 screens = screenFiles.get(),
                 drawings = PenpotDrawingGroups(iconsGroup.get(), imagesGroup.get()),
             ),
+        customMarks = PenpotMarks.customMarks(customMarks.get()),
     )
 
 internal fun PenpotDesignTask.themeSelection(): PenpotThemeSelection? {

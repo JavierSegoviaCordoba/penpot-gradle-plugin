@@ -16,19 +16,28 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 3. **First whose fault it is**, with the value in Penpot and the value in the app side by side. If Penpot has it right, it is the generator's. Do not change the design to hide it.
 4. **Generated code is not edited by hand**, and the downloaded design neither. What a trial adds on top of the download is listed and said.
 5. **One fault costs one piece, not the screen.** It is drawn as a crossed box in its place, and the warning names the one cause, not its consequences.
-6. **Good behaviour is the default.** Hover, press, focus and transitions work without marks. A mark only asks for something different from the default.
-7. **Everything in English**: code, comments, generated code, warnings, docs and these guides. Another language is only in test data that needs it.
+6. **Good behaviour is the default.** Hover, press, focus and transitions work with nothing said in the design. Only something different from the default is said.
+7. **Blueprint and marks give the same code.** What a design means comes from the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), or from `@` marks in a design without it. The marks are still read.
+8. **Everything in English**: code, comments, generated code, warnings, docs and these guides. Another language is only in test data that needs it.
 
 ## Order for a fault
 
 1. Write the test that fails, with a small invented design.
 2. Mend the rule, not the case.
 3. Look for the same fault in all the screens and count: how many before, how many after.
-4. Look at the pictures again, narrow and wide, light and dark: a mend often breaks a neighbour.
+4. Compare all the generated code of a real design, `build/generated/penpot`, with the one of before: each file that changed has a known cause. Then look at the pictures again, narrow and wide, light and dark: a mend often breaks a neighbour.
 5. Compare again from the base: tokens, pictures, components, screens (see [Comparing with the app](../penpot-design/topics/comparing-with-the-app.md)).
 6. Run all the tests, the checks and the full build. Only then it is mended.
 7. Write down the lesson: in the table below, and in the guide of its topic if a designer can avoid it. Update the README if what the plugin does has changed.
 8. If it was mended in the design by hand, decide if it is an automatic fix, with the table *A fault mended by hand is a fix that is missing, or a decision* of [`penpot-design`](../penpot-design/SKILL.md).
+
+## Blueprint and marks
+
+- `internal/blueprint` reads the data and writes what it says as the marks that the rest of the generator reads, so there is one set of rules. A new rule goes in the generator, not there.
+- Data that cannot be read is an error with its layer and why. What Blueprint can say and the code does not do is a warning if the code does something near it, and a fault if it is lost.
+- What Blueprint says of a layer goes before the marks that say the same there.
+- A new mark needs its part in Blueprint, and a new part its mark: change both, the table of the README, and the test that has the same design said in the two ways and compares every file.
+- A message says what to do in Blueprint too, not only which mark to write.
 
 ## What it has to do, by topic
 
@@ -37,15 +46,16 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 | Topic | The generator |
 |---|---|
 | Hover, press, focus | Follows every row of *What a right hover looks like* in [Clicks and hover](../penpot-design/topics/clicks-and-hover.md). Only the inner layer reacts. A link over layers that are clicked is a warning that says where it should go |
-| Motion | Gives the table of [Navigation and motion](../penpot-design/topics/navigation-and-motion.md) without marks. What is equal in both screens does not move or blink. An app can replace it |
+| Motion | Gives the table of [Navigation and motion](../penpot-design/topics/navigation-and-motion.md) with nothing said in the design. What is equal in both screens does not move or blink. An app can replace it |
 | Overlays | Follows the table of [Dialogs, sheets, panels and floating menus](../penpot-design/topics/overlays-and-menus.md): closes outside and with Escape, one dark behind, steps that change in place. An overlay with no way out, or a close button without a link, is a warning. A floating menu opens next to what opens it, never as a page. A dialog or sheet takes the height of its content |
-| Navigation | Every click answers: a link, `@navigate` (with `@state` for a state), `@external`, `@missing` or `@action`, as in [Navigation and motion](../penpot-design/topics/navigation-and-motion.md). A click without answer, a target that does not exist, a screen that nothing opens and a state that lost a link of its screen are faults of the strict build, never a doubt of the report. The screens that are missing, the exits that do not come back and the states that no click opens are reported. `allowsMissing` only lets `@missing` through. A screen under construction answers only for the clicks that its code has. A variant without `@clickable` has no hover, pointer, focus nor callback |
+| Navigation | Every click answers: a link of the prototype, what Blueprint says, or a mark, as in [Navigation and motion](../penpot-design/topics/navigation-and-motion.md). A click without answer, a target that does not exist, a screen that nothing opens and a state that lost a link of its screen are faults of the strict build, never a doubt of the report. The screens that are missing, the exits that do not come back and the states that no click opens are reported. `allowsMissing` only lets `@missing` through. A screen under construction answers only for the clicks that its code has. A variant that is not clicked has no hover, pointer, focus nor callback |
 | Going back | A link to a screen that is already open goes back to it. It does not put a second one on top |
 | Copies | A swapped copy arrives with its own size, style, alignment, opacity and blur |
 | Texts | Same start and end as in Penpot: the alignment comes with the style |
-| Pictures | Same pixels: masks, several sizes and loose pictures too. The shadow of a picture is drawn, as its glow with `@glow`, or it is a warning |
+| Pictures | Same pixels: masks, several sizes and loose pictures too. The shadow of a picture is drawn, as its glow if the design says one, or it is a warning |
 | Margins | A negative margin is applied or it is a warning |
-| Names | A button takes its name from what is seen, never from a hidden layer |
+| Names | A button takes its name from what is seen, never from a hidden layer. A clicked layer without words says what it is to a screen reader, or it is in the report |
+| Boards | One that Blueprint says that is not a screen is skipped, whatever its name is, but not the components in it |
 
 ## The tasks of Gradle
 
@@ -55,6 +65,7 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 4. Gradle never caches a task that fails. The one that works writes what it found and does not fail for it; another one reads it and fails. So the slow part is cached also when there are faults.
 5. A task that writes in the design is never cached and never runs with `check`, `build` or a sync.
 6. To know if a file has changed, send the `ETag` of the last download in `If-None-Match`: without changes the answer is a 304 in some milliseconds. A request without it, also a `HEAD`, makes the server prepare the whole file.
+7. **Look at the server before running a task with a token.** `penpotDownload`, and everything that needs it, sends `PENPOT_ACCESS_TOKEN` to the `server` of `penpot {}`, that is `https://design.penpot.app` if nobody says another one. With the token of a server of your own, that gives it to another one. Read the build file first; if the token went out, a person has to renew it. To work without a server, use `--offline` and the last download.
 
 ## Before handing over an app
 
@@ -107,3 +118,11 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | A dialog was 0.2 % different, and nothing in it was | Penpot gave a board of 480.004 a picture of 481 rows, left its rounded corners transparent and, without room around, left out the shadow that falls in them | Counting the pixels that differ by area: rows, corners, the rest |
 | The boxes of a 6-digit code were 1-2 px off, and the last one ended short of the edge | Penpot rounds each edge of the equal parts of a row; Compose's `weight` rounds each size, and a place arranged afterwards can't change a size | Counting the pixels that change by more than 100, as a sum of the channels: the comparator forgives a border moved 1 px. Parts of equal share go in a layout of their own, by rounded edges; a mend that moves the places only is not enough |
 | The chosen day, when it was today, was a circle without its number | A combination of variants that nobody drew, so another one was drawn | A warning of the missing combinations. Filling them in the code did not work: a row with six properties has more than a thousand |
+| Most screens of a file disappeared with a new kind of data, and the build was green | Every page has the same root id, so the layers of the last page took the place of the others | Counting the screens before and after, and a test file with two pages |
+| Amounts in copies became strings to translate | The component said that its text was fixed, and the copy only had other words | Generating the same design from the marks and from the data, and comparing every file |
+| A right total was painted in red, as an error | The app gave the words of the status, and its color stayed as the design drew it | Using the app with data that is not the one of the design |
+| The Close button of a long dialog was out of the window | The whole dialog scrolled, and its layers fixed when scrolling were ignored in silence | A dialog with more data than the one of the design |
+| The rounded border of a picture was cut in its corners | The copy was bigger than its main, and its border kept the corners of the main | Comparing the pixels of the corners of each picture that is not of the size of its main |
+| A field showed the end of a long text, and the design the start | The cursor started at the end, and a field scrolls to its cursor | Opening each dialog with values longer than their fields |
+| The buttons with only an icon said nothing to a screen reader | The icon was drawn as a picture without a name, and nobody asked for one | Listing the clickables without words nor a name, as the report does |
+| The + of a top bar on a phone said nothing to who can't see it | Its layer is called `action`, in the slot of a bar, and only a note of the report said it | A test of the app that asks every clicked thing of each picture for its words or its name |

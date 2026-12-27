@@ -35,7 +35,7 @@ internal val SelectableTextField: String =
     |    decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
     |) {
     |    var state: TextFieldValue by remember {
-    |        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+        |        mutableStateOf(TextFieldValue(value))
     |    }
     |    var isFocused: Boolean by remember { mutableStateOf(false) }
     |    var isFocusClick: Boolean by remember { mutableStateOf(false) }
@@ -43,6 +43,7 @@ internal val SelectableTextField: String =
     |        when {
     |            state.text == value -> state
     |            isFocused && selectOnFocus -> TextFieldValue(value, TextRange(0, value.length))
+        |            !isFocused -> TextFieldValue(value)
     |            state.selection.end == state.text.length ->
     |                state.copy(text = value, selection = TextRange(value.length))
     |            else -> state.copy(text = value)
@@ -66,6 +67,10 @@ internal val SelectableTextField: String =
     |                        val end: Int = field.text.length
     |                        state = field.copy(selection = TextRange(if (selectOnFocus) 0 else end, end))
     |                    }
+        |                    // Without the focus, a text longer than its field shows its start
+        |                    if (!focus.isFocused && isFocused && field.selection.collapsed) {
+        |                        state = field.copy(selection = TextRange.Zero)
+        |                    }
     |                    isFocused = focus.isFocused
     |                }
     |                .pointerInput(Unit) {

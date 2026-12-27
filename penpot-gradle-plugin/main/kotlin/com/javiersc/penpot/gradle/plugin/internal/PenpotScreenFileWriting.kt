@@ -6,6 +6,11 @@ internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): Stri
     if (usesKeys) imports += PenpotKeyboard.OnKeyImports
     val parameters: String =
         leaves.values.joinToString("") { "    ${names.getValue(it.key)}: ${typeOf(it)},\n" }
+    val publicParameters: String =
+        leaves.values.joinToString("") {
+            val default: String = if (it.isOptional) " = null" else ""
+            "    ${names.getValue(it.key)}: ${typeOf(it)}$default,\n"
+        }
     fun call(width: String, indent: Int, modifier: String): String {
         val pad: String = "    ".repeat(indent)
         return buildString {
@@ -89,7 +94,7 @@ internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): Stri
             else " * @param modifier the modifier of the screen, which fills the window.\n */\n"
         )
         append(
-            "@Composable\npublic fun ${generics()}$function(\n$parameters    modifier: Modifier = Modifier,\n) {\n"
+            "@Composable\npublic fun ${generics()}$function(\n$publicParameters    modifier: Modifier = Modifier,\n) {\n"
         )
         append(body)
         append("}\n\n")
@@ -144,7 +149,7 @@ internal fun PenpotScreenWriter.sample(): String {
             "    val $name: () -> Unit = rememberPenpotLink(action = actions.$name) { $call }\n"
         }
     val arguments: String =
-        leaves.values.joinToString("") {
+        leaves.values.filterNot(ScreenLeaf::isOptional).joinToString("") {
             val name: String = names.getValue(it.key)
             val value: String =
                 if (it.key in linkCalls) {

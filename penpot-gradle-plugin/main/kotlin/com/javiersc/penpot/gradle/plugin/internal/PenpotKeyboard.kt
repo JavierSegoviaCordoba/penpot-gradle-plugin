@@ -32,8 +32,8 @@ internal object PenpotKeyboard {
     fun options(field: PenpotTextField?, enter: PenpotEnter?): Code {
         val arguments: MutableList<String> = mutableListOf()
         val imports: MutableSet<String> = mutableSetOf()
-        if (field == PenpotTextField.Password) {
-            arguments += "keyboardType = KeyboardType.Password"
+        field?.keyboardType?.let {
+            arguments += "keyboardType = KeyboardType.$it"
             imports += KeyboardTypeImport
         }
         imeAction(field, enter)?.let {

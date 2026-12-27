@@ -90,7 +90,11 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
             click = Call(function, arguments),
             lambda = lambda,
         )
-    return listOfNotNull(call, rise(source, enabled, shapeExpression).takeIf { rises })
+    return listOfNotNull(
+        accessibleName(shape),
+        call,
+        rise(source, enabled, shapeExpression).takeIf { rises },
+    )
 }
 
 /**
@@ -144,9 +148,37 @@ internal fun PenpotVariantWriter.layerClick(
     return listOfNotNull(
         notFocusable(shape),
         clickSpaces[shape],
+        accessibleName(shape),
         call,
         rise(source, enabled, shapeExpression).takeIf { rises },
     )
+}
+
+/**
+ * What a clicked [shape] is for who can't see it, a parameter if a variant draws it without words,
+ * as an arrow: see [PenpotAccessibleNames].
+ */
+internal fun PenpotVariantWriter.accessibleName(shape: PenpotShape): Call? {
+    val isRoot: Boolean = shape === variant.root
+    val same: List<PenpotShape> =
+        if (isRoot) writing.component.variants.map { it.root }
+        else
+            writing.component.variants
+                .flatMap { layers(it.root) }
+                .filter { it.component == null && it.name == shape.name }
+    val isMarked: Boolean = isRoot && writing.marks.accessibleName != null
+    if (!isMarked && same.all(generator::drawsWords)) return null
+    val name: String =
+        behavior(
+            shape = shape,
+            name = PenpotAccessibleNames.parameter(shape.name.takeIf { !isRoot }),
+            type = "String?",
+            default = "null",
+            doc = PenpotAccessibleNames.doc(shape.name.takeIf { !isRoot }),
+        ) ?: return null
+    writing.helpers += PenpotAccessibleNames.Helper
+    writing.imports += PenpotAccessibleNames.Imports
+    return Call(PenpotAccessibleNames.Function, listOf(Arg(null, name)))
 }
 
 /**

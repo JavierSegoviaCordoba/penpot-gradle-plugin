@@ -66,6 +66,10 @@ internal fun PenpotScreenWriter.ownClickable(
     return PenpotClickable.Plain.takeIf { !isClicked && hasLink(node) }
 }
 
+/** If the name of the copy [node] says that it isn't clicked, with `@not-clickable`. */
+internal fun PenpotScreenWriter.isNotClickable(node: JsonObject): Boolean =
+    PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks).isNotClickable
+
 internal fun PenpotScreenWriter.hasLink(layer: JsonObject): Boolean =
     layer.objects("interactions").any {
         it.string("event") == null && PenpotScreenLinks.ProblemKey !in it

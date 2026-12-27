@@ -139,7 +139,7 @@ internal fun PenpotScreenShapeExtractor.copy(
     interactions(shape, links, out)
     shape.string("componentId")?.let { id -> component(id)?.let { out["copy"] = it } }
     (shape["content"] as? JsonObject)?.let { content ->
-        out["text"] = JsonPrimitive(text(content))
+        out["text"] = JsonPrimitive(PenpotScreensExtractor.text(content))
         PenpotStrongWords.of(content)
             .ifEmpty { null }
             ?.let { words ->
@@ -355,16 +355,6 @@ internal fun PenpotScreenShapeExtractor.lines(
     out: MutableMap<String, JsonElement>,
 ) {
     PenpotTextLines.of(shape)?.let { out[PenpotTextLines.Key] = JsonPrimitive(it) }
-}
-
-/** The text of a Penpot text, with its paragraphs in lines. */
-internal fun PenpotScreenShapeExtractor.text(content: JsonObject): String {
-    fun leaves(node: JsonObject): String =
-        node.string("text") ?: node.objects("children").joinToString("", transform = ::leaves)
-    fun paragraphs(node: JsonObject): List<JsonObject> =
-        if (node.string("type") == "paragraph") listOf(node)
-        else node.objects("children").flatMap(::paragraphs)
-    return paragraphs(content).joinToString("\n", transform = ::leaves)
 }
 
 /**

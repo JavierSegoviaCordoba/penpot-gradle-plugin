@@ -434,6 +434,45 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
+    fun `a field has the keyboard of what is written in it, in its component and in a copy 1`() {
+        screensProject(
+            fixture = "marks",
+            components = "marks-components",
+            penpot = { components { it.customMarks("worldmap") } },
+        ) { generate ->
+            componentsFile.writeText(
+                componentsFile.readText().replace("\"@text-field\"", "\"@text-field: email\"")
+            )
+            screensFile.writeText(
+                screensFile.readText().replace("\"@text-field: search\"", "\"@text-field: amount\"")
+            )
+            val components: PenpotGenerateTask = generateTask()
+            components.generateFiles()
+            val design: File = components.kotlinDirectory.get().asFile.resolve("com/example/design")
+            with(design.resolve("Field.kt").readText()) {
+                shouldContain("import androidx.compose.ui.text.input.KeyboardType\n")
+                shouldContain(
+                    "    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),\n"
+                )
+                shouldContain("    singleLine: Boolean = true,\n")
+                shouldContain("    value: String,\n")
+            }
+            generate.generateFiles()
+            with(generate.generated("ContactScreen")) {
+                shouldContain("import androidx.compose.ui.text.input.KeyboardType\n")
+                // `email @enter: next` keeps the keyboard of its component
+                shouldContain(
+                    "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),"
+                )
+                // `topic @text-field: amount @enter: next` has its own
+                shouldContain(
+                    "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),"
+                )
+            }
+        }
+    }
+
+    @Test
     fun `a mark that only a main has in the name of a copy is a violation 1`() {
         screensProject(fixture = "fields") { generate ->
             screensFile.writeText(

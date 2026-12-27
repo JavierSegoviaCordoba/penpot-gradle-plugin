@@ -90,7 +90,10 @@ internal fun PenpotScreenWriter.copyMarks(
     val ownField: PenpotTextField? = own.textField
     val mainField: PenpotTextField? = main.textField
     val field: PenpotTextField? = ownField ?: mainField
-    val clickable: PenpotClickable? = own.clickable ?: main.clickable
+    // `@clickable` alone says nothing else of a component that is a button already
+    val isSame: Boolean =
+        own.clickable == PenpotClickable.Plain && main.clickable == PenpotClickable.Button
+    val clickable: PenpotClickable? = own.clickable?.takeUnless { isSame } ?: main.clickable
     val isButton: Boolean = clickable == PenpotClickable.Button
     val enter: PenpotEnter? = own.enter ?: inherited ?: main.enter
     // The text of the field of the copy, as one that wraps or a password
@@ -200,7 +203,7 @@ internal fun PenpotScreenWriter.copyMarks(
     }
     // A copy clicked whole, of a component that isn't
     val ownClick: PenpotClickable? = ownClickable(node, api)
-    if (ownClick != null && ownClick != main.clickable) {
+    if (ownClick != null && ownClick != main.clickable && !isSame) {
         val mark: String = written(PenpotMarks.Clickable, ownClick.value)
         when {
             main.clickable != null ->

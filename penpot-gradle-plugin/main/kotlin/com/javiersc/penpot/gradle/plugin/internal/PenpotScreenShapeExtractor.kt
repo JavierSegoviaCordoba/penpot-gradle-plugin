@@ -57,7 +57,7 @@ internal class PenpotScreenShapeExtractor(
         out += PenpotLayerEffects.of(shape, main = null)
         interactions(shape, links?.marks.orEmpty(), out)
         (shape["content"] as? JsonObject)?.let { content ->
-            out["text"] = JsonPrimitive(text(content))
+            out["text"] = JsonPrimitive(PenpotScreensExtractor.text(content))
             PenpotStrongWords.of(content)
                 .ifEmpty { null }
                 ?.let { words ->

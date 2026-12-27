@@ -40,7 +40,7 @@ internal fun PenpotMarks.fieldErrors(): List<String> {
                 "the text of a field, so mark the component as a field, or remove it"
     }
     listOfNotNull(
-            PenpotMarks.mark(PenpotMarks.Focused, focusedDuration).takeIf { focused },
+            PenpotMarks.mark(PenpotMarks.Focused, focusedChange).takeIf { focused },
             error?.let { PenpotMarks.mark(PenpotMarks.Error, it) },
         )
         .filter { !field }
@@ -177,6 +177,9 @@ internal fun PenpotMarks.markError(line: String, key: String, value: String?): S
             return "${place.subject} has `$line`, which names a text, and the mark is already " +
                 "of this one: write `${PenpotMarks.mark(PenpotMarks.Lines, "2")}`"
         }
+        if (place == PenpotMarks.Place.Copy && key == PenpotMarks.NotClickable && value == null) {
+            return null
+        }
         if (place == PenpotMarks.Place.Copy && key in PenpotMarks.MainOnly) {
             return "${place.subject} has `$line`, which says how its component is generated, " +
                 "so it is only a mark of the annotation of its main: move it there, or remove it"
@@ -249,11 +252,19 @@ internal fun PenpotMarks.valueError(key: String, value: String?): String? {
                         PenpotKeyAction.entries.joinToString { it.value }
             }
             PenpotMarks.Focused -> {
-                return if (value == null || value.isNotEmpty()) null
-                else
-                    "${place.subject} has `${PenpotMarks.mark(key)}:` without a token: write " +
-                        "`${PenpotMarks.mark(key)}`, or `${PenpotMarks.mark(key, "motion.fast")}` with a number token " +
-                        "of its milliseconds"
+                return when {
+                    value == null || PenpotFocusedChange.of(value) != null -> null
+                    value.isEmpty() ->
+                        "${place.subject} has `${PenpotMarks.mark(key)}:` without a token: write " +
+                            "`${PenpotMarks.mark(key)}`, or " +
+                            "`${PenpotMarks.mark(key, "motion.fast")}` with a number token of its " +
+                            "milliseconds"
+                    else ->
+                        "${place.subject} has `${PenpotMarks.mark(key, value)}`, which isn't a " +
+                            "variant and a token: write " +
+                            "`${PenpotMarks.mark(key, "state = typing | motion.fast")}`, with a " +
+                            "number token of its milliseconds"
+                }
             }
             PenpotMarks.Error -> {
                 return if (!value.isNullOrEmpty()) null
@@ -266,6 +277,12 @@ internal fun PenpotMarks.valueError(key: String, value: String?): String? {
                 else
                     "${place.subject} has `${PenpotMarks.mark(key)}` without a text: write the name of " +
                         "the one that it hides, as `${PenpotMarks.mark(key, "label")}`"
+            }
+            PenpotMarks.AccessibleName -> {
+                return if (!value.isNullOrEmpty()) null
+                else
+                    "${place.subject} has `${PenpotMarks.mark(key)}` without a text: write what it " +
+                        "is for who can't see it, as `${PenpotMarks.mark(key, "Previous day")}`"
             }
             PenpotMarks.Title -> {
                 return if (!value.isNullOrEmpty()) null
@@ -318,7 +335,7 @@ internal fun PenpotMarks.valueError(key: String, value: String?): String? {
                         "`${PenpotMarks.mark(key, "{count} seat | {count} seats")}`"
             }
             PenpotMarks.Scaled -> {
-                return if (PenpotScaled.of(value) != null) null
+                return if (PenpotStateVariant.of(value) != null) null
                 else
                     "${place.subject} has `${PenpotMarks.mark(key, value)}`, which isn't a property and " +
                         "its value: write `${PenpotMarks.mark(key, "<property> = <value>")}`, as " +

@@ -1,6 +1,6 @@
 # Clicks and hover
 
-Read it before putting a link or a `@clickable` mark, and before reviewing a generated screen.
+Read it before putting a link or saying what a click does, and before reviewing a generated screen.
 
 ## In the design
 
@@ -9,10 +9,11 @@ Read it before putting a link or a `@clickable` mark, and before reviewing a gen
 3. A row that is clicked has its own padding, or lives in a card with padding, so that its hover has room at both sides of the content.
 4. Something that is disabled uses the disabled variant. Do not lower the opacity by hand in the copy.
 5. Everything pressed is at least 48 x 48 to touch, also when it is drawn smaller. The layout does not move to get it.
-6. **What may be clicked, or not, is a variant.** If one row is clicked and another one is not, the component has both variants: the one that is clicked has `@clickable` in its annotation, and gets the hover, the pointer and the focus; the other one has no mark, and none of them. Do not use a clicked row where nothing is clicked, nor hide the difference by hand in the copy. A copy of the variant that is not clicked needs no link; with one, it is a fault.
-7. Every click that is drawn says where it goes: a link, or one of the marks of *Navigation and motion* (`@navigate`, `@external`, `@missing`, `@action`). A clickable without answer is a fault, not a doubt.
+6. **What may be clicked, or not, is a variant.** If one row is clicked and another one is not, the component has both variants: the one that is clicked has a `click` in Blueprint (or `@clickable` in its annotation), and gets the hover, the pointer and the focus; the other one says nothing, and has none of them. Do not use a clicked row where nothing is clicked, nor hide the difference by hand in the copy. A copy of the variant that is not clicked needs no link; with one, it is a fault.
+7. Every click that is drawn says where it goes: a link of the prototype, or the `click` of Blueprint, as in [Navigation and motion](navigation-and-motion.md). A clickable without answer is a fault, not a doubt.
+8. **What has no words says what it is.** An arrow, a bell or a "..." gets a name for screen readers: what it does, as `Previous day`, not what it looks like, as `Arrow`. Say it once in the component, with `accessibleName` in Blueprint (or `@accessible-name`), and in the copy when it is only of that place: `penpot-cli blueprint set "Shop/App" "Calendar > previous" accessibleName "Previous day"`. Without it, it is the name of the layer, so name the layer after what it does; and if that says nothing, as `action`, the last part of the name of the screen that its link opens.
 
-*Example: `Orders / row` has the variants `mode=link`, annotated `@clickable`, and `mode=plain`, without it. The list of a closed order uses `plain`: no hover and no pointer, and the code passes `null` as its callback.*
+*Example: `Orders / row` has the variants `mode=link`, with a `click`, and `mode=plain`, without it. The list of a closed order uses `plain`: no hover and no pointer, and the code passes `null` as its callback.*
 
 *Example: a date bar has "previous", the date and "next". The link to the calendar was on the whole bar. The hover covered the three buttons and the screen around them. Right: the link is on the button with the date.*
 
@@ -35,7 +36,7 @@ Read it before putting a link or a `@clickable` mark, and before reviewing a gen
 
 The same holds for the press and for the focus of the keyboard.
 
-**The fade needs no mark.** Every clickable has it by default, with the same times, whether the click comes from its component or from a link of the prototype. Do not write anything in the design to get it. A mark would only be for a different animation, and there is none yet.
+**The fade is not said.** Every clickable has it by default, with the same times, whether the click comes from its component or from a link of the prototype. Do not write anything in the design to get it.
 
 ## Check
 

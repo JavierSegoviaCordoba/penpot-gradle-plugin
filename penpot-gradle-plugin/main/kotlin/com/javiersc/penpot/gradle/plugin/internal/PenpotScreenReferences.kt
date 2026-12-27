@@ -54,6 +54,16 @@ internal object PenpotScreenReferences {
 
     const val NavigationBarMark: String = "navigation-bar"
 
+    /**
+     * The mark of a spacer as high as the bars pinned over the start or the end of the content of a
+     * screen, which the board draws so the content isn't under them, and the screen takes from the
+     * height of the bars.
+     */
+    const val BarInsetMark: String = "bar-inset"
+
+    /** The marks of what the app leaves free for a bar. */
+    val BarMarks: Set<String> = setOf(StatusBarMark, NavigationBarMark, BarInsetMark)
+
     /** The opaque magenta that covers the system bars in both images. */
     const val MaskColor: Int = 0xFFFF00FF.toInt()
 
@@ -112,9 +122,17 @@ internal object PenpotScreenReferences {
     /** If the variant of [layer], or the one of a copy inside it, is the one with the focus. */
     private fun isFocused(layer: JsonObject): Boolean {
         if (layer.flag("hidden") == true) return false
-        val properties: JsonObject? = layer.child("copy")?.child("properties")
-        return properties?.keys.orEmpty().any {
-            properties?.string(it)?.trim()?.lowercase() in FocusedValues
+        val copy: JsonObject? = layer.child("copy")
+        val properties: JsonObject? = copy?.child("properties")
+        val focused: PenpotStateVariant? =
+            copy
+                ?.string("annotation")
+                ?.takeIf { PenpotMarks.mark(PenpotMarks.Focused) in it }
+                ?.let { PenpotMarks(it).focusedVariant }
+        return properties?.keys.orEmpty().any { property ->
+            val value: String? = properties?.string(property)?.trim()
+            if (focused == null) value?.lowercase() in FocusedValues
+            else focused.property == property && focused.drawn == value
         } || layer.objects("children").any(::isFocused)
     }
 

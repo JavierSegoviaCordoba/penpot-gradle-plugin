@@ -1,6 +1,6 @@
 ---
 name: penpot-design
-description: Rules for creating, changing, reviewing or generating code from any Penpot design (screens, components, tokens, libraries) used with the Penpot Gradle Plugin. Read it before the first change in a Penpot file, before writing a script that writes in Penpot, before briefing an agent that will touch Penpot, and before saying that a component, screen or file is finished. Also when a generated screen does not look like its design.
+description: Rules for creating, changing, reviewing or generating code from any Penpot design (screens, components, tokens, libraries) used with the Penpot Gradle Plugin. Read it before the first change in a Penpot file, before writing a script that writes in Penpot, before briefing an agent that will touch Penpot, before saying what its layers mean (texts, clicks, screens, lists, fields) with Penpot Blueprint or with marks, and before saying that a component, screen or file is finished. Also when a generated screen does not look like its design.
 ---
 
 # Working on Penpot designs
@@ -8,6 +8,8 @@ description: Rules for creating, changing, reviewing or generating code from any
 The design is the source of the code: the plugin reads it and generates Compose. What looks right in Penpot but is built wrong comes out wrong in the app. So how it is built counts as much as how it looks.
 
 The **owner** below is the person who decides on the design. An agent is never the owner.
+
+With [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), what a design means is said in its data and not with marks. The `@…` marks of these guides are only for a design without it: see [Saying what a layer means](topics/saying-what-it-means.md).
 
 The rules of one project (language of the texts, sample data, who the owner is) are in its own `AGENTS.md`, and they add to these.
 
@@ -27,6 +29,8 @@ This page has the rules of always. Before touching one of these things, read its
 
 | You are going to touch | Read |
 |---|---|
+| What a layer means: texts and translations, clicks, lists, fields, screens | [Saying what a layer means](topics/saying-what-it-means.md) |
+| A design with marks that goes to Blueprint | [Moving from marks to Blueprint](topics/from-marks-to-blueprint.md) |
 | Links, buttons, anything that is pressed, hovers | [Clicks and hover](topics/clicks-and-hover.md) |
 | Links between screens, animations | [Navigation and motion](topics/navigation-and-motion.md) |
 | Cards, rows, totals, tables, pictures with glow | [Cards, rows and lists](topics/cards-and-rows.md) |
@@ -59,7 +63,7 @@ Before drawing a piece in a screen, in this order:
 2. **It is there and lacks something**: add a variant or an optional piece. Do not draw another one beside it.
 3. **It is not there**: make the component first, then place its copy. "It is only used here" is not a reason: the next screen will want it.
 
-What goes in it changes, as the rows of a list or the total under them: that is a list (`rows[]`) or an optional piece of the component, not a reason to draw it loose. Pieces already loose are not swapped one by one: group the equal ones, show the owner the list of components that come out, and change them all in one job.
+What goes in it changes, as the rows of a list or the total under them: that is a list or an optional piece of the component, not a reason to draw it loose. Pieces already loose are not swapped one by one: group the equal ones, show the owner the list of components that come out, and change them all in one job.
 
 The generator checks it: each piece drawn by hand is a fault that says which component it is, if there is one. There is no mark to allow one.
 
@@ -70,7 +74,7 @@ The generator checks it: each piece drawn by hand is a fault that says which com
 A copy may set only:
 - its content: texts, picture, swapped icon, chosen variant;
 - the width or fill that its place on the screen gives it;
-- the marks (`@…`) that the README allows on a copy.
+- what it means, when it is not what its component says: `penpot-cli blueprint set`, or, without Blueprint, the marks that the README allows on a copy.
 
 A copy never sets: height, padding, gap, alignment, hug or fixed height, text style, colour, border, radius, or hidden layers that the component does not offer as a choice.
 
@@ -103,17 +107,18 @@ When a copy looks wrong, ask why the component is not right:
 7. Keep a closed list of allowed names. Nothing is published with a name that is not on it.
 8. A token can always be swapped for another later, so a doubtful space does not stop the work: write it down and go on.
 
-Watch out: Penpot can drop the token of a size when the drawn size differs a little (an icon of 19.99), when the theme changes, or when a library update is accepted. Read the tokens again after each of those.
+Watch out: Penpot can drop the token of a size when the drawn size differs a little (an icon of 19.99), when the theme changes, when a library update is accepted, or when its board is laid out again or combined in variants. Read the tokens again after each of those, and at the end of a list of operations: `do` of `penpot-cli` does it by itself.
 
 ## Order of work
 
 1. Tokens first. Then components, seen in a picture, filled with real content, beside the approved design. Then screens. Do not start one before the one above is right.
 2. A fault that can be in more than one screen is fixed at its source (component, then shared script), never screen by screen.
-3. Save a version before a big change. Do not duplicate a file to try something.
+3. Save a version with a name before writing, `penpot-cli save "Shop/App" "before the new card"`, and before a big change always. Do not duplicate a file to try something.
 4. One writer at a time. Close the components first, then finish one file for good (update, checks, pictures, generated code) before the next one starts. Several files at once look faster, but each late change of a component is paid again in all of them.
-5. A script goes to a second file only after it has done the first one without surprises.
-6. Join the component changes and publish the library once. Take the pictures after the last change.
-7. Accept the library update in every file that uses it before working on that file again.
+5. Before renaming a layer, look for who names it: rules, scripts, the code. A rule for the columns of `cells[]` does nothing for `cells`, and the next update makes them all equal.
+6. A script goes to a second file only after it has done the first one without surprises.
+7. Join the component changes and publish the library once. Take the pictures after the last change.
+8. Accept the library update in every file that uses it before working on that file again.
 
 ## What counts as a painting fault
 
@@ -135,6 +140,8 @@ Do all of it, and give the numbers:
 - [ ] Before and after of every layer: each move has a known cause, colours of icons included.
 - [ ] Looked at by eye, light and dark, narrow and wide, beside the approved design.
 - [ ] The **generated screen compared with the Penpot picture**. This finds faults that no other check sees.
+- [ ] With Blueprint, `penpot-cli fixes --from blueprint`: **0**, or each one with its reason. Marks left in names: **0**.
+- [ ] The generated code compared with the one of before: each file that changed has a known cause.
 - [ ] Links go to the right screen.
 - [ ] The generated app **used, not only looked at**: the pointer over every clickable, every tab, one detail and back, every dialog, sheet and menu, scrolled to the end.
 - [ ] Each fault found on the way has its rule in the guide of its topic.
@@ -168,7 +175,7 @@ Every time something is mended by hand in Penpot, or put back after a write, ask
 
 - One language in the whole file: pages, boards, layers, texts and annotations.
 - Invented data only (John Doe, example.com). Never real names, e-mails, ids or places.
-- Lines of an annotation that start with `@` are for the plugin; the rest is free text. The marks are in the README, *Annotations*.
+- An annotation is free text for people. Only in a design without Blueprint, its lines that start with `@` are marks for the plugin: the README has them, in *Annotations*.
 
 ## Briefing an agent
 

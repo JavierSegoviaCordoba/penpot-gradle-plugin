@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
@@ -175,12 +176,22 @@ internal class PenpotScreensMarksTest {
     }
 
     @Test
+    fun `a copy of a button that only says that it is clicked is that button 1`() {
+        val marked: PenpotGeneratedScreens =
+            generate(copy("go", "Actions / button", """"marks": ["@clickable"],"""))
+        marked.drawingViolations.shouldBeEmpty()
+        marked.files
+            .getValue("HomeScreen.kt")
+            .shouldBe(generate(copy("go", "Actions / button")).files.getValue("HomeScreen.kt"))
+    }
+
+    @Test
     fun `a mark that the component of a copy can't take is a violation 1`() {
         generate(
                 copy("chip", "Cards / tag", """"marks": ["@enter: next"],"""),
                 copy("badge", "Cards / tag", """"marks": ["@text-field: multiline"],"""),
                 copy("pill", "Cards / tag", """"marks": ["@clickable: tab"],"""),
-                copy("go", "Actions / button", """"marks": ["@clickable"],"""),
+                copy("go", "Actions / button", """"marks": ["@clickable: tab"],"""),
             )
             .messages
             .run {
@@ -200,7 +211,7 @@ internal class PenpotScreensMarksTest {
                         "as `@clickable: button`"
                 )
                 shouldContain(
-                    "`go` has `@clickable` in its name, but `Actions / button` is " +
+                    "`go` has `@clickable: tab` in its name, but `Actions / button` is " +
                         "`@clickable: button`, which a copy can't change: remove the mark from " +
                         "the copy"
                 )

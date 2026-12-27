@@ -51,7 +51,7 @@ internal fun PenpotScreenWriter.argument(
                 val off: String = "${parameter.type}.${entries[toggled.toggle.off]}"
                 return "if (${toggled.isOn}) $on else $off"
             }
-            "${parameter.type}.$entry"
+            chosenVariant(node, api, parameter, path, "${parameter.type}.$entry")
         }
         PenpotComponentParameter.Content.Placeholder -> {
             // A field with a value hides its example, which is drawn once it is empty.
@@ -92,6 +92,8 @@ internal fun PenpotScreenWriter.argument(
                 layer?.string("text") ?: main(api, parameter.layer!!)?.string("text")
             when {
                 layer == null && parameter.hasDefault -> null
+                // It is the example of the error, which goes in its own parameter
+                parameter.hasDefault && isErrorText(api, copy, parameter) -> null
                 text == null -> {
                     problem(
                         PenpotScreenRule.Copies,
@@ -461,6 +463,10 @@ internal fun PenpotScreenWriter.argument(
             }
             val clickedLayers: Map<String, JsonObject> = clickedLayers(node, api)
             val isWhole: Boolean = parameter.name == ClickCallback
+            // The screen says that this copy isn't clicked, although its component can be
+            if (parameter.name in RootClicks && isNotClickable(node)) {
+                return undrawnArgument(parameter)?.code
+            }
             // The copy, or the layer of it with a click of its own, as its `back`
             val clicked: JsonObject? = if (isWhole) node else clickedLayers[parameter.name]
             if (clicked != null && !isWhole) {
@@ -537,6 +543,8 @@ internal fun PenpotScreenWriter.argument(
         }
         // Only a copy marked with `@lines` says others than its component
         PenpotComponentParameter.Content.MaxLines -> null
+        PenpotComponentParameter.Content.AccessibleName ->
+            accessibleName(node, copy, api, parameter, path)
         PenpotComponentParameter.Content.Other ->
             if (parameter.hasDefault) null
             else {

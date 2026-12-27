@@ -4,6 +4,35 @@
 
 ### Added
 
+- the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says the same
+  as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
+  rest, with its translations as `values-<language>`. Data that can't be read is an error with its
+  layer, and what the code can't do is a warning, or a fault with `strict()`
+- Penpot Blueprint says what only the marks said: the clicks that leave the app or go to a screen that
+  isn't drawn yet, the strings that the app chooses, the token of the smallest size of a text and of the
+  time of the change of a field, what each key does, the shadow with the color of a picture, the notice
+  of the screens under construction, the drawers, and what opens a screen from outside
+- a board that Penpot Blueprint says that isn't a screen, as a sheet of icons, is skipped, and a click
+  that goes to it is a fault
+- a click that Penpot Blueprint leaves undecided goes where its link of the prototype says, instead of
+  being a fault
+- a clicked layer without words, as an arrow, says what it is to who can't see it: the generated component
+  has `contentDescription`, or `minusContentDescription` for a layer inside, and the screens fill it in
+  with `accessibleName` of Penpot Blueprint, with `@accessible-name`, with the name of the layer, or with
+  the screen that its link opens
+- the layers fixed when scrolling of a dialog, a sheet or a drawer stay in sight, as its buttons, and only
+  the other ones scroll. Before, they were ignored without saying it
+- a copy whose text the app chooses among several strings, as the label of a status, has its variants as
+  optional parameters of the screen: `stateKind: StatusChipKind? = null` keeps the one of the design.
+  Before, a status was painted always as in the design, whatever it said
+- `@text-field: email`, `number`, `amount` and `phone`, and the same types in Penpot Blueprint: the field
+  has their keyboard, and its value is still a `String`
+- `@focused: state = typing | motion.fast` says the variant and the time of its change together
+- a bare `@clickable` on a copy of a component marked as `@clickable: button` is the click of that
+  button, instead of a fault
+- `@focused: state = typing` and `@error: supporting | state = wrong` say which variants a field has
+  for its focus and its error, `@not-clickable` in the name of a copy of a screen says that it isn't
+  clicked, and `@status-bar`, `@navigation-bar` and `@bar-inset` need no `customMarks`
 - a component that takes combinations of its variants that are not drawn in Penpot says so in the
   report, with how many and a few of them: a call with one of them draws another variant
 - what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is
@@ -284,6 +313,12 @@
 
 ### Fixed
 
+- the message of a field that is drawn with an error is only its `error`: before, the same text was
+  its `supporting` too, so the field said it also when it was right
+- a text longer than its field shows its start when the field has no focus, as in the browser, and not
+  its end
+- the border of an image of another size than its main goes round the corners of the copy. Before, it
+  was the one of the drawing, scaled with it, and the corners cut it
 - the layers that share a row in equal parts (three or more, as the boxes of a code) have the edges of Penpot: each edge is rounded to a pixel on its own, in a row of the file, and not each size, with which the last box ended some pixels before the edge. A list whose items take their width from the code that calls it keeps a `Row`
 - the overlay boards named `(sheet)` and `(dialog)` are found by the tests of the screens
 - a state that hides a layer isn't asked for the link that the layer has in its screen

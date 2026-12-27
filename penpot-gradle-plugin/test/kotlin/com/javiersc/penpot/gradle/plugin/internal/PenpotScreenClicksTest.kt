@@ -65,6 +65,46 @@ internal class PenpotScreenClicksTest {
     }
 
     @Test
+    fun `a copy that isn't clicked has no click, nor a parameter for it 1`() {
+        val button: Pair<String, PenpotComponentApi> =
+            ScreenFixture.api(
+                "Actions / button",
+                label,
+                ScreenFixture.parameter(
+                    name = "onClick",
+                    type = "(() -> Unit)?",
+                    doc = "called when the component is clicked.",
+                    kind = PenpotComponentParameter.Kind.Click,
+                ),
+                annotation = "@clickable: button",
+            )
+        fun generated(more: String): PenpotGeneratedScreens =
+            ScreenFixture.generate(
+                ScreenFixture.screens(
+                    "Home",
+                    ScreenFixture.copy(
+                        "save",
+                        "Actions / button",
+                        ScreenFixture.text("label", "Save"),
+                        more = more,
+                        annotation = "@clickable: button",
+                    ),
+                ),
+                button,
+            )
+        generated(""", "marks": ["@action"]""")
+            .files
+            .getValue("HomeScreen.kt")
+            .shouldContain("onClick: (() -> Unit)?,")
+        generated(""", "marks": ["@not-clickable"]""").run {
+            drawingViolations.shouldBeEmpty()
+            mismatches.shouldBeEmpty()
+            files.getValue("HomeScreen.kt").shouldContain("onClick = null")
+            files.getValue("HomeScreen.kt").shouldNotContain("onClick: (() -> Unit)?")
+        }
+    }
+
+    @Test
     fun `a board with a link is clicked and one without it is not 1`() {
         fun row(more: String): String =
             ScreenFixture.row(

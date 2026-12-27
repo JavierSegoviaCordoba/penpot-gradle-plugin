@@ -61,10 +61,10 @@ internal object PenpotScreensExtractor {
     /** The most copies inside copies whose layers are followed to the layer that they copy. */
     internal const val MaxNesting: Int = 16
 
-    internal const val RootId: String = "00000000-0000-0000-0000-000000000000"
+    const val RootId: String = "00000000-0000-0000-0000-000000000000"
 
     /** The width of a board at the end of its name, and the marks after it. */
-    internal val SuffixRegex: Regex = Regex("""\s*\[(narrow|wide)]\s*(@.*)?$""")
+    val SuffixRegex: Regex = Regex("""\s*\[(narrow|wide)]\s*(@.*)?$""")
 
     /** The layers inside a copy whose size isn't of the screen. */
     internal val SizedByComponent: Set<String> = setOf("text", "path", "bool", "group", "svg-raw")
@@ -103,12 +103,18 @@ internal object PenpotScreensExtractor {
     /** A Penpot file with screens. */
     class Source(
         /** The file, as `get-file` answers it. */
-        val json: String,
+        val file: JsonObject,
         /** The app that it is of, if it has one, as `shop`. */
         val app: String? = null,
         /** The only width of its boards, or null if it can have both. */
         val width: String? = null,
-    )
+    ) {
+        constructor(
+            json: String,
+            app: String? = null,
+            width: String? = null,
+        ) : this(Json.parseToJsonElement(json).asObject("the Penpot file"), app, width)
+    }
 
     /**
      * The screens of [screenFiles], whose components are the ones of [libraryFile]. The photos of
@@ -120,15 +126,29 @@ internal object PenpotScreensExtractor {
         libraryFile: String,
         drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
         image: (id: String) -> ByteArray,
+    ): String =
+        extract(
+            screenFiles,
+            Json.parseToJsonElement(libraryFile).asObject("the Penpot file"),
+            drawings,
+            image,
+        )
+
+    /** The same, of a [libraryFile] that is already read. */
+    fun extract(
+        screenFiles: List<Source>,
+        libraryFile: JsonObject,
+        drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
+        image: (id: String) -> ByteArray,
     ): String {
-        val library: JsonObject = data(Json.parseToJsonElement(libraryFile) as JsonObject)
+        val library: JsonObject = data(libraryFile)
         val components: Map<String, JsonObject> = components(library)
         val libraryObjects: Map<String, JsonObject> = objects(library)
 
         val screens: MutableList<JsonObject> = mutableListOf()
         val ignored: MutableList<JsonObject> = mutableListOf()
         for (file: Source in screenFiles) {
-            val root: JsonObject = Json.parseToJsonElement(file.json) as JsonObject
+            val root: JsonObject = file.file
             val data: JsonObject = root["data"] as JsonObject
             val fileName: String = root.string("name").orEmpty()
             val localComponents: Map<String, JsonObject> =
@@ -308,6 +328,16 @@ internal object PenpotScreensExtractor {
         val number: Double = doubleOrNull ?: return this
         val value: Double = round(number * 100) / 100
         return if (value == round(value)) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
+    }
+
+    /** The text of a Penpot text, with its paragraphs in lines. */
+    fun text(content: JsonObject): String {
+        fun leaves(node: JsonObject): String =
+            node.string("text") ?: node.objects("children").joinToString("", transform = ::leaves)
+        fun paragraphs(node: JsonObject): List<JsonObject> =
+            if (node.string("type") == "paragraph") listOf(node)
+            else node.objects("children").flatMap(::paragraphs)
+        return paragraphs(content).joinToString("\n", transform = ::leaves)
     }
 }
 

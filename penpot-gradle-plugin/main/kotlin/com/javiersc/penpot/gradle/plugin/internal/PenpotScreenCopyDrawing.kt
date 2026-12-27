@@ -28,11 +28,7 @@ internal fun PenpotScreenWriter.icon(
     }
     val strokes: Set<String?> =
         PenpotScreenDrawings.tokens(node, "strokes", PenpotScreenDrawings.StrokeWidthKeys)
-    val isScaled: Boolean =
-        listOf("width" to "mainWidth", "height" to "mainHeight").any { (own, main) ->
-            val size: Double = node.double(own) ?: return@any false
-            abs(size - (copy.double(main) ?: size)) > SizeTolerance
-        }
+    val isScaled: Boolean = isScaled(node)
     // Penpot keeps the width of a stroke at any size, and the code scales the drawing
     if (strokes.size > 1 || isScaled && null in strokes) {
         problem(
@@ -59,6 +55,13 @@ internal fun PenpotScreenWriter.icon(
             listOfNotNull(stroke?.let { "stroke = $it" })
     return drawingCall("${generator.theme.removeSuffix("Theme")}Icon", arguments, indent)
 }
+
+/** Whether a copy of a drawing has another size than its main. */
+internal fun PenpotScreenWriter.isScaled(node: JsonObject): Boolean =
+    listOf("width" to "mainWidth", "height" to "mainHeight").any { (own, main) ->
+        val size: Double = node.double(own) ?: return@any false
+        abs(size - (node.child("copy")?.double(main) ?: size)) > SizeTolerance
+    }
 
 /** An image straight in the screen, cut by the corners of its copy. */
 internal fun PenpotScreenWriter.image(node: JsonObject, parent: ScreenParent, indent: Int): String {
@@ -88,13 +91,22 @@ internal fun PenpotScreenWriter.image(node: JsonObject, parent: ScreenParent, in
         margins(node) +
             size(node, parent) +
             listOfNotNull(clickSpaces[node], shadow, shape?.let { "clip($it)" }) +
-            mask?.let { maskPaint(node, it, shape) }.orEmpty()
+            mask?.let { maskPaint(node, it, shape) }.orEmpty() +
+            listOfNotNull(scaledBorder(node, shape).takeIf { mask == null })
     val arguments: List<String> =
         listOf("painter = $painter", "contentDescription = null") +
             listOfNotNull(mask?.let { maskColor(node, it) }) +
             drawingModifier(modifiers, indent)
     return drawingCall("Image", arguments, indent)
 }
+
+/**
+ * The stroke of an image of another size than its main. The one of its drawing is scaled
+ * with it, so the corners of the copy, which Penpot does not scale, would cut it.
+ */
+internal fun PenpotScreenWriter.scaledBorder(node: JsonObject, shape: String?): String? =
+    if (shape == null || (node.double("strokes") ?: 0.0) == 0.0 || !isScaled(node)) null
+    else border(node, shape)
 
 /** The color of the theme for the layers of the [mask] that [node] draws. */
 internal fun PenpotScreenWriter.maskColor(node: JsonObject, mask: PenpotMask): String? {

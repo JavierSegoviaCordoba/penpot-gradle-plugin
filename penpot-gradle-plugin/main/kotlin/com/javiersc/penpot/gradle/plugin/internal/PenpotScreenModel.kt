@@ -67,6 +67,8 @@ internal class ScreenLeaf(
     val saysLayer: Boolean = false,
     /** The layer of the component that is clicked, as `back`, null for the whole copy. */
     val clicked: String? = null,
+    /** The app doesn't have to give it: null is what the design draws. */
+    val isOptional: Boolean = false,
 ) {
     val key: String = (path + local).joinToString("/")
 

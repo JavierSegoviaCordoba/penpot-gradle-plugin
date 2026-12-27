@@ -170,3 +170,14 @@ internal fun PenpotScreenWriter.hasScaledCopies(api: PenpotComponentApi): Boolea
 /** If the design draws the [copy] of a field with an error. */
 internal fun PenpotScreenWriter.hasError(api: PenpotComponentApi, copy: JsonObject): Boolean =
     api.states?.hasError { copy.child("properties")?.string(it) } == true
+
+/** If the text of [parameter] is where the [copy], drawn with an error, says it. */
+internal fun PenpotScreenWriter.isErrorText(
+    api: PenpotComponentApi,
+    copy: JsonObject,
+    parameter: PenpotComponentParameter,
+): Boolean =
+    hasError(api, copy) &&
+        api.parameters.any {
+            it.content == PenpotComponentParameter.Content.Error && it.layer == parameter.layer
+        }

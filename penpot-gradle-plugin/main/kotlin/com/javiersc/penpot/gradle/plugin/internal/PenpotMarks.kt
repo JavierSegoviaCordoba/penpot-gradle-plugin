@@ -7,7 +7,7 @@ package com.javiersc.penpot.gradle.plugin.internal
  * - `@codegen: skip`: it is not generated. Only on a main.
  * - `@clickable`, or `@clickable: button`, with a value of [PenpotClickable]: it is clicked whole.
  * - `@not-clickable: <layer>`: the copy with that name, of a clickable component, isn't clicked.
- *   Only on a main.
+ *   Only on a main. In the name of a copy of a screen, `@not-clickable` says it of that copy.
  * - `@text-field`, or `@text-field: search`, with a value of [PenpotTextField]: its text is edited.
  * - `@enter: next` or `@enter: submit`, with a value of [PenpotEnter]: what Enter does in a text
  *   field; on a `@clickable: button`, `@enter: submit` says that Enter clicks it.
@@ -18,9 +18,10 @@ package com.javiersc.penpot.gradle.plugin.internal
  * - `@select-on-focus`: its text field selects all of its text when it gets the focus.
  * - `@focused`, or `@focused: motion.fast`: its variant `state=focused` is what its text field
  *   draws while it has the focus, and the number token says how many milliseconds the change takes.
- *   Only on a main.
+ *   `@focused: state = typing` says another variant, and `@focused: state = typing | motion.fast`
+ *   says both. Only on a main.
  * - `@error: <text>`: its variant `state=error` is what its text field draws with an error, whose
- *   message is that text. Only on a main.
+ *   message is that text. `@error: <text> | state = wrong` says another variant. Only on a main.
  * - `@key: arrow-up = increment`, a [PenpotKey] and a [PenpotKeyAction]: what a key does while its
  *   text field has the focus. One line for each key.
  * - `@material: NavigationBar`, with a [PenpotMaterial3Component]: it is that one in the theme of
@@ -36,8 +37,8 @@ package com.javiersc.penpot.gradle.plugin.internal
  * - `@calendar: month`, with a value of [PenpotCalendarView]: its days are the ones of a calendar,
  *   which takes real dates. On a main, `month`, `week` or `months`, and on a board of a screen with
  *   the twelve copies of a `@calendar: month`, `year`.
- * - `@scaled: size = compact`, a [PenpotScaled]: those variants are only a smaller drawing of a
- *   calendar, or of its days, which its composable scales itself. Only on a main.
+ * - `@scaled: size = compact`, a [PenpotStateVariant]: those variants are only a smaller drawing of
+ *   a calendar, or of its days, which its composable scales itself. Only on a main.
  * - `@lines: 2`, with [PenpotLines]: the most lines of a text, which ends with an ellipsis if it
  *   has more. On a main or on a copy, `@lines: title = 2` says which text.
  * - `@shrink: value = type.title`, a [PenpotShrink]: a text gets smaller to fit in its line, or in
@@ -119,6 +120,9 @@ private constructor(
     /** The names of the copies that aren't clicked. */
     val notClickable: List<String>
 
+    /** The copy of a clickable component whose name has the mark isn't clicked. */
+    val isNotClickable: Boolean
+
     val textField: PenpotTextField?
 
     /** What Enter does in its text field, or that Enter clicks it, on a button. */
@@ -139,11 +143,20 @@ private constructor(
     /** The number token with the milliseconds of the change to `focused` or to `error`. */
     val focusedDuration: String?
 
+    /** What `@focused` has written after it. */
+    val focusedChange: String?
+
+    /** The variant of `@focused`, if it isn't the one whose value is `focused`. */
+    val focusedVariant: PenpotStateVariant?
+
     /** The text with the message of the error of its text field, with `@error`. */
     val error: String?
 
+    /** The variant of `@error`, if it isn't the one whose value is `error`. */
+    val errorVariant: PenpotStateVariant?
+
     /** The variants that are only a smaller drawing, with `@scaled`. */
-    val scaled: PenpotScaled?
+    val scaled: PenpotStateVariant?
 
     /** What each key does while its text field has the focus, with `@key`. */
     val keys: List<PenpotKeyBinding>
@@ -229,6 +242,9 @@ private constructor(
     /** The strings with a quantity, with `@plural`. */
     val plurals: List<String>
 
+    /** What it is for who can't see it, with `@accessible-name`, as `Previous day` for an arrow. */
+    val accessibleName: String?
+
     /** It isn't generated, and a copy of it in another component is a slot. */
     val isSkipped: Boolean
         get() = skipsCodegen || custom != null
@@ -275,6 +291,7 @@ private constructor(
                 Missing,
                 Action,
                 Entry,
+                AccessibleName,
             )
             .forEach { key ->
                 val values: List<String?> = values(key)
@@ -303,12 +320,20 @@ private constructor(
                 else PenpotClickable.entries.firstOrNull { it.value == value?.lowercase() }
             }
         notClickable = values(NotClickable).filterNotNull()
+        isNotClickable = place == Place.Copy && null in values(NotClickable)
         notFocusable = values(NotFocusable).filterNotNull()
         selectOnFocus = values(SelectOnFocus).isNotEmpty()
         focused = values(Focused).isNotEmpty()
-        focusedDuration = values(Focused).firstOrNull()
-        error = values(Error).firstOrNull()
-        scaled = PenpotScaled.of(values(Scaled).firstOrNull())
+        val change: PenpotFocusedChange? = PenpotFocusedChange.of(values(Focused).firstOrNull())
+        focusedVariant = change?.variant
+        focusedDuration = change?.duration
+        focusedChange = change?.value
+        errorVariant = errorVariantOf(values(Error).firstOrNull())
+        error =
+            values(Error).firstOrNull()?.let {
+                if (errorVariant == null) it else it.substringBeforeLast(ErrorSeparator).trim()
+            }
+        scaled = PenpotStateVariant.of(values(Scaled).firstOrNull())
         keys = values(Key).mapNotNull(PenpotKeyBinding::of).distinct()
         keys
             .groupBy { it.key }
@@ -357,6 +382,7 @@ private constructor(
                 "$subject has `${mark(Entry)}` and `${mark(State)}`: a state is shown by its " +
                     "screen, and a screen is opened from outside, so keep one"
         }
+        accessibleName = values(AccessibleName).firstOrNull()
         data = values(Data)
         strings = values(Text)
         plurals = values(Plural).filterNotNull()
@@ -439,6 +465,7 @@ private constructor(
                 "missing",
                 "action",
                 "entry",
+                "accessible-name",
             )
 
         const val Material: String = "material"
@@ -462,6 +489,7 @@ private constructor(
         const val Missing: String = "missing"
         const val Action: String = "action"
         const val Entry: String = "entry"
+        const val AccessibleName: String = "accessible-name"
 
         /** The marks that say where a click goes, or why it goes nowhere. */
         val ClickMarks: Set<String> = setOf(Navigate, State, External, Missing, Action)
@@ -480,7 +508,8 @@ private constructor(
             setOf(Scroll, Calendar, Glow, Navigation, Data, Text) + ClickMarks
 
         /** The marks of a layer inside a main that isn't a copy. */
-        internal val LayerMarks: Set<String> = setOf(Clickable, Glow, Scroll, Spin) + ClickMarks
+        internal val LayerMarks: Set<String> =
+            setOf(Clickable, Glow, Scroll, Spin, AccessibleName) + ClickMarks
 
         /** The marks of a text. */
         internal val TextMarks: Set<String> = setOf(Lines, Data, Text, Plural) + ClickMarks
@@ -521,6 +550,7 @@ private constructor(
                 Missing,
                 Action,
                 Entry,
+                AccessibleName,
                 Data,
                 Text,
                 Plural,
@@ -615,6 +645,9 @@ private constructor(
                 .map { it.removePrefix(Sign).substringBefore(":").trim().lowercase() }
                 .toSet()
 
+        /** The marks of the bars, which the generation draws, so no project declares them. */
+        private val BarMarks: Set<String> = PenpotScreenReferences.BarMarks
+
         /** What a line of a mark starts with. */
         internal const val Sign: String = "@"
 
@@ -625,8 +658,8 @@ private constructor(
         internal val CustomName: Regex = Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
         /**
-         * The [names] of the marks that a project declares with `customMarks("heatmap")`, or it
-         * fails if one is a built-in mark or isn't a valid name.
+         * The [names] of the marks that a project declares with `customMarks("heatmap")`, and the
+         * ones of the bars, or it fails if one is a built-in mark or isn't a valid name.
          */
         fun customMarks(names: List<String>): Set<String> =
             names
@@ -652,7 +685,7 @@ private constructor(
                         )
                     }
                 }
-                .toSet()
+                .toSet() + BarMarks
 
         /** The line of a mark, as `@clickable: button`. */
         fun mark(key: String, value: String? = null): String =

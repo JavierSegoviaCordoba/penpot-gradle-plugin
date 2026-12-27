@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenPicture
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestReport
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
 import com.javiersc.penpot.gradle.plugin.internal.boardIds
 import com.javiersc.penpot.gradle.plugin.internal.child
 import com.javiersc.penpot.gradle.plugin.internal.double
@@ -120,15 +121,13 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
     ) {
         fun board(screen: JsonObject): Pair<String, String> =
             screen.string("screen").orEmpty() to screen.string("width").orEmpty()
+        // Penpot Blueprint can say the name and the width of a board, which its own name doesn't
+        val design: BlueprintDesign =
+            BlueprintDesign.read(folder.entries().map { it.id }.associateWith(folder::file))
         val files: Map<String, Map<Pair<String, String>, String>> =
-            folder
-                .entries()
-                .map { it.id }
-                .filter { it != fileId.get() }
-                .associateWith { id ->
-                    val file = Json.parseToJsonElement(folder.json(id)) as JsonObject
-                    PenpotScreensExtractor.boardIds(file)
-                }
+            design.files
+                .filterKeys { it != fileId.get() }
+                .mapValues { (_, file) -> PenpotScreensExtractor.boardIds(file) }
         val byFile: Map<String, List<JsonObject>> = screens.groupBy { screen ->
             files.entries.firstOrNull { board(screen) in it.value }?.key
                 ?: throw GradleException(

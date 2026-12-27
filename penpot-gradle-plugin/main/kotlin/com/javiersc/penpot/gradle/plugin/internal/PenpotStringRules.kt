@@ -127,6 +127,9 @@ internal class PenpotTextRule(
 ) {
     val isMarked: Boolean = choice != null
 
+    /** The app chooses it among several strings, as the label of a status. */
+    val isChosen: Boolean = choice?.isData == true && choice.isString
+
     /** The key that its mark gives it. */
     val key: String? = choice?.key
 
@@ -139,17 +142,6 @@ internal class PenpotTextRule(
     /** If a text is data only because it is in a list, whose items can be fixed options. */
     fun isUnmarkedOfList(text: String, role: PenpotTextRole): Boolean =
         !isMarked && inList && role == PenpotTextRole.Text && !isValue(text)
-
-    /** If a text is data as it is written, as an amount, a date or an email. */
-    private fun isValue(text: String): Boolean =
-        text.none(Char::isLetter) ||
-            PenpotTextLines.isValue(text) ||
-            Address.matches(text) ||
-            Date.matches(text.trim())
-
-    /** If the words of a text have a number or a quote, which are data or part of them. */
-    private fun hasDataInside(text: String): Boolean =
-        text.any(Char::isDigit) || Quoted.containsMatchIn(text)
 
     fun source(text: String, role: PenpotTextRole): PenpotTextSource {
         val hasWords: Boolean = text.any(Char::isLetter)
@@ -181,15 +173,27 @@ internal class PenpotTextRule(
         }
     }
 
-    private companion object {
+    companion object {
+
+        /** If a text is data as it is written, as an amount, a date or an email. */
+        fun isValue(text: String): Boolean =
+            text.none(Char::isLetter) ||
+                PenpotTextLines.isValue(text) ||
+                Address.matches(text) ||
+                Date.matches(text.trim())
+
+        /** If the words of a text have a number or a quote, which are data or part of them. */
+        fun hasDataInside(text: String): Boolean =
+            text.any(Char::isDigit) || Quoted.containsMatchIn(text)
+
         /** A whole text that is an email or an address of the web. */
-        val Address: Regex = Regex("""[\w.+-]+@[\w-]+(\.[\w-]+)+|(https?://|www\.)\S+""")
+        private val Address: Regex = Regex("""[\w.+-]+@[\w-]+(\.[\w-]+)+|(https?://|www\.)\S+""")
 
         /**
          * A whole text that is a date or an hour, as `Thursday, 1 January 2026` or `Fri 10 Jul at 9
          * am`: names of days and months and a number.
          */
-        val Date: Regex =
+        private val Date: Regex =
             listOf(
                     "jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?",
                     "oct(ober)?|nov(ember)?|dec(ember)?",
@@ -205,7 +209,7 @@ internal class PenpotTextRule(
                 }
 
         /** What is between quotes in a text, as a name, which is usually data. */
-        val Quoted: Regex = Regex("""“[^”]+”|«[^»]+»|"[^"]+"|„[^“”]+[“”]""")
+        private val Quoted: Regex = Regex("""“[^”]+”|«[^»]+»|"[^"]+"|„[^“”]+[“”]""")
     }
 }
 
@@ -481,6 +485,9 @@ internal class PenpotStringRules(
         private const val ListSuffix: String = "[]"
 
         private val Key: Regex = Regex("""[a-z][a-z0-9]*([._-][a-z0-9]+)*""")
+
+        /** If a [key] can be the one of a string, as `payments.record`. */
+        fun isKey(key: String): Boolean = Key.matches(key)
     }
 }
 

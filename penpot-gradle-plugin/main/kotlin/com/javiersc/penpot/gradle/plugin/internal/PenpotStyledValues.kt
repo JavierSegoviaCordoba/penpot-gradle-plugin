@@ -74,6 +74,10 @@ internal object PenpotStyledValues {
             PenpotTextField.Password,
             PenpotTextField.Code -> false
             PenpotTextField.Plain,
+            PenpotTextField.Email,
+            PenpotTextField.Number,
+            PenpotTextField.Amount,
+            PenpotTextField.Phone,
             PenpotTextField.Search,
             PenpotTextField.Multiline -> true
         }

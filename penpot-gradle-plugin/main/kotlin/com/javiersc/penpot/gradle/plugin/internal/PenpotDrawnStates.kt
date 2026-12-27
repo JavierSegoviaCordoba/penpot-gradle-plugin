@@ -126,9 +126,24 @@ private constructor(
             }
             val focused: Pair<String, String>? =
                 if (!marks.focused) null
-                else value(PenpotMarks.mark(PenpotMarks.Focused, marks.focusedDuration), Focused)
+                else {
+                    val variant: PenpotStateVariant? = marks.focusedVariant
+                    value(
+                        PenpotMarks.mark(PenpotMarks.Focused, marks.focusedChange),
+                        variant?.drawn ?: Focused,
+                        variant?.property,
+                    )
+                }
             val error: Pair<String, String>? =
-                marks.error?.let { value(PenpotMarks.mark(PenpotMarks.Error, it), Error) }
+                marks.error?.let { text ->
+                    val variant: PenpotStateVariant? = marks.errorVariant
+                    val written: String = listOfNotNull(text, variant?.value).joinToString(" | ")
+                    value(
+                        PenpotMarks.mark(PenpotMarks.Error, written),
+                        variant?.drawn ?: Error,
+                        variant?.property,
+                    )
+                }
             val scaled: Pair<String, String>? =
                 marks.scaled?.let {
                     value(PenpotMarks.mark(PenpotMarks.Scaled, it.value), it.drawn, it.property)

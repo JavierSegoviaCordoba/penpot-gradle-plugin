@@ -25,10 +25,20 @@ internal enum class PenpotClickable(
 }
 
 /** What the text of a component edits, from its mark `@text-field: search`. */
-internal enum class PenpotTextField(val value: String?) {
+internal enum class PenpotTextField(
+    val value: String?,
+    /** The `KeyboardType` of Compose with its keys, or null with the ones of any text. */
+    val keyboardType: String? = null,
+) {
     Plain(null),
+    Email("email", keyboardType = "Email"),
+    /** Only digits, as how many people travel. */
+    Number("number", keyboardType = "Number"),
+    /** A number with decimals, as a price. */
+    Amount("amount", keyboardType = "Decimal"),
+    Phone("phone", keyboardType = "Phone"),
     Search("search"),
-    Password("password"),
+    Password("password", keyboardType = "Password"),
     /** A code, with a cell for each character. */
     Code("code"),
     Multiline("multiline"),
@@ -162,21 +172,32 @@ internal data class PenpotShrink(val layer: String, val token: String) {
     }
 }
 
+/** What is between the text of an `@error` and its variant. */
+internal const val ErrorSeparator: String = "|"
+
+/** The variant of the [value] of `@error: supporting | state = wrong`, or null without it. */
+internal fun errorVariantOf(value: String?): PenpotStateVariant? =
+    value
+        ?.takeIf { ErrorSeparator in it && it.substringBeforeLast(ErrorSeparator).isNotBlank() }
+        ?.let { PenpotStateVariant.of(it.substringAfterLast(ErrorSeparator)) }
+
 /**
- * The variants of a calendar that are only a smaller drawing of it, from its mark `@scaled: size =
- * compact`: the ones whose [property] is [drawn].
+ * The variants that are only another drawing of their component, the ones whose [property] is
+ * [drawn]: the smaller one of a calendar, from its mark `@scaled: size = compact`, and the ones of
+ * a field with the focus or with an error, from `@focused: state = typing` and `@error: supporting
+ * | state = wrong`.
  */
-internal data class PenpotScaled(val property: String, val drawn: String) {
+internal data class PenpotStateVariant(val property: String, val drawn: String) {
 
     /** The value of its mark, as `size = compact`. */
     val value: String = "$property = $drawn"
 
     companion object {
         /** The property and the value of the [value] of a mark, or null if it isn't valid. */
-        fun of(value: String?): PenpotScaled? {
+        fun of(value: String?): PenpotStateVariant? {
             val parts: List<String> = value.orEmpty().split("=").map { it.trim() }
             return if (parts.size != 2 || parts.any(String::isEmpty)) null
-            else PenpotScaled(parts[0], parts[1])
+            else PenpotStateVariant(parts[0], parts[1])
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
 import java.text.Normalizer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -142,6 +143,17 @@ internal fun PenpotCheckedDesign.asFaults(library: String): List<PenpotFault> =
                 isWarning = true,
             )
         }
+
+/** What Penpot Blueprint says and the code doesn't have: a warning if the design can keep it. */
+internal fun BlueprintDesign.asFaults(): List<PenpotFault> = notes.map { note ->
+    PenpotFault(
+        id = PenpotFault.id("blueprint", note.layer.substringAfterLast(" > "), "data"),
+        file = note.file,
+        layer = note.layer,
+        problem = note.message,
+        isWarning = !note.isFault,
+    )
+}
 
 /** What a translation lacks: only what would be drawn wrong fails if it isn't [strict]. */
 internal fun PenpotTranslationCheck.asFaults(strict: Boolean): List<PenpotFault> {

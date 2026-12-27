@@ -70,10 +70,15 @@ internal class PenpotScreenReferencesTest {
 
     @Test
     fun `the field that the design draws with the focus is known 1`() {
-        fun field(name: String, state: String, hidden: Boolean = false): String =
+        fun field(
+            name: String,
+            state: String,
+            hidden: Boolean = false,
+            mark: String = "@focused",
+        ): String =
             """
             { "name": "$name", "type": "frame", "hidden": $hidden,
-              "copy": { "component": "Inputs / field", "annotation": "@text-field\n@focused",
+              "copy": { "component": "Inputs / field", "annotation": "@text-field\n$mark",
                         "properties": { "state": "$state" } } }
             """
         fun code(state: String): String =
@@ -89,6 +94,9 @@ internal class PenpotScreenReferencesTest {
                     as JsonObject
             )
         focused(field("name", "default"), field("email", "focused")).shouldBe(1)
+        val typing = "@focused: state = typing"
+        focused(field("name", "focused", mark = typing), field("email", "typing", mark = typing))
+            .shouldBe(1)
         focused(code("active")).shouldBe(0)
         focused(field("name", "default"), code("filled")).shouldBe(null)
         // A field that isn't drawn isn't one of the screen, whatever its state is

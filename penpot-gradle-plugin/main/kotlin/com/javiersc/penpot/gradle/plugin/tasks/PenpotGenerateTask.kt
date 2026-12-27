@@ -7,8 +7,11 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedScreens
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
+import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringsXml
 import com.javiersc.penpot.gradle.plugin.internal.allWarnings
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintNote
 import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import com.javiersc.penpot.gradle.plugin.internal.strictError
 import com.javiersc.penpot.gradle.plugin.internal.textReport
@@ -71,7 +74,10 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
 
     @get:OutputDirectory public abstract val kotlinDirectory: DirectoryProperty
 
-    /** The images, in `drawable`, and the strings, in `values`. */
+    /**
+     * The images, in `drawable`, and the strings, in `values`, with the translations that Penpot
+     * Blueprint has, as the ones in `values-es`.
+     */
     @get:OutputDirectory public abstract val resourcesDirectory: DirectoryProperty
 
     /** What is generated and what isn't, with why: `components.txt` and `screens.txt`. */
@@ -100,6 +106,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
             val theme: PenpotGeneratedCode = theme(source, tokenVisibility.get())
             theme.warnings.forEach(::warn)
             add(theme.fileName, theme.content)
+            source.blueprint.tell()?.let(errors::add)
             source.components?.let { components ->
                 val result: PenpotGeneratedComponents =
                     design(source.tokens, components, source.drawnScreens, images()).components()
@@ -114,6 +121,14 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
                 result.strings?.let { strings ->
                     resources["values/${stringsFileName.get()}"] =
                         PenpotStringsXml.write(strings.entries)
+                    source.blueprint.languages.forEach { language ->
+                        val translation: Map<String, PenpotStringValue> =
+                            source.blueprint.translation(language, strings.entries)
+                        if (translation.isNotEmpty()) {
+                            resources["values-$language/${stringsFileName.get()}"] =
+                                PenpotStringsXml.writeTranslation(translation)
+                        }
+                    }
                 }
                 reports[ScreensReport] = result.textReport()
                 result.tell()?.let(errors::add)
@@ -150,6 +165,24 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
                 "The strings of the Penpot screens are resources of Compose: apply the plugin " +
                     "`org.jetbrains.compose`, or remove `strings {}`"
             )
+
+    /**
+     * Warns of what Penpot Blueprint says and the code doesn't have, or gives the error of what the
+     * design has to change if a fault of it fails the build.
+     */
+    private fun BlueprintDesign.tell(): String? {
+        val (faults: List<BlueprintNote>, others: List<BlueprintNote>) =
+            notes.partition { it.isFault }
+        others.forEach { warn("Blueprint: ${it.text}") }
+        if (faults.isEmpty()) return null
+        val message: String =
+            "Penpot Blueprint says what the generator can't do: change it in Penpot and build " +
+                "again.\n" +
+                faults.joinToString("\n") { "  - ${it.text}" }
+        if (strictComponents.get() || strictScreens.get()) return message
+        logger.warn("w: $message")
+        return null
+    }
 
     /** Warns of what is wrong in the components, or gives the error if they fail the build. */
     private fun PenpotGeneratedComponents.tell(): String? {
