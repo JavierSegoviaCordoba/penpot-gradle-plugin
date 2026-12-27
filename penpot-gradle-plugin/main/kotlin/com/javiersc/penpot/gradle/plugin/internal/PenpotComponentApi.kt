@@ -15,6 +15,8 @@ internal data class PenpotComponentApi(
     val marks: PenpotMarks = PenpotMarks(null),
     /** The most lines of its texts that the marks in their names say, by layer, as `title`. */
     val lines: Map<String, Int> = emptyMap(),
+    /** What its clicked layers are for who can't see them, by layer, as `minus`: see [marks]. */
+    val accessibleNames: Map<String, String> = emptyMap(),
     /** The type parameters of its lists, as `T`. */
     val typeParameters: List<String>,
     val parameters: List<PenpotComponentParameter>,
@@ -186,6 +188,8 @@ internal data class PenpotComponentParameter(
         Error(Regex("""^the message of the error that `([^`]+)` shows""")),
         /** If a password is shown, which its design says with bullets or with its text. */
         PasswordShown(Regex("""^if the text of the password is shown""")),
+        /** What a clicked layer without words is for who can't see it, or the whole component. */
+        AccessibleName(Regex("""^what (?:it|`([^`]+)`) is for who can't see it""")),
         Callback(null),
         Other(null);
 

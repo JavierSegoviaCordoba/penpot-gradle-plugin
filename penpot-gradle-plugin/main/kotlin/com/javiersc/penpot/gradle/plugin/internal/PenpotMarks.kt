@@ -502,6 +502,9 @@ private constructor(
     /** The strings with a quantity, with `@plural`. */
     val plurals: List<String>
 
+    /** What it is for who can't see it, with `@accessible-name`, as `Previous day` for an arrow. */
+    val accessibleName: String?
+
     /** It isn't generated, and a copy of it in another component is a slot. */
     val isSkipped: Boolean
         get() = skipsCodegen || custom != null
@@ -548,6 +551,7 @@ private constructor(
                 Missing,
                 Action,
                 Entry,
+                AccessibleName,
             )
             .forEach { key ->
                 val values: List<String?> = values(key)
@@ -638,6 +642,7 @@ private constructor(
                 "$subject has `${mark(Entry)}` and `${mark(State)}`: a state is shown by its " +
                     "screen, and a screen is opened from outside, so keep one"
         }
+        accessibleName = values(AccessibleName).firstOrNull()
         data = values(Data)
         strings = values(Text)
         plurals = values(Plural).filterNotNull()
@@ -931,6 +936,12 @@ private constructor(
                         "${place.subject} has `${mark(key)}` without a text: write the name of " +
                             "the one that it hides, as `${mark(key, "label")}`"
                 }
+                AccessibleName -> {
+                    return if (!value.isNullOrEmpty()) null
+                    else
+                        "${place.subject} has `${mark(key)}` without a text: write what it is for " +
+                            "who can't see it, as `${mark(key, "Previous day")}`"
+                }
                 Title -> {
                     return if (!value.isNullOrEmpty()) null
                     else
@@ -1067,6 +1078,7 @@ private constructor(
                 "missing",
                 "action",
                 "entry",
+                "accessible-name",
             )
 
         const val Material: String = "material"
@@ -1090,6 +1102,7 @@ private constructor(
         const val Missing: String = "missing"
         const val Action: String = "action"
         const val Entry: String = "entry"
+        const val AccessibleName: String = "accessible-name"
 
         /** The marks that say where a click goes, or why it goes nowhere. */
         val ClickMarks: Set<String> = setOf(Navigate, State, External, Missing, Action)
@@ -1108,7 +1121,8 @@ private constructor(
             setOf(Scroll, Calendar, Glow, Navigation, Data, Text) + ClickMarks
 
         /** The marks of a layer inside a main that isn't a copy. */
-        private val LayerMarks: Set<String> = setOf(Clickable, Glow, Scroll, Spin) + ClickMarks
+        private val LayerMarks: Set<String> =
+            setOf(Clickable, Glow, Scroll, Spin, AccessibleName) + ClickMarks
 
         /** The marks of a text. */
         private val TextMarks: Set<String> = setOf(Lines, Data, Text, Plural) + ClickMarks
@@ -1149,6 +1163,7 @@ private constructor(
                 Missing,
                 Action,
                 Entry,
+                AccessibleName,
                 Data,
                 Text,
                 Plural,

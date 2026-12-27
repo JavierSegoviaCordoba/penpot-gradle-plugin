@@ -719,6 +719,7 @@ internal class PenpotComponentGenerator(
     /** What the texts of each component are, by its name: see [drawsText]. */
     private val textsByComponent: MutableMap<String, Boolean> = mutableMapOf()
     private val valuesByComponent: MutableMap<String, Boolean> = mutableMapOf()
+    private val wordsByComponent: MutableMap<String, Boolean> = mutableMapOf()
 
     /** [shape] is a text or has one inside, also in its copies of components. */
     private fun drawsText(shape: PenpotShape): Boolean = anyText(shape, textsByComponent) { true }
@@ -726,6 +727,10 @@ internal class PenpotComponentGenerator(
     /** [shape] is a value, as an amount, or has one inside: see [PenpotTextLines.isValue]. */
     private fun drawsValue(shape: PenpotShape): Boolean =
         anyText(shape, valuesByComponent) { it.isValue }
+
+    /** [shape] has words that say what it is, which a value, as the count of a bell, doesn't. */
+    private fun drawsWords(shape: PenpotShape): Boolean =
+        anyText(shape, wordsByComponent) { !it.isValue && !it.isHidden }
 
     private fun anyText(
         shape: PenpotShape,
@@ -4027,6 +4032,7 @@ internal class PenpotComponentGenerator(
                         .mapNotNull { text -> text.maxLines?.let { text.name.trim() to it } }
                         .groupBy({ it.first }, { it.second })
                         .mapValues { (_, lines) -> lines.max() },
+                accessibleNames = PenpotAccessibleNames.of(component.variants.map { it.root }),
                 typeParameters = typeParameters.values.toList(),
                 parameters = params.map(::parameter),
                 iconFunction = iconFunction,
@@ -11688,7 +11694,11 @@ internal class PenpotComponentGenerator(
                         click = Call(function, arguments),
                         lambda = lambda,
                     )
-                return listOfNotNull(call, rise(source, enabled, shapeExpression).takeIf { rises })
+                return listOfNotNull(
+                    accessibleName(shape),
+                    call,
+                    rise(source, enabled, shapeExpression).takeIf { rises },
+                )
             }
 
             /**
@@ -11739,9 +11749,37 @@ internal class PenpotComponentGenerator(
                 return listOfNotNull(
                     notFocusable(shape),
                     clickSpaces[shape],
+                    accessibleName(shape),
                     call,
                     rise(source, enabled, shapeExpression).takeIf { rises },
                 )
+            }
+
+            /**
+             * What a clicked [shape] is for who can't see it, a parameter if a variant draws it
+             * without words, as an arrow: see [PenpotAccessibleNames].
+             */
+            private fun accessibleName(shape: PenpotShape): Call? {
+                val isRoot: Boolean = shape === variant.root
+                val same: List<PenpotShape> =
+                    if (isRoot) component.variants.map { it.root }
+                    else
+                        component.variants
+                            .flatMap { layers(it.root) }
+                            .filter { it.component == null && it.name == shape.name }
+                val isMarked: Boolean = isRoot && marks.accessibleName != null
+                if (!isMarked && same.all(::drawsWords)) return null
+                val name: String =
+                    behavior(
+                        shape = shape,
+                        name = PenpotAccessibleNames.parameter(shape.name.takeIf { !isRoot }),
+                        type = "String?",
+                        default = "null",
+                        doc = PenpotAccessibleNames.doc(shape.name.takeIf { !isRoot }),
+                    ) ?: return null
+                helpers += PenpotAccessibleNames.Helper
+                imports += PenpotAccessibleNames.Imports
+                return Call(PenpotAccessibleNames.Function, listOf(Arg(null, name)))
             }
 
             /** The variant is a disabled one, as `state=disabled`, so its clicks do nothing. */
@@ -13234,7 +13272,7 @@ internal class PenpotComponentGenerator(
         |    decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { it() },
         |) {
         |    var state: TextFieldValue by remember {
-        |        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+        |        mutableStateOf(TextFieldValue(value))
         |    }
         |    var isFocused: Boolean by remember { mutableStateOf(false) }
         |    var isFocusClick: Boolean by remember { mutableStateOf(false) }
@@ -13242,6 +13280,7 @@ internal class PenpotComponentGenerator(
         |        when {
         |            state.text == value -> state
         |            isFocused && selectOnFocus -> TextFieldValue(value, TextRange(0, value.length))
+        |            !isFocused -> TextFieldValue(value)
         |            state.selection.end == state.text.length ->
         |                state.copy(text = value, selection = TextRange(value.length))
         |            else -> state.copy(text = value)
@@ -13264,6 +13303,10 @@ internal class PenpotComponentGenerator(
         |                    if (focus.isFocused && !isFocused && (selectOnFocus || !isFocusClick)) {
         |                        val end: Int = field.text.length
         |                        state = field.copy(selection = TextRange(if (selectOnFocus) 0 else end, end))
+        |                    }
+        |                    // Without the focus, a text longer than its field shows its start
+        |                    if (!focus.isFocused && isFocused && field.selection.collapsed) {
+        |                        state = field.copy(selection = TextRange.Zero)
         |                    }
         |                    isFocused = focus.isFocused
         |                }

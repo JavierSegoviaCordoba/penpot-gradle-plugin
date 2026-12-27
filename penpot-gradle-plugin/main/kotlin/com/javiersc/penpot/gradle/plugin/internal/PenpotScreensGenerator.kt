@@ -2929,8 +2929,9 @@ internal class PenpotScreensGenerator(
             // The handle of a sheet stays with its header, also if only the header is fixed
             val isHandleFixed: Boolean =
                 isWrapped && marked.getOrNull(1) == true && marked.drop(1).any { !it }
-            val fixed: List<Boolean> =
-                marked.mapIndexed { index, isFixed -> isFixed || index == 0 && isHandleFixed }
+            val fixed: List<Boolean> = marked.mapIndexed { index, isFixed ->
+                isFixed || index == 0 && isHandleFixed
+            }
             val firstScrolled: Int = fixed.indexOfFirst { !it }
             val lastScrolled: Int = fixed.indexOfLast { !it }
             if (firstScrolled >= 0 && (firstScrolled..lastScrolled).any { fixed[it] }) {
@@ -3030,7 +3031,9 @@ internal class PenpotScreensGenerator(
             modifiers += style(board)
             if (!scrolls) {
                 modifiers += scrollIfTaller(children(board))
-            } else if (!isMenu && board.objects("children").any { it.flag("fixedScroll") == true }) {
+            } else if (
+                !isMenu && board.objects("children").any { it.flag("fixedScroll") == true }
+            ) {
                 return scrolledCode(board, "modifier", modifiers, children(board), isWrapped = true)
             } else if (!isMenu) {
                 imports += "androidx.compose.foundation.rememberScrollState"
@@ -5329,11 +5332,7 @@ internal class PenpotScreensGenerator(
             }
             val strokes: Set<String?> =
                 PenpotScreenDrawings.tokens(node, "strokes", PenpotScreenDrawings.StrokeWidthKeys)
-            val isScaled: Boolean =
-                listOf("width" to "mainWidth", "height" to "mainHeight").any { (own, main) ->
-                    val size: Double = node.double(own) ?: return@any false
-                    abs(size - (copy.double(main) ?: size)) > SizeTolerance
-                }
+            val isScaled: Boolean = isScaled(node)
             // Penpot keeps the width of a stroke at any size, and the code scales the drawing
             if (strokes.size > 1 || isScaled && null in strokes) {
                 problem(
@@ -5360,6 +5359,13 @@ internal class PenpotScreensGenerator(
                     listOfNotNull(stroke?.let { "stroke = $it" })
             return drawingCall("${theme.removeSuffix("Theme")}Icon", arguments, indent)
         }
+
+        /** Whether a copy of a drawing has another size than its main. */
+        private fun isScaled(node: JsonObject): Boolean =
+            listOf("width" to "mainWidth", "height" to "mainHeight").any { (own, main) ->
+                val size: Double = node.double(own) ?: return@any false
+                abs(size - (node.child("copy")?.double(main) ?: size)) > SizeTolerance
+            }
 
         /** An image straight in the screen, cut by the corners of its copy. */
         private fun image(node: JsonObject, parent: Parent, indent: Int): String {
@@ -5389,13 +5395,22 @@ internal class PenpotScreensGenerator(
                 margins(node) +
                     size(node, parent) +
                     listOfNotNull(clickSpaces[node], shadow, shape?.let { "clip($it)" }) +
-                    mask?.let { maskPaint(node, it, shape) }.orEmpty()
+                    mask?.let { maskPaint(node, it, shape) }.orEmpty() +
+                    listOfNotNull(scaledBorder(node, shape).takeIf { mask == null })
             val arguments: List<String> =
                 listOf("painter = $painter", "contentDescription = null") +
                     listOfNotNull(mask?.let { maskColor(node, it) }) +
                     drawingModifier(modifiers, indent)
             return drawingCall("Image", arguments, indent)
         }
+
+        /**
+         * The stroke of an image of another size than its main. The one of its drawing is scaled
+         * with it, so the corners of the copy, which Penpot does not scale, would cut it.
+         */
+        private fun scaledBorder(node: JsonObject, shape: String?): String? =
+            if (shape == null || (node.double("strokes") ?: 0.0) == 0.0 || !isScaled(node)) null
+            else border(node, shape)
 
         /** The color of the theme for the layers of the [mask] that [node] draws. */
         private fun maskColor(node: JsonObject, mask: PenpotMask): String? {
@@ -7520,6 +7535,8 @@ internal class PenpotScreensGenerator(
                 }
                 // Only a copy marked with `@lines` says others than its component
                 PenpotComponentParameter.Content.MaxLines -> null
+                PenpotComponentParameter.Content.AccessibleName ->
+                    accessibleName(node, copy, api, parameter, path)
                 PenpotComponentParameter.Content.Other ->
                     if (parameter.hasDefault) null
                     else {
@@ -7532,6 +7549,56 @@ internal class PenpotScreensGenerator(
                         )
                     }
             }
+        }
+
+        /**
+         * What the copy [node] is for who can't see it, or its clicked layer of the [parameter]: a
+         * string of the resources, from what the design says or from the name of the layer. Null if
+         * its words already say it, or if nobody clicks it.
+         */
+        private fun accessibleName(
+            node: JsonObject,
+            copy: JsonObject,
+            api: PenpotComponentApi,
+            parameter: PenpotComponentParameter,
+            path: List<String>,
+        ): String? {
+            val inner: String? = parameter.layer?.takeIf(String::isNotEmpty)
+            val clicked: JsonObject =
+                (if (inner == null) node else find(node, inner)) ?: return null
+            if (clicked.flag("hidden") == true) return null
+            val isWhole: Boolean = inner == null
+            if (isWhole && (isUnclicked(api, copy) || isNotClickable(node))) return null
+            val own: String? =
+                if (isWhole) PenpotMarks.ofCopy(node.strings("marks"), customMarks).accessibleName
+                else null
+            val saysIt: Boolean = PenpotAccessibleNames.sayIt(texts(clicked))
+            if (own == null && saysIt) return null
+            val name: String = inner ?: placedName(node)
+            val words: String? =
+                own
+                    ?: (if (isWhole) api.marks.accessibleName else api.accessibleNames[name])
+                    ?: PenpotAccessibleNames.ofLayer(name, api.penpotName)
+            if (words == null) {
+                notes.getOrPut(PenpotScreenNotes.Nameless, ::linkedSetOf) +=
+                    "$label: `${(path + listOfNotNull(inner)).joinToString(" › ")}`"
+                return null
+            }
+            if (strings == null) return literal(words)
+            val use =
+                PenpotStrings.Use(
+                    screen = this.name,
+                    path = path,
+                    layer = inner.orEmpty(),
+                    component = api.penpotName,
+                    text = words,
+                    form = null,
+                    key = null,
+                    naming =
+                        if (PenpotStringKeys.isShared(words)) PenpotStrings.Naming.Shared
+                        else PenpotStrings.Naming.Component,
+                )
+            return strings.code(use, arguments = emptyList())
         }
 
         /** A checkbox or a switch of the screen, whose [toggle] is a parameter, [isOn]. */
@@ -7661,7 +7728,8 @@ internal class PenpotScreensGenerator(
         ): String {
             // The `state` of a button is what is done with it, whatever its text says
             if (parameter.layer == "state") return drawn
-            if (literal > 0 || drawsNotice || path.isEmpty() || !choosesText(node, api)) return drawn
+            if (literal > 0 || drawsNotice || path.isEmpty() || !choosesText(node, api))
+                return drawn
             fun leaf(local: String): Leaf =
                 Leaf(
                     path = path,

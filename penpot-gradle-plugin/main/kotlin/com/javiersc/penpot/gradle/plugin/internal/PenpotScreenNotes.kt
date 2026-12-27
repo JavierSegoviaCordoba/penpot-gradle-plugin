@@ -46,6 +46,11 @@ internal object PenpotScreenNotes {
             "that opens it: say it in their name, as `Orders - Sort (menu) [wide]`, or make them as " +
             "wide as a window if they are screens"
 
+    const val Nameless: String =
+        "Clicked layers without words nor a name that says what they are, so nobody who can't see " +
+            "them knows it: say it in Penpot Blueprint, as what they are for a screen reader, or " +
+            "name the layer after what it does, as `previous day`"
+
     const val Scrolled: String = "Lists drawn scrolled, which the app scrolls by itself"
 
     /** The hidden layers of a [board] of a screen named [name], and their links, by their kind. */

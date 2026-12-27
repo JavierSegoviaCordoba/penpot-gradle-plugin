@@ -292,6 +292,22 @@ Their values are tokens of the design, if it has them:
 | `shadow.raised`, the shadow of a filled button, which can be another one in the dark theme | `0 4 12`, 20 % of black |
 | `color.surface`, what is under a layer without a background | The color of the content isn't corrected |
 
+### Names for screen readers
+
+A clicked layer without words, as an arrow or the bell of a header, says what it is to who can't see it.
+The generated component has a parameter for it: `contentDescription` if it is clicked whole, or one named
+after the layer, as `minusContentDescription`. It isn't there if the layer has words, and a number isn't
+words.
+
+The screens fill it in, with a string to translate. It is, in this order:
+
+1. what the copy says, in Penpot Blueprint or with `@accessible-name: Previous day`,
+2. what its component says,
+3. the name of the layer: `previous-day` is `Previous day`.
+
+A name that says nothing, as `icon-button` or the name of its component, isn't used: the layer is in the
+report, with what to do.
+
 ### Text fields
 
 A field, of a component marked as `@text-field`, behaves as the ones of the system:
@@ -301,6 +317,7 @@ A field, of a component marked as `@text-field`, behaves as the ones of the syst
 - The cursor is at the end when the focus comes without a click on its text, as from the code, from
   the keyboard or from its box, and it stays there while its caller changes the text, as a date
   with its separators. With `@select-on-focus`, all of its text is selected instead.
+- Without the focus, a text longer than its field shows its start.
 - It is as high empty as with a text: the height of a line of its typography token.
 
 Its example, the text `placeholder`, is drawn while the field is empty. Next to a visible `value`, as
@@ -1048,6 +1065,7 @@ only do what the marks say.
 | `@under-construction` | It is the notice of the screens under construction, one in the project | A violation: it is a mark of a whole screen, in the name of its board, after its width, which then draws only its navigation and the notice (see [Screens under construction](#screens-under-construction)) | `Trips [wide] @under-construction` |
 | `@title: <text>` | A violation: it is a mark of a whole screen, in the name of its board, after its width | A violation too. In the name of the board of a screen or an overlay, it is what the buttons of the notice that go to it say, instead of its name (see [Screens under construction](#screens-under-construction)) | `Trip - Detail [wide] @title: Your trip` |
 | `@navigate: <screen>` | Its copies go to that screen, of any Penpot file, on a click, if they have no other link (see [Screens](#screens)). It has to be clickable, or it is a violation. The same mark in the name of a layer inside the main, as `back @navigate: Home`, is as a click interaction in Penpot, whose link all of its copies have | A click on that copy goes to that screen. The same mark in the name of a layer inside it or of a `hotspot` | `pay @navigate: Payments · Card` |
+| `@accessible-name: <text>` | What it is for who can't see it, for a clicked thing without words, as an arrow (see [Names for screen readers](#names-for-screen-readers)). The same mark in the name of a clicked board inside the main | That copy says it, instead of its component. Without a text it is a violation | `previous day @accessible-name: Previous day` |
 | `@state`, `@external: <where>`, `@missing`, `@missing: <screen>`, `@action`, `@action: <text>`, with `@navigate` | The same marks in the name of a layer inside the main say where that click goes, as `@navigate` does. `@action` isn't allowed there: it is said where the button is used | What the click of that layer does (see [Screens](#screens)) | `help @external: Help center` |
 | `@entry`, `@entry: <text>`, `@state`, `@state: <screen>` | A violation: they are marks of a whole screen, in the name of its board, after its width | A violation too. In the name of a board of a screen, `@entry` says that the app opens it from outside, and `@state` that it is a state of another screen (see [Screens](#screens)) | `Payments · Failed [wide] @state` |
 | `@data` or `@data: <texts>` | With `strings {}`, its texts, or the ones named, are data, so they are parameters of the screens (see [Strings of the screens](#strings-of-the-screens)) | The texts of that copy are. The same mark in the name of a text, or of a board of a screen for all of its texts | `title @data` |
@@ -1127,6 +1145,7 @@ place of the marks that say the same thing there, and a design without Blueprint
 | Blueprint | As the mark |
 |---|---|
 | `text` fixed, with its key and its data, or data. A fixed one that the app chooses among several | `@string`, `@plural`, `@data`. With `chosen`, `@data` and `@string` together |
+| `accessibleName`: what a thing without words is for a screen reader | `@accessible-name` |
 | `room`: the lines, and ellipsis, smaller or only its icon | `@lines`, `@shrink`, `@collapse`. The token of `@shrink` is its `smallest`, or else the smallest typography of the design |
 | `click` to a screen of any file, an action or a link | `@navigate`, `@action`. A link is `@action: opens <url>`: the app opens it |
 | `click` as a button, a tab, a checkbox, a radio or a switch | `@clickable: <role>`, a button without it |

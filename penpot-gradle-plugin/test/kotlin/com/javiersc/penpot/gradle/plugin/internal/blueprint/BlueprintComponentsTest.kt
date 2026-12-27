@@ -65,6 +65,19 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
+    fun `a thing without words says what it is for who can't see it 1`() {
+        annotationOf(
+                "click" to """{"kind": "undecided"}""",
+                "accessibleName" to "\"Previous day\"",
+            )
+            .lines()
+            .shouldContainExactlyInAnyOrder(
+                "@clickable: button",
+                "@accessible-name: Previous day",
+            )
+    }
+
+    @Test
     fun `a field has its type, its variants and its keyboard 1`() {
         annotationOf(
                 "field" to

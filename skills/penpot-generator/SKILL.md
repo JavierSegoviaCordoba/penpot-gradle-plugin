@@ -111,3 +111,6 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | Amounts in copies became strings to translate | The component said that its text was fixed, and the copy only had other words | Generating the same design from the marks and from the data, and comparing every file |
 | A right total was painted in red, as an error | The app gave the words of the status, and its color stayed as the design drew it | Using the app with data that is not the one of the design |
 | The Close button of a long dialog was out of the window | The whole dialog scrolled, and its layers fixed when scrolling were ignored in silence | A dialog with more data than the one of the design |
+| The rounded border of a picture was cut in its corners | The copy was bigger than its main, and its border kept the corners of the main | Comparing the pixels of the corners of each picture that is not of the size of its main |
+| A field showed the end of a long text, and the design the start | The cursor started at the end, and a field scrolls to its cursor | Opening each dialog with values longer than their fields |
+| The buttons with only an icon said nothing to a screen reader | The icon was drawn as a picture without a name, and nobody asked for one | Listing the clickables without words nor a name, as the report does |

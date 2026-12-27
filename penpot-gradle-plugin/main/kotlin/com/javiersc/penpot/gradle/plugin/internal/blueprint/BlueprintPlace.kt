@@ -45,6 +45,7 @@ internal class BlueprintPlace(
                 BlueprintKey.Custom,
                 BlueprintKey.Navigation,
                 BlueprintKey.SystemBar,
+                BlueprintKey.AccessibleName,
             ),
         ),
         /** A layer inside a copy. */
@@ -73,6 +74,7 @@ internal class BlueprintPlace(
                 BlueprintKey.Keyboard,
                 BlueprintKey.Effects,
                 BlueprintKey.Picture,
+                BlueprintKey.AccessibleName,
             ),
         ),
         /** The whole board of a screen. */

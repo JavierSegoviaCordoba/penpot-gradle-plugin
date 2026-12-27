@@ -26,6 +26,7 @@ internal enum class BlueprintKey(val key: String) {
     Notice("notice"),
     SystemBar("systemBar"),
     Responsive("responsive"),
+    AccessibleName("accessibleName"),
     Description("description"),
 }
 
@@ -229,4 +230,6 @@ internal enum class BlueprintSystemBar(val value: String) : BlueprintPart {
 internal data class BlueprintResponsive(val variant: String) : BlueprintPart
 
 /** A free text, which means nothing for the code. */
+internal data class BlueprintAccessibleName(val words: String) : BlueprintPart
+
 internal data class BlueprintDescription(val text: String) : BlueprintPart

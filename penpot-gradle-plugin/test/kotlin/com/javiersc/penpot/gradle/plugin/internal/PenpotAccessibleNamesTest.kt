@@ -1,0 +1,188 @@
+package com.javiersc.penpot.gradle.plugin.internal
+
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import kotlin.test.Test
+
+/** What a clicked layer without words is for who can't see it. */
+class PenpotAccessibleNamesTest {
+
+    @Test
+    fun `a clicked component without words takes its name and one with words doesn't 1`() {
+        val arrow: String = component("Buttons / arrow", "@clickable: button", icon()).kotlin()
+        arrow.shouldContain("contentDescription: String? = null")
+        arrow.shouldContain(".accessibleName(contentDescription)")
+        val save: String = component("Buttons / save", "@clickable: button", text("label")).kotlin()
+        save.shouldNotContain("contentDescription: String?")
+    }
+
+    @Test
+    fun `a value isn't words 1`() {
+        val bell: String =
+            component(
+                    "Buttons / bell",
+                    "@clickable: button",
+                    icon(),
+                    text("count", """, "value": true"""),
+                )
+                .kotlin()
+        bell.shouldContain("contentDescription: String? = null")
+    }
+
+    @Test
+    fun `the clicked layers of a component take theirs, and it is known which one 1`() {
+        val stepper: PenpotGeneratedComponents = stepper()
+        stepper.kotlin().shouldContain("minusContentDescription: String? = null")
+        val api: PenpotComponentApi = stepper.apis.getValue("Inputs / stepper")
+        api.accessibleNames.shouldBe(mapOf("minus" to "One less"))
+        api.parameters
+            .filter { it.content == PenpotComponentParameter.Content.AccessibleName }
+            .map { it.layer }
+            .shouldContainExactly("minus", "plus")
+    }
+
+    @Test
+    fun `the screens say what the design says, or else the name of the layer 1`() {
+        val seats: String =
+            screen(
+                stepper(),
+                ScreenFixture.copy(
+                    "seats",
+                    "Inputs / stepper",
+                    board("minus"),
+                    ScreenFixture.text("count", "3"),
+                    board("plus"),
+                ),
+            )
+        seats.shouldContain("minusContentDescription = \"One less\"")
+        seats.shouldContain("plusContentDescription = \"Plus\"")
+
+        val arrow: PenpotGeneratedComponents =
+            component("Buttons / arrow", "@clickable: button", icon())
+        screen(arrow, ScreenFixture.copy("previous-day", "Buttons / arrow"))
+            .shouldContain("contentDescription = \"Previous day\"")
+        val own = """, "marks": ["@accessible-name: The day before"]"""
+        screen(arrow, ScreenFixture.copy("previous-day", "Buttons / arrow", more = own))
+            .shouldContain("contentDescription = \"The day before\"")
+    }
+
+    @Test
+    fun `a name that says nothing is in the report 1`() {
+        val arrow: PenpotGeneratedComponents =
+            component("Buttons / arrow", "@clickable: button", icon())
+        val generated: PenpotGeneratedScreens =
+            generate(arrow, ScreenFixture.copy("arrow", "Buttons / arrow"))
+        generated.samples().shouldNotContain("contentDescription")
+        generated.notes.getValue(PenpotScreenNotes.Nameless).toList().first().shouldContain("arrow")
+    }
+
+    @Test
+    fun `the name of a layer is read as words 1`() {
+        PenpotAccessibleNames.ofLayer("previous-day", component = "Buttons / arrow")
+            .shouldBe("Previous day")
+        PenpotAccessibleNames.ofLayer("icon-button", component = null).shouldBeNull()
+        PenpotAccessibleNames.ofLayer("arrow", component = "Buttons / arrow").shouldBeNull()
+        PenpotAccessibleNames.ofLayer("12", component = null).shouldBeNull()
+    }
+
+    @Test
+    fun `the mark needs a text 1`() {
+        PenpotMarks("@accessible-name: Previous day").accessibleName.shouldBe("Previous day")
+        PenpotMarks("@accessible-name").errors.single().shouldContain("without a text")
+    }
+
+    private fun stepper(): PenpotGeneratedComponents =
+        component(
+            "Inputs / stepper",
+            "",
+            board("minus @clickable: button @accessible-name: One less"),
+            text("count", """, "value": true"""),
+            board("plus @clickable: button"),
+        )
+
+    private fun screen(components: PenpotGeneratedComponents, copy: String): String =
+        generate(components, copy).files.values.joinToString("\n")
+
+    private fun generate(
+        components: PenpotGeneratedComponents,
+        copy: String,
+    ): PenpotGeneratedScreens =
+        ScreenFixture.generate(
+            ScreenFixture.screens("Home", copy),
+            *components.apis.toList().toTypedArray(),
+        )
+
+    private fun PenpotGeneratedComponents.kotlin(): String = files.joinToString("\n") { it.content }
+
+    private fun component(
+        name: String,
+        annotation: String,
+        vararg layers: String,
+    ): PenpotGeneratedComponents {
+        val main =
+            """
+            {
+              "properties": {}, "annotation": "$annotation",
+              "root": {
+                "name": "$name", "type": "frame", "width": 120, "height": 40, "layout": "flex",
+                "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
+                "children": [${layers.joinToString()}]
+              }
+            }
+            """
+        return PenpotComponentGenerator(
+                sources = PenpotComponents.parse("""{ "components": { "$name": [$main] } }"""),
+                tokens = PenpotTokens.parse(Tokens),
+                config =
+                    PenpotComponentsConfig(
+                        packageName = "com.example.design",
+                        themeName = "Sample",
+                    ),
+            )
+            .generate()
+            .also { it.drawingViolations.shouldBeEmpty() }
+    }
+
+    private fun icon(): String =
+        """{ "name": "arrow", "type": "frame", "width": 40, "height": 40, "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "appliedTokens": { "layoutItemWidth": "size.md", "width": "size.md", "height": "size.md" }, "children": [] }"""
+
+    private fun board(name: String): String =
+        """{ "name": "$name", "type": "frame", "width": 40, "height": 40, "appliedTokens": { "width": "size.md", "height": "size.md" }, "children": [] }"""
+
+    private fun text(name: String, more: String = ""): String =
+        """
+        {
+          "name": "$name", "type": "text", "width": 40, "height": 20, "growType": "auto-width",
+          "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
+          "appliedTokens": { "fill": "color.text", "typography": "type.body" } $more
+        }
+        """
+
+    private companion object {
+        const val Tokens: String =
+            """
+            {
+              "base": {
+                "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "840" } },
+                "size": { "md": { "${'$'}type": "sizing", "${'$'}value": "40" } },
+                "color": { "text": { "${'$'}type": "color", "${'$'}value": "#102030" } },
+                "type": {
+                  "body": {
+                    "${'$'}type": "typography",
+                    "${'$'}value": {
+                      "fontFamilies": ["Sample"], "fontSizes": "14", "fontWeights": "400",
+                      "lineHeights": "1.4", "letterSpacing": "0"
+                    }
+                  }
+                }
+              },
+              "${'$'}themes": [],
+              "${'$'}metadata": { "tokenSetOrder": ["base"] }
+            }
+            """
+    }
+}

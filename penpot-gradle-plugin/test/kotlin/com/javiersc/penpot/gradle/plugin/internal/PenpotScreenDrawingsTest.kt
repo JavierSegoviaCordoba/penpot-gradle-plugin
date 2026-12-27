@@ -3,6 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
 /**
@@ -16,6 +17,7 @@ internal class PenpotScreenDrawingsTest {
           "base": {
             "breakpoint": { "wide": { "${'$'}type": "sizing", "${'$'}value": "840" } },
             "size": { "md": { "${'$'}type": "sizing", "${'$'}value": "40" } },
+            "radius": { "lg": { "${'$'}type": "borderRadius", "${'$'}value": "16" } },
             "border": { "thin": { "${'$'}type": "borderWidth", "${'$'}value": "1" } },
             "color": { "ink": { "${'$'}type": "color", "${'$'}value": "#1C2B33" } }
           }
@@ -123,6 +125,37 @@ internal class PenpotScreenDrawingsTest {
                 """
                     .trimMargin()
             )
+    }
+
+    @Test
+    fun `the border of an image of another size than its main goes round its own corners 1`() {
+        fun map(width: Int): String =
+            """
+            {
+              "name": "map", "type": "frame", "layoutItemHSizing": "fix", "layoutItemVSizing": "fix",
+              "width": $width, "height": $width, "strokes": 1, "strokeWidth": 1,
+              "r1": 16, "r2": 16, "r3": 16, "r4": 16,
+              "copy": {
+                "component": "Images / map", "group": "Images", "properties": {},
+                "mainWidth": 40, "mainHeight": 40
+              },
+              "appliedTokens": {
+                "width": "size.md", "height": "size.md", "strokeColor": "color.ink",
+                "strokeWidth": "border.thin", "r1": "radius.lg", "r2": "radius.lg",
+                "r3": "radius.lg", "r4": "radius.lg"
+              }
+            }
+            """
+        val shape = "RoundedCornerShape(size = SampleTheme.radius.lg)"
+        val border =
+            "border(width = SampleTheme.border.thin, color = SampleTheme.color.ink, shape = $shape)"
+        val scaled: PenpotGeneratedScreens = generate(map(width = 20))
+        scaled.faults().shouldBeEmpty()
+        scaled.home().replace(Regex("\\s+"), "").run {
+            shouldContain(".clip($shape).$border".replace(" ", ""))
+        }
+        // At its own size, the stroke is already in the drawing
+        generate(map(width = 40)).home().shouldNotContain("border(")
     }
 
     /** A board with a stroke, with the other properties of its JSON, [more]. */

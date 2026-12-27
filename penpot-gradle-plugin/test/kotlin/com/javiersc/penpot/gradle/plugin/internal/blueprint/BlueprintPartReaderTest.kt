@@ -44,6 +44,13 @@ internal class BlueprintPartReaderTest {
     }
 
     @Test
+    fun `it reads what a thing without words is for who can't see it 1`() {
+        read(BlueprintKey.AccessibleName, "\"Previous day\"")
+            .shouldBe(BlueprintAccessibleName("Previous day"))
+        fault(BlueprintKey.AccessibleName, "\" \"").shouldBe("it is empty")
+    }
+
+    @Test
     fun `it reads what a click does and what is clicked 1`() {
         read(
                 BlueprintKey.Click,

@@ -920,8 +920,10 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                     )
                 )
                 shouldContain(".focusRequester(fieldFocus)")
-                // Its cursor starts at the end
-                shouldContain("mutableStateOf(TextFieldValue(value, TextRange(value.length)))")
+                // It shows its start until it has the focus, which takes the cursor to the end
+                shouldContain("mutableStateOf(TextFieldValue(value))")
+                shouldContain("state = field.copy(selection = TextRange.Zero)")
+                shouldContain("TextRange(if (selectOnFocus) 0 else end, end)")
                 shouldContain("if (singleLine) TextLine(textStyle, innerTextField)")
                 split("fieldArea(focus = ").size.shouldBe(2)
             }

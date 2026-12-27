@@ -42,6 +42,8 @@ internal class BlueprintPartMarks(
             is BlueprintNavigation -> listOf(BlueprintMark(PenpotMarks.Navigation))
             is BlueprintNotice -> listOf(BlueprintMark(PenpotMarks.UnderConstruction))
             is BlueprintSystemBar -> listOf(BlueprintMark(systemBar(part)))
+            is BlueprintAccessibleName ->
+                listOf(BlueprintMark(PenpotMarks.AccessibleName, part.words))
             is BlueprintClick,
             is BlueprintDescription,
             is BlueprintList,
@@ -231,6 +233,7 @@ internal class BlueprintPartMarks(
                 BlueprintKey.Notice -> setOf(PenpotMarks.UnderConstruction)
                 BlueprintKey.SystemBar -> PenpotScreenReferences.BarMarks
                 BlueprintKey.Responsive -> setOf(PenpotMarks.Scaled)
+                BlueprintKey.AccessibleName -> setOf(PenpotMarks.AccessibleName)
                 BlueprintKey.List,
                 BlueprintKey.Screen,
                 BlueprintKey.Picture,

@@ -50,6 +50,11 @@ internal object BlueprintPartReader {
             BlueprintKey.SystemBar -> value.option(BlueprintSystemBar.entries) { it.value }
             BlueprintKey.Responsive ->
                 value.fields().run { only(BlueprintResponsive(get("variant").string())) }
+            BlueprintKey.AccessibleName -> {
+                val words: String = value.string().trim()
+                if (words.isEmpty()) value.fail("is empty")
+                BlueprintAccessibleName(words)
+            }
             BlueprintKey.Description -> BlueprintDescription(value.string())
         }
 

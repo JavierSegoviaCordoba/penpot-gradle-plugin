@@ -16,6 +16,9 @@
   that goes to it is a fault
 - a click that Penpot Blueprint leaves undecided goes where its link of the prototype says, instead of
   being a fault
+- a clicked layer without words, as an arrow, says what it is to who can't see it: the generated component
+  has `contentDescription`, or `minusContentDescription` for a layer inside, and the screens fill it in
+  with `accessibleName` of Penpot Blueprint, with `@accessible-name`, or with the name of the layer
 - the layers fixed when scrolling of a dialog, a sheet or a drawer stay in sight, as its buttons, and only
   the other ones scroll. Before, they were ignored without saying it
 - a copy whose text the app chooses among several strings, as the label of a status, has its variants as
@@ -309,6 +312,10 @@
 
 ### Fixed
 
+- a text longer than its field shows its start when the field has no focus, as in the browser, and not
+  its end
+- the border of an image of another size than its main goes round the corners of the copy. Before, it
+  was the one of the drawing, scaled with it, and the corners cut it
 - the layers that share a row in equal parts (three or more, as the boxes of a code) have the edges of Penpot: each edge is rounded to a pixel on its own, in a row of the file, and not each size, with which the last box ended some pixels before the edge. A list whose items take their width from the code that calls it keeps a `Row`
 - the overlay boards named `(sheet)` and `(dialog)` are found by the tests of the screens
 - a state that hides a layer isn't asked for the link that the layer has in its screen
