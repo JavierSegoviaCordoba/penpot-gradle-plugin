@@ -80,7 +80,7 @@ internal class PenpotScreenWriter(
         generator.changedByHand += generator.handChanges.changes(board).map { label to it }
         outdated(board)
         val marked: JsonObject? =
-            generator.stringRules?.marked(board, isMain = false) {
+            generator.stringRules?.marked(board) {
                 problem(PenpotScreenRule.Marks, it)
             }
         return draw(width, marked ?: board)

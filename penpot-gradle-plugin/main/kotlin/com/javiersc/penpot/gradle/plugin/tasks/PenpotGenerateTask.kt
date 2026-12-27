@@ -205,7 +205,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         if (undecided > 0) {
             warn(
                 "$undecided texts have words and a number or a quote, so they can be strings or " +
-                    "data, and they are parameters until their marks say it. Report: " +
+                    "data, and they are parameters until Penpot Blueprint says it. Report: " +
                     path(ScreensReport)
             )
         }

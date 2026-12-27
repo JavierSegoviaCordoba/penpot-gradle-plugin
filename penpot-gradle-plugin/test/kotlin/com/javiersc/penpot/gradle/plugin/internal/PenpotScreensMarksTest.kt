@@ -196,24 +196,22 @@ internal class PenpotScreensMarksTest {
             .messages
             .run {
                 shouldContain(
-                    "`chip` has `@enter: next` in its name, but `Cards / tag` isn't a text field " +
-                        "nor a button: Enter is a key of a text field, so remove the mark from " +
+                    "`chip` has `keyboard.enter: next`, but `Cards / tag` isn't a text " +
+                        "field nor a button: Enter is a key of a text field, so take it out of " +
                         "the copy"
                 )
                 shouldContain(
-                    "`badge` has `@text-field: multiline` in its name, but `Cards / tag` isn't " +
-                        "a text field: mark the component as `@text-field`, or remove the mark " +
-                        "from the copy"
+                    "`badge` has `field.type: lines`, but `Cards / tag` isn't a text field: " +
+                        "say in the component `field`, or take it out of the copy"
                 )
                 shouldContain(
-                    "`pill` has `@clickable: tab` in its name, but a copy can't draw the state " +
-                        "of `Cards / tag`: mark the component as `@clickable: tab`, or the copy " +
-                        "as `@clickable: button`"
+                    "`pill` has `click.as: tab`, but a copy can't draw the state of `Cards " +
+                        "/ tag`: say `click.as: tab` in the component, or in the copy " +
+                        "`click.as: button`"
                 )
                 shouldContain(
-                    "`go` has `@clickable: tab` in its name, but `Actions / button` is " +
-                        "`@clickable: button`, which a copy can't change: remove the mark from " +
-                        "the copy"
+                    "`go` has `click.as: tab`, but `Actions / button` is `click.as: " +
+                        "button`, which a copy can't change: take it out of the copy"
                 )
             }
     }
@@ -227,11 +225,13 @@ internal class PenpotScreensMarksTest {
             .messages
             .run {
                 shouldContain(
-                    "`from` and `to` have `@focus: start`, and the focus starts in one: keep it in one"
+                    "`from` and `to` have `keyboard.startsHere`, and the focus starts in " +
+                        "one: keep it in one"
                 )
                 shouldContain(
-                    "`to` has `@enter: submit`, but the board has no copy of a " +
-                        "`@clickable: button` that Enter clicks: add one, or write `@enter: next`"
+                    "`to` has `keyboard.enter: submit`, but the board has no copy of a " +
+                        "`click.as: button` that Enter clicks: add one, or write " +
+                        "`keyboard.enter: next`"
                 )
             }
     }
@@ -241,8 +241,8 @@ internal class PenpotScreensMarksTest {
         generate(field("notes", """"marks": ["@text-field: multiline", "@enter: next"],"""))
             .messages
             .shouldContain(
-                "`notes` has `@enter: next` and its text has several lines, where Enter writes a " +
-                    "new line: remove the mark from the copy"
+                "`notes` has `keyboard.enter: next` and its text has several lines, where " +
+                    "Enter writes a new line: take it out of the copy"
             )
     }
 }

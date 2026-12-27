@@ -9,7 +9,7 @@ internal fun PenpotComponentWriter.official(
     builds: List<PenpotVariantWriter>,
     params: List<Param>,
 ): PenpotMaterial3Call? {
-    val mark: String = PenpotMarks.mark(PenpotMarks.Material, material.officialName)
+    val mark: String = PenpotMarks.said(PenpotMarks.Material, material.officialName)
     val before: Int = violations.size
     fun problem(message: String) {
         violation(PenpotComponentRule.Material, "it is `$mark`, $message")
@@ -34,7 +34,7 @@ internal fun PenpotComponentWriter.official(
     if (material.clickable != null && marks.clickable != material.clickable) {
         problem(
             "which is clicked as a `${material.clickable.value}`: add the line " +
-                "`${PenpotMarks.mark(PenpotMarks.Clickable, material.clickable.value)}`"
+                "`${PenpotMarks.said(PenpotMarks.Clickable, material.clickable.value)}`"
         )
     }
     fun checkLayer(name: String?, what: String, drawn: (PenpotVariantWriter) -> Set<String>) {
@@ -67,7 +67,7 @@ internal fun PenpotComponentWriter.official(
         .forEach { param ->
             problem(
                 "which has no place for the layer of `${param.name}`: remove the layer, or " +
-                    "the mark"
+                    "its `native`"
             )
         }
     if (violations.size > before) return null

@@ -24,10 +24,11 @@ internal class PenpotMarksTest {
     }
 
     @Test
-    fun `custom marks can't be a built-in mark 1`() {
+    fun `custom marks can't be a name of the generator 1`() {
         shouldThrow<PenpotGenerationException> { PenpotMarks.customMarks(listOf("material")) }
             .message
-            .shouldBe("`@material` is a built-in mark; remove it from `customMarks`")
+            .orEmpty()
+            .shouldContain("`material` is a name of the generator: remove it from `customMarks`")
     }
 
     @Test
@@ -69,55 +70,32 @@ internal class PenpotMarksTest {
     }
 
     @Test
-    fun `a wrong lines mark says how to write it 1`() {
+    fun `wrong lines are an error, and so are two of them 1`() {
         listOf("@lines", "@lines: 0", "@lines: two", "@lines: title =").forEach { line ->
-            PenpotMarks.ofCopy(listOf(line))
-                .errors
-                .single()
-                .shouldContain("write a number from 1, as `@lines: 2`, or `@lines: title = 2`")
+            PenpotMarks.ofCopy(listOf(line)).errors.single().shouldContain("has `room.lines")
         }
         PenpotMarks.ofCopy(listOf("@lines: 2", "@lines: 3"))
             .errors
             .single()
             .shouldContain("has one maximum of lines, so keep one")
-        PenpotMarks.ofText(listOf("@lines: title = 2"))
-            .errors
-            .single()
-            .shouldContain("write `@lines: 2`")
     }
 
     @Test
-    fun `a mark that says how a component is generated is only one of its main 1`() {
+    fun `what says how a component is generated is only of its main 1`() {
         PenpotMarkSets.MainOnly.forEach { key ->
             val line: String = if (key == PenpotMarks.ShadowFromImage) "@$key" else "@$key: x"
             PenpotMarks.ofCopy(listOf(line))
                 .errors
                 .single()
-                .shouldBe(
-                    "the name of the copy has `$line`, which says how its component is " +
-                        "generated, so it is only a mark of the annotation of its main: move it " +
-                        "there, or remove it"
-                )
+                .shouldContain("which it can't be: say it in its component")
         }
     }
 
     @Test
-    fun `the errors of the marks of a copy say that they are in its name 1`() {
+    fun `an error says who has it, in the words of Blueprint 1`() {
         PenpotMarks.ofCopy(listOf("@enter: later"))
             .errors
-            .shouldContainExactly(
-                "the name of the copy has `@enter: later`, which isn't a value of `@enter`: write " +
-                    "`@enter: next` or `@enter: submit`"
-            )
-        PenpotMarks.ofCopy(listOf("@focuss: start")).errors.single().run {
-            shouldContain("the name of the copy has the unknown mark `@focuss: start`")
-            shouldContain("did you mean `@focus: start`?")
-        }
-        PenpotMarks.ofCopy(listOf("@focus: start", "@focus: end"))
-            .errors
-            .shouldContain(
-                "the name of the copy has `@focus: end`, which isn't a value of `@focus`: write `@focus: start`"
-            )
+            .shouldContainExactly("the copy has `keyboard.enter: later`, whose value isn't valid")
     }
 
     @Test
@@ -128,7 +106,7 @@ internal class PenpotMarksTest {
         PenpotMarks("@clickable\n@enter: next")
             .errors
             .single()
-            .shouldStartWith("the annotation has `@enter: next` without `@text-field`")
+            .shouldStartWith("the component has `keyboard.enter: next` without `field`")
         PenpotMarks("@text-field: multiline\n@enter: submit")
             .errors
             .single()
@@ -207,9 +185,7 @@ internal class PenpotMarksTest {
         PenpotMarks.ofCopy(listOf("@key: space = next"))
             .errors
             .single()
-            .shouldStartWith(
-                "the name of the copy has `@key: space = next`, which isn't a key and what it does"
-            )
+            .shouldBe("the copy has `keyboard.keys: space = next`, whose value isn't valid")
         PenpotMarks("@text-field\n@key: tab = next\n@key: tab = previous")
             .errors
             .single()
@@ -217,25 +193,22 @@ internal class PenpotMarksTest {
         PenpotMarks("@text-field\n@select-on-focus: yes")
             .errors
             .single()
-            .shouldContain("@select-on-focus")
-        PenpotMarks("@not-focusable")
-            .errors
-            .single()
-            .shouldContain("the layer that the focus skips")
+            .shouldContain("field.selectAll")
+        PenpotMarks("@not-focusable").errors.single().shouldContain("keyboard.tabSkips")
         PenpotMarks("@clickable\n@select-on-focus")
             .errors
             .single()
-            .shouldStartWith("the annotation has `@select-on-focus` without `@text-field`")
+            .shouldStartWith("the component has `field.selectAll` without `field`")
         PenpotMarks("@text-field: code\n@key: arrow-up = increment")
             .errors
             .single()
             .shouldStartWith(
-                "the annotation has `@key: arrow-up = increment` without `@text-field`"
+                "the component has `keyboard.keys: arrow-up = increment` without `field`"
             )
         PenpotMarks("@text-field\n@enter: next\n@key: enter = submit")
             .errors
             .single()
-            .shouldContain("`@key: enter = submit` and `@enter: next`: keep one")
+            .shouldContain("`keyboard.keys: enter = submit` and `keyboard.enter: next`: keep one")
     }
 
     @Test
@@ -275,18 +248,11 @@ internal class PenpotMarksTest {
         PenpotMarks.ofLayer(listOf("@not-focusable: minus"))
             .errors
             .single()
-            .shouldStartWith(
-                "the name of the layer has `@not-focusable: minus`, but a layer inside a " +
-                    "component that isn't a copy is only marked as clicked"
-            )
+            .shouldStartWith("the layer has `keyboard.tabSkips` in `minus`, which it can't be")
         PenpotMarks.ofLayer(listOf("@clickable: switch"))
             .errors
             .single()
             .shouldContain("a layer inside a component has no selected state")
-        PenpotMarks.ofLayer(listOf("@clikable"))
-            .errors
-            .single()
-            .shouldContain("did you mean `@clickable`?")
     }
 
     @Test
@@ -312,34 +278,18 @@ internal class PenpotMarksTest {
     fun `the mark scroll takes the direction horizontal, and a board of a screen takes no other mark 1`() {
         PenpotMarks.ofBoard(listOf("@scroll"))
             .errors
-            .shouldContainExactly(
-                "the name of the board has `@scroll` without a value: write `@scroll: horizontal`"
-            )
+            .shouldContainExactly("the board has `scroll`, whose value isn't valid")
         PenpotMarks.ofCopy(listOf("@scroll: vertical"))
             .errors
-            .shouldContainExactly(
-                "the name of the copy has `@scroll: vertical`, which isn't a value of `@scroll`: " +
-                    "write `@scroll: horizontal`"
-            )
+            .shouldContainExactly("the copy has `scroll: vertical`, whose value isn't valid")
         PenpotMarks.ofBoard(listOf("@clickable"))
             .errors
             .shouldContainExactly(
-                "the name of the board has `@clickable`, but a board of a screen that isn't a " +
-                    "copy is only marked as scrolled, with `@scroll: horizontal`, as a " +
-                    "calendar, with `@calendar: year`, as the one of a picture with a glow, with " +
-                    "`@glow: reflection`, as navigation, with `@navigation`, or with " +
-                    "what its texts are, with `@data` or `@string`: " +
-                    "make it a copy of a component marked as `@clickable`, or remove it"
+                "the board has `click`, which it can't be: say it in its component, or make it a " +
+                    "copy of one that is it"
             )
-        PenpotMarks.ofBoard(listOf("@scrol: horizontal"))
-            .errors
-            .single()
-            .shouldContain("did you mean `@scroll: horizontal`?")
-        PenpotMarks("scroll: horizontal")
-            .errors
-            .shouldContainExactly(
-                "the annotation has `scroll: horizontal` without the `@`: write `@scroll: horizontal`"
-            )
+        // Only the lines with the sign are for the generation, and the rest is for people
+        PenpotMarks("scroll: horizontal").errors.shouldBeEmpty()
     }
 
     @Test
@@ -360,19 +310,13 @@ internal class PenpotMarksTest {
         }
         PenpotMarks("@clickable").calendar.shouldBe(null)
         listOf("@calendar", "@calendar: day").forEach { mark ->
-            PenpotMarks(mark)
-                .errors
-                .single()
-                .shouldContain(
-                    "write `@calendar: month` or `@calendar: week` or `@calendar: year` or " +
-                        "`@calendar: months`"
-                )
+            PenpotMarks(mark).errors.single().shouldContain("has `calendar.view")
         }
-        PenpotMarks("@calendar: year").errors.single().shouldContain("`@calendar: months`")
+        PenpotMarks("@calendar: year").errors.single().shouldContain("`calendar.view: months`")
         PenpotMarks.ofBoard(listOf("@calendar: month"))
             .errors
             .single()
-            .shouldContain("`@calendar: year`")
+            .shouldContain("a board of a screen is only a year")
         PenpotMarks.ofCopy(listOf("@calendar: month")).errors.size.shouldBe(1)
     }
 
@@ -385,7 +329,7 @@ internal class PenpotMarksTest {
             PenpotShrink(layer = "label", token = "type.body"),
         )
         listOf("@shrink", "@shrink: type.title", "@shrink: value =").forEach { mark ->
-            PenpotMarks(mark).errors.single().shouldContain("as `@shrink: value = type.title`")
+            PenpotMarks(mark).errors.single().shouldContain("whose value isn't valid")
         }
         PenpotMarks("@shrink: value = type.title\n@shrink: value = type.body")
             .errors
@@ -394,7 +338,7 @@ internal class PenpotMarksTest {
         PenpotMarks.ofCopy(listOf("@shrink: value = type.title"))
             .errors
             .single()
-            .shouldContain("it is only a mark of the annotation of its main")
+            .shouldContain("which it can't be: say it in its component")
     }
 
     @Test
@@ -410,11 +354,11 @@ internal class PenpotMarksTest {
             focusedDuration.shouldBe(null)
             error.shouldBe(null)
         }
-        PenpotMarks("@clickable\n@focused").errors.single().shouldContain("without `@text-field`")
+        PenpotMarks("@clickable\n@focused").errors.single().shouldContain("without `field`")
         PenpotMarks("@clickable\n@error: supporting")
             .errors
             .single()
-            .shouldContain("without `@text-field`")
+            .shouldContain("without `field`")
         PenpotMarks("@text-field\n@error").errors.size.shouldBe(1)
         PenpotMarks.ofCopy(listOf("@focused")).errors.size.shouldBe(1)
     }
@@ -439,7 +383,7 @@ internal class PenpotMarksTest {
             PenpotMarks("@text-field\n@focused: $value")
                 .errors
                 .single()
-                .shouldContain("write `@focused: state = typing | motion.fast`")
+                .shouldContain("has `field.focusedVariant: $value`, whose value isn't valid")
         }
         with(PenpotMarks("@text-field\n@focused: motion.fast\n@error: help")) {
             focusedVariant.shouldBe(null)
@@ -479,7 +423,10 @@ internal class PenpotMarksTest {
                 marks.errors.shouldBeEmpty()
                 marks.collapse.shouldBe("label")
             }
-        PenpotMarks("@collapse").errors.single().shouldContain("`@collapse: label`")
+        PenpotMarks("@collapse")
+            .errors
+            .single()
+            .shouldContain("`room.tooLong: icon`, whose value isn't valid")
         PenpotMarks("@collapse: label\n@collapse: title").errors.size.shouldBe(1)
         PenpotMarks.ofLayer(listOf("@collapse: label")).errors.size.shouldBe(1)
     }
@@ -496,7 +443,10 @@ internal class PenpotMarksTest {
                 marks.spins.shouldBe(true)
             }
         PenpotMarks("@clickable").spins.shouldBe(false)
-        PenpotMarks("@spin: fast").errors.single().shouldContain("write `@spin`")
+        PenpotMarks("@spin: fast")
+            .errors
+            .single()
+            .shouldContain("`effects.spins`, whose value isn't valid")
         PenpotMarks.ofBoard(listOf("@spin")).errors.size.shouldBe(1)
         PenpotMarks.ofText(listOf("@spin")).errors.size.shouldBe(1)
     }
@@ -513,8 +463,8 @@ internal class PenpotMarksTest {
                 marks.isNavigation.shouldBe(true)
             }
         PenpotMarks(null).isNavigation.shouldBe(false)
-        PenpotMarks("@navigation: sidebar").errors.single().shouldContain("`@navigation`")
-        PenpotMarks.ofLayer(listOf("@navigation")).errors.single().shouldContain("`@navigation`")
+        PenpotMarks("@navigation: sidebar").errors.size.shouldBe(1)
+        PenpotMarks.ofLayer(listOf("@navigation")).errors.size.shouldBe(1)
     }
 
     @Test
@@ -527,25 +477,12 @@ internal class PenpotMarksTest {
                 marks.errors.shouldBeEmpty()
                 marks.underConstruction.shouldBe(true)
             }
-        PenpotMarks.ofCopy(listOf("@under-construction"))
-            .errors
-            .single()
-            .shouldContain(
-                "which is a mark of a whole screen: write it in the name of its board, after its " +
-                    "width, as `Home [wide] @under-construction`, or remove it"
+        listOf(
+                PenpotMarks.ofCopy(listOf("@under-construction")),
+                PenpotMarks.ofBoard(listOf("@under-construction")),
+                PenpotMarks.ofScreen(listOf("@scroll: horizontal")),
             )
-        PenpotMarks.ofBoard(listOf("@under-construction"))
-            .errors
-            .single()
-            .shouldContain("`Home [wide] @under-construction`")
-        PenpotMarks.ofScreen(listOf("@under-construccion"))
-            .errors
-            .single()
-            .shouldContain("did you mean `@under-construction`?")
-        PenpotMarks.ofScreen(listOf("@scroll: horizontal"))
-            .errors
-            .single()
-            .shouldContain("remove the mark")
+            .forEach { it.errors.single().shouldContain("which it can't be") }
     }
 
     @Test
@@ -567,17 +504,12 @@ internal class PenpotMarksTest {
         }
         listOf("@title", "@title:", "@title: @under-construction").map(::screen).forEach { marks ->
             marks.title.shouldBe(null)
-            marks.errors
-                .single()
-                .shouldContain(
-                    "the name of the screen has `@title` without a text: write what the buttons " +
-                        "that go to the screen say, as `@title: Start`"
-                )
+            marks.errors.single().shouldBe("the screen has `screen.title`, whose value isn't valid")
         }
         screen("@title: Start @title: Home")
             .errors
             .shouldContainExactly(
-                "the name of the screen has `@title: Start` and `@title: Home`: keep one"
+                "the screen has `screen.title: Start` and `screen.title: Home`: keep one"
             )
         listOf(
                 PenpotMarks("@title: Start"),
@@ -587,9 +519,7 @@ internal class PenpotMarksTest {
                 PenpotMarks.ofText(listOf("@title: Start")),
             )
             .forEach { marks ->
-                marks.errors
-                    .single()
-                    .shouldContain("`@title: Start`, which is a mark of a whole screen")
+                marks.errors.single().shouldContain("`screen.title: Start`, which it can't be")
             }
         // In an annotation it is free text
         PenpotMarks("title: the name of the trip").errors.shouldBeEmpty()
@@ -638,19 +568,15 @@ internal class PenpotMarksTest {
 
     @Test
     fun `the marks of the strings say what they need 1`() {
-        PenpotMarks.ofText(listOf("@data: title")).errors.single().shouldContain("write `@data`")
-        PenpotMarks.ofBoard(listOf("@string: title"))
+        PenpotMarks.ofBoard(listOf("@string")).errors.size.shouldBe(1)
+        PenpotMarks.ofCopy(listOf("@data")).errors.size.shouldBe(1)
+        PenpotMarks.ofText(listOf("@string:"))
             .errors
             .single()
-            .shouldContain("`@string: title`")
-        PenpotMarks.ofBoard(listOf("@string")).errors.shouldBeEmpty()
-        PenpotMarks.ofCopy(listOf("@string:"))
-            .errors
-            .single()
-            .shouldContain("has `@string:` without a value")
+            .shouldBe("the text has `text: fixed`, whose value isn't valid")
         PenpotMarks.ofText(listOf("@plural: seats"))
             .errors
             .single()
-            .shouldContain("write `@plural: {count} seat | {count} seats`")
+            .shouldBe("the text has `text: seats`, whose value isn't valid")
     }
 }

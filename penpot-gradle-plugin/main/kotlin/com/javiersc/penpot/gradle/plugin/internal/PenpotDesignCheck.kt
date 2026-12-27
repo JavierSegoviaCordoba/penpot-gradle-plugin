@@ -245,11 +245,11 @@ internal object PenpotDesignCheck {
                 },
             doubts =
                 mapOf(
-                        "Layers with many texts, which are strings: `@data` or `@string`" to
+                        "Layers with many texts, which are strings: say if they are fixed or data" to
                             strings?.review.orEmpty(),
-                        "Texts of lists, which are data: `@string` if they are fixed options" to
+                        "Texts of lists, which are data: say that they are fixed if they are options" to
                             strings?.lists.orEmpty(),
-                        "Strings that look like a name: `@data` if they are" to
+                        "Strings that look like a name: say that they are data if they are" to
                             strings?.names.orEmpty(),
                         "Warnings" to components.warnings + generated.warnings,
                     )
@@ -356,10 +356,10 @@ internal object PenpotDesignCheck {
 
     /** The clicks that leave the app and don't come back: it only informs. */
     private const val LeavingNote: String =
-        "Clicks that leave the app and don't come back (`@external` without a link back)"
+        "Clicks that leave the app and don't come back (`click.outside` without its `back`)"
 
     /** The states that no click opens: it only informs, as a state isn't always navigated to. */
-    private const val ClosedStatesNote: String = "States that no click opens (`@state`)"
+    private const val ClosedStatesNote: String = "States that no click opens (`screen.state`)"
 
     /** The code isn't kept, so its strings can be of any class. */
     private val Resources = PenpotResources(packageName = "resources", className = "Res")

@@ -4,7 +4,6 @@ import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignFolder
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -16,10 +15,10 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-/** The design that `penpotDownload` leaves, when Penpot Blueprint says what the marks said. */
+/** The design that `penpotDownload` leaves, with what Penpot Blueprint says of it. */
 internal class PenpotBlueprintTest : GradleProjectTest() {
 
-    /** The files with the marks, by their ids. */
+    /** The files with the short words of the tests, by their ids. */
     private val marked: Map<String, String> =
         mapOf(
             SampleFileId to
@@ -31,16 +30,24 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
         )
 
     @Test
-    fun `a design with Blueprint and no marks generates the same as with the marks 1`() {
-        val expected: Map<String, String> = generated(marked)
-        val blueprint: Map<String, String> = BlueprintVersion(marked).files()
-        Regex("@[a-z-]+").findAll(blueprint.values.joinToString()).toList().shouldBeEmpty()
-        generated(blueprint).shouldBe(expected)
-        expected.shouldContainKey("resources/values/strings.xml")
+    fun `a design is generated from what Blueprint says 1`() {
+        val generated: Map<String, String> = generated(BlueprintVersion(marked).files())
+        generated.shouldContainKey("resources/values/strings.xml")
+        val all: String = generated.values.joinToString("\n")
+        listOf("notice_soon", "maxLines = 2,", "TripsScreen(").forEach { all.shouldContain(it) }
     }
 
     @Test
-    fun `what goes nowhere, what the app chooses and what shrinks generate the same 1`() {
+    fun `a mark with an at sign that is left in a design fails the build 1`() {
+        val message: String = shouldThrow<GradleException> { generated(marked) }.message.orEmpty()
+        message.shouldContain(
+            "of the Penpot file `Library`, and 2 more of its kind: the marks with `@` are not " +
+                "read. Say it in Penpot Blueprint with `room`, and take the mark out"
+        )
+    }
+
+    @Test
+    fun `what goes nowhere, what the app chooses and what shrinks are generated 1`() {
         val library: String =
             marked
                 .getValue(SampleFileId)
@@ -53,12 +60,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
                 .replace("link @navigate: Trips", "link @missing: Refunds")
                 .replace("@entry", "@entry: A link of an email")
         val files: Map<String, String> = mapOf(SampleFileId to library, ScreensFileId to screens)
-        val blueprint: Map<String, String> = BlueprintVersion(files).files()
-        Regex("@[a-z-]+").findAll(blueprint.values.joinToString()).toList().shouldBeEmpty()
-        val expected: Map<String, String> = generated(files)
-        generated(blueprint).shouldBe(expected)
-        // They change what is generated, so the two are not equal because nobody reads them
-        val all: String = expected.values.joinToString("\n")
+        val all: String = generated(BlueprintVersion(files).files()).values.joinToString("\n")
         listOf("Refunds", "Help center", "smallest = ").forEach { all.shouldContain(it) }
     }
 

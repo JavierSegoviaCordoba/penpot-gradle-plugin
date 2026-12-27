@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenLinks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
 import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
@@ -37,14 +38,14 @@ internal object LinkOutsideClickRule : PenpotRule<PenpotBoardLinksSubject, Penpo
                     "a `${interaction.string("event")}` interaction"
                 interaction.string(PenpotScreenLinks.MarkKey) != null &&
                     interaction.string("action") in PenpotScreenLinks.Markers ->
-                    "`${interaction.string(PenpotScreenLinks.MarkKey)}`"
+                    "`${PenpotScreenLinks.markOf(interaction)?.let(PenpotMarks::said)}`"
                 else -> "a link to ${interaction.string("screen")?.let { "`$it`" } ?: "back"}"
             }
         return PenpotScreenViolation(
             subject.board,
             PenpotScreenRule.Links,
             "`${layers.joinToString(" › ")}` has $what, but it isn't a click of a copy, so it " +
-                "goes nowhere: mark the layer with `@${PenpotMarks.Clickable}` in its component, " +
+                "goes nowhere: say `click` in the layer of its component, " +
                 "or remove the link",
             layer = layers,
         )

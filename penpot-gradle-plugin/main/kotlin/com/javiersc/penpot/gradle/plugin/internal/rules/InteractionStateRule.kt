@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawnStates
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** Variants are visual: pressed, hover and focus are what Compose does. */
 internal object InteractionStateRule : PenpotComponentCheck {
@@ -29,8 +30,8 @@ internal object InteractionStateRule : PenpotComponentCheck {
                         val isField: Boolean = subject.marks.textField != null && isFocused
                         val fix: String =
                             if (isField) {
-                                "add `${PenpotMarks.mark(PenpotMarks.Focused)}` to its " +
-                                    "annotation, so the field draws it, or remove it"
+                                "add `${PenpotMarks.said(PenpotMarks.Focused)}` to the " +
+                                    "component, so the field draws it, or remove it"
                             } else {
                                 "remove it"
                             }

@@ -96,15 +96,15 @@ internal class PenpotScreensGenerator(
 
     /** What each text is, data or a string, null if all of them are parameters. */
     internal val stringRules: PenpotStringRules? = strings?.let {
-        PenpotStringRules(designedMains, customMarks)
+        PenpotStringRules()
     }
 
     internal val mains: Map<String, List<JsonObject>> =
         if (stringRules == null) designedMains
         else
             designedMains.mapValues { (_, variants) ->
-                // Their marks are checked in the copies of the screens
-                variants.map { stringRules.marked(it, isMain = true, problem = {}) }
+                // What they say is checked in the copies of the screens
+                variants.map { stringRules.marked(it, problem = {}) }
             }
 
     /** The photos of the screens, by Penpot media id, with their name and their bytes in Base64. */
@@ -342,7 +342,7 @@ internal class PenpotScreensGenerator(
                     underConstruction += board
                     if (variant.flag(PenpotUnderConstruction.OmitsBackKey) == true) {
                         warnings +=
-                            "$board: it is under construction, and only what it omits goes back: mark the layer that does as `${PenpotMarks.mark(PenpotMarks.Navigation)}`"
+                            "$board: it is under construction, and only what it omits goes back: say `${PenpotMarks.said(PenpotMarks.Navigation)}` in the layer that does"
                     }
                 }
             built += screen to drawn.map { it.first }

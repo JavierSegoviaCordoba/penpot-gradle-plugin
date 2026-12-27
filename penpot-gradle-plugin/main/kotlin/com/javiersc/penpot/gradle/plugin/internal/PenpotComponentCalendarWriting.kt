@@ -13,7 +13,7 @@ internal fun PenpotComponentWriter.calendar(
     val build: PenpotVariantWriter = builds.single()
     val layers: PenpotCalendarLayers = requireNotNull(build.calendarLayers)
     val style: PenpotCalendarStyle = requireNotNull(build.calendarStyle)
-    val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+    val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
     val item: PenpotComponentApi =
         calendarItems[layers.component]
             ?: run {

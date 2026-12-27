@@ -1,6 +1,6 @@
 ---
 name: penpot-design
-description: Rules for creating, changing, reviewing or generating code from any Penpot design (screens, components, tokens, libraries) used with the Penpot Gradle Plugin. Read it before the first change in a Penpot file, before writing a script that writes in Penpot, before briefing an agent that will touch Penpot, before saying what its layers mean (texts, clicks, screens, lists, fields) with Penpot Blueprint or with marks, and before saying that a component, screen or file is finished. Also when a generated screen does not look like its design.
+description: Rules for creating, changing, reviewing or generating code from any Penpot design (screens, components, tokens, libraries) used with the Penpot Gradle Plugin. Read it before the first change in a Penpot file, before writing a script that writes in Penpot, before briefing an agent that will touch Penpot, before saying what its layers mean (texts, clicks, screens, lists, fields) with Penpot Blueprint, and before saying that a component, screen or file is finished. Also when a generated screen does not look like its design.
 ---
 
 # Working on Penpot designs
@@ -9,7 +9,7 @@ The design is the source of the code: the plugin reads it and generates Compose.
 
 The **owner** below is the person who decides on the design. An agent is never the owner.
 
-With [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), what a design means is said in its data and not with marks. The `@…` marks of these guides are only for a design without it: see [Saying what a layer means](topics/saying-what-it-means.md).
+With [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), what a design means is said in its data, never in names nor annotations: see [Saying what a layer means](topics/saying-what-it-means.md).
 
 The rules of one project (language of the texts, sample data, who the owner is) are in its own `AGENTS.md`, and they add to these.
 
@@ -30,7 +30,7 @@ This page has the rules of always. Before touching one of these things, read its
 | You are going to touch | Read |
 |---|---|
 | What a layer means: texts and translations, clicks, lists, fields, screens | [Saying what a layer means](topics/saying-what-it-means.md) |
-| A design with marks that goes to Blueprint | [Moving from marks to Blueprint](topics/from-marks-to-blueprint.md) |
+| An old design with `@` marks, which fail the build | [Moving from marks to Blueprint](topics/from-marks-to-blueprint.md) |
 | Links, buttons, anything that is pressed, hovers | [Clicks and hover](topics/clicks-and-hover.md) |
 | Links between screens, animations | [Navigation and motion](topics/navigation-and-motion.md) |
 | Cards, rows, totals, tables, pictures with glow | [Cards, rows and lists](topics/cards-and-rows.md) |
@@ -66,7 +66,7 @@ Before drawing a piece in a screen, in this order:
 
 What goes in it changes, as the rows of a list or the total under them: that is a list or an optional piece of the component, not a reason to draw it loose. Pieces already loose are not swapped one by one: group the equal ones, show the owner the list of components that come out, and change them all in one job.
 
-The generator checks it: each piece drawn by hand is a fault that says which component it is, if there is one. There is no mark to allow one.
+The generator checks it: each piece drawn by hand is a fault that says which component it is, if there is one. Nothing allows one.
 
 *Example: every row was a component, but the white card around the rows was drawn by hand in each screen. There were hundreds, all with the same background and corners. One change of the corner meant touching every screen.*
 
@@ -75,7 +75,7 @@ The generator checks it: each piece drawn by hand is a fault that says which com
 A copy may set only:
 - its content: texts, picture, swapped icon, chosen variant;
 - the width or fill that its place on the screen gives it;
-- what it means, when it is not what its component says: `penpot-cli blueprint set`, or, without Blueprint, the marks that the README allows on a copy.
+- what it means, when it is not what its component says: `penpot-cli blueprint set`.
 
 A copy never sets: height, padding, gap, alignment, hug or fixed height, text style, colour, border, radius, or hidden layers that the component does not offer as a choice.
 
@@ -146,7 +146,7 @@ Do all of it, and give the numbers:
 - [ ] Before and after of every layer: each move has a known cause, colours of icons included.
 - [ ] Looked at by eye, light and dark, narrow and wide, beside the approved design.
 - [ ] The **generated screen compared with the Penpot picture**. This finds faults that no other check sees.
-- [ ] With Blueprint, `penpot-cli fixes --from blueprint`: **0**, or each one with its reason. Marks left in names: **0**.
+- [ ] `penpot-cli fixes --from blueprint`: **0**, or each one with its reason. Marks with `@` left in names and annotations: **0**.
 - [ ] The generated code compared with the one of before: each file that changed has a known cause.
 - [ ] Links go to the right screen.
 - [ ] The generated app **used, not only looked at**: the pointer over every clickable, every tab, one detail and back, every dialog, sheet and menu, scrolled to the end.
@@ -181,7 +181,7 @@ Every time something is mended by hand in Penpot, or put back after a write, ask
 
 - One language in the whole file: pages, boards, layers, texts and annotations.
 - Invented data only (John Doe, example.com). Never real names, e-mails, ids or places.
-- An annotation is free text for people. Only in a design without Blueprint, its lines that start with `@` are marks for the plugin: the README has them, in *Annotations*.
+- An annotation is free text for people. What the plugin has to know is said in Penpot Blueprint.
 
 ## Briefing an agent
 

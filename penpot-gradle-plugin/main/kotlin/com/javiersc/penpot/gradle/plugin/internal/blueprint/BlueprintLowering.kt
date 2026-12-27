@@ -1,9 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarkSets
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
-import com.javiersc.penpot.gradle.plugin.internal.string
 
 /**
  * Writes what Blueprint says of the layers of the design as the marks that the generation reads, so
@@ -57,17 +54,8 @@ internal class BlueprintLowering(
     private fun main(place: BlueprintPlace, seen: BlueprintSeen) {
         val component: String = place.main ?: return
         val edit: BlueprintEdit = edits.annotation(place.layer.file, component)
-        val annotation: String =
-            place.layer.file.components[component]?.string("annotation").orEmpty()
-        val written: Set<String> = PenpotMarks.keysOf(annotation.lines())
         for (key: BlueprintKey in seen.own.keys + seen.inherited.keys) {
-            val isOwn: Boolean = key in seen.own
-            val part: BlueprintPart? = seen.all[key]
-            val keys: Set<String> = BlueprintPartMarks.keys(key, part, customMarks)
-            // What the component says with its own marks is newer than what it copies
-            if (!isOwn && keys.any { it in written }) continue
-            if (isOwn) edit.replace(keys)
-            when (part) {
+            when (val part: BlueprintPart? = seen.all[key]) {
                 null -> Unit
                 is BlueprintClick -> {
                     edit.add(clicks.clickable(part.role))
@@ -89,7 +77,7 @@ internal class BlueprintLowering(
 
     private fun hasList(layer: BlueprintLayer): Boolean =
         layer.children.mapNotNull(layer.file.layers::get).any { child ->
-            BlueprintName(child.name, child.isText).base.endsWith("[]") ||
+            child.name.endsWith("[]") ||
                 reader.see(child).find<BlueprintList>() != null ||
                 hasList(child)
         }
@@ -97,32 +85,23 @@ internal class BlueprintLowering(
     /** A text, or a layer that isn't a copy, of a main or of a screen. */
     private fun layer(place: BlueprintPlace, seen: BlueprintSeen) {
         val edit: BlueprintEdit = edits.name(place.layer)
-        val name = BlueprintName(place.layer.name, place.layer.isText)
-        val written: Set<String> = PenpotMarks.keysOf(name.marks)
         for (key: BlueprintKey in seen.own.keys + seen.inherited.keys) {
             if (key !in place.kind.says) continue
-            val isOwn: Boolean = key in seen.own
             val part: BlueprintPart? = seen.all[key]
-            val keys: Set<String> = BlueprintPartMarks.keys(key, part, customMarks)
-            if (!isOwn && keys.any { it in written }) continue
-            if (isOwn) edit.replace(keys)
+            if (key in seen.own) edit.replace(BlueprintPartMarks.keys(key, part, customMarks))
             when (part) {
                 null -> Unit
                 is BlueprintText -> texts.of(place)?.let(edit::add)
-                is BlueprintRoom -> edit.add(rooms.of(part, place, name.base))
-                is BlueprintClick -> edit.add(clickOf(part, place, written))
+                is BlueprintRoom -> edit.add(rooms.of(part, place, place.layer.plainName))
+                is BlueprintClick -> edit.add(clickOf(part, place))
                 is BlueprintList -> edit.isList = true
-                is BlueprintKeyboard -> keyboard(part, place, name.base)
+                is BlueprintKeyboard -> keyboard(part, place, place.layer.plainName)
                 else -> edit.add(parts.of(part, place))
             }
         }
     }
 
-    private fun clickOf(
-        click: BlueprintClick,
-        place: BlueprintPlace,
-        written: Set<String>,
-    ): List<BlueprintMark> {
+    private fun clickOf(click: BlueprintClick, place: BlueprintPlace): List<BlueprintMark> {
         val destination: List<BlueprintMark> = clicks.destination(click, place)
         // Only a layer of a component has a click before it has a destination
         if (place.kind == BlueprintPlace.Kind.Layer) {
@@ -136,8 +115,7 @@ internal class BlueprintLowering(
                     "a copy of one",
             )
         }
-        if (destination.isEmpty() && written.none { it in PenpotMarkSets.ClickMarks })
-            clicks.undecided(place)
+        if (destination.isEmpty()) clicks.undecided(place)
         return destination
     }
 

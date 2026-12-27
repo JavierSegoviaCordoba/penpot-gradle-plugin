@@ -42,9 +42,9 @@ internal fun PenpotVariantWriter.checkCopyMarks(copy: PenpotShape): Boolean {
     if (taken.isNotEmpty() && keys.any { it !in taken }) {
         problem(
             PenpotComponentRule.Annotations,
-            "${copy.what()} has ${copy.copyMarks.joinToString(" and ") { "`$it`" }} " +
-                "in its name, but it is a copy of $kind, which only takes " +
-                "${taken.joinToString(" and ") { "`${PenpotMarks.mark(it)}`" }}: " +
+            "${copy.what()} has ${copy.copyMarks.joinToString(" and ") { "`${PenpotMarks.said(it)}`" }}, " +
+                "but it is a copy of $kind, which only takes " +
+                "${taken.joinToString(" and ") { "`${PenpotMarks.said(it)}`" }}: " +
                 "remove the others",
         )
         return false
@@ -52,9 +52,9 @@ internal fun PenpotVariantWriter.checkCopyMarks(copy: PenpotShape): Boolean {
     if (taken.isEmpty() && PenpotMarks.Glow in keys) {
         problem(
             PenpotComponentRule.Annotations,
-            "${copy.what()} has `${PenpotMarks.mark(PenpotMarks.Glow)}` in its name, " +
-                "but its component, `${copy.component}`, draws its picture: write the " +
-                "mark there, in the name of the picture, or remove it",
+            "${copy.what()} has `${PenpotMarks.said(PenpotMarks.Glow)}`, " +
+                "but its component, `${copy.component}`, draws its picture: say it " +
+                "there, in the picture, or remove it",
         )
         return false
     }
@@ -79,7 +79,7 @@ internal fun PenpotVariantWriter.customSlot(
             kind = ParamKind.Slot,
             doc =
                 "the content of `${copy.name}`, a copy of `${copy.component}`, which is " +
-                    "written by hand, as `${PenpotMarks.mark(mark)}`.",
+                    "written by hand, as `${PenpotMarks.said(mark)}`.",
         ) ?: return null
     return slotBox(Call(slot), modifiers)
 }

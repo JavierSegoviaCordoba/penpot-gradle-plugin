@@ -10,10 +10,12 @@
 - a copy of a component, or a board, of a screen with the proportion lock of Penpot that fills its width
   keeps its ratio, `fillMaxWidth().aspectRatio(800f / 320f)`, as the layers of the components. Before, its
   height was a violation
-- the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says the same
-  as the marks, so a design can have it instead of them: texts, clicks, fields, lists, screens and the
-  rest, with its translations as `values-<language>`. Data that can't be read is an error with its
-  layer, and what the code can't do is a warning, or a fault with `strict()`
+- the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says what a
+  design means: texts, clicks, fields, lists, screens and the rest, with its translations as
+  `values-<language>`. Data that can't be read is an error with its layer, and what the code can't do is
+  a warning, or a fault with `strict()`. It is the only way: the marks with `@` in names and annotations
+  are not read any more, and one that is left fails the build with the part of Blueprint that takes its
+  place. The other entries of this version name some things by their old mark
 - Penpot Blueprint says what only the marks said: the clicks that leave the app or go to a screen that
   isn't drawn yet, the strings that the app chooses, the token of the smallest size of a text and of the
   time of the change of a field, what each key does, the shadow with the color of a picture, the notice

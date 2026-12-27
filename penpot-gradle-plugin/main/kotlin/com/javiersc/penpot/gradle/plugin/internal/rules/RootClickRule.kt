@@ -17,8 +17,8 @@ internal object RootClickRule : PenpotComponentCheck {
             if (clicked) {
                 violation(
                     PenpotComponentRule.Annotations,
-                    "the root board has a click interaction, and the component isn't clickable: add " +
-                        "the line `@clickable`, or `@clickable: button`, to its annotation, or " +
+                    "the root board has a click interaction, and the component isn't clickable: say " +
+                        "its `click`, or " +
                         "remove the interaction",
                 )
             }

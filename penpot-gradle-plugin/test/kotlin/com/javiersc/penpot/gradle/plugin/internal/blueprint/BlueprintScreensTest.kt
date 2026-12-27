@@ -69,7 +69,7 @@ internal class BlueprintScreensTest {
     @Test
     fun `a board has its state and what else its screen is 1`() {
         nameOf(
-                "Orders · Paid [wide] @state",
+                "Orders · Paid [wide]",
                 """{"name": "Orders", "size": "wide", "opens": "page", "state": "Paid"}""",
             )
             .shouldBe("Orders · Paid [wide] @state: Orders")
@@ -85,12 +85,6 @@ internal class BlueprintScreensTest {
                     "outside": "A link of an email", "underConstruction": true}""",
             )
             .shouldBe("Orders [wide] @entry: A link of an email @under-construction")
-        // What the board says with its marks is of the past
-        nameOf(
-                "Orders [wide] @under-construction",
-                """{"name": "Orders", "size": "wide", "opens": "page"}""",
-            )
-            .shouldBe("Orders [wide]")
     }
 
     @Test
@@ -194,7 +188,7 @@ internal class BlueprintScreensTest {
                 shop(
                     board(
                         "help",
-                        "help @external: Old place",
+                        "help",
                         says =
                             click("""{"kind": "outside", "name": "Help center", "back": $back}"""),
                     ),
@@ -369,7 +363,6 @@ internal class BlueprintScreensTest {
                     Component(button, "Button"),
                     Component(tab, "Tab"),
                     Component(plain, "Plain"),
-                    Component(board("old", "old"), "Old", annotation = "@clickable: tab"),
                 ),
                 shop(
                     copy("save", "save", button),
@@ -377,7 +370,6 @@ internal class BlueprintScreensTest {
                     copy("trips-tab", "trips", tab, says = click(go)),
                     copy("card", "card", plain, says = click(go)),
                     copy("still", "still", button, says = click("null")),
-                    copy("menu", "menu", board("old", "old"), says = click(go)),
                 ),
             )
         design.annotation("button").shouldBe("@clickable: button")
@@ -386,7 +378,6 @@ internal class BlueprintScreensTest {
         design.name("trips-tab").shouldBe("trips @navigate: Trips")
         design.name("card").shouldBe("card @clickable: button @navigate: Trips")
         design.name("still").shouldBe("still @not-clickable")
-        design.name("menu").shouldBe("menu @navigate: Trips")
         design.notes.shouldBeEmpty()
     }
 
@@ -489,7 +480,7 @@ internal class BlueprintScreensTest {
                     ),
                     text(
                         "d",
-                        "d @string",
+                        "d",
                         "12 of 20 seats at North gate",
                         says =
                             fixed(
@@ -525,7 +516,7 @@ internal class BlueprintScreensTest {
             design(
                 library(Component(chip, "Chip")),
                 shop(
-                    text("a", "a @string", "Paid", says = chosen("")),
+                    text("a", "a", "Paid", says = chosen("")),
                     copy("same", "same", chip),
                     copy(
                         "other",
@@ -657,45 +648,6 @@ internal class BlueprintScreensTest {
                         "a number or a quote, so the app gives them: say that it is data, or " +
                         "choose its string, with what changes in it as data"
             )
-    }
-
-    @Test
-    fun `the marks of a copy say its texts before Blueprint says the ones of its component 1`() {
-        val main: Layer =
-            board(
-                "main",
-                "main",
-                text("title", "title", "Trips", says = fixed("")),
-                text("detail", "detail", "Trips of the week", says = fixed("")),
-            )
-        fun card(id: String, name: String, title: String = "title"): Layer =
-            copy(
-                id,
-                name,
-                main,
-                changes =
-                    mapOf(
-                        "title" to Change(name = title, words = "Day 2"),
-                        "detail" to Change(words = "3 seats"),
-                    ),
-            )
-        val design: BlueprintDesign =
-            design(
-                library(Component(main, "Card")),
-                shop(
-                    card("text", "text", title = "title @string"),
-                    card("whole", "whole @string"),
-                    card("one", "one @string: title"),
-                    board("days", "days @string", card("inside", "inside")),
-                ),
-            )
-        design.name("text-title").shouldBe("title @string")
-        design.name("text-detail").shouldBe("detail @data")
-        design.name("whole-title").shouldBe("title @string")
-        design.isRenamed("whole-title").shouldBe(false)
-        design.isRenamed("one-title").shouldBe(false)
-        design.name("one-detail").shouldBe("detail @data")
-        design.isRenamed("inside-title").shouldBe(false)
     }
 
     @Test

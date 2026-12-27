@@ -355,7 +355,7 @@ internal class PenpotTextLinesTest {
         violation("@lines: 2").shouldContain("it has several texts: say which one")
         violation("@lines: label = 2").shouldContain("there is no text `label`")
         violation("", listOf(PenpotLimitedText(Component, "label")))
-            .shouldContain("a copy has `@lines: label = 2` in its name")
+            .shouldContain("a copy has `room.lines: label = 2`")
     }
 
     @Test

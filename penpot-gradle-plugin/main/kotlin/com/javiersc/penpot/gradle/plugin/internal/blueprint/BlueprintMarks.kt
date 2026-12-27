@@ -19,8 +19,6 @@ internal class BlueprintEdit {
 
     private val replaced: MutableSet<String> = mutableSetOf()
 
-    private val dropped: MutableList<(String) -> Boolean> = mutableListOf()
-
     private val added: MutableSet<BlueprintMark> = linkedSetOf()
 
     /** The layer is a list, whose name says it with `[]`. */
@@ -30,15 +28,10 @@ internal class BlueprintEdit {
     var isRenamed: Boolean = false
 
     val isEmpty: Boolean
-        get() = replaced.isEmpty() && dropped.isEmpty() && added.isEmpty() && !isList
+        get() = replaced.isEmpty() && added.isEmpty() && !isList
 
     fun replace(keys: Collection<String>) {
         replaced += keys
-    }
-
-    /** Only the marks that are as [isDropped] says go away, and not all the ones with their key. */
-    fun drop(isDropped: (String) -> Boolean) {
-        dropped += isDropped
     }
 
     fun add(marks: Collection<BlueprintMark>) {
@@ -59,19 +52,15 @@ internal class BlueprintEdit {
             .joinToString(" ")
     }
 
-    /** The [annotation] of a main with its new marks, each one in its line. */
-    fun annotation(annotation: String): String {
-        if (isEmpty) return annotation
-        return (kept(annotation.lines()) + added.map { it.text }).joinToString("\n").trim()
-    }
+    /** The [annotation] of a main with its marks, each one in its line. */
+    fun annotation(annotation: String): String =
+        (annotation.plain().lines() + added.map { it.text }).joinToString("\n").trim()
 
-    /** The [marks], or lines, that stay. */
+    /** The [marks] that stay. */
     private fun kept(marks: List<String>): List<String> {
         val new: Set<String> = added.map { it.text }.toSet()
         return marks.filter { mark ->
-            PenpotMarks.keysOf(listOf(mark)).none { it in replaced } &&
-                dropped.none { it(mark) } &&
-                mark.trim() !in new
+            PenpotMarks.keysOf(listOf(mark)).none { it in replaced } && mark.trim() !in new
         }
     }
 
@@ -80,7 +69,7 @@ internal class BlueprintEdit {
     }
 }
 
-/** The name of a layer, apart from the marks that it can have. */
+/** The name that this package writes for a layer, apart from its marks. */
 internal class BlueprintName(name: String, isText: Boolean) {
 
     /** The name without marks, as the generation reads it. */

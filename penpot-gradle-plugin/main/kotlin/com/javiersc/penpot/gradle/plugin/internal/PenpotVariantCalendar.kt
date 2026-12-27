@@ -161,7 +161,7 @@ internal fun PenpotVariantWriter.calendarContent(
 ): Call? {
     val view: PenpotCalendarView = writing.marks.calendar ?: return null
     val isMonths: Boolean = view == PenpotCalendarView.Months
-    val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+    val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
     fun gap(shape: PenpotShape, key: String): String? {
         val value: Double = shape.gap[key] ?: 0.0
         if (!shape.isSet(key, value)) return null

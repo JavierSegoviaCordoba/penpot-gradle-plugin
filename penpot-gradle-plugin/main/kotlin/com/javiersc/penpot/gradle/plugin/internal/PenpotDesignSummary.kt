@@ -75,7 +75,7 @@ private fun of(faults: List<PenpotDesignFault>, all: List<String>): String {
 }
 
 private fun PenpotCheckedDesign.mark(owner: String): String =
-    if (owner in unfinished) " @under-construction" else ""
+    if (owner in unfinished) " (under construction)" else ""
 
 /** Every fault, by app, flow, owner and layer, with how to fix it. */
 internal fun PenpotCheckedDesign.textReport(): String = buildString {

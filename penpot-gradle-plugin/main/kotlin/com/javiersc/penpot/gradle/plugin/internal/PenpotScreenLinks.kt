@@ -193,16 +193,13 @@ internal object PenpotScreenLinks {
                             navigates.isEmpty() ->
                                 problem(
                                     interaction,
-                                    "has no `@navigate` next to it: it is the state of the " +
-                                        "screen that the click goes to, so write " +
-                                        "`@navigate: <screen> ${interaction.string(MarkKey)}`, " +
-                                        "or link the click to the board of the state in the " +
-                                        "prototype and remove it",
+                                    "goes to no screen: it is the state of the screen that " +
+                                        "the click goes to, so choose the board of that state",
                                 )
                             else ->
                                 problem(
                                     interaction,
-                                    "goes with one `@navigate`, and the click has " +
+                                    "is the state of one screen, and the click goes to " +
                                         "${navigates.size}: keep one",
                                 )
                         }
@@ -238,10 +235,10 @@ internal object PenpotScreenLinks {
                     external > 0 && action + missing > 0
             if (!conflicts) return null
             val written: List<String> =
-                marks.mapNotNull { it.string(MarkKey) } +
+                marks.mapNotNull { it.string(MarkKey)?.let(PenpotMarks::said) } +
                     listOfNotNull("a link in the prototype".takeIf { hasPrototype })
-            return "contradicts the other marks of the click, ${written.joinToString(" and ")}: " +
-                "a click does one thing, so keep one. Only `@external` can have a link, the one " +
+            return "contradicts what else the click does, ${written.joinToString(" and ")}: " +
+                "a click does one thing, so keep one. Only `click.outside` can have a link, the one " +
                 "back into the app"
         }
 
@@ -253,8 +250,8 @@ internal object PenpotScreenLinks {
                 exists != null ->
                     problem(
                         interaction,
-                        "says that `$name` isn't drawn, and it is: write " +
-                            "`${PenpotMarks.mark(PenpotMarks.Navigate, name)}`",
+                        "says that `$name` isn't drawn, and it is: say " +
+                            "`${PenpotMarks.said(PenpotMarks.Navigate, name)}`",
                     )
                 else -> interaction
             }
@@ -295,16 +292,16 @@ internal object PenpotScreenLinks {
             val own: PenpotStates.State? = states[screen]
             if (state == null) {
                 return own?.let {
-                    "goes to a state of a screen, so it is written with its screen and its " +
-                        "state: write `${PenpotMarks.mark(PenpotMarks.Navigate, it.screenName)} " +
-                        "${PenpotMarks.mark(PenpotMarks.State, it.name)}`"
+                    "goes to a state of a screen, so it is said with its screen and its " +
+                        "state: `${PenpotMarks.said(PenpotMarks.Navigate, it.screenName)} " +
+                        "${PenpotMarks.said(PenpotMarks.State, it.name)}`"
                 }
             }
             if (stateBoard(screen, state) != null) return null
             val has: List<String> = states.values.filter { it.screen == screen }.map { it.name }
-            return "has `${PenpotMarks.mark(PenpotMarks.State, state)}`, but the screen " +
+            return "has `${PenpotMarks.said(PenpotMarks.State, state)}`, but the screen " +
                 "`$written` has " +
-                if (has.isEmpty()) "no states: mark the board of the state with `@state`"
+                if (has.isEmpty()) "no states: say `screen.state` in the board of the state"
                 else "the states ${has.joinToString { "`$it`" }}"
         }
 
@@ -339,8 +336,8 @@ internal object PenpotScreenLinks {
         private fun missing(written: String): String {
             val board: JsonObject? = ignored.firstOrNull { it.string("board") == written }
             if (board != null) {
-                return "the board `$written` of `${board.string("file")}` has no suffix of a " +
-                    "width, so it isn't a screen: name it as `$written [narrow]` or `[wide]`"
+                return "the board `$written` of `${board.string("file")}` isn't a " +
+                    "screen: say its `screen` in Penpot Blueprint"
             }
             val slug: String = PenpotDesignJson.slug(written)
             val similar: String? =
@@ -349,7 +346,7 @@ internal object PenpotScreenLinks {
                     .firstOrNull { PenpotDesignJson.slug(it) == slug }
             return "no file of the design has a screen named `$written`" +
                 if (similar == null) ", so write the name of its board, without its width"
-                else ": did you mean `${PenpotMarks.mark(PenpotMarks.Navigate, similar)}`?"
+                else ": did you mean `${PenpotMarks.said(PenpotMarks.Navigate, similar)}`?"
         }
     }
 }

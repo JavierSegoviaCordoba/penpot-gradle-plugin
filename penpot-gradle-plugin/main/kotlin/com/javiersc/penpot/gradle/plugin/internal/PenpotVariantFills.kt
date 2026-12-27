@@ -32,8 +32,8 @@ internal fun PenpotVariantWriter.background(shape: PenpotShape, shapeExpression:
                 shape === variant.root -> {
                 problem(
                     PenpotComponentRule.Annotations,
-                    "the root board: the annotation has " +
-                        "`${PenpotMarks.mark(PenpotMarks.ShadowFromImage)}`, and its " +
+                    "the root board: the component has " +
+                        "`${PenpotMarks.said(PenpotMarks.ShadowFromImage)}`, and its " +
                         "fill is a gradient, which the color of the photo can't " +
                         "change: put the glow in a layer under the photo",
                 )

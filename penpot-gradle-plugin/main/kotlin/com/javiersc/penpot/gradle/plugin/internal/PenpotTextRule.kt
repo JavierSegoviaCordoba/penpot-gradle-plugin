@@ -99,7 +99,7 @@ internal data class PenpotStringForm(val one: String?, val other: String) {
     }
 }
 
-/** What the marks around a text say that it is. */
+/** What the design says that a text is. */
 internal data class PenpotTextChoice(
     val isData: Boolean = false,
     val isString: Boolean = false,
@@ -108,11 +108,9 @@ internal data class PenpotTextChoice(
     val form: PenpotStringForm? = null,
 )
 
-/** What a text is: the nearest mark that says it, and where the text is. */
+/** What a text is: what the design says of it, and where the text is. */
 internal class PenpotTextRule(
     private val choice: PenpotTextChoice?,
-    /** The mark is of this text, and not of all the ones of its copy or its board. */
-    private val isNamed: Boolean,
     /** It is in the items of a list. */
     val inList: Boolean,
     /** The component whose copy has the text, null for a text of the screen. */
@@ -132,7 +130,7 @@ internal class PenpotTextRule(
     val form: PenpotStringForm? = choice?.form
 
     /** The rule without the mark, for a text that isn't as the one of the mark of its main. */
-    fun withoutMark(): PenpotTextRule = PenpotTextRule(null, false, inList, component, null)
+    fun withoutMark(): PenpotTextRule = PenpotTextRule(null, inList, component, null)
 
     /** If a text is data only because it is in a list, whose items can be fixed options. */
     fun isUnmarkedOfList(text: String, role: PenpotTextRole): Boolean =
@@ -140,30 +138,23 @@ internal class PenpotTextRule(
 
     fun source(text: String, role: PenpotTextRole): PenpotTextSource {
         val hasWords: Boolean = text.any(Char::isLetter)
-        val isData: Boolean = choice?.isData == true
-        val isOption: Boolean = isData && choice?.isString == true
         return when {
-            choice != null && isNamed ->
+            choice != null ->
                 when {
-                    isOption -> PenpotTextSource.Option
-                    isData -> PenpotTextSource.Data
+                    isChosen -> PenpotTextSource.Option
+                    choice.isData -> PenpotTextSource.Data
                     role == PenpotTextRole.Field || role == PenpotTextRole.Error ->
                         PenpotTextSource.Option
                     else -> PenpotTextSource.Fixed
                 }
-            role == PenpotTextRole.Field -> PenpotTextSource.Data
+            role == PenpotTextRole.Field || isValue(text) && role == PenpotTextRole.Text ->
+                PenpotTextSource.Data
             role == PenpotTextRole.Placeholder ->
-                if (hasWords && (!isData || isOption)) PenpotTextSource.Fixed
-                else PenpotTextSource.Data
+                if (hasWords) PenpotTextSource.Fixed else PenpotTextSource.Data
             role == PenpotTextRole.Error ->
-                if (hasWords && (!isData || isOption)) PenpotTextSource.Option
-                else PenpotTextSource.Data
-            isValue(text) -> PenpotTextSource.Data
-            isData && !isOption -> PenpotTextSource.Data
-            choice == null && inList -> PenpotTextSource.Data
-            // A mark of a whole component or board doesn't say what the number of a text is
+                if (hasWords) PenpotTextSource.Option else PenpotTextSource.Data
+            inList -> PenpotTextSource.Data
             hasDataInside(text) -> PenpotTextSource.Undecided
-            isOption -> PenpotTextSource.Option
             else -> PenpotTextSource.Fixed
         }
     }

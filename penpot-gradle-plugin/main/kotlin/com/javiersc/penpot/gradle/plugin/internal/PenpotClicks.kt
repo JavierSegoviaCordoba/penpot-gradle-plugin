@@ -21,7 +21,7 @@ internal enum class PenpotClickKind(val mark: String) {
 internal data class PenpotClickMark(val kind: PenpotClickKind, val text: String?) {
 
     /** As it is written, as `@external: Google`. */
-    override fun toString(): String = "`${PenpotMarks.mark(kind.mark, text)}`"
+    override fun toString(): String = "`${PenpotMarks.said(kind.mark, text)}`"
 
     /** What it says as the documentation of the callback of the click. */
     fun doc(): String =

@@ -58,7 +58,7 @@ internal fun PenpotScreenWriter.textCode(
         }
         problem(
             PenpotScreenRule.Texts,
-            "$where says `$text`, which isn't as the text of its mark, `${listOfNotNull(rule.form.one, rule.form.other).joinToString(" | ")}`: write the same one in both",
+            "$where says `$text`, which isn't as its string, `${listOfNotNull(rule.form.one, rule.form.other).joinToString(" | ")}`: write the same one in both",
         )
         return placeholder(leaf)
     }
@@ -93,7 +93,7 @@ internal fun PenpotScreenWriter.textCode(
                 PenpotScreenViolation(
                     label,
                     PenpotScreenRule.Texts,
-                    "$where says `${text.replace("\n", " ")}`, and nothing says if it is fixed or data: mark it with `${PenpotMarks.mark(PenpotMarks.Data)}`, or with `${PenpotMarks.mark(PenpotMarks.Text)}`",
+                    "$where says `${text.replace("\n", " ")}`, and nothing says if it is fixed or data: say it in its `text`",
                     leaf.path + layer,
                 )
             return placeholder(leaf)

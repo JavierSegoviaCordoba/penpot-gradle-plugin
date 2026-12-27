@@ -237,9 +237,9 @@ internal class PenpotTextMarks(layerName: String) {
          * before another one or the end, as `call @data now` is a text.
          */
         val Mark: Regex =
-            listOf(PenpotMarks.Lines, PenpotMarks.Data, PenpotMarks.Text, PenpotMarks.Plural)
-                .joinToString("|")
-                .let { Regex("""(?:^|\s)@($it)(?=\s*(?::|$|@($it)\b))""", RegexOption.IGNORE_CASE) }
+            (PenpotMarkSets.WordMarks + PenpotMarks.Lines).joinToString("|").let {
+                Regex("""(?:^|\s)@($it)(?=\s*(?::|$|@($it)\b))""", RegexOption.IGNORE_CASE)
+            }
     }
 }
 

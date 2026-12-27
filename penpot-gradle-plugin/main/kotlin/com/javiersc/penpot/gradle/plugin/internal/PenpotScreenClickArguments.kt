@@ -17,7 +17,7 @@ internal fun PenpotScreenWriter.callbackArgument(
         if (hasLink(node)) {
             problem(
                 PenpotScreenRule.Navigation,
-                "$where has a link, but its variant of `${api.penpotName}` isn't clicked, as it has no `${PenpotMarks.mark(PenpotMarks.Clickable)}`: remove the link, or add the mark to that variant of the component",
+                "$where has a link, but its variant of `${api.penpotName}` isn't clicked, as it has no `${PenpotMarks.said(PenpotMarks.Clickable)}`: remove the link, or add it to that variant of the component",
             )
         }
         return undrawnArgument(parameter)?.code

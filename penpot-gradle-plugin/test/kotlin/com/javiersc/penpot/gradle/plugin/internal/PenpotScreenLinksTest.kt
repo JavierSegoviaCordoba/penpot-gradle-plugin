@@ -163,9 +163,8 @@ internal class PenpotScreenLinksTest {
             .otherFaults()
             .first()
             .shouldBe(
-                "Actions / button: it is `@navigate: Card`, and the component isn't clickable: add " +
-                    "the line `@clickable`, or `@clickable: button`, to its annotation, or write " +
-                    "the link in the name of the layer that is clicked"
+                "Actions / button: it is `click: Card`, and the component isn't clickable: " +
+                    "say its `click`, or say the link in the layer that is clicked"
             )
     }
 
@@ -195,8 +194,7 @@ internal class PenpotScreenLinksTest {
 
     @Test
     fun `a target that no file has is a fault of its layer 1`() {
-        val fault =
-            "`row › pay` has `@navigate: %s`, which goes nowhere: no file of the design has a "
+        val fault = "`row › pay` has `click: %s`, which goes nowhere: no file of the design has a "
         home(Button("pay @navigate: Refunds"))
             .otherFaults()
             .shouldContainExactly(
@@ -211,20 +209,20 @@ internal class PenpotScreenLinksTest {
             .first()
             .shouldBe(
                 "Home [narrow]: ${fault.format("card")}screen named `card`: did you mean " +
-                    "`@navigate: Card`?"
+                    "`click: Card`?"
             )
         home(Button("pay @navigate: Card [wide]"))
             .otherFaults()
             .first()
             .shouldBe(
-                "Home [narrow]: `row › pay` has `@navigate: Card [wide]`, which has a width, and a link " +
-                    "goes to the screen at both: write `@navigate: Card`"
+                "Home [narrow]: `row › pay` has `click: Card [wide]`, which has a width, " +
+                    "and a link goes to the screen at both: write `click: Card`"
             )
         home(Button("pay @navigate"))
             .otherFaults()
             .first()
             .shouldContain(
-                "`row › pay` has `@navigate`, which has no screen: write the name of the one"
+                "`row › pay` has `click`, which has no screen: write the name of the one"
             )
         // The code is generated, and the click only has no link
         home(Button("pay @navigate: Refunds")).generated().run {
@@ -249,9 +247,9 @@ internal class PenpotScreenLinksTest {
             .otherFaults()
             .first()
             .shouldBe(
-                "Home [narrow]: `row › pay` has `@navigate: Refunds`, which goes nowhere: the board " +
-                    "`Refunds` of `Payments` has no suffix of a width, so it isn't a screen: name " +
-                    "it as `Refunds [narrow]` or `[wide]`"
+                "Home [narrow]: `row › pay` has `click: Refunds`, which goes nowhere: the " +
+                    "board `Refunds` of `Payments` isn't a screen: say its `screen` in Penpot " +
+                    "Blueprint"
             )
     }
 
@@ -272,9 +270,9 @@ internal class PenpotScreenLinksTest {
             )
             .otherFaults()
             .shouldContain(
-                "Home [narrow]: `row › pay` has `@navigate: Card`, which goes nowhere: there are several " +
-                    "boards with that name, `Card [wide]` in `Orders` and `Card [wide]` in " +
-                    "`Payments`, so rename one"
+                "Home [narrow]: `row › pay` has `click: Card`, which goes nowhere: there " +
+                    "are several boards with that name, `Card [wide]` in `Orders` and `Card " +
+                    "[wide]` in `Payments`, so rename one"
             )
     }
 
@@ -297,7 +295,7 @@ internal class PenpotScreenLinksTest {
             .shouldContainExactly(
                 listOf("narrow", "wide").map {
                     "Home [$it]: `pay` links to `Card` in the prototype and to `Home` with " +
-                        "`@navigate`, and the code goes to the first one: leave one"
+                        "`click`, and the code goes to the first one: leave one"
                 }
             )
         other.generated().run {
@@ -351,8 +349,7 @@ internal class PenpotScreenLinksTest {
             .drawingViolations
             .map { it.message }
             .shouldContainExactly(
-                "the layer `back`: the name of the layer has `@navigate`, which has no screen: " +
-                    "write the name of the one that it goes to, as `@navigate: Payments · Card`"
+                "the layer `back`: the layer has `click`, whose value isn't valid"
             )
     }
 

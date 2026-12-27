@@ -28,9 +28,9 @@ internal class PenpotNavigationTest {
         design
             .navigation()
             .shouldContain(
-                "Orders: `pay` has no link nor mark in `[narrow]` and `[wide]`: link it in the " +
-                    "prototype, or write in its name `@navigate: <screen>`, `@external: <where>`, " +
-                    "`@missing` or `@action`"
+                "Orders: `pay` goes nowhere in `[narrow]` and `[wide]`: link it in the " +
+                    "prototype, or say `click: <screen>`, `click.outside: <where>`, " +
+                    "`click.missing` or `click.action`"
             )
         design.generated().violations.map { it.rule }.shouldContain(PenpotScreenRule.Navigation)
     }
@@ -48,7 +48,7 @@ internal class PenpotNavigationTest {
             .forEach { name ->
                 orders(Button(name), allowMissing = true)
                     .navigation()
-                    .filter { "has no link nor mark" in it }
+                    .filter { "goes nowhere" in it }
                     .shouldBeEmpty()
             }
     }
@@ -66,10 +66,7 @@ internal class PenpotNavigationTest {
     @Test
     fun `a mark of a click goes through a copy and its main alike 1`() {
         // On the copy, by its layer name
-        orders(Button("pay @action"))
-            .navigation()
-            .filter { "no link nor mark" in it }
-            .shouldBeEmpty()
+        orders(Button("pay @action")).navigation().filter { "goes nowhere" in it }.shouldBeEmpty()
         orders(Button("pay @navigate: Payments"))
             .generated()
             .links
@@ -98,8 +95,8 @@ internal class PenpotNavigationTest {
             .faults()
             .filter { "Paid" in it }
             .shouldContain(
-                "Orders [narrow]: `row › pay` has `@navigate: Payments`, which has `@state: Paid`, but the " +
-                    "screen `Payments` has the states `Failed`"
+                "Orders [narrow]: `row › pay` has `click: Payments`, which has " +
+                    "`screen.state: Paid`, but the screen `Payments` has the states `Failed`"
             )
     }
 
@@ -118,7 +115,7 @@ internal class PenpotNavigationTest {
             )
             .faults()
             .first { "Failed" in it }
-            .shouldContain("@navigate: Payments @state: Failed")
+            .shouldContain("click: Payments screen.state: Failed")
     }
 
     @Test
@@ -127,10 +124,10 @@ internal class PenpotNavigationTest {
         closed
             .navigation()
             .shouldContain(
-                "Orders: no click opens `Orders`: link a click to it in the prototype, or write " +
-                    "`@navigate: Orders` in the name of the layer that opens it. If the app opens it " +
-                    "from outside, mark its board as `Orders [wide] @entry`, and if it is a state of " +
-                    "another screen, as `Orders [wide] @state`"
+                "Orders: no click opens `Orders`: link a click to it in the prototype, or " +
+                    "say `click: Orders` in the layer that opens it. If the app opens it from " +
+                    "outside, say `screen.outside` in its board, and if it is a state of " +
+                    "another screen, `screen.state`"
             )
         orders(Button("pay @action"), entry = " @entry")
             .navigation()
@@ -152,9 +149,9 @@ internal class PenpotNavigationTest {
             .navigation()
             .filter { "Refunds" in it }
             .shouldContain(
-                "Refunds · Failed: it is a state of the screen `Refunds`, which no file of the design " +
-                    "has: rename its board after the name of its screen, or write the one that " +
-                    "it is a state of, as `@state: <screen>`"
+                "Refunds · Failed: it is a state of the screen `Refunds`, which no file of " +
+                    "the design has: rename its board after the name of its screen, or say the " +
+                    "one that it is a state of, as `screen.state: <screen>`"
             )
     }
 
@@ -170,7 +167,7 @@ internal class PenpotNavigationTest {
                 orders(Button(name), allowMissing = true)
                     .faults()
                     .filter {
-                        "pay`" in it && "@" in it
+                        "pay`" in it && "click" in it
                     }
                     .isNotEmpty()
                     .shouldBe(true)
@@ -181,8 +178,8 @@ internal class PenpotNavigationTest {
     fun `missing of a screen that exists says to use navigate 1`() {
         orders(Button("pay @missing: Payments"))
             .faults()
-            .first { "@missing: Payments" in it }
-            .shouldContain("@navigate: Payments")
+            .first { "click.missing: Payments" in it }
+            .shouldContain("click: Payments")
     }
 
     @Test
@@ -376,7 +373,7 @@ internal class PenpotNavigationTest {
                     )
                 )
                 .navigation()
-                .filter { "no link nor mark" in it }
+                .filter { "goes nowhere" in it }
         clicks(" @entry").size.shouldBe(1)
         // Only its navigation is drawn, and `pay` isn't part of it
         clicks(" @under-construction @entry").shouldBeEmpty()

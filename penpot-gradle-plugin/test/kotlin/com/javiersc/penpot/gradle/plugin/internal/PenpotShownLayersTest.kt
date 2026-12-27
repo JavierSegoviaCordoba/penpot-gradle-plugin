@@ -24,8 +24,9 @@ class PenpotShownLayersTest {
         mismatches(detail = "yes", isShown = true, lines = 2)
             .distinct()
             .shouldContainExactly(
-                "`alerts › title` is drawn on 2 lines, and it has 1 at most in `Lists / row`, so " +
-                    "the code cuts it: write less, or give the copy its lines, as `@lines: title = 2`"
+                "`alerts › title` is drawn on 2 lines, and it has 1 at most in `Lists / " +
+                    "row`, so the code cuts it: write less, or give more lines to that text of " +
+                    "the copy, as `room.lines: 2`"
             )
     }
 

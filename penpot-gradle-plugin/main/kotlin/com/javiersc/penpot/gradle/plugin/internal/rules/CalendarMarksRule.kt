@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** A `@calendar` is not clicked nor official, and has the layers of a calendar. */
 internal object CalendarMarksRule : PenpotComponentCheck {
@@ -15,7 +16,7 @@ internal object CalendarMarksRule : PenpotComponentCheck {
         subject.findings {
             val marks: PenpotMarks = subject.marks
             val view: PenpotCalendarView = marks.calendar ?: return@findings
-            val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
+            val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
             listOf(
                     PenpotMarks.Clickable to marks.clickable,
                     PenpotMarks.Material to marks.material,
@@ -24,7 +25,7 @@ internal object CalendarMarksRule : PenpotComponentCheck {
                 .forEach { (other, _) ->
                     violation(
                         PenpotComponentRule.Annotations,
-                        "it is `$mark` and `${PenpotMarks.mark(other)}`: keep `$mark`, as its " +
+                        "it is `$mark` and `${PenpotMarks.said(other)}`: keep `$mark`, as its " +
                             "days are clicked, not it",
                     )
                 }

@@ -191,8 +191,7 @@ internal fun PenpotVariantWriter.checkTextField() {
         codeCells = codeCells()
     } else if (valueLayer == null && placeholderLayer == null && passwordCopy == null) {
         val copy: String =
-            if (!isPassword) ""
-            else ", or put in it one copy of a component marked as `@text-field`"
+            if (!isPassword) "" else ", or put in it one copy of a component with `field`"
         textFieldProblem(
             "it has no text `$FieldValue`: name the text that is edited " +
                 "`$FieldValue`, and the one shown while it is empty " +
@@ -202,7 +201,7 @@ internal fun PenpotVariantWriter.checkTextField() {
 }
 
 internal fun PenpotVariantWriter.textFieldProblem(message: String) {
-    val mark: String = PenpotMarks.mark(PenpotMarks.TextField, writing.marks.textField?.value)
+    val mark: String = PenpotMarks.said(PenpotMarks.TextField, writing.marks.textField?.value)
     problem(PenpotComponentRule.Annotations, "it is a `$mark`, and $message")
 }
 

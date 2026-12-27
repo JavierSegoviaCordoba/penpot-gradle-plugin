@@ -21,7 +21,7 @@ internal fun PenpotComponentGenerator.computeOptionalLayer(
         return OptionalLayer.Nullable
     }
     target.marks.material?.let { material ->
-        val mark: String = PenpotMarks.mark(PenpotMarks.Material, material.officialName)
+        val mark: String = PenpotMarks.said(PenpotMarks.Material, material.officialName)
         return OptionalLayer.Required("`$mark` always draws it")
     }
     val fieldLayers: Set<String> =

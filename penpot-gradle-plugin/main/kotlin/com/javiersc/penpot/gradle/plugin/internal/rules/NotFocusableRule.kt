@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** The layer of each `@not-focusable` is a clicked board or a copy of a component. */
 internal object NotFocusableRule : PenpotComponentCheck {
@@ -26,16 +27,16 @@ internal object NotFocusableRule : PenpotComponentCheck {
                     when {
                         found.isEmpty() ->
                             "there is no layer `$name`: write the name of the layer that the focus " +
-                                "skips, or remove the line"
+                                "skips, or remove it"
                         !focusable ->
                             "the layer `$name` isn't a clicked board nor a copy of a component, so the focus " +
-                                "doesn't stop in it: remove the line"
+                                "doesn't stop in it: remove it"
                         else -> null
                     }
                 if (error != null) {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "${PenpotMarks.mark(PenpotMarks.NotFocusable, name)}: $error",
+                        "`${PenpotMarks.said(PenpotMarks.NotFocusable, name)}`: $error",
                     )
                 }
             }

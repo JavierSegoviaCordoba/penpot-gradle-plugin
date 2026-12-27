@@ -14,7 +14,7 @@ internal fun PenpotScreenWriter.rootCode(board: JsonObject): String {
     ) {
         problem(
             PenpotScreenRule.Layout,
-            "the board isn't a vertical flex layout: give it one, so its layers are placed by the layout, or a row with a `@${PenpotMarks.Navigation}` menu first and a column with the rest that fills the width",
+            "the board isn't a vertical flex layout: give it one, so its layers are placed by the layout, or a row with a menu that is `navigation` first and a column with the rest that fills the width",
         )
         board.objects("children").forEach(::checkUnplaced)
         return ""
@@ -24,7 +24,7 @@ internal fun PenpotScreenWriter.rootCode(board: JsonObject): String {
     if (isOverlay && hasYears(board)) {
         problem(
             PenpotScreenRule.Marks,
-            "an overlay has a board marked as `${written(PenpotMarks.Calendar, PenpotCalendarView.Year.value)}`, whose years scroll in a whole screen: draw one month in the overlay",
+            "an overlay has a board with `${written(PenpotMarks.Calendar, PenpotCalendarView.Year.value)}`, whose years scroll in a whole screen: draw one month in the overlay",
         )
         return ""
     }
@@ -296,7 +296,7 @@ internal fun PenpotScreenWriter.insets(board: JsonObject, bars: ScreenBars) {
             // Without it the content has the space of the bar as its padding
             boardProblem(
                 PenpotScreenRule.Layout,
-                "$names ${if (pinned.size > 1) "are" else "is"} pinned over the $edge of the content, which doesn't ${if (first) "start" else "end"} with a copy of a component marked with `@$BarInsetMark`: put one there, as high as the bar, so the board shows the content as the app",
+                "$names ${if (pinned.size > 1) "are" else "is"} pinned over the $edge of the content, which doesn't ${if (first) "start" else "end"} with a copy of a component with `systemBar: pinned`: put one there, as high as the bar, so the board shows the content as the app",
             )
             return
         }

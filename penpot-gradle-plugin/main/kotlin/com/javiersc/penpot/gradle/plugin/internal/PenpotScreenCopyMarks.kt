@@ -22,7 +22,7 @@ internal fun PenpotScreenWriter.keyModifiers(
     if (steps && (value == null || onValueChange == null)) {
         problem(
             PenpotScreenRule.Marks,
-            "$where steps its number with its keys, but its component has no `$FieldValueParameter` that it draws: mark a field with a `value` text as `@text-field`",
+            "$where steps its number with its keys, but its component has no `$FieldValueParameter` that it draws: say `field` in a component with a `value` text",
         )
         return emptyList()
     }
@@ -83,7 +83,7 @@ internal fun PenpotScreenWriter.copyMarks(
         }
         problem(
             PenpotScreenRule.Marks,
-            "$where has `$mark` in its name, but `$component` has no `$name` parameter: mark the component, or remove the mark from the copy",
+            "$where has `$mark`, but `$component` has no `$name` parameter: say it in the component, or take it out of the copy",
         )
         return false
     }
@@ -104,12 +104,12 @@ internal fun PenpotScreenWriter.copyMarks(
             mainField == null ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` isn't a text field: mark the component as `${written(PenpotMarks.TextField, null)}`, or remove the mark from the copy",
+                    "$where has `$mark`, but `$component` isn't a text field: say in the component `${written(PenpotMarks.TextField, null)}`, or take it out of the copy",
                 )
             mainField in fixed || ownField == PenpotTextField.Code ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` is `${written(PenpotMarks.TextField, mainField.value)}`, whose field a copy can't change: use a component marked as `$mark`, or remove the mark from the copy",
+                    "$where has `$mark`, but `$component` is `${written(PenpotMarks.TextField, mainField.value)}`, whose field a copy can't change: use a component with `$mark`, or take it out of the copy",
                 )
             else -> {
                 val wraps: Boolean = ownField == PenpotTextField.Multiline
@@ -134,12 +134,12 @@ internal fun PenpotScreenWriter.copyMarks(
             isButton && own.enter != PenpotEnter.Submit ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but it is a button: write `${written(PenpotMarks.Enter, PenpotEnter.Submit.value)}` for the button that Enter clicks, or remove it",
+                    "$where has `$mark`, but it is a button: say `${written(PenpotMarks.Enter, PenpotEnter.Submit.value)}` for the button that Enter clicks, or remove it",
                 )
             field == null && !isButton ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` isn't a text field nor a button: Enter is a key of a text field, so remove the mark from the copy",
+                    "$where has `$mark`, but `$component` isn't a text field nor a button: Enter is a key of a text field, so take it out of the copy",
                 )
         }
     }
@@ -148,7 +148,7 @@ internal fun PenpotScreenWriter.copyMarks(
     if (field == PenpotTextField.Multiline && enter != null && keyboardChanges) {
         problem(
             PenpotScreenRule.Marks,
-            "$where has `${written(PenpotMarks.Enter, enter.value)}` and its text has several lines, where Enter writes a new line: remove the mark from the copy",
+            "$where has `${written(PenpotMarks.Enter, enter.value)}` and its text has several lines, where Enter writes a new line: take it out of the copy",
         )
     }
     var slotEnter: PenpotEnter? = null
@@ -164,7 +164,7 @@ internal fun PenpotScreenWriter.copyMarks(
             !hasKeyboard && (keyboardChanges || submits) ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `${written(PenpotMarks.Enter, enter?.value)}`, but `$component` has no `$KeyboardOptionsParameter` parameter: mark its field as `${written(PenpotMarks.TextField, null)}`",
+                    "$where has `${written(PenpotMarks.Enter, enter?.value)}`, but `$component` has no `$KeyboardOptionsParameter` parameter: say in its field `${written(PenpotMarks.TextField, null)}`",
                 )
             else -> {
                 if (keyboardChanges) {
@@ -209,7 +209,7 @@ internal fun PenpotScreenWriter.copyMarks(
             main.clickable != null ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` is `${written(PenpotMarks.Clickable, main.clickable.value)}`, which a copy can't change: remove the mark from the copy",
+                    "$where has `$mark`, but `$component` is `${written(PenpotMarks.Clickable, main.clickable.value)}`, which a copy can't change: take it out of the copy",
                 )
             // A field with a link isn't written in: it opens the screen where it is
             mainField != null && own.clickable == null -> {
@@ -224,12 +224,12 @@ internal fun PenpotScreenWriter.copyMarks(
             mainField != null ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` is a text field, which isn't clicked whole: remove the mark from the copy",
+                    "$where has `$mark`, but `$component` is a text field, which isn't clicked whole: take it out of the copy",
                 )
             ownClick.isSelectable || ownClick.isToggleable ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but a copy can't draw the state of `$component`: mark the component as `$mark`, or the copy as `${written(PenpotMarks.Clickable, PenpotClickable.Button.value)}`",
+                    "$where has `$mark`, but a copy can't draw the state of `$component`: say `$mark` in the component, or in the copy `${written(PenpotMarks.Clickable, PenpotClickable.Button.value)}`",
                 )
             else -> {
                 val click: String = clickOf(node, path)
@@ -253,7 +253,7 @@ internal fun PenpotScreenWriter.copyMarks(
     }
     // The most lines of its texts
     for (lines: PenpotLines in own.maxLines) {
-        val mark: String = PenpotMarks.linesMark(lines.count, lines.layer)
+        val mark: String = PenpotMarks.saidLines(lines.count, lines.layer)
         val parameter: PenpotComponentParameter? =
             api.parameters
                 .filter { it.content == PenpotComponentParameter.Content.MaxLines }
@@ -265,7 +265,7 @@ internal fun PenpotScreenWriter.copyMarks(
         else
             problem(
                 PenpotScreenRule.Marks,
-                "$where has `$mark` in its name, but `$component` ${if (lines.layer == null) "has no text, or several ones: name it" else "draws no text `${lines.layer}`: write the name of one of its texts"}, as `${PenpotMarks.linesMark(lines.count, "title")}`, or remove the mark from the copy",
+                "$where has `$mark`, but `$component` ${if (lines.layer == null) "has no text, or several ones: name it" else "draws no text `${lines.layer}`: write the name of one of its texts"}, as `${PenpotMarks.saidLines(lines.count, "title")}`, or take it out of the copy",
             )
     }
     // Its field selects its text on focus
@@ -286,7 +286,7 @@ internal fun PenpotScreenWriter.copyMarks(
             else
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `${written(PenpotMarks.NotFocusable, layer)}` in its name, but `$component` has no copy `$layer` that the screen draws: mark the main of `$component` with it, or remove the mark from the copy",
+                    "$where has `${written(PenpotMarks.NotFocusable, layer)}`, but `$component` has no copy `$layer` that the screen draws: say it in the component, or take it out of the copy",
                 )
         }
     // What its keys do: the ones of its main are in its component
@@ -297,7 +297,7 @@ internal fun PenpotScreenWriter.copyMarks(
             field == null || field == PenpotTextField.Code ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but `$component` isn't a text field: the keys act while a field has the focus, so remove the mark from the copy",
+                    "$where has `$mark`, but `$component` isn't a text field: the keys act while a field has the focus, so take it out of the copy",
                 )
             enterKey != null && enter != null ->
                 problem(
@@ -316,7 +316,7 @@ internal fun PenpotScreenWriter.copyMarks(
         if (literal > 0) {
             problem(
                 PenpotScreenRule.Marks,
-                "$where has `${written(PenpotMarks.Focus, PenpotFocus.Start.value)}` in an item of a list, which has many copies: mark a copy out of the list",
+                "$where has `${written(PenpotMarks.Focus, PenpotFocus.Start.value)}` in an item of a list, which has many copies: say it in a copy out of the list",
             )
         } else {
             startFocus += where
@@ -334,12 +334,12 @@ internal fun PenpotScreenWriter.copyMarks(
             node.string("layoutItemHSizing") == "auto" ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but its width hugs its component, so it always fits: make it fill its parent or give it a sizing token",
+                    "$where has `$mark`, but its width hugs its component, so it always fits: make it fill its parent or give it a sizing token",
                 )
             outer != null ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name inside $outer, which scrolls horizontally too and gives it no width: scroll only one of them",
+                    "$where has `$mark` inside $outer, which scrolls horizontally too and gives it no width: scroll only one of them",
                 )
             else -> modifiers += horizontalScroll()
         }
@@ -354,7 +354,7 @@ internal fun PenpotScreenWriter.copyMarks(
             own.collapse != null ->
                 problem(
                     PenpotScreenRule.Marks,
-                    "$where has `$mark` in its name, but it isn't in a row with other layers, so its text always has room: put it in a row, or remove the mark",
+                    "$where has `$mark`, but it isn't in a row with other layers, so its text always has room: put it in a row, or remove it",
                 )
         }
     }
@@ -400,7 +400,7 @@ internal fun PenpotScreenWriter.keys(code: String): String {
                 val buttons: List<ScreenSubmitButton> = marked.ifEmpty { submitButtons }
                 boardProblem(
                     PenpotScreenRule.Marks,
-                    "$fields ${if (submitFields.size > 1) "have" else "has"} `$submit`, and the board has the buttons ${buttons.joinToString(" and ") { it.where }}: write `$submit` in the name of the one that Enter clicks only",
+                    "$fields ${if (submitFields.size > 1) "have" else "has"} `$submit`, and the board has the buttons ${buttons.joinToString(" and ") { it.where }}: say `$submit` in the one that Enter clicks only",
                 )
             }
         }
@@ -428,7 +428,7 @@ internal fun PenpotScreenWriter.keys(code: String): String {
 }
 
 internal fun PenpotScreenWriter.written(key: String, value: String?): String =
-    PenpotMarks.mark(key, value)
+    PenpotMarks.said(key, value)
 
 /** The main of the variant of a [copy], null without it in the library. */
 internal fun PenpotScreenWriter.mainOf(copy: JsonObject): JsonObject? =

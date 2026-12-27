@@ -42,23 +42,24 @@ internal object StringsFixture {
             "Status / chip" to button.copy(penpotName = "Status / chip", function = "Chip"),
         )
 
-    /** A copy of [component] named [name], whose main has [annotation], with the text [label]. */
+    /** A copy of [component] named [name], with the text [label], and what is said of it. */
     fun copy(
         name: String,
         label: String,
         component: String = "Actions / button",
-        annotation: String = "",
-        marks: String = "",
+        /** What its main says of the text. */
+        mainMarks: List<String> = emptyList(),
+        marks: List<String> = emptyList(),
     ): String =
         """
         {
           "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
-          "copy": {
-            "component": "$component", "group": "${component.substringBefore(" ")}",
-            "annotation": "$annotation"
-          },
-          "children": [{ "name": "label", "type": "text", "text": "$label" }]
+          "copy": { "component": "$component", "group": "${component.substringBefore(" ")}" },
+          "children": [{
+            "name": "label", "type": "text", "text": "$label",
+            "marks": [${marks.joinToString { "\"$it\"" }}],
+            "mainMarks": [${mainMarks.joinToString { "\"$it\"" }}]
+          }]
         }
         """
 
@@ -109,13 +110,12 @@ internal object StringsFixture {
     val PenpotGeneratedScreens.texts: Map<String, String>
         get() = strings.shouldNotBeNull().entries.associate { it.key to it.text }
 
-    /** A list of the [rows], whose name is marked as [marks]. */
-    fun list(vararg rows: String, marks: String = ""): String =
+    /** A list of the [rows]. */
+    fun list(vararg rows: String): String =
         """
         {
           "name": "rows[]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
           "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
           "children": [${rows.joinToString()}]
         }
         """

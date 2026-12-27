@@ -112,14 +112,14 @@ internal fun PenpotScreenWriter.scrollsHorizontally(
         vertical -> {
             problem(
                 PenpotScreenRule.Marks,
-                "`$name` is `$mark`, but it is a column: make it a row, or remove the mark",
+                "`$name` is `$mark`, but it is a column: make it a row, or remove it",
             )
             return false
         }
         wraps -> {
             problem(
                 PenpotScreenRule.Marks,
-                "`$name` is `$mark`, but it wraps its layers, which never go out of it: make it a row of one line, or remove the mark",
+                "`$name` is `$mark`, but it wraps its layers, which never go out of it: make it a row of one line, or remove it",
             )
             return false
         }

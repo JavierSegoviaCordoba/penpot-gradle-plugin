@@ -331,8 +331,8 @@ internal class PenpotRawValuesTest {
         said(cover(size = 80))
             .single()
             .shouldEndWith(
-                "without a token: apply a shadow token to it, or, if it is the glow of a picture, " +
-                    "write `@glow: reflection` in the name of the picture"
+                "without a token: apply a shadow token to it, or, if it is the glow of a " +
+                    "picture, say `effects.glow: reflection` in the picture"
             )
         // The color of a glow is the one of its picture
         said(cover(size = 80).replace("\"name\": \"photo\"", "\"name\": \"photo @glow: color\""))

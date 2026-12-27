@@ -253,9 +253,9 @@ internal fun PenpotVariantWriter.designLines(
                         lines,
                         "its main has a fixed height, which cuts it with an " +
                             "ellipsis: set the main to auto height, the copy to " +
-                            "the height of the main, or write `" +
-                            PenpotMarks.linesMark(most, shape.name.trim()) +
-                            "` in the name of the copy",
+                            "the height of the main, or say `" +
+                            PenpotMarks.saidLines(most, shape.name.trim()) +
+                            "` in that text of the copy",
                     )
             }
         else ->

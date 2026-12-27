@@ -2,7 +2,6 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShrink
-import com.javiersc.penpot.gradle.plugin.internal.string
 
 /** The marks that say the same as the room that Blueprint gives to a text. */
 internal class BlueprintRoomMarks(
@@ -32,8 +31,6 @@ internal class BlueprintRoomMarks(
                 edits
                     .annotationOfAll(place.layer.file, main)
                     .add(BlueprintMark(PenpotMarks.Collapse, name))
-            // The mark says the smallest size too, and nobody has said it in Blueprint
-            room.smallest == null && isShrunk(place.layer.file, main, name) -> Unit
             else -> {
                 val token: String? = room.smallest ?: smallest
                 if (token == null) {
@@ -43,29 +40,14 @@ internal class BlueprintRoomMarks(
                             "says the smallest size: add one",
                     )
                 } else {
-                    val annotations: BlueprintAnnotations =
-                        edits.annotationOfAll(place.layer.file, main)
-                    annotations.drop { mark -> shrinks(mark, name) }
-                    annotations.add(
-                        BlueprintMark(PenpotMarks.Shrink, PenpotShrink(name, token).value)
-                    )
+                    edits
+                        .annotationOfAll(place.layer.file, main)
+                        .add(BlueprintMark(PenpotMarks.Shrink, PenpotShrink(name, token).value))
                 }
             }
         }
         return lines
     }
-
-    /** If the annotation of [component], or of one of its variants, says that [text] shrinks. */
-    private fun isShrunk(file: BlueprintFile, component: String, text: String): Boolean =
-        file.components
-            .filterKeys { file.fullName(it) == file.fullName(component) }
-            .values
-            .any { variant ->
-                shrinks(variant.string("annotation"), text)
-            }
-
-    private fun shrinks(annotation: String?, text: String): Boolean =
-        PenpotMarks(annotation).shrinks.any { it.layer == text }
 
     /** The marks of the name of a copy, for the text [name] that it has in [place]. */
     fun ofCopied(

@@ -26,10 +26,10 @@ internal object LinesRule : PenpotComponentCheck {
             fun error(layer: String?): String? {
                 val written: String = names.joinToString(" or ") { "`$it`" }
                 return when {
-                    names.isEmpty() -> "it has no texts: remove the mark"
+                    names.isEmpty() -> "it has no texts: remove it"
                     layer == null && names.size > 1 ->
                         "it has several texts: say which one, as " +
-                            "`${PenpotMarks.linesMark(count = 2, names.first())}`, with $written"
+                            "`${PenpotMarks.saidLines(count = 2, names.first())}`, with $written"
                     layer != null && layer !in names -> "there is no text `$layer`: write $written"
                     else -> null
                 }
@@ -38,7 +38,7 @@ internal object LinesRule : PenpotComponentCheck {
                 error(lines.layer)?.let {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "the annotation has `${PenpotMarks.linesMark(lines.count, lines.layer)}`, " +
+                        "the component has `${PenpotMarks.saidLines(lines.count, lines.layer)}`, " +
                             "and $it",
                     )
                 }
@@ -47,7 +47,7 @@ internal object LinesRule : PenpotComponentCheck {
                 error(layer)?.let {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "a copy has `${PenpotMarks.linesMark(count = 2, layer)}` in its name, or " +
+                        "a copy has `${PenpotMarks.saidLines(count = 2, layer)}`, or " +
                             "another number of lines, and $it",
                     )
                 }

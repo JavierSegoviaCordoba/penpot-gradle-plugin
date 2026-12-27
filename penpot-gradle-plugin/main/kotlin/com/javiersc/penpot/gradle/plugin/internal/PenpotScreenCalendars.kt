@@ -250,7 +250,7 @@ internal fun PenpotScreenWriter.yearsCode(
         else
             layers.singleOrNull { it.child("copy") == null && it.isGrid() }
                 ?: return wrong(
-                    "it has no board with the 12 copies of a component marked as `$month`, or several ones: draw them in one that wraps them"
+                    "it has no board with the 12 copies of a component with `$month`, or several ones: draw them in one that wraps them"
                 )
     if (grid !== node && node.string("layoutFlexDir") != "column") {
         return wrong("it isn't a column: make it one, with the board of the months in it")

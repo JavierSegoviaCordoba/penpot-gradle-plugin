@@ -112,7 +112,7 @@ internal fun PenpotVariantWriter.isErrorText(shape: PenpotShape): Boolean =
  * a single photo, or with a drop shadow without a token.
  */
 internal fun PenpotVariantWriter.shadowsFromImage(root: Call): Call? {
-    val mark: String = PenpotMarks.mark(PenpotMarks.ShadowFromImage)
+    val mark: String = PenpotMarks.said(PenpotMarks.ShadowFromImage)
     val photos: List<Param> = params.filter {
         it.list == null && it.type.removeSuffix("?") == "Painter"
     }
@@ -122,11 +122,11 @@ internal fun PenpotVariantWriter.shadowsFromImage(root: Call): Call? {
                 problem(
                     PenpotComponentRule.Annotations,
                     if (photos.isEmpty()) {
-                        "the annotation has `$mark`, and the component has no photo " +
+                        "the component has `$mark`, and it has no photo " +
                             "nor copy of an image to take the color of its shadows " +
-                            "and glows from: add one, or remove the mark"
+                            "and glows from: add one, or remove it"
                     } else {
-                        "the annotation has `$mark`, and the component has the " +
+                        "the component has `$mark`, and it has the " +
                             "photos ${photos.joinToString(" and ") { "`${it.name}`" }}: " +
                             "keep one, to take the color of its shadows and glows from"
                     },

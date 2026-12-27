@@ -6,23 +6,23 @@ Read it before linking screens, and before saying that the generated app moves a
 
 **Every click has one answer, and the design says it.** The generator does not guess it, and it does not take a click without an answer as a doubt: a build that skips them has buttons that do nothing, and nobody sees them.
 
-| The click… | In Blueprint, `penpot-cli blueprint click "Shop/App" <layer> …` | Without Blueprint, in the name of the layer |
-|---|---|---|
-| goes to a screen | a link of the prototype, or `--screen Payments` | the same link, or `pay @navigate: Payments` |
-| goes to a screen in one of its states | a link or `--screen` to the board of that state | the same link, or `retry @navigate: Payments @state: Failed` |
-| leaves the app and comes back | `--outside "Help center" --back Orders` | `help @external: Help center`, and a link to the screen it comes back to |
-| leaves the app for good | `--outside "Terms"`; it is only reported | `terms @external: Terms` |
-| opens a web | `--link https://example.com` | `site @action: opens https://example.com` |
-| goes to a screen that is not drawn yet | `--missing Refunds` | `refund @missing: Refunds`, or `@missing` |
-| does something that is not a screen (it closes, sends, copies…) | `--action "Copies the code"`; the words go to the code as its documentation | `copy @action: copies the code`. Never on the root of a component: write it where the button is used |
+| The click… | `penpot-cli blueprint click "Shop/App" <layer> …` |
+|---|---|
+| goes to a screen | a link of the prototype, or `--screen Payments` |
+| goes to a screen in one of its states | a link or `--screen` to the board of that state |
+| leaves the app and comes back | `--outside "Help center" --back Orders` |
+| leaves the app for good | `--outside "Terms"`; it is only reported |
+| opens a web | `--link https://example.com` |
+| goes to a screen that is not drawn yet | `--missing Refunds` |
+| does something that is not a screen (it closes, sends, copies…) | `--action "Copies the code"`; the words go to the code as its documentation. Never on the root of a component: say it where the button is used |
 
 What a board is:
 
-| Board | In Blueprint | Without Blueprint, after its width |
-|---|---|---|
-| A screen or overlay that the app opens from outside (start, deep link, a push) | `outside` of its `screen`: *Opened from outside*, and by what | `Orders [wide] @entry`, or `@entry: <text>` |
-| A state of a screen | `penpot-cli blueprint state "Shop/App" "Payments failed" Failed --of Payments` | `Payments · Failed [wide] @state`: its screen is the name without the last ` · X`, or `@state: <screen>` |
-| Not a screen: icons, notes | `penpot-cli blueprint set "Shop/App" "Icons" screen null` | A name without `[wide]` nor `[narrow]` |
+| Board | In Blueprint |
+|---|---|
+| A screen or overlay that the app opens from outside (start, deep link, a push) | `outside` of its `screen`: *Opened from outside*, and by what |
+| A state of a screen | `penpot-cli blueprint state "Shop/App" "Payments failed" Failed --of Payments` |
+| Not a screen: icons, notes | `penpot-cli blueprint set "Shop/App" "Icons" screen null` |
 
 Rules:
 
@@ -39,19 +39,19 @@ Rules:
 
 ### What the build says
 
-Its messages name the marks, also in a design with Blueprint: the table above says what each one is there.
+Its messages name the parts of Blueprint: `click.action` is a click that is an action, and `screen.state` the state of a board.
 
-Faults (with `strict()`, and in every release build, they fail it; without it they are warnings): a click without an answer, or that Blueprint has as `undecided` and has no link; a click to a board that is not a screen; a link or `@navigate` to a screen that does not exist; `@state: X` on a screen that has no `X`; `@navigate` with the name of a state board; a screen that no click opens and has no `@entry`; a `@state` board whose screen does not exist; a state that lost a link of its screen; marks that contradict each other (`@action` with a link, `@missing` with a link…); `@missing: X` when `X` exists (use `@navigate`).
+Faults (with `strict()`, and in every release build, they fail it; without it they are warnings): a click without an answer, or that Blueprint has as `undecided` and has no link; a click to a board that is not a screen; a link to a screen that does not exist, or to a state that its screen does not have; a screen that no click opens and nothing outside does; a state whose screen does not exist; a state that lost a link of its screen; a click that does two things, as an action with a link; a click to a screen *not drawn yet* that is already drawn.
 
-Only reported: `@external` without return, and the states that no click opens. Screens still missing are in the report, each once with the clicks that ask for them. While the design is not finished, `screens { allowsMissing() }` or `-Ppenpot.allowMissing=true` makes `@missing` only a line in the report; it never lets anything else pass.
+Only reported: the clicks that leave the app without return, and the states that no click opens. Screens still missing are in the report, each once with the clicks that ask for them. While the design is not finished, `screens { allowsMissing() }` or `-Ppenpot.allowMissing=true` makes them only a line in the report; it never lets anything else pass.
 
 ### Check
 
-- [ ] Every click of every screen, in both widths, has an answer. The report says `0` clicks without a link nor mark, and `penpot-cli fixes "Shop/App" --from blueprint` no *Clicks that do nothing*.
+- [ ] Every click of every screen, in both widths, has an answer. The report says `0` clicks that go nowhere, and `penpot-cli fixes "Shop/App" --from blueprint` no *Clicks that do nothing*.
 - [ ] Every screen is opened by a click, or is a state, or says what opens it from outside.
 - [ ] The report of missing screens is read, and each one is either drawn or planned.
 
-*Example: the list of an `Orders` screen has five rows. Four have a link to `Payments`; the fifth, a refund, was left without. The generator does not deduce that it goes to `Payments` as its sisters do: it fails with `` `rows › item` has no link nor mark `` and the fifth says that it goes to a screen that is not drawn yet, `Refunds`.*
+*Example: the list of an `Orders` screen has five rows. Four have a link to `Payments`; the fifth, a refund, was left without. The generator does not deduce that it goes to `Payments` as its sisters do: it fails with `` `rows › item` goes nowhere `` and the fifth says that it goes to a screen that is not drawn yet, `Refunds`.*
 
 ## Motion: the default needs nothing said
 

@@ -4,6 +4,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawnComponent
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** An icon or an image can only be skipped: it has no click nor text. */
 internal object DrawingMarksRule : PenpotRule<PenpotDrawnComponent, PenpotComponentViolation> {
@@ -18,10 +19,10 @@ internal object DrawingMarksRule : PenpotRule<PenpotDrawnComponent, PenpotCompon
                 .distinct()
                 .map { mark ->
                     if (mark == PenpotMarks.mark(PenpotMarks.Codegen, "skip")) {
-                        "the annotation of some variants has `$mark`: add it to every variant, or " +
+                        "only some variants have `${PenpotMarks.said(mark)}`: add it to every variant, or " +
                             "remove it"
                     } else {
-                        "the annotation has `$mark`, which is for a component that isn't an icon " +
+                        "the component has `${PenpotMarks.said(mark)}`, which is for a component that isn't an icon " +
                             "nor an image: remove it"
                     }
                 }

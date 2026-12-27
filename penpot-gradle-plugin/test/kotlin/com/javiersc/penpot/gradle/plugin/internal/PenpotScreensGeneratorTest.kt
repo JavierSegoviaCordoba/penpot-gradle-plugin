@@ -421,7 +421,9 @@ internal class PenpotScreensGeneratorTest {
             .map { it.message }
             .distinct()
             .shouldContainExactly(
-                "`bar › title` has a link to `Settings`, but it isn't a click of a copy, so it goes nowhere: mark the layer with `@clickable` in its component, or remove the link"
+                "`bar › title` has a link to `Settings`, but it isn't a click of a copy, so " +
+                    "it goes nowhere: say `click` in the layer of its component, or remove the " +
+                    "link"
             )
     }
 
@@ -477,18 +479,18 @@ internal class PenpotScreensGeneratorTest {
         generated("row", "")
             .violations
             .map { it.message }
-            .any { "no link nor mark" in it }
+            .any { "goes nowhere" in it }
             .shouldBe(true)
         // The one that isn't needs none, and its callback is null
         with(generated("static", "")) {
-            violations.filter { "no link nor mark" in it.message }.shouldBe(emptyList())
+            violations.filter { "goes nowhere" in it.message }.shouldBe(emptyList())
             samples().shouldNotContain("onClick = {}")
         }
         // A link on it would do nothing
         generated("static", navigate("Settings"))
             .violations
             .map { it.message }
-            .any { "isn't clicked" in it && "`@clickable`" in it }
+            .any { "isn't clicked" in it && "`click`" in it }
             .shouldBe(true)
     }
 
@@ -1345,7 +1347,7 @@ internal class PenpotScreensGeneratorTest {
             .map { it.message }
             .distinct()
             .single()
-            .shouldContain("`cover` is `@glow: reflection`, and it has no drop shadow")
+            .shouldContain("`cover` is `effects.glow: reflection`, and it has no drop shadow")
     }
 
     @Test
@@ -1586,8 +1588,9 @@ internal class PenpotScreensGeneratorTest {
         val marked = """"marks": ["@scroll: horizontal"],"""
         violations(chips("""$marked "layoutItemHSizing": "auto", "width": 384,"""))
             .shouldContainExactly(
-                "Home [narrow]: `chips` is `@scroll: horizontal`, but its width hugs its layers, " +
-                    "so they always fit: make it fill its parent or give it a sizing token"
+                "Home [narrow]: `chips` is `scroll: horizontal`, but its width hugs its " +
+                    "layers, so they always fit: make it fill its parent or give it a sizing " +
+                    "token"
             )
         violations(
                 chips(
@@ -1595,8 +1598,8 @@ internal class PenpotScreensGeneratorTest {
                 )
             )
             .shouldContainExactly(
-                "Home [narrow]: `chips` is `@scroll: horizontal`, but it is a column: make it a " +
-                    "row, or remove the mark"
+                "Home [narrow]: `chips` is `scroll: horizontal`, but it is a column: make " +
+                    "it a row, or remove it"
             )
         violations(
                 chips(
@@ -1620,12 +1623,12 @@ internal class PenpotScreensGeneratorTest {
                 )
             )
             .shouldContainExactly(
-                "Home [narrow]: `tags` is `@scroll: horizontal` inside `chips`, which scrolls " +
-                    "horizontally too and gives it no width: scroll only one of them"
+                "Home [narrow]: `tags` is `scroll: horizontal` inside `chips`, which " +
+                    "scrolls horizontally too and gives it no width: scroll only one of them"
             )
         violations(chips(""""marks": ["@clickable"], "layoutItemHSizing": "fill", "width": 384,"""))
             .single()
-            .shouldContain("`chips`: the name of the board has `@clickable`")
+            .shouldContain("`chips`: the board has `click`")
     }
 
     @Test
@@ -1656,8 +1659,8 @@ internal class PenpotScreensGeneratorTest {
             .drawingViolations
             .map { it.toString() }
             .shouldContain(
-                "Home [narrow]: `save` has `@scroll: horizontal` in its name, but its width hugs " +
-                    "its component, so it always fits: make it fill its parent or give it a sizing " +
+                "Home [narrow]: `save` has `scroll: horizontal`, but its width hugs its " +
+                    "component, so it always fits: make it fill its parent or give it a sizing " +
                     "token"
             )
     }
@@ -1781,7 +1784,9 @@ internal class PenpotScreensGeneratorTest {
             .map { it.message }
             .distinct()
             .shouldContainExactly(
-                "`header` is pinned over the top of the content, which doesn't start with a copy of a component marked with `@bar-inset`: put one there, as high as the bar, so the board shows the content as the app"
+                "`header` is pinned over the top of the content, which doesn't start with a " +
+                    "copy of a component with `systemBar: pinned`: put one there, as high as " +
+                    "the bar, so the board shows the content as the app"
             )
     }
 
@@ -2186,7 +2191,7 @@ internal class PenpotScreensGeneratorTest {
             .drawingViolations
             .first()
             .message
-            .shouldContain("a row with a `@navigation` menu first")
+            .shouldContain("a row with a menu that is `navigation` first")
     }
 
     @Test
@@ -2776,19 +2781,19 @@ internal class PenpotScreensGeneratorTest {
         }
         generated(item("About", "marked"), item("Help", "marked"))
             .violations
-            .filter { it.rule == PenpotScreenRule.Navigation && "no link nor mark" in it.message }
+            .filter { it.rule == PenpotScreenRule.Navigation && "goes nowhere" in it.message }
             .shouldBe(emptyList())
         generated(item("About", "marked"), item("Help", "plain"))
             .violations
             .map { it.message }
-            .filter { "no link nor mark" in it }
+            .filter { "goes nowhere" in it }
             .also { it.size.shouldBe(1) }
             .single()
             .shouldContain("each item has its own")
         // A choice only changes the screen where it is
         fun unanswered(mark: String): Int =
             generated(item("About", "plain"), item("Help", "plain"), mark = mark).violations.count {
-                "no link nor mark" in it.message
+                "goes nowhere" in it.message
             }
         listOf("@clickable: radio", "@clickable: checkbox", "@clickable: switch")
             .map(::unanswered)
@@ -2803,7 +2808,7 @@ internal class PenpotScreensGeneratorTest {
             .shouldBe(1)
         generated(item("About", "marked"), item("Help", "plain"), mark = tab)
             .violations
-            .count { "no link nor mark" in it.message }
+            .count { "goes nowhere" in it.message }
             .shouldBe(1)
     }
 

@@ -25,14 +25,16 @@ internal fun PenpotGeneratedComponents.textReport(): String = buildString {
         appendLine()
     }
     if (skipped.isNotEmpty()) {
-        appendLine("Skipped by annotation (`@codegen: skip`): ${skipped.size}")
+        appendLine(
+            "Not generated, as Penpot Blueprint says that they are `custom`: ${skipped.size}"
+        )
         skipped.forEach { appendLine("- $it") }
         appendLine()
     }
     if (custom.isNotEmpty()) {
-        appendLine("Written by hand, by the mark of their annotation: ${custom.size}")
+        appendLine("Written by hand, by the name of their `custom`: ${custom.size}")
         custom.forEach { (component, mark) ->
-            appendLine("- $component: `${PenpotMarks.mark(mark)}`")
+            appendLine("- $component: `${PenpotMarks.said(mark)}`")
         }
         appendLine()
     }

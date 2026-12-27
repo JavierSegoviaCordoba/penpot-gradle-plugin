@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotItemClick
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** Every item of a list has one answer: a link or a mark. */
 internal object ItemClickRule : PenpotRule<PenpotItemClickSubject, PenpotScreenViolation> {
@@ -18,12 +19,12 @@ internal object ItemClickRule : PenpotRule<PenpotItemClickSubject, PenpotScreenV
         val message: String =
             when {
                 marker == null && !click.marked && !click.hasLink ->
-                    "has no link nor mark: each item has its own, so link it in the prototype, " +
-                        "or write in its name " +
-                        "`${PenpotMarks.mark(PenpotMarks.Navigate, "<screen>")}`, " +
-                        "`${PenpotMarks.mark(PenpotMarks.External, "<where>")}`, " +
-                        "`${PenpotMarks.mark(PenpotMarks.Missing)}` or " +
-                        "`${PenpotMarks.mark(PenpotMarks.Action)}`"
+                    "goes nowhere: each item has its own, so link it in the prototype, " +
+                        "or say " +
+                        "`${PenpotMarks.said(PenpotMarks.Navigate, "<screen>")}`, " +
+                        "`${PenpotMarks.said(PenpotMarks.External, "<where>")}`, " +
+                        "`${PenpotMarks.said(PenpotMarks.Missing)}` or " +
+                        "`${PenpotMarks.said(PenpotMarks.Action)}`"
                 marker != null && marker.kind != PenpotClickKind.External && click.hasLink ->
                     "has $marker and a link: a click does one thing, so keep one"
                 else -> return emptyList()

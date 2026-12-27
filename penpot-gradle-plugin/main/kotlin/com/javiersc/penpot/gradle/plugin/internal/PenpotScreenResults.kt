@@ -8,7 +8,7 @@ internal enum class PenpotScreenRule(val description: String) {
     Tokens("values must be bound to tokens of the design system"),
     Copies("copies are of a component of the library, with its last changes"),
     Overrides("copies can't override the style of their component"),
-    Marks("the marks of a name are valid, and what they say can be generated"),
+    Marks("what Penpot Blueprint says of a layer can be generated"),
     Links("the links of the prototype go to a screen, the same in every width"),
     Navigation("every click goes to a screen or says why not, and every screen can be opened"),
     Texts("a text is fixed or data, and the same one in every place of its key"),

@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** The layer of each `@not-clickable` is a copy of a clickable component. */
 internal object NotClickableRule : PenpotComponentCheck {
@@ -14,7 +15,7 @@ internal object NotClickableRule : PenpotComponentCheck {
     override fun check(subject: PenpotComponentSubject): List<PenpotComponentViolation> =
         subject.findings {
             subject.marks.notClickable.forEach { name ->
-                val mark: String = PenpotMarks.mark(PenpotMarks.NotClickable, name)
+                val mark: String = PenpotMarks.said(PenpotMarks.NotClickable, name)
                 fun layers(shape: PenpotShape, inList: Boolean): List<Pair<PenpotShape, Boolean>> =
                     shape.children.flatMap { child ->
                         val isItem: Boolean = inList || shape.name.trim().endsWith(ListMark)
@@ -29,22 +30,22 @@ internal object NotClickableRule : PenpotComponentCheck {
                     when {
                         found.isEmpty() ->
                             "there is no layer `$name`: write the name of the copy that isn't clicked, " +
-                                "or remove the line"
+                                "or remove it"
                         target == null ->
                             "the layer `$name` isn't a copy of a component, so it isn't clicked: remove " +
-                                "the line"
+                                "it"
                         subject.componentsByName[target.component]?.marks?.clickable == null ->
-                            "the copy `$name` is of `${target.component}`, which isn't `@clickable`: " +
-                                "remove the line"
+                            "the copy `$name` is of `${target.component}`, which isn't clicked: " +
+                                "remove it"
                         found.any { it.second } ->
-                            "the copy `$name` is an item of a list, which the caller draws: remove the " +
-                                "line"
+                            "the copy `$name` is an item of a list, which the caller draws: remove " +
+                                "it"
                         else -> null
                     }
                 if (error != null) {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "the annotation has `$mark`, and $error",
+                        "the component has `$mark`, and $error",
                     )
                 }
             }

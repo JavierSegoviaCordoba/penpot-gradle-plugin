@@ -37,6 +37,9 @@ internal class BlueprintLayer(val file: BlueprintFile, val id: String, val json:
 
     val name: String = json.string("name").orEmpty()
 
+    /** The name that the generation reads: an `@` in it says nothing. */
+    val plainName: String = name.plain()
+
     val type: String = json.string("type").orEmpty()
 
     val isText: Boolean = type == "text"
@@ -108,6 +111,4 @@ internal class BlueprintFile(val id: String, val json: JsonObject) {
 
     /** What Blueprint has saved in the file, by key. */
     val data: Map<String, String> = BlueprintData.of(content)
-
-    val hasBlueprint: Boolean = data.isNotEmpty() || layers.values.any { it.data.isNotEmpty() }
 }

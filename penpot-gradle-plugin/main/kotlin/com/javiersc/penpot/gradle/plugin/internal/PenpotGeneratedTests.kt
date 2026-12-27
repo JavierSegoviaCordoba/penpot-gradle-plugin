@@ -177,7 +177,7 @@ internal data class PenpotGeneratedTests(
                 scaled.forEach {
                     skipped +=
                         "`${it.component}` (${it.label}): it is only a smaller drawing, as its " +
-                            "`@scaled` says"
+                            "`responsive` says"
                 }
                 val states: List<PenpotTestState> =
                     (all - scaled).let { if (reduce) PenpotTestStates.eachValue(it) else it }

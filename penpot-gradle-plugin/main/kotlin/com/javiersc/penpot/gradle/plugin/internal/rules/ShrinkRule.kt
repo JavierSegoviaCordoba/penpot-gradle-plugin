@@ -7,6 +7,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
 import com.javiersc.penpot.gradle.plugin.internal.designNumber
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** The text of each `@shrink` is one of the component, and its smallest size is smaller. */
 internal object ShrinkRule : PenpotComponentCheck {
@@ -37,7 +38,7 @@ internal object ShrinkRule : PenpotComponentCheck {
                                     }
                         shrink.layer.lowercase() in edited ->
                             "`${shrink.layer}` is the text of a field, which keeps its size: " +
-                                "remove the mark"
+                                "remove it"
                         size == null ->
                             "`${shrink.token}` isn't a typography token of the file: write one " +
                                 "whose size is the smallest one of the text"
@@ -49,8 +50,8 @@ internal object ShrinkRule : PenpotComponentCheck {
                 if (error != null) {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "the annotation has " +
-                            "`${PenpotMarks.mark(PenpotMarks.Shrink, shrink.value)}`, and $error",
+                        "the component has " +
+                            "`${PenpotMarks.said(PenpotMarks.Shrink, shrink.value)}`, and $error",
                     )
                 }
             }

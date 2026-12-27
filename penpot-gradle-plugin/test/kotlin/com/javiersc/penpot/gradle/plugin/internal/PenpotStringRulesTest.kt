@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-/** Which texts of the screens are strings, with the marks `@data`, `@string` and `@plural`. */
+/** Which texts of the screens are strings, and which ones are data. */
 internal class PenpotStringRulesTest {
 
     private fun json(json: String): JsonObject = Json.parseToJsonElement(json) as JsonObject
@@ -27,18 +27,13 @@ internal class PenpotStringRulesTest {
         """{"name": "$name", "type": "text", "marks": [${marks(marks.toList())}],
             "mainMarks": [${marks(mainMarks)}]}"""
 
-    private fun board(name: String, vararg layers: String, marks: List<String> = emptyList()) =
-        """{"name": "$name", "type": "frame", "marks": [${marks(marks)}],
+    private fun board(name: String, vararg layers: String): String =
+        """{"name": "$name", "type": "frame",
             "children": [${layers.joinToString()}]}"""
 
-    /** A copy of `Cards / trip`, whose main has [annotation], with its name marked as [marks]. */
-    private fun trip(
-        vararg marks: String,
-        annotation: String = "",
-        texts: List<String> = listOf(text("title"), text("meta")),
-    ): String =
-        """{"name": "trip", "type": "frame", "marks": [${marks(marks.toList())}],
-            "copy": {"component": "Cards / trip", "annotation": "$annotation"},
+    /** A copy of `Cards / trip` with the [texts]. */
+    private fun trip(vararg texts: String): String =
+        """{"name": "trip", "type": "frame", "copy": {"component": "Cards / trip"},
             "children": [${texts.joinToString()}]}"""
 
     /** The rules of the texts of a board of a screen with the [layers], by name. */
@@ -46,18 +41,9 @@ internal class PenpotStringRulesTest {
         vararg layers: String,
         problems: MutableList<String>? = null,
     ): Map<String, PenpotTextRule> {
-        val rules =
-            PenpotStringRules(
-                mains =
-                    mapOf(
-                        "Cards / trip" to
-                            listOf(json(trip()), json(trip(texts = listOf(text("badge")))))
-                    ),
-                customMarks = emptySet(),
-            )
+        val rules = PenpotStringRules()
         val found: MutableList<String> = mutableListOf()
-        val marked: JsonObject =
-            rules.marked(json(board("Trips [wide]", *layers)), isMain = false, found::add)
+        val marked: JsonObject = rules.marked(json(board("Trips [wide]", *layers)), found::add)
         if (problems == null) found.shouldBeEmpty() else problems += found
         fun texts(layer: JsonObject): List<JsonObject> =
             if (layer.string("type") == "text") listOf(layer)
@@ -73,7 +59,7 @@ internal class PenpotStringRulesTest {
         role: PenpotTextRole = PenpotTextRole.Text,
     ): PenpotTextSource = shouldNotBeNull().source(text, role)
 
-    // region without marks
+    // region what nobody has said
 
     @Test
     fun `words are strings and values are data 1`() {
@@ -137,15 +123,15 @@ internal class PenpotStringRulesTest {
 
     // endregion
 
-    // region marks
+    // region what is said
 
     @Test
-    fun `the marks of a text correct it both ways 1`() {
+    fun `what is said of a text corrects it both ways 1`() {
         rules(text("title", "@data"))["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
         val inList: Map<String, PenpotTextRule> =
             rules(board("rows[]", text("title", "@string"), text("meta")))
         inList["title"].of("Language").shouldBe(PenpotTextSource.Fixed)
-        // The mark names the text, so its number doesn't matter
+        // It is said of that text, so its number doesn't matter
         inList["title"].of("Top 10 trips").shouldBe(PenpotTextSource.Fixed)
         inList["meta"].of("English").shouldBe(PenpotTextSource.Data)
         rules(text("status", "@data", "@string"))["status"]
@@ -154,90 +140,41 @@ internal class PenpotStringRulesTest {
     }
 
     @Test
-    fun `the mark of a board is of its texts, but not of the values 1`() {
-        val rules: Map<String, PenpotTextRule> =
-            rules(board("rows[]", text("title"), text("total"), marks = listOf("@string")))
-        rules["title"].of("Language").shouldBe(PenpotTextSource.Fixed)
-        rules["total"].of("1,250.00 €").shouldBe(PenpotTextSource.Data)
-        // Nor of the numbers inside a text, which would be part of the string
-        rules["title"].of("Suppliers (3)").shouldBe(PenpotTextSource.Undecided)
-        rules(trip(annotation = "@data\\n@string"))["title"]
-            .of("2 to check")
-            .shouldBe(PenpotTextSource.Undecided)
-        rules(board("header", text("title"), marks = listOf("@data")))["title"]
-            .of("Lisbon")
-            .shouldBe(PenpotTextSource.Data)
-    }
-
-    @Test
-    fun `the annotation of a main marks the texts of its copies 1`() {
-        val all: Map<String, PenpotTextRule> = rules(trip(annotation = "A trip.\\n@data"))
+    fun `what a main says of a text is also of its copies 1`() {
+        val all: Map<String, PenpotTextRule> =
+            rules(trip(text("title", mainMarks = listOf("@data")), text("meta")))
         all["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
         all["title"]?.markedMain.shouldBe("Cards / trip")
-        val one: Map<String, PenpotTextRule> = rules(trip(annotation = "@data: title"))
-        one["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
-        one["meta"].of("Leaves soon").shouldBe(PenpotTextSource.Fixed)
-        one["meta"]?.isMarked.shouldBe(false)
-        // A text that only another variant has is known too
-        rules(trip(annotation = "@data: badge"))["title"]?.isMarked.shouldBe(false)
+        all["meta"].of("Leaves soon").shouldBe(PenpotTextSource.Fixed)
+        all["meta"]?.isMarked.shouldBe(false)
     }
 
     @Test
-    fun `the nearest mark wins, first the ones of the screen 1`() {
-        // The copy over its main
-        rules(trip("@string", annotation = "@data"))["title"]
-            .of("Your trips")
-            .shouldBe(PenpotTextSource.Fixed)
-        rules(trip("@string: title", annotation = "@data")).let {
-            it["title"].of("Your trips").shouldBe(PenpotTextSource.Fixed)
-            it["meta"].of("Two weeks").shouldBe(PenpotTextSource.Data)
-        }
-        // The name of a text over the copy, and a board over the main
-        val renamed: String = trip("@string", texts = listOf(text("title", "@data"), text("meta")))
-        rules(renamed)["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
-        rules(board("list", trip(annotation = "@data"), marks = listOf("@string")))["title"]
-            .of("Your trips")
-            .shouldBe(PenpotTextSource.Fixed)
-        // The name of a text in its main over the annotation of the main
-        val inMain: List<String> = listOf(text("title", mainMarks = listOf("@string")))
-        rules(trip(annotation = "@data", texts = inMain))["title"]
-            .of("Your trips")
-            .shouldBe(PenpotTextSource.Fixed)
+    fun `what a copy says goes before what its main says 1`() {
+        val title: PenpotTextRule? =
+            rules(trip(text("title", "@string", mainMarks = listOf("@data"))))["title"]
+        title.of("Your trips").shouldBe(PenpotTextSource.Fixed)
+        title?.markedMain.shouldBeNull()
     }
 
     @Test
-    fun `a mark gives a key or the data of a text 1`() {
+    fun `a text has its key or its data 1`() {
         rules(text("title", "@string: payments.record"))["title"]?.key.shouldBe("payments_record")
-        rules(trip("@string: title = trips.first"))["title"]?.key.shouldBe("trips_first")
-        rules(trip("@string: title = {city} soon")).let {
-            it["title"]?.form.shouldBe(PenpotStringForm(null, "{city} soon"))
-            it["meta"]?.form.shouldBeNull()
-        }
+        rules(text("title", "@string: {city} soon"))["title"]
+            ?.form
+            .shouldBe(PenpotStringForm(null, "{city} soon"))
         rules(text("seats", "@plural: {count} seat | {count} seats"))["seats"]
             ?.form
             .shouldBe(PenpotStringForm("{count} seat", "{count} seats"))
     }
 
     @Test
-    fun `a mark that isn't valid is a problem 1`() {
-        problems(trip("@data: name"))
-            .single()
-            .shouldBe(
-                "`trip` has `@data: name`, but it has no text with that name: its texts are `badge`, `meta`, `title`"
-            )
-        problems(trip("@string: trips.first"))
-            .single()
-            .shouldBe(
-                "`trip` has `@string: trips.first`, but it has 2 texts: write which one, as `@string: meta = trips.first`"
-            )
+    fun `a key or data that isn't valid is a problem 1`() {
         problems(text("title", "@string: Payments record")).single().shouldContain("isn't a key")
         problems(text("title", "@string: {a}{b}")).single().shouldContain("isn't valid")
         problems(text("title", "@plural: a seat | many seats"))
             .single()
             .shouldContain("whose quantity isn't valid: name it, as `{count} seat | {count} seats`")
-        problems(trip(annotation = "@data: name"))
-            .single()
-            .shouldContain("the annotation of `Cards / trip` has `@data: name`")
     }
 
     // endregion

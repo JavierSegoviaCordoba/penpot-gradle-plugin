@@ -41,7 +41,7 @@ internal fun PenpotGeneratedScreens.textReport(): String = buildString {
     appendLine("Links: ${links.size}")
     links.forEach { appendLine("  - $it") }
     appendLine()
-    appendLine("Clicks without a link nor mark: ${unlinked.size}")
+    appendLine("Clicks that nobody has decided: ${unlinked.size}")
     unlinked.forEach { appendLine("  - $it") }
     appendLine()
     appendLine("Missing screens, which clicks say aren't drawn yet: ${missing.size}")
@@ -54,7 +54,7 @@ internal fun PenpotGeneratedScreens.textReport(): String = buildString {
     leaving.forEach { appendLine("  - $it") }
     appendLine()
     appendLine(
-        "Groups of tabs where none has a link nor a mark, taken as options of the same screen: ${tabChoices.size}"
+        "Groups of tabs where none has a link nor a `click`, taken as options of the same screen: ${tabChoices.size}"
     )
     tabChoices.forEach { appendLine("  - $it") }
     appendLine()
@@ -68,27 +68,27 @@ private fun StringBuilder.appendStrings(strings: PenpotGeneratedStrings) {
     appendLine("Strings: ${strings.entries.size}")
     appendLine()
     appendLine(
-        "Texts with words and a number or a quote, which are parameters until a mark says if they are data, with `@data`, or strings, with `@string` or `@plural`: ${strings.undecided.size}"
+        "Texts with words and a number or a quote, which are parameters until their `text` says if they are data or fixed: ${strings.undecided.size}"
     )
     strings.undecided.forEach { appendLine("  - $it") }
     appendLine()
     appendLine(
-        "Layers with many texts, which are strings: if they are data, as names, mark them with `@data` in their mains, and if not with `@string`, and they leave this list: ${strings.review.size}"
+        "Layers with many texts, which are strings: if they are data, as names, say it in the `text` of their mains, and if not that they are fixed, and they leave this list: ${strings.review.size}"
     )
     strings.review.forEach { appendLine("  - $it") }
     appendLine()
     appendLine(
-        "Texts of lists, which are data: if they are fixed options, as the tabs of a menu, mark them with `@string`, and if not with `@data`, and they leave this list: ${strings.lists.size}"
+        "Texts of lists, which are data: if they are fixed options, as the tabs of a menu, say it in their `text`, and if not that they are data, and they leave this list: ${strings.lists.size}"
     )
     strings.lists.forEach { appendLine("  - $it") }
     appendLine()
     appendLine(
-        "Strings that look like a name: if they are data, mark them with `@data`, and if not with `@string`, and they leave this list: ${strings.names.size}"
+        "Strings that look like a name: if they are data, say it in their `text`, and if not that they are fixed, and they leave this list: ${strings.names.size}"
     )
     strings.names.forEach { appendLine("  - $it") }
     appendLine()
     appendLine(
-        "Strings of one word that are in several places, which can be other words in another language: give one its own key, as `@string: status.open`, if they are: ${strings.roles.size}"
+        "Strings of one word that are in several places, which can be other words in another language: give one its own key, as `status.open`, if they are: ${strings.roles.size}"
     )
     strings.roles.forEach { appendLine("  - $it") }
 }

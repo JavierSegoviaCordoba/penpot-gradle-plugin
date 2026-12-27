@@ -23,7 +23,7 @@ A row that is drawn in the screen, and not in a component, has to be mended in e
    - `{"glow":"reflection"}`: the same picture blurred behind it, each area with its own colour;
    - `{"glow":"color"}`: one colour, the main one of the picture.
 
-   `penpot-cli blueprint set "Shop/Library" "Cover > photo" effects '{"glow":"reflection"}'`. Without Blueprint, in the name: `photo @glow: reflection`.
+   `penpot-cli blueprint set "Shop/Library" "Cover > photo" effects '{"glow":"reflection"}'`.
 3. The shadow has the main colour of the stand-in picture. So a normal shadow (neutral) and one that comes from a picture can be told apart at a glance. The colour is only a hint: the app takes it from the real picture. It is the one plain colour allowed without a token, and only there. Offset, blur and opacity are those of tokens that exist.
 4. If the stand-in pictures are components, the shadow lives **inside each one**, and the size of the shadow goes with the shape of the picture (square for thumbs, tall for covers). Then swapping the picture brings the colour of the new one, and nobody sets it by hand in a copy.
 5. Penpot paints no shadow for a frame without a fill. Give the picture's frame a plain fill of the same colour, behind the art.

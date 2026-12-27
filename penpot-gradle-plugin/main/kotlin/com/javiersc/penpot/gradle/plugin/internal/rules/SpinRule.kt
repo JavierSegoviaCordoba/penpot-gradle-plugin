@@ -4,6 +4,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.RadiusKeys
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** What turns is seen turning. */
 internal object SpinRule : PenpotComponentCheck {
@@ -12,7 +13,7 @@ internal object SpinRule : PenpotComponentCheck {
 
     override fun check(subject: PenpotComponentSubject): List<PenpotComponentViolation> =
         subject.findings {
-            val mark: String = PenpotMarks.mark(PenpotMarks.Spin)
+            val mark: String = PenpotMarks.said(PenpotMarks.Spin)
             subject.component.variants
                 .flatMap { variant ->
                     listOfNotNull(variant.root.takeIf { subject.marks.spins }) +
@@ -36,7 +37,7 @@ internal object SpinRule : PenpotComponentCheck {
                     violation(
                         PenpotComponentRule.Annotations,
                         "`$layer` is `$mark`, and it is a circle of one color, which looks the " +
-                            "same while it turns: draw an arc, as an icon, and mark it",
+                            "same while it turns: draw an arc, as an icon, and say it there",
                     )
                 }
         }

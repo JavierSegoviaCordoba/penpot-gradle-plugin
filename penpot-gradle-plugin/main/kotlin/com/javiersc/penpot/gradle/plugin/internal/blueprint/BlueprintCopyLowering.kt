@@ -23,7 +23,7 @@ internal class BlueprintCopyLowering(
     /** A copy of a main or of a screen: only what isn't of its component. */
     fun copy(place: BlueprintPlace, seen: BlueprintSeen) {
         val edit: BlueprintEdit = edits.name(place.layer)
-        val name: String = BlueprintName(place.layer.name, isText = false).base
+        val name: String = place.layer.plainName
         copyClick(place, seen, edit, name)
         for ((key: BlueprintKey, own: BlueprintPart?) in seen.own) {
             if (key !in place.kind.says || key == BlueprintKey.Click) continue
@@ -55,7 +55,7 @@ internal class BlueprintCopyLowering(
     ) {
         val component = BlueprintCopied(place.layer, reader)
         val ofComponent: BlueprintClick? = seen.findInherited<BlueprintClick>()
-        val role: PenpotClickable? = ofComponent?.roleOrButton ?: component.role
+        val role: PenpotClickable? = ofComponent?.roleOrButton
         if (BlueprintKey.Click !in seen.own) {
             // The annotation of a component doesn't say what the app does
             val isSaid: Boolean =
@@ -98,7 +98,7 @@ internal class BlueprintCopyLowering(
     /** A layer inside a copy, whose component draws it: only what is of its own changes. */
     fun nested(place: BlueprintPlace, seen: BlueprintSeen) {
         val edit: BlueprintEdit = edits.name(place.layer)
-        val name: String = BlueprintName(place.layer.name, place.layer.isText).base
+        val name: String = place.layer.plainName
         nestedText(place, seen, edit)
         nestedEffects(place, seen, edit)
         // The name of a copy says the lines of its own texts, and not of the ones of its copies
@@ -128,25 +128,8 @@ internal class BlueprintCopyLowering(
         }
     }
 
-    /** If a mark in the name of a text, or of a copy or a board around it, says what it is. */
-    private fun isMarked(place: BlueprintPlace): Boolean {
-        val keys: Set<String> = BlueprintPartMarks.keys(BlueprintKey.Text, part = null, customMarks)
-        val name = BlueprintName(place.layer.name, isText = true)
-        if (PenpotMarks.keysOf(name.marks).any { it in keys }) return true
-        return place.names.dropLast(1).any { around ->
-            BlueprintName(around, isText = false).marks.any { mark ->
-                val layers: List<String> =
-                    mark.substringAfter(":", "").substringBefore("=").split(",").map(String::trim)
-                PenpotMarks.keysOf(listOf(mark)).any { it in keys } &&
-                    (layers == listOf("") || name.base in layers)
-            }
-        }
-    }
-
     private fun nestedText(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {
         if (!place.layer.isText) return
-        // What a copy says with its own marks is newer than what it has of its component
-        if (BlueprintKey.Text !in seen.own && isMarked(place)) return
         val marks: List<BlueprintMark>? = texts.of(place)
         val ofComponent: List<BlueprintMark>? = texts.ofOrigin(place)
         if (marks == ofComponent) return

@@ -24,9 +24,9 @@ internal object ClickMarkRule : PenpotRule<PenpotClickSubject, PenpotScreenViola
             when {
                 other.isNotEmpty() ->
                     "has $marker in ${subject.widths(markers.filterValues { it == marker }.keys)} " +
-                        "and another mark in ${subject.widths(other)}: write the same in every width"
+                        "and does something else in ${subject.widths(other)}: say the same in every width"
                 bare.isNotEmpty() ->
-                    "has $marker only in ${subject.widths(markers.keys)}: write it in " +
+                    "has $marker only in ${subject.widths(markers.keys)}: say it in " +
                         "${subject.widths(bare)} too, or remove it"
                 marker.kind != PenpotClickKind.External && links.isNotEmpty() ->
                     "has $marker in ${subject.widths(markers.keys)} and a link in " +

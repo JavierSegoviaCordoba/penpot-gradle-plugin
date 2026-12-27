@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /**
  * The lines of the annotations of a component are valid, and else its marks are in every variant.
@@ -52,9 +53,9 @@ internal object AnnotationMarksRule : PenpotComponentCheck {
                     clicks.entries.joinToString("; ") { (clickable, having) ->
                         "${having.joinToString { it.label() }} " +
                             "${if (having.size == 1) "has" else "have"} " +
-                            "`${PenpotMarks.mark(PenpotMarks.Clickable, clickable.value)}`"
+                            "`${PenpotMarks.said(PenpotMarks.Clickable, clickable.value)}`"
                     } +
-                    ": write the same in every variant that is clicked"
+                    ": say the same in every variant that is clicked"
             )
         }
         val all: List<String> =
@@ -65,7 +66,7 @@ internal object AnnotationMarksRule : PenpotComponentCheck {
         return all.associateWith { mark -> variants.filter { mark in it.marks.marks } }
             .filterValues { it.size < variants.size }
             .map { (mark, having) ->
-                "only ${having.which()} `$mark` in its annotation: add it to every variant, or " +
+                "only ${having.which()} `${PenpotMarks.said(mark)}`: add it to every variant, or " +
                     "remove it"
             }
     }

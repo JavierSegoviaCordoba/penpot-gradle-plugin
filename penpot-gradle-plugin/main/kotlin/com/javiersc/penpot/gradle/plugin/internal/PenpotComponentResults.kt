@@ -63,16 +63,18 @@ internal data class PenpotGeneratedFile(val fileName: String, val content: Strin
 
 /** The rules a Penpot component must follow to be generated. */
 internal enum class PenpotComponentRule(val description: String) {
-    Lists("lists need a container mark, as `trips[]`"),
+    Lists("a list is said in the board of its items"),
     Names("parameters come from layer names, so they must be named"),
     Sizes("fixed sizes must be fill, hug or a sizing token"),
     Tokens("values must be bound to tokens"),
     Variants("variants are visual; pressed and hover are Compose behaviour"),
-    Annotations("the marks of an annotation are valid, and the same in every variant"),
+    Annotations(
+        "what Penpot Blueprint says of a component can be done, and is the same in every variant"
+    ),
     Overrides("copies can't override the style of their component"),
     Icons("an icon has one color, the one of each copy, and one drawing"),
     Layers("vectors are icons or images"),
-    Material("a component marked with `@material` has what the official one needs"),
+    Material("a component with `native: material` has what the official one needs"),
     Layout("layers are in a layout, or at the edge or the center of their constraints"),
     Unsupported("not supported yet"),
 }

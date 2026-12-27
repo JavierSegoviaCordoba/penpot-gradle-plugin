@@ -176,14 +176,12 @@ internal class PenpotScreenNames(
 
     companion object {
         /**
-         * If a [board] of a screen is a list whose items are of the caller: its name ends in `[]`,
-         * and it isn't marked with `@string`, which says that its rows are always the same ones.
+         * If a [board] of a screen is a list whose items are of the caller: its name ends in `[]`.
          */
         fun isList(board: JsonObject): Boolean =
             board.child("copy") == null &&
                 board.string("layout") == "flex" &&
-                board.string("name").orEmpty().trim().endsWith(ListSuffix) &&
-                PenpotMarks.ofBoard(board.strings("marks")).strings.isEmpty()
+                board.string("name").orEmpty().trim().endsWith(ListSuffix)
 
         /** The name of a [list], as `rows` for `rows[]`. */
         fun listName(list: JsonObject): String =

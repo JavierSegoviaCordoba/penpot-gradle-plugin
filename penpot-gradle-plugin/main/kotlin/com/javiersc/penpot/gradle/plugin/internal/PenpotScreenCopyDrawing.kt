@@ -79,7 +79,7 @@ internal fun PenpotScreenWriter.image(node: JsonObject, parent: ScreenParent, in
             marks.glow != null && mask != null -> {
                 problem(
                     PenpotScreenRule.Marks,
-                    "`${node.string("name")}` is `${written(PenpotMarks.Glow, marks.glow.value)}`, and its image is a mask, which the theme paints with one color: remove the mark, and apply a shadow token to it",
+                    "`${node.string("name")}` is `${written(PenpotMarks.Glow, marks.glow.value)}`, and its image is a mask, which the theme paints with one color: remove it, and apply a shadow token to it",
                 )
                 null
             }
@@ -237,7 +237,7 @@ internal fun PenpotScreenWriter.call(
     if (own.glow != null) {
         problem(
             PenpotScreenRule.Marks,
-            "$where is `${written(PenpotMarks.Glow, own.glow.value)}`, but its component, `$component`, draws its picture: write the mark there, in the name of the picture, or remove it",
+            "$where is `${written(PenpotMarks.Glow, own.glow.value)}`, but its component, `$component`, draws its picture: say it there, in the picture, or remove it",
         )
     }
     // A slot that the copy around it marks as `@not-focusable`

@@ -39,7 +39,7 @@ internal fun PenpotVariantWriter.pictureGlow(
     outline: String,
     crops: Boolean,
 ): Call? {
-    val mark: String = PenpotMarks.mark(PenpotMarks.Glow, glow.value)
+    val mark: String = PenpotMarks.said(PenpotMarks.Glow, glow.value)
     val what = "${shape.what()} is `$mark`"
     val drop: List<PenpotShadow> = shape.shadows.filterNot { it.isInner }
     val takesShadows: Boolean = shape === variant.root && writing.style.shadows
@@ -47,7 +47,7 @@ internal fun PenpotVariantWriter.pictureGlow(
         problem(
             PenpotComponentRule.Annotations,
             "$what, and it has no drop shadow, which gives the glow its offset, blur " +
-                "and opacity: add one to it, or remove the mark",
+                "and opacity: add one to it, or remove it",
         )
         return null
     }
@@ -66,7 +66,7 @@ internal fun PenpotVariantWriter.pictureGlow(
             else "it has the pictures " + pictures.joinToString(" and ") { "`${it.name}`" }
         problem(
             PenpotComponentRule.Annotations,
-            "$what, and $found: write the mark in the name of the picture that glows, " +
+            "$what, and $found: say it in the picture that glows, " +
                 "with its shadow, or remove it",
         )
         return null
@@ -75,7 +75,7 @@ internal fun PenpotVariantWriter.pictureGlow(
         problem(
             PenpotComponentRule.Unsupported,
             "$what, and its image, `${picture.component}`, is a mask, which the theme " +
-                "paints with one color: remove the mark, and apply a shadow token to it",
+                "paints with one color: remove it, and apply a shadow token to it",
         )
         return null
     }

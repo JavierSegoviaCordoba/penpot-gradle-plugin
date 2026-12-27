@@ -369,7 +369,7 @@ internal fun PenpotScreenWriter.cut(copy: JsonObject, component: String) {
                 PenpotScreenViolation(
                     label,
                     PenpotScreenRule.Overrides,
-                    "`${(layerNames + names).joinToString(" › ")}` is drawn on $lines lines, and it has $most at most in `$component`, so the code cuts it: write less, or give the copy its lines, as `@${PenpotMarks.Lines}: $name = $lines`",
+                    "`${(layerNames + names).joinToString(" › ")}` is drawn on $lines lines, and it has $most at most in `$component`, so the code cuts it: write less, or give more lines to that text of the copy, as `${PenpotMarks.said(PenpotMarks.Lines, "$lines")}`",
                     layerNames + names,
                 )
         }

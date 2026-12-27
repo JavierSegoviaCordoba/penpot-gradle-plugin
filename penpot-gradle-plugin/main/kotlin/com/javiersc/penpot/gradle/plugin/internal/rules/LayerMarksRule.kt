@@ -5,6 +5,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScroll
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
+import com.javiersc.penpot.gradle.plugin.internal.said
 
 /**
  * The marks in the names of the layers of a main are valid there, and a board that scrolls is a row
@@ -22,9 +23,8 @@ internal object LayerMarksRule : PenpotComponentCheck {
                 if (ofRoot.isNotEmpty()) {
                     violation(
                         PenpotComponentRule.Annotations,
-                        "the root board has ${ofRoot.joinToString(" and ") { "`$it`" }} " +
-                            "in its name: write the marks of a component in the annotation of its " +
-                            "main",
+                        "the root board has ${ofRoot.joinToString(" and ") { "`${PenpotMarks.said(it)}`" }}, " +
+                            "which is said in the component",
                     )
                 }
                 layersOf(variant.root)
@@ -45,8 +45,8 @@ internal object LayerMarksRule : PenpotComponentCheck {
                             val does: String = if (scrolls) "scrolls" else "is clicked"
                             violation(
                                 PenpotComponentRule.Annotations,
-                                "the ${layer.type} `${layer.name}` is `${layer.layerMarks.first()}`, " +
-                                    "and only a board $does: put it in a board with the mark, or " +
+                                "the ${layer.type} `${layer.name}` is `${PenpotMarks.said(layer.layerMarks.first())}`, " +
+                                    "and only a board $does: put it in a board that says it, or " +
                                     "remove it",
                             )
                         }
@@ -80,20 +80,20 @@ internal object LayerMarksRule : PenpotComponentCheck {
      * all the width that it scrolls.
      */
     private fun PenpotComponentFindings.checkScrollingRow(board: PenpotShape, what: String) {
-        val mark: String = PenpotMarks.mark(PenpotMarks.Scroll, PenpotScroll.Horizontal.value)
+        val mark: String = PenpotMarks.said(PenpotMarks.Scroll, PenpotScroll.Horizontal.value)
         val isRow: Boolean = board.layout == "flex" && board.flexDirection == "row"
         when {
             !isRow ->
                 violation(
                     PenpotComponentRule.Annotations,
                     "$what is `$mark`, but it isn't a row with a flex layout: make it one, " +
-                        "or remove the mark",
+                        "or remove it",
                 )
             board.wrap == "wrap" ->
                 violation(
                     PenpotComponentRule.Annotations,
                     "$what is `$mark`, but it wraps its layers, which never go out of it: " +
-                        "make it a row of one line, or remove the mark",
+                        "make it a row of one line, or remove it",
                 )
             else ->
                 board.children

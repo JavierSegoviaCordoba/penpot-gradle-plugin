@@ -90,12 +90,4 @@ internal class PenpotScreenListsTest {
             shouldContain("listOf<@Composable RowScope.() -> Unit>(")
         }
     }
-
-    @Test
-    fun `a list marked with string has always the same rows 1`() {
-        val generated: PenpotGeneratedScreens =
-            home(ScreenFixture.row("rows[]", tag("Oslo"), more = """, "marks": ["@string"]"""))
-        generated.drawingViolations.shouldBeEmpty()
-        generated.files.getValue("HomeScreen.kt").shouldNotContain("List<")
-    }
 }

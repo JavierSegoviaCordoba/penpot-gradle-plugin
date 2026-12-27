@@ -446,8 +446,8 @@ internal object PenpotRawValues {
     private const val ShadowKey: String = "shadow"
 
     private const val ShadowFix: String =
-        "apply a shadow token to it, or, if it is the glow of a picture, write `@glow: reflection` in " +
-            "the name of the picture"
+        "apply a shadow token to it, or, if it is the glow of a picture, say `effects.glow: reflection` " +
+            "in the picture"
 
     private val Types: Set<String> = setOf("frame", "rect", "circle", "image", "text")
 

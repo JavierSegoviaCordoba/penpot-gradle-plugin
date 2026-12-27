@@ -247,7 +247,7 @@ internal class PenpotDesignCheckTest {
             |Shop: 3, in 1 of 2 boards
             |  home: 3, in 1 of 2 boards
             |    Home: 1 (Links 1)
-            |    Home [narrow] @under-construction: 2 (Overrides 1, Tokens 1)
+            |    Home [narrow] (under construction): 2 (Overrides 1, Tokens 1)
             |
             |Warnings: the copies change by hand what their component has
             |  1 copy of `Inputs / tag` changes the shadow by hand: put it in the component, or make a variant
@@ -259,7 +259,7 @@ internal class PenpotDesignCheckTest {
         )
         report.shouldContain(
             """
-            |Home [narrow] @under-construction (2)
+            |Home [narrow] (under construction) (2)
             |  tag › line
             |    - Overrides: `tag › line` changes the shadow of `Inputs / tag`: reset it, or add a variant to the component
             |  photo

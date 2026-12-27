@@ -116,7 +116,10 @@ class PenpotAccessibleNamesTest {
     @Test
     fun `the mark needs a text 1`() {
         PenpotMarks("@accessible-name: Previous day").accessibleName.shouldBe("Previous day")
-        PenpotMarks("@accessible-name").errors.single().shouldContain("without a text")
+        PenpotMarks("@accessible-name")
+            .errors
+            .single()
+            .shouldContain("`accessibleName`, whose value isn't valid")
     }
 
     private fun stepper(): PenpotGeneratedComponents =

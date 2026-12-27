@@ -8,8 +8,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The Penpot files of a design with marks as they are once Penpot Blueprint says the same: its data
- * in the layers and no marks.
+ * The Penpot files of a design with the data of Penpot Blueprint. The tests write it with the short
+ * words that the generation uses inside, as `title @lines: 2`, and this puts them as that data.
  */
 internal class BlueprintVersion(files: Map<String, String>) {
 

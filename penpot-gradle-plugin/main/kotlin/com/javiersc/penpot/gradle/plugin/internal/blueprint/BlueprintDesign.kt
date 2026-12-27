@@ -47,11 +47,15 @@ private constructor(
             tokens: () -> String = { "{}" },
         ): BlueprintDesign {
             val all: List<BlueprintFile> = files.map { (id, json) -> BlueprintFile(id, json) }
-            if (all.none(BlueprintFile::hasBlueprint)) {
-                return BlueprintDesign(files, emptyList(), null)
-            }
             val problems = BlueprintProblems()
             val reader = BlueprintReader(all, problems)
+            val places: Map<BlueprintFile, List<BlueprintPlace>> = all.associateWith { file ->
+                BlueprintPlaces(file, reader).all()
+            }
+            val oldMarks = BlueprintOldMarks(customMarks)
+            places.forEach { (file, all) ->
+                oldMarks.errors(file, all, reader).forEach(problems::oldMark)
+            }
             val strings = BlueprintStringsReader(all, problems)
             val translations = BlueprintTranslations(strings, problems)
             val screens = BlueprintScreenName(reader)
@@ -70,7 +74,7 @@ private constructor(
                 )
             all.forEach { file ->
                 file.tops.filter { reader.see(it).isNotScreen }.forEach(edits::skip)
-                BlueprintPlaces(file, reader).all().forEach { place ->
+                places.getValue(file).forEach { place ->
                     if (place.kind == BlueprintPlace.Kind.Screen) edits.screen(place.layer)
                     lowering.lower(place)
                 }

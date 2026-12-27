@@ -1,11 +1,8 @@
 # Saying what a layer means
 
-What a picture does not show (where a click goes, which texts are translated, what repeats) is said in the design. There are two ways:
+What a picture does not show (where a click goes, which texts are translated, what repeats) is said in the design with [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), a plugin of Penpot: it is data of each layer. **Everything is said there**, never in names nor in annotations, which are for people.
 
-- **With [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint)**, a plugin of Penpot: it is data of each layer. **Everything is said there, and no mark is written**, neither in names nor in annotations.
-- **Without it**, with marks: the lines with `@` of the annotation of a component, or in the name of a layer. The generator still reads them. They are in the [README](https://github.com/JavierSegoviaCordoba/penpot-gradle-plugin#annotations).
-
-To know which one a design uses, look for its data: `penpot-cli blueprint json "Shop/App"`. A design with both is a design being moved: see [Moving from marks to Blueprint](from-marks-to-blueprint.md).
+An old design can have marks instead, lines with `@` as `title @lines: 2`. The generator does not read them: they fail the build, with the part that takes their place. See [Moving from marks to Blueprint](from-marks-to-blueprint.md).
 
 A person says it in the window of the plugin, in *This layer*. A program, with `penpot-cli blueprint`. How to add it, and how to use it well, is in the skill [`penpot-blueprint`](https://github.com/JavierSegoviaCordoba/penpot-blueprint/blob/main/skills/penpot-blueprint/SKILL.md).
 
@@ -30,7 +27,7 @@ A person says it in the window of the plugin, in *This layer*. A program, with `
 
 A layer is named by its way, as in `penpot-cli find`. `--screen` takes the whole name of a board, or its id. Two boards with that name are told with their ids: any width of the screen is right.
 
-The rest, and the mark that says the same as each part, are in the [README](https://github.com/JavierSegoviaCordoba/penpot-gradle-plugin#penpot-blueprint). The values are in [the format](https://github.com/JavierSegoviaCordoba/penpot-blueprint/blob/main/docs/format.md).
+The rest, and what each part does, are in the [README](https://github.com/JavierSegoviaCordoba/penpot-gradle-plugin#penpot-blueprint). The values are in [the format](https://github.com/JavierSegoviaCordoba/penpot-blueprint/blob/main/docs/format.md).
 
 ## Rules
 
@@ -47,4 +44,4 @@ The rest, and the mark that says the same as each part, are in the [README](http
 
 - `penpot-cli fixes "Shop/App" --from blueprint`: 0, or each one with its reason. `penpot-cli fix "Shop/App" --from blueprint` writes the ones with one right answer.
 - `penpotCheck`: it fails with data that cannot be read, and says what the code does not do yet.
-- With Blueprint, layers with `@` in their name: 0.
+- Layers with a mark, as `title @lines: 2`: 0.

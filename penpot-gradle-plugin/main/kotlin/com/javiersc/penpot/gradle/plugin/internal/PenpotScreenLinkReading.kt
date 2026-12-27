@@ -175,7 +175,7 @@ internal fun PenpotScreenWriter.link(
             PenpotScreenViolation(
                 label,
                 PenpotScreenRule.Links,
-                "`${leaf.layers.joinToString(" › ")}` links to $link in the prototype and to $other with `${PenpotMarks.mark(PenpotMarks.Navigate)}`, and the code goes to the first one: leave one",
+                "`${leaf.layers.joinToString(" › ")}` links to $link in the prototype and to $other with `${PenpotMarks.said(PenpotMarks.Navigate)}`, and the code goes to the first one: leave one",
                 layer = leaf.layers,
             )
     }

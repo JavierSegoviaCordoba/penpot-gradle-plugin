@@ -116,10 +116,10 @@ private constructor(
                 problems +=
                     if (found.isEmpty()) {
                         val example = "${property ?: "state"}=$wanted"
-                        "the annotation has `$mark`, and no variant is `$example`: draw it, or " +
-                            "remove the mark"
+                        "the component has `$mark`, and no variant is `$example`: draw it, or " +
+                            "remove it"
                     } else {
-                        "the annotation has `$mark`, and ${found.joinToString(" and ") { "`${it.first}=${it.second}`" }} " +
+                        "the component has `$mark`, and ${found.joinToString(" and ") { "`${it.first}=${it.second}`" }} " +
                             "are variants: keep one"
                     }
                 return null
@@ -129,7 +129,7 @@ private constructor(
                 else {
                     val variant: PenpotStateVariant? = marks.focusedVariant
                     value(
-                        PenpotMarks.mark(PenpotMarks.Focused, marks.focusedChange),
+                        PenpotMarks.said(PenpotMarks.Focused, marks.focusedChange),
                         variant?.drawn ?: Focused,
                         variant?.property,
                     )
@@ -139,14 +139,14 @@ private constructor(
                     val variant: PenpotStateVariant? = marks.errorVariant
                     val written: String = listOfNotNull(text, variant?.value).joinToString(" | ")
                     value(
-                        PenpotMarks.mark(PenpotMarks.Error, written),
+                        PenpotMarks.said(PenpotMarks.Error, written),
                         variant?.drawn ?: Error,
                         variant?.property,
                     )
                 }
             val scaled: Pair<String, String>? =
                 marks.scaled?.let {
-                    value(PenpotMarks.mark(PenpotMarks.Scaled, it.value), it.drawn, it.property)
+                    value(PenpotMarks.said(PenpotMarks.Scaled, it.value), it.drawn, it.property)
                 }
             val drawn: Map<String, Set<String>> =
                 listOfNotNull(focused, error, scaled)

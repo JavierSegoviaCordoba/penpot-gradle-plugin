@@ -310,7 +310,8 @@ internal class PenpotScreensTest : GradleProjectTest() {
             from = "\"layoutFlexDir\": \"row\"",
             to = "\"layoutFlexDir\": \"column\"",
             inComponents = false,
-            message = "has `@collapse: label` in its name, but it isn't in a row with other layers",
+            message =
+                "has `room.tooLong: icon` in `label`, but it isn't in a row with " + "other layers",
         )
         violation(
             from = "\"layoutFlexDir\": \"row\"",
@@ -479,9 +480,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
             generate.screensReportFile
                 .readText()
                 .shouldContain(
-                    "`status`: the name of the copy has `@codegen: skip`, which says how its " +
-                        "component is generated, so it is only a mark of the annotation of its " +
-                        "main: move it there, or remove it"
+                    "`status`: the copy has `custom`, which it can't be: say it in its component"
                 )
         }
     }
@@ -499,17 +498,17 @@ internal class PenpotScreensTest : GradleProjectTest() {
             generate.screensReportFile
                 .readText()
                 .shouldContain(
-                    "`send` has `@enter: next` in its name, but it is a button: write " +
-                        "`@enter: submit` for the button that Enter clicks, or remove it"
+                    "`send` has `keyboard.enter: next`, but it is a button: say " +
+                        "`keyboard.enter: submit` for the button that Enter clicks, or remove it"
                 )
             screensFile.writeText(marked.replace("\"@enter:submit\"", "\"@clickable: button\""))
             generate.generateFiles()
             generate.screensReportFile
                 .readText()
                 .shouldContain(
-                    "`secret` and `search` and `count` have `@enter: submit`, and the board has " +
-                        "the buttons `row › action` and `banner` and `cancel` and `send`: write `@enter: submit` in the name of " +
-                        "the one that Enter clicks only"
+                    "`secret` and `search` and `count` have `keyboard.enter: submit`, and " +
+                        "the board has the buttons `row › action` and `banner` and `cancel` and " +
+                        "`send`: say `keyboard.enter: submit` in the one that Enter clicks only"
                 )
         }
     }
@@ -531,17 +530,13 @@ internal class PenpotScreensTest : GradleProjectTest() {
             generate.generateFiles()
             generate.screensReportFile.readText().run {
                 shouldContain(
-                    "the name of the copy has `@key: space = increment`, which isn't a key and " +
-                        "what it does: write `@key: <key> = <action>`, as " +
-                        "`@key: arrow-up = increment`, with a key of arrow-up, arrow-down, " +
-                        "arrow-left, arrow-right, enter, escape, tab, shift-tab, and an action " +
-                        "of increment, decrement, next, previous, submit, dismiss"
+                    "the copy has `keyboard.keys: space = increment`, whose value isn't valid"
                 )
                 shouldContain(
-                    "`row` has `@not-focusable: label` in its name, but `Cards / row` has no " +
+                    "`row` has `keyboard.tabSkips` in `label`, but `Cards / row` has no " +
                         "copy `label` that the screen draws"
                 )
-                shouldContain("`send` has `@select-on-focus` in its name")
+                shouldContain("`send` has `field.selectAll`")
             }
         }
     }
@@ -644,9 +639,9 @@ internal class PenpotScreensTest : GradleProjectTest() {
             shouldThrow<GradleException> { generate.generateFiles() }
                 .message
                 .shouldContain(
-                    "History [narrow]: `filters` is `@scroll: horizontal`, but its width hugs its " +
-                        "layers, so they always fit: make it fill its parent or give it a sizing " +
-                        "token"
+                    "History [narrow]: `filters` is `scroll: horizontal`, but its width " +
+                        "hugs its layers, so they always fit: make it fill its parent or give " +
+                        "it a sizing token"
                 )
         }
     }
@@ -917,9 +912,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
 
     @Test
     fun `a calendar without a view of its own is a violation 1`() {
-        val views: String =
-            "write `@calendar: month` or `@calendar: week` or `@calendar: year` or " +
-                "`@calendar: months`"
+        val views: String = "but a board of a screen is only a year"
         screensProject(components = "calendar-components", screens = { strict() }) { generate ->
             screensFile.writeText(CalendarScreens.json(years = "@calendar: day"))
             shouldThrow<GradleException> { generate.generateFiles() }.message.shouldContain(views)
@@ -1234,7 +1227,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
         )
         violation(
             screens = titledScreens("Trips [wide]" to "@title:"),
-            message = "Trips [wide]: the name of the screen has `@title` without a text",
+            message = "Trips [wide]: the screen has `screen.title`, whose value isn't valid",
         )
     }
 
@@ -1265,8 +1258,8 @@ internal class PenpotScreensTest : GradleProjectTest() {
         violation(
             library = UnderConstructionFiles.library(noticeMark = ""),
             message =
-                "there are screens marked as `@under-construction`, and no component is their " +
-                    "notice: write `@under-construction` in the annotation of the main of one",
+                "there are screens with `screen.underConstruction`, and no component is " +
+                    "their notice: say `notice: underConstruction` in one",
         )
         violation(
             library =
@@ -1276,9 +1269,8 @@ internal class PenpotScreensTest : GradleProjectTest() {
                         "\"annotation\": \"@navigation\\n@under-construction\"",
                     ),
             message =
-                "`Feedback / notice` and `Navigation / sidebar` are marked as " +
-                    "`@under-construction`, and the notice of the screens under construction is " +
-                    "one component: keep the mark in one",
+                "`Feedback / notice` and `Navigation / sidebar` are the notice, and the notice " +
+                    "of the screens under construction is one component: keep one",
         )
         violation(
             library = UnderConstructionFiles.library().replace("\"destinations[]\"", "\"list\""),

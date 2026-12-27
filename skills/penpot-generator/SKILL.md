@@ -17,7 +17,7 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 4. **Generated code is not edited by hand**, and the downloaded design neither. What a trial adds on top of the download is listed and said.
 5. **One fault costs one piece, not the screen.** It is drawn as a crossed box in its place, and the warning names the one cause, not its consequences.
 6. **Good behaviour is the default.** Hover, press, focus and transitions work with nothing said in the design. Only something different from the default is said.
-7. **Blueprint and marks give the same code.** What a design means comes from the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), or from `@` marks in a design without it. The marks are still read.
+7. **Only Blueprint says what a design means**: its data, from [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint). Nothing is read from an annotation, and a mark with `@` of an old design fails the build with the part that takes its place.
 8. **Everything in English**: code, comments, generated code, warnings, docs and these guides. Another language is only in test data that needs it.
 
 ## Order for a fault
@@ -31,13 +31,12 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 7. Write down the lesson: in the table below, and in the guide of its topic if a designer can avoid it. Update the README if what the plugin does has changed.
 8. If it was mended in the design by hand, decide if it is an automatic fix, with the table *A fault mended by hand is a fix that is missing, or a decision* of [`penpot-design`](../penpot-design/SKILL.md).
 
-## Blueprint and marks
+## Blueprint inside
 
-- `internal/blueprint` reads the data and writes what it says as the marks that the rest of the generator reads, so there is one set of rules. A new rule goes in the generator, not there.
+- `internal/blueprint` reads the data and writes it in a notation of its own, the one of `PenpotMarks`, as `@lines: 2`, that the rest of the generator reads. So there is one set of rules. It is only of the inside: nobody writes it in Penpot. A new rule goes in the generator, not there.
 - Data that cannot be read is an error with its layer and why. What Blueprint can say and the code does not do is a warning if the code does something near it, and a fault if it is lost.
-- What Blueprint says of a layer goes before the marks that say the same there.
-- A new mark needs its part in Blueprint, and a new part its mark: change both, the table of the README, and the test that has the same design said in the two ways and compares every file.
-- A message says what to do in Blueprint too, not only which mark to write.
+- A new part needs its mark of the notation, its words in `PenpotMarkWords`, its row in the table of the README, and a test with a design that says it.
+- **A message speaks as Blueprint**: `room.lines: 2`, never `@lines: 2`. `PenpotMarks.said` writes it.
 
 ## What it has to do, by topic
 
@@ -48,7 +47,7 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 | Hover, press, focus | Follows every row of *What a right hover looks like* in [Clicks and hover](../penpot-design/topics/clicks-and-hover.md). Only the inner layer reacts. A link over layers that are clicked is a warning that says where it should go |
 | Motion | Gives the table of [Navigation and motion](../penpot-design/topics/navigation-and-motion.md) with nothing said in the design. What is equal in both screens does not move or blink. An app can replace it |
 | Overlays | Follows the table of [Dialogs, sheets, panels and floating menus](../penpot-design/topics/overlays-and-menus.md): closes outside and with Escape, one dark behind, steps that change in place. An overlay with no way out, or a close button without a link, is a warning. A floating menu opens next to what opens it, never as a page. A dialog or sheet takes the height of its content |
-| Navigation | Every click answers: a link of the prototype, what Blueprint says, or a mark, as in [Navigation and motion](../penpot-design/topics/navigation-and-motion.md). A click without answer, a target that does not exist, a screen that nothing opens and a state that lost a link of its screen are faults of the strict build, never a doubt of the report. The screens that are missing, the exits that do not come back and the states that no click opens are reported. `allowsMissing` only lets `@missing` through. A screen under construction answers only for the clicks that its code has. A variant that is not clicked has no hover, pointer, focus nor callback |
+| Navigation | Every click answers: a link of the prototype, or what Blueprint says, as in [Navigation and motion](../penpot-design/topics/navigation-and-motion.md). A click without answer, a target that does not exist, a screen that nothing opens and a state that lost a link of its screen are faults of the strict build, never a doubt of the report. The screens that are missing, the exits that do not come back and the states that no click opens are reported. `allowsMissing` only lets the clicks to a screen not drawn yet through. A screen under construction answers only for the clicks that its code has. A variant that is not clicked has no hover, pointer, focus nor callback |
 | Going back | A link to a screen that is already open goes back to it. It does not put a second one on top |
 | Copies | A swapped copy arrives with its own size, style, alignment, opacity and blur |
 | Texts | Same start and end as in Penpot: the alignment comes with the style |

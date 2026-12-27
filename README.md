@@ -150,7 +150,7 @@ build/penpot/design
 ### Check of the design
 
 `penpotCheck` checks the design with every rule of the generation, and says all the faults at once.
-It reads the boards under construction whole, so what they lack is known before their mark leaves.
+It reads the boards under construction whole, so what they lack is known before they are generated whole.
 
 - `build/reports/penpot/generate/components.txt` and `screens.txt` have what each generation found,
   and `build/penpot/analysis/design.txt` each fault of the rules, by app, flow, board and layer.
@@ -213,7 +213,7 @@ Orders [wide]: `today` is drawn by hand in the screen, with its own background: 
 ```
 
 It finds what breaks a rule: values without a token, fixed sizes, layers out of a layout, copies
-that change the style of their component or that lack its last changes, wrong marks, screens without
+that change the style of their component or that lack its last changes, wrong data of Blueprint, screens without
 one of their widths, links to no screen or to another one in each width, texts that are neither
 fixed nor data, layers whose names can't be told apart, and what a screen draws by hand. It can't know if a design is right: a
 token or a variant that is valid but another one, a wrong text or picture, two layers that overlap
@@ -266,7 +266,7 @@ Everything that is clicked, in the components and in the screens, has the same e
 - **Color.** The one of the content of the layer, 12 % for a hover and for the focus, and 20 % for a
   press, or stronger if it wouldn't be seen. The texts keep a contrast of 4.5:1.
 - **Filled buttons.** They keep their color and rise with a shadow, and go down with a press. They
-  are the ones marked as `@clickable: button` whose variants all have an opaque fill, no stroke and
+  are the ones that are clicked as a button and whose variants all have an opaque fill, no stroke and
   no selected state, if that fill stands out of `color.surface` in every theme, with a contrast of
   1.3 or more. The ones that are almost as the surface, as the chips with a soft color, show the
   color of a hover as the other layers.
@@ -277,7 +277,7 @@ Everything that is clicked, in the components and in the screens, has the same e
   circle gets smaller to fit there, or beside a number, and the area to touch is the same.
 - **One at a time.** In a clicked layer inside another one, only the inner one shows them.
 - **Motion.** They fade in 120 ms and out in 200 ms, in `SampleClickMotion`, wherever the click
-  comes from. No mark is needed.
+  comes from. Nothing has to be said in the design.
 - The pointer is a hand. A disabled layer has neither the hand nor the effects.
 
 Their values are tokens of the design, if it has them:
@@ -301,7 +301,7 @@ words.
 
 The screens fill it in, with a string to translate. It is, in this order:
 
-1. what the copy says, in Penpot Blueprint or with `@accessible-name: Previous day`,
+1. what the copy says in `accessibleName`,
 2. what its component says,
 3. the name of the layer: `previous-day` is `Previous day`,
 4. where its link goes: `New order` if it opens `Orders · New order (dialog)`, or `Back` and `Close`.
@@ -311,13 +311,13 @@ says it, the layer is in the report of `penpotCheck`, with what to do.
 
 ### Text fields
 
-A field, of a component marked as `@text-field`, behaves as the ones of the system:
+A component that is a `field` behaves as the ones of the system:
 
 - Its box, the nearest board around its text with a background, a border or corners, is the field
   too: a click on its padding, or on an icon in it that isn't clicked, gives it the focus.
 - The cursor is at the end when the focus comes without a click on its text, as from the code, from
   the keyboard or from its box, and it stays there while its caller changes the text, as a date
-  with its separators. With `@select-on-focus`, all of its text is selected instead.
+  with its separators. With `selectAll`, all of its text is selected instead.
 - Without the focus, a text longer than its field shows its start.
 - No key is lost when its caller gives back what is typed later, as from the background: what it still
   shows of before the last key is not a change of its own. What the caller doesn't take, as a letter in
@@ -340,20 +340,20 @@ email (copy)
 Field(value = email, onValueChange = { email = it }, placeholder = "Write your email")
 ```
 
-Its focus and its error are drawn as variants, and their marks say that no caller chooses them:
+Its focus and its error are drawn as variants, and `field` says which ones they are, so no caller
+chooses them:
 
-```
-@text-field
-@focused: motion.fast
-@error: supporting
-```
+| In `field` | As |
+|---|---|
+| `focusedVariant` | `state = typing` |
+| `duration` | `motion.fast` |
+| `error` | `supporting` |
+| `errorVariant` | `state = wrong` |
 
-- **Focus.** `@focused` is the mark of the variant `focused`, as `state=focused`: the field draws it
-  while it has the focus. It changes in the milliseconds of the number token of the mark, or in the
-  ones of the clicks, 120, without a token. If the variant has another name, the mark says both:
-  `@focused: state = typing | motion.fast`.
-- **Error.** `@error: supporting` is the mark of the variant `error`, and `supporting` is its text
-  with the message. The field has a parameter for it, which a screen reader says too. The message is
+- **Focus.** The field draws its `focusedVariant` while it has the focus. It changes in the
+  milliseconds of the number token `duration`, or in the ones of the clicks, 120, without a token.
+- **Error.** The field draws its `errorVariant` while it has an error, and `error` is the text with
+  the message. The field has a parameter for it, which a screen reader says too. The message is
   in the place of the text, or under the field if the other variants hide it. It grows and fades in and
   out in the time of the focus, so what is under the field moves with it, and at once if the system
   has no animations. An error is drawn over
@@ -379,13 +379,13 @@ Its focus and its error are drawn as variants, and their marks say that no calle
 ### Buttons in a narrow row
 
 A button beside a title can be only its icon where its text doesn't fit, so the title is never cut.
-The mark is in the name of the copy, or in the annotation of the main for all of its copies:
+That text has a `room` that is `icon`, in its component for all of its copies, or in one copy:
 
 ```
 header (row)
 ├── title
 └── actions (row)
-    └── new booking @collapse: label      icon "+", label "New"
+    └── new booking      icon "+", label "New", whose room is `icon`
 ```
 
 - The row is measured when it is drawn, so there is no width to choose: if its layers, in one line and
@@ -393,10 +393,10 @@ header (row)
   the button and the gap next to its icon take no space. The row is the outer one of the rows that
   the button is in, up to a column.
 - The button keeps its height and its padding, and the hidden text is its content description.
-- `<text>` is a text of the component next to an icon, in a row. A copy that hides the icon keeps its
+- The text is next to an icon, in a row. A copy that hides the icon keeps its
   text.
 - The other layers don't change: a title that doesn't fit beside the icon either wraps, gets smaller
-  with `@shrink` or has an ellipsis, as its component says.
+  or has an ellipsis, as its `room` says.
 
 ### Variants
 
@@ -427,18 +427,18 @@ CalendarDay(purpose = CalendarDayPurpose.Status(CalendarDayState.Variance), day 
 - A value without anything of its own is a `data object`.
 - A component has one sealed property: the one with fewer values, and first the one whose values
   have every combination of what changes in them.
-- The lists, `enabled`, the styles of the root, the photo of `@shadow-from-image` and the slots
-  marked with `()` stay parameters of the composable, as their code reads them in every variant.
-- The components marked with `@material` and the cells of a code keep enums.
+- The lists, `enabled`, the styles of the root, the photo whose color a
+  shadow takes and the slots named with `()` stay parameters of the composable, as their code reads them in every variant.
+- The official components of Material and the cells of a code keep enums.
 - The screens pass the class of the value of each copy, with its texts and properties.
 
 ### Pictures and their glow
 
 A copy of an image is a `Painter` parameter named as its layer. Its glow is one drop shadow in the
-layer of the picture, and a mark in the name of that layer that says what the glow is made of:
+layer of the picture, whose `effects` say what the glow is made of:
 
-- `photo @glow: reflection`: the same picture, blurred behind it.
-- `photo @glow: color`: one color, the main one of the picture.
+- `reflection`: the same picture, blurred behind it.
+- `color`: one color, the main one of the picture.
 
 ```kotlin
 Thumb(photo = painterResource(Res.drawable.lisbon)) // draws it, and its glow behind
@@ -450,8 +450,8 @@ Thumb(photo = painterResource(Res.drawable.lisbon)) // draws it, and its glow be
 - The glow follows the picture that the app passes, also one that is loaded later.
 - It has the corner radius of the layer of the picture. The board around it must not clip it.
 - In the main of a drawing, as an image with a drop shadow of its own, the shadow is only drawn by the
-  copies that have the mark. A copy without the mark that a board cuts whole draws nothing, and one
-  whose shadow is seen is a violation that asks for a token or for the mark.
+  copies that have a glow. A copy without it that a board cuts whole draws nothing, and one
+  whose shadow is seen is a violation that asks for a token or for the glow.
 - Where the system can't blur, as Android before 12, `reflection` is drawn as `color`.
 - `color` needs `com.materialkolor:material-kolor-palette`, and `reflection` too, for those systems.
 
@@ -482,7 +482,7 @@ it only for the copies that draw it:
   one draws, and that no copy shows or hides, is only of the variants that draw it. The copy of a
   screen whose variant hides it can't show it: the check of the design says the variant that has it.
 - A layer that can't be left out, as the value of a text field or a column of a grid, is a
-  violation when it is hidden. An official `@material` component draws what its main shows, so the
+  violation when it is hidden. An official component of Material draws what its main shows, so the
   layers hidden in it aren't read.
 
 ```kotlin
@@ -556,7 +556,7 @@ the layout, the tokens and the prototype of the boards:
   PenpotScreenOverlays(overlays)
   ```
 - **Links.** A link of the prototype on a copy is where its callback goes in the samples. One on a
-  layer that the component calls a callback of its own for, as `back @clickable: button`, is where
+  layer that the component calls a callback of its own for, as `back`, is where
   that one goes, as `onBackClick`, also if only a variant has the layer. The items
   of a list, as the options of a menu or of a tab bar, are of the caller, which draws them with
   `item: @Composable (T) -> Unit` and gives each one its own `onClick`. So the screen has no
@@ -568,81 +568,66 @@ the layout, the tokens and the prototype of the boards:
   Menu(options = pages, option = { page -> Option(label = page.name, onClick = { open(page) }) })
   ```
 - **Links between pages and files.** The links of the prototype only go to the boards of their page.
-  `@navigate: Payments · Card`, in the name of the layer that is clicked, goes to that screen in any
-  page of any file of `screens { files(…) }`, whatever they are called, and its code is the one of a
-  link of the prototype. So link the boards of a page in the prototype, and use `@navigate` for the
-  rest, also in the same file. A big file can then be split in several ones, by flow or by width:
+  With Blueprint, a click goes to any screen of any page of any file of `screens { files(…) }`,
+  whatever they are called, and its code is the one of a link of the prototype. A big file can then
+  be split in several ones, by flow or by width:
 
   ```
   Orders · Detail [wide]              in the file Orders
   └─ content
-     └─ pay @navigate: Payments · Card
+     └─ pay                           its click goes to Payments · Card
   Payments · Card [wide]              in the file Payments
   Payments · Card [narrow]            in the file Payments, or in any other one
   ```
 
-  - The value is the name of the screen without its width, as each width opens its own board. An
-    overlay is its name alone, as `Share`, or with a kind, as `Share (dialog)`, which it needs if a
-    screen has the same name.
-  - The mark goes in the name of a copy, of a layer inside it, as `label @navigate: Home`, or of a
-    `hotspot`. In a layer of a main, as the links of a sidebar, all of its copies have it until one
-    of them has another name for that layer. In the annotation of a clickable main, it is the link
-    of the copies without another one.
-  - A link of the prototype wins over a `@navigate` on the same click. If they go to different
+  - It goes to the screen, not to one of its boards, as each width opens its own.
+  - The click is of a copy, of a layer inside it, or of a `hotspot`. In a layer of a main, as the
+    links of a sidebar, all of its copies have it until one of them says another one. In a clickable
+    main, it is the link of the copies without another one.
+  - A link of the prototype wins over the `click` of the same layer. If they go to different
     screens, it is a fault of `penpotCheck`.
-  - A screen that no file has, one with boards of the same name and width in several places, or a
-    board without the suffix of a width are faults of `penpotCheck` too, with the board
-    and the layer. The code is generated, and that click goes nowhere in the samples; with
-    `strict()` the build fails. The names of
-    the screens are unique in a design, so the fix of two with the same one is to rename one:
+  - A screen that no file has, or one with boards of the same name and width in several places, are
+    faults of `penpotCheck` too, with the board and the layer. The code is generated, and that click
+    goes nowhere in the samples; with `strict()` the build fails. The names of the screens are
+    unique in a design, so the fix of two with the same one is to rename one.
+- **Every click answers.** A click has a link of the prototype or a `click` in the clicked layer (in
+  a copy too, and in a main), and the generator doesn't guess the rest: a click without any is a
+  fault, not a doubt:
 
-    ```
-    Orders · Detail [wide]: `content › pay` has `@navigate: Payments · Crad`, which goes nowhere: no
-    file of the design has a screen named `Payments · Crad`, so write the name of its board, without
-    its width
-    ```
-- **Every click answers.** A click has a link of the prototype or one of the marks below, in the
-  name of the clicked layer (in a copy too, and in the annotation of a main), and the generator
-  doesn't guess the rest: a click without any is a fault, not a doubt. Several marks fit in one
-  name, and the free text of a mark ends where the next one starts:
-
-  | In the name of the clicked layer | The click |
+  | `click` | What it does |
   |---|---|
-  | `pay @navigate: Payments` | Goes to the screen `Payments`, as a link of the prototype does |
-  | `retry @navigate: Payments @state: Failed` | Goes to `Payments` showing its state `Failed`. A link of the prototype to the board `Payments · Failed` means the same |
-  | `help @external: Help center` | Leaves the app, to a place named like that, and a link of the prototype says the screen it comes back to. Without that link it leaves for good, which is only reported |
-  | `refund @missing: Refunds` or `refund @missing` | Goes to a screen that isn't drawn yet, with its name or without it |
-  | `copy @action: copies the code` or `copy @action` | Does something that isn't a screen. Its text is the documentation of the callback, where the button is used. In the annotation of a main it is a fault: say it where the button is used |
+  | A screen | Goes to it, as a link of the prototype does |
+  | The board of a state, as `Payments · Failed` | Goes to `Payments` showing its state `Failed`, as a link of the prototype to that board |
+  | It leaves the app | Goes to a place named as it says, as `Help center`, and comes back to the screen of its `back`, or of its link of the prototype. Without it, it leaves for good, which is only reported |
+  | A screen that isn't drawn yet | Goes to it, with its name or without it |
+  | An action, or a link to a web | Does something that isn't a screen. Its text is the documentation of the callback, where the button is used: say it in the copy, not in the main |
 
-  The boards have two marks after their width: `Orders [wide] @entry`, a screen or an overlay that
-  the app opens from outside (also `@entry: <text>`), and `Payments · Failed [wide] @state`, a
-  state of the screen that is its name without the last ` · …` (or `@state: <screen>`). A state is
-  generated as a screen of its own. Switches, checkboxes, radios and text fields need no mark, and
+  The board of a screen or of an overlay that the app opens from outside says it with `outside`, and
+  the one of a state of a screen with `state`. A state is generated as a screen of its own.
+  Switches, checkboxes, radios and text fields need nothing, and
   each row of a list has its own: nothing is taken from the rows beside it.
-  Tabs without a link nor a mark in any of their group are options of the same screen, and the
-  report lists them.
+  Tabs without a click that goes somewhere in any of their group are options of the same screen, and
+  the report lists them.
   - **Faults**, which with `strict()` fail the build, in every release build too, and else are
-    warnings: a click without link nor mark; a link or `@navigate` to a screen that doesn't exist;
-    `@state: X` on a screen without that state (the message lists the ones it has); `@navigate` with
-    the name of a state board (write `@navigate: <screen> @state: <state>`); a screen or overlay that
-    no click opens and has no `@entry` nor `@state`; a `@state` board whose screen doesn't exist; a
-    state that lost a link that its screen has on a click that the state shows too; marks that
-    contradict each other (`@action` with a link, `@missing` with a link, `@external` with
-    `@action`); and `@missing: X` when `X` exists. Each message says the screen, the layer and what
-    to write:
+    warnings: a click that goes nowhere; a link to a screen that doesn't exist; a state that its
+    screen doesn't have (the message lists the ones it has); a screen or overlay that
+    no click opens and has no `outside` nor `state`; a state whose screen doesn't exist; a
+    state that lost a link that its screen has on a click that the state shows too; a click that
+    does two things, as an action with a link; and a click to a screen that isn't drawn when it is.
+    Each message says the screen, the layer and what to do:
 
     ```
-    Orders [wide]: `rows › item` has no link nor mark in `[narrow]` and `[wide]`: link it in the
-    prototype, or write in its name `@navigate: <screen>`, `@external: <where>`, `@missing` or
-    `@action`
+    Orders: `rows › item` goes nowhere in `[narrow]` and `[wide]`: link it in the prototype, or say
+    `click: <screen>`, `click.outside: <where>`, `click.missing` or `click.action`
     ```
   - **Only reported**, never a fault, also with `strict()`: the exits without return, and the states
     that no click opens (a state can be shown by something that isn't a click).
   - **Missing screens.** `screens { allowsMissing() }`, or `-Ppenpot.allowMissing=true`, makes the
-    `@missing` clicks only lines of the report, which lists each missing screen once, with the clicks
-    that ask for it, while the design isn't finished. `penpotGenerate` and `penpotCheck` both read
-    it, and nothing else stops being a fault. Without it, `@missing` fails the strict build.
-  - A variant of a component without `@clickable` isn't clicked: it has no hover, pointer, focus nor
+    clicks to a screen that isn't drawn yet only lines of the report, which lists each missing screen
+    once, with the clicks that ask for it, while the design isn't finished. `penpotGenerate` and
+    `penpotCheck` both read it, and nothing else stops being a fault. Without it, they fail the
+    strict build.
+  - A variant of a component without `click` isn't clicked: it has no hover, pointer, focus nor
     callback, and its copies need no destination (a link on one is a fault), while the variant that
     has it is. A screen under construction only answers for the clicks that its code has.
 - **Flows.** A board that wraps its layers is a `FlowRow` or a `FlowColumn`, its gap across the
@@ -651,8 +636,8 @@ the layout, the tokens and the prototype of the boards:
   their content, and each of those layers grows to fill its line.
 - **Scroll.** A board whose height hugs its layers scrolls, keeping its gap, with the layers fixed
   when scrolling out of the scroll, at its top or at its bottom.
-- **Menu at the side.** A board of a screen is a column, or a row of two layers: a menu marked with
-  `@navigation`, and a column that fills the rest of the width. The menu is as high as the window
+- **Menu at the side.** A board of a screen is a column, or a row of two layers: a menu that is
+  `navigation`, and a column that fills the rest of the width. The menu is as high as the window
   and stays, and only the column scrolls, with its layers fixed when scrolling out of the scroll.
   Any other row is a violation.
 - **Scroll only if needed.** A board of a fixed height is as high as the window. In a lower window,
@@ -677,7 +662,7 @@ the layout, the tokens and the prototype of the boards:
   | Auto width, and a copy draws it on several lines | It wraps in all the lines it needs |
   | Auto height | It wraps in all the lines it needs |
   | Fixed, with the height of 2 lines | 2 lines with an ellipsis |
-  | Marked as `title @lines: 2` | 2 lines with an ellipsis |
+  | With `room` of 2 lines | 2 lines with an ellipsis |
 
   All of them are drawn with one composable, the base text, with the name of the theme:
   `SampleBaseText`. It is public, so the texts that an app writes by hand can use it too, and none
@@ -704,8 +689,7 @@ the layout, the tokens and the prototype of the boards:
   several lines, in a screen or in another main, and a text that fits on one line stays the same.
   The placeholder of a text field follows the same rules.
 
-  `@lines` works in the name of a text, of a main or of a screen, in the annotation of a main, as
-  `@lines: 2` or `@lines: title = 2` if it has several texts, and in the name of a copy. Then those
+  The `room` of a text is said in the text, of a main, of a screen or of a copy. In a copy, those
   lines are a parameter of the component, and the other copies keep the ones of the design:
 
   ```kotlin
@@ -742,20 +726,20 @@ the layout, the tokens and the prototype of the boards:
   size of the design, so its texts need room for a larger font, nor a copy smaller than its main where its texts fit with a font of 200 %.
 - **Horizontal scroll.** A row of one line scrolls the layers that don't fit in its width, with
   `horizontalScroll(rememberScrollState())`, as a row of filter chips with more chips than fit:
-  - with `@scroll: horizontal` in its name, as `filters @scroll: horizontal`, even if its layers
-    fit in the design, as the app may have more of them, or longer texts;
-  - without the mark, when its layers are wider than it in the design and Penpot clips them, with
+  - with `scroll` as `horizontal`, even if its layers fit in the design, as the app may have more of
+    them, or longer texts;
+  - without it, when its layers are wider than it in the design and Penpot clips them, with
     *Clip content* on, as it does by default. A row that shows its content out of it, or whose
     layers fill it, doesn't scroll.
 
-  Only a row that fills its parent or has a fixed width scrolls: a marked row whose width hugs its
-  layers is a violation, as they always fit, and so are a marked row inside another one that
+  Only a row that fills its parent or has a fixed width scrolls: a row with `scroll` whose width hugs its
+  layers is a violation, as they always fit, and so are one inside another one that
   scrolls, which gives it no width, and a layer that fills the width of a row that scrolls. Its
   padding scrolls with its layers. A row aligned to its end whose layers don't fit shows the last
   ones, as the tabs of a page with the last tab chosen: the app starts there, with
   `rememberScrollState(initial = Int.MAX_VALUE)`, and it scrolls back to the first ones. A copy
-  aligned to its end passes that state to its component. A copy scrolls whole in its place with the mark in its name, as
-  `chips @scroll: horizontal`; see [Annotations](#annotations).
+  aligned to its end passes that state to its component. A copy with `scroll`
+  scrolls whole in its place.
 
   ```kotlin
   Row(
@@ -770,7 +754,7 @@ the layout, the tokens and the prototype of the boards:
   constraints, at the top or at the bottom of the board, or of its status or navigation bar, and
   the content scrolls under it with its height as padding, as in a `Scaffold`. A layer away from
   an edge needs a board with padding tokens for its layers. When the bar is over the content, the
-  content starts (or ends) with a copy of a component marked with `@bar-inset`, as high as the bar,
+  content starts (or ends) with a copy of a component whose `systemBar` is `pinned`, as high as the bar,
   so the board shows what the app shows: the app draws it as a `Spacer` of the bars' padding.
 - **Names.** The copies of a board are named apart, as `button / save` and `button / cancel`:
   each one is a parameter of the screen, so two copies with the same name are a violation. The
@@ -779,10 +763,10 @@ the layout, the tokens and the prototype of the boards:
   same: if they say another fixed text, draw another icon or link to another screen, they are a
   violation, as they would call one callback, and each one needs its name, as `trips head` and
   `notes head`. The items of a list aren't, as the app gives each one its click.
-- **Marks of copies.** A mark in the layer name of a copy, after its name, says what only that
-  copy is, over the marks of its main, and isn't part of the name: `status @text-field:
-  multiline` is the copy `status` of a field whose text wraps, as `singleLine = false`, while the
-  component, marked as `@text-field`, keeps its text on one line. See [Annotations](#annotations).
+- **What a copy says.** What Blueprint says of a copy is of that copy only, over what its component
+  says: the copy `status` of a field, whose `field` is of several `lines`, wraps its text, as
+  `singleLine = false`, while the component keeps it on one line. See
+  [Penpot Blueprint](#penpot-blueprint).
 - **Hidden layers.** A layer that a copy hides is optional in its component and null in the
   screen, a layer hidden in the main is passed only by the copies that show it (see
   [Optional layers](#optional-layers)), and the items of a list that a copy hides aren't drawn.
@@ -806,11 +790,11 @@ the layout, the tokens and the prototype of the boards:
       cell = { … },
   )
   ```
-- **Lists.** A flex board of a screen named with `[]`, as `rows[]`, is a list of the app, as the one of
+- **Lists.** A flex board of a screen that is a `list`, or is named with `[]`, as `rows[]`, is a list of the app, as the one of
   a component: a parameter with its items and another one that draws each one, so the app shows as many
   as it has. The layers of the design are the items of its sample, with their links. Lists with one
-  name in a screen take the one of the board that they are in. Marked with `@string`, as `rows[]
-  @string`, its rows are always the ones of the design, and they are drawn as any other layers:
+  name in a screen take the one of the board that they are in. A board whose rows are
+  always the ones of the design isn't a list:
 
   ```kotlin
   TripsScreen(
@@ -839,8 +823,8 @@ the layout, the tokens and the prototype of the boards:
   - the boards of the screens and of the overlays, whose size is the window's;
   - the copies of a main with a sizing token, a minimum or a maximum on that axis, whose size
     the component owns;
-  - the official components of Material 3, marked with `@material`, whose size is Material's;
-  - the icons and the images, sized by their drawings, and the layers marked as slots, sized by
+  - the official components of Material 3, whose size is Material's;
+  - the icons and the images, sized by their drawings, and the layers that are slots, sized by
     their caller;
   - the height of a fixed text, which is its lines of its typography, and the width of an `fr`
     column, a progress fill or a board with the proportion lock, which follow their layout.
@@ -849,7 +833,7 @@ the layout, the tokens and the prototype of the boards:
   without a token keeps its ratio, in components and in screens: a cover of 800 by 320 is
   `fillMaxWidth().aspectRatio(800f / 320f)`. With a sizing token, its height is the token.
 
-  A component written by hand, skipped or with a mark of the project, has no size of Penpot, so a
+  A component written by hand, with `custom`, has no size of Penpot, so a
   copy that keeps a fixed size of its main without a token is a violation along both axes.
 - **Copies that hug.** A copy that hugs its width in a screen, of a component with a layer that
   fills it, is as wide as its layers, as in Penpot, and not as the space that it gets. For example,
@@ -862,33 +846,31 @@ penpot {
     screens {
         files("00000000-0000-0000-0000-000000000001")
         strict() // fails the build with every screen that breaks a rule
-        allowsMissing() // the clicks marked `@missing` are only reported
+        allowsMissing() // the clicks to screens that aren't drawn are only reported
     }
 }
 ```
 
 ### Screens under construction
 
-A big design has many screens before all of them can be generated. With `@under-construction` in
-the name of its board, after its width, as `Trips [wide] @under-construction`, a screen draws only
+A big design has many screens before all of them can be generated. With `underConstruction` in the
+`screen` of its board, a screen draws only
 its navigation, with a notice in the place of the rest. So the whole app can be run from the first
-day, and removing the mark from a board generates it whole. The mark isn't part of the name of the
-screen, each width has its own, and the boards of the overlays take it too, as `Share (dialog)
-[wide] @under-construction`.
+day, and taking it away from a board generates it whole. Each width says its own, and the boards of
+the overlays can have it too.
 
-- **Navigation.** What stays is what is marked: with `@navigation` in the annotation of a main, as
-  the sidebar, or in the name of a copy or of a board of the screen, as `tabs @navigation`. The
-  bars of the system, marked with `@status-bar` and `@navigation-bar`, stay too. A layer stays
-  whole or not at all, so mark the header of a dialog with its button to close it. It keeps its
-  place, its size, its clicks and its marks, and what is pinned stays pinned. The boards around it
+- **Navigation.** What stays is what is `navigation`: a component, as the sidebar, a copy or a board
+  of the screen, as `tabs`. The bars of the system, with `systemBar`, stay too. A layer stays
+  whole or not at all, so say it in the header of a dialog with its button to close it. It keeps its
+  place, its size and its clicks, and what is pinned stays pinned. The boards around it
   only place it: their paddings, gaps, fills and corners without a token are ignored. A screen
-  without `@under-construction` ignores `@navigation`.
+  that isn't under construction ignores `navigation`.
 - **What isn't checked.** The rest of the board isn't generated, so nothing of it is a violation,
   whatever it is. The components are checked as always, also the ones that only it uses. The rest is
   in the design, and `penpotCheck` says its faults (see
   [Check of the design](#check-of-the-design)).
-- **The notice.** It is a component with `@under-construction` in the annotation of its main, one
-  in the project: a screen under construction without it, or two components with the mark, are a
+- **The notice.** It is a component whose `notice` is `underConstruction`, one
+  in the project: a screen under construction without it, or two components with it, are a
   violation. It is in the center of the room of the layers that aren't drawn, or of the largest of
   their rooms. Its texts are the ones of its main, and not parameters of the screens. A main whose
   width has no token fills that room.
@@ -898,15 +880,15 @@ screen, each width has its own, and the boards of the overlays take it too, as `
   `page` in a screen, or else the first one. A panel is as narrow as a phone, so it has the one of
   `narrow` at both widths.
 - **Menus.** A menu whose layers are all navigation is drawn whole, without the notice.
-- **Its buttons.** A board named `destinations[]` in the notice has a copy of a component marked
-  with `@clickable: button`. The screens have one for each screen or overlay that only the layers
+- **Its buttons.** A board named `destinations[]` in the notice has a copy of a component that is
+  clicked as a button. The screens have one for each screen or overlay that only the layers
   that aren't drawn go to in the prototype, with its title or its name as the text, so every screen
   can be reached, and one that goes back if only they do, as the `Cancel` of a dialog, with its text,
   or `Back` if it has none. Without any of them, that list isn't drawn, nor the board named `destinations` around
   it, which is the place of a caption as "Meanwhile, you can go to":
 
   ```
-  notice                  @under-construction
+  notice
   ├─ picture
   ├─ title                Under construction
   └─ destinations
@@ -914,13 +896,12 @@ screen, each width has its own, and the boards of the overlays take it too, as `
      └─ destinations[]
         └─ destination    a copy of Actions / button
   ```
-- **Titles.** A button says the name of its screen in Penpot, as `Trip - Detail`, or the text of
-  `@title` in the name of its board, after its width, as `Trip - Detail [wide] @title: Your trip`,
-  next to `@under-construction` in any order. The title goes up to the next mark, and one board of
-  the screen is enough: another one in its other board, or an empty one, is a violation. It isn't
+- **Titles.** A button says the name of its screen in Penpot, as `Trip - Detail`, or the `title` of
+  the `screen` of its board, as `Your trip`. One board of the screen is enough: another title in its
+  other board is a violation. It isn't
   part of the name of the screen, which the callbacks keep, as `onTripDetailClick`.
 
-`Trips [wide] @under-construction`, with a sidebar marked with `@navigation` and a list whose rows
+`Trips`, under construction, with a sidebar that is `navigation` and a list whose rows
 go to `Trip - Detail`, is:
 
 ```kotlin
@@ -933,7 +914,7 @@ TripsScreen(
 
 The parameters are the ones of the navigation, named as in the whole screen, and a callback for
 each button of the notice, `on<Screen>Click`. The code that calls the screen is written once: when
-the mark leaves, those callbacks leave and the parameters of the content come, without defaults, so
+the screen is generated whole, those callbacks leave and the parameters of the content come, without defaults, so
 the compiler says each thing that is missing, and what the navigation has stays the same. Only a
 name that the content repeats changes, as two layers can't have the same one.
 
@@ -969,7 +950,7 @@ penpot {
 }
 ```
 
-A screen with the title `Trips`, a text `city @data` that says `Lisbon`, and the
+A screen with the title `Trips`, a text `city` that is data and says `Lisbon`, and the
 buttons `save` and `cancel` is:
 
 ```kotlin
@@ -979,41 +960,38 @@ TripsScreen(title = "Trips", city = trip.city, saveLabel = "Save", cancelLabel =
 TripsScreen(city = trip.city)
 ```
 
-- **Fixed or data.** Without marks, an amount, a date, an hour, an email, an address of the web,
+- **Fixed or data.** When a text doesn't say it, an amount, a date, an hour, an email, an address of the web,
   what is written in a field and the texts of the lists, the boards named with `[]`, are data. The
   other ones are fixed, also the labels and the placeholders of the fields. The error of a field is
   a string that the app chooses.
-- **Marks.** `@data` and `@string` correct it, in the annotation of a main for all of its copies,
-  as `@data` in the one of an avatar, `@data: title, meta` in the one of a card, or `@string` in the
-  one of a tab, whose lists are fixed options; or in a name, as the text `title @data`, the copy
-  `row @string: title` or the board `rows[] @string`. The nearest mark to the text wins, first the
-  ones of the screen and then the ones of the mains.
-- **Options.** With both marks, `@data` and `@string`, a text is a string that the app chooses, as
+- **What Blueprint says.** `text` corrects it, fixed or data, in the text of a main for all of its
+  copies, or in the one of a copy, which wins.
+- **Options.** A fixed text with `chosen` is a string that the app chooses, as
   the label of a status: it is in the strings, and a parameter of the screen. What its copy looks
   like goes with those words, so its variants, except its `state`, are parameters too, null for the
   ones of the design: `stateLabel = "Late", stateKind = StatusChipKind.Danger`.
-- **Data inside a text.** The mark has the text with its data between braces, and the design keeps
-  the example. With a quantity, `@plural` has the text for one and the one for the others, and the
-  first data is the quantity:
+- **Data inside a text.** The `pieces` of a text say which of its words are data, and the design
+  keeps the example. A string that changes with a quantity has a text for one and another one for the
+  others, and its first data is the quantity:
 
-  | Text | Name of the layer | String | In the screen |
+  | Text | Its string in Blueprint | String | In the screen |
   |---|---|---|---|
-  | `12 of 48 seats` | `seats @string: {taken} of {total} seats` | `%1$d of %2$d seats` | `seatsTaken: Int, seatsTotal: Int` |
-  | `3 nights` | `nights @plural: {count} night \| {count} nights` | `%1$d night`, `%1$d nights` | `nightsCount: Int` |
+  | `12 of 48 seats` | `{taken} of {total} seats` | `%1$d of %2$d seats` | `seatsTaken: Int, seatsTotal: Int` |
+  | `3 nights` | `{count} night`, and `{count} nights` for the others | `%1$d night`, `%1$d nights` | `nightsCount: Int` |
 
-  A text that isn't as its mark is a violation.
+  A text that isn't as its string is a violation.
 - **What can't be told apart.** Words with a number or with something between quotes, as `Step 2 of
-  4` or `Delete “Lisbon”?`, stay as parameters, also with a `@string` that is of a whole component
-  or board and doesn't name them, so a number never ends in a string. The report `screens.txt` lists them until a mark
-  says what they are, once for all of their boards. It also lists the texts of the lists without a
-  mark, which may be fixed options, and the strings that may be data: the ones that look like a
+  4` or `Delete “Lisbon”?`, stay as parameters until Blueprint says what they are, so a number never
+  ends in a string. The report `screens.txt` lists them until it
+  says what they are, once for all of their boards. It also lists the texts of the lists that
+  don't say it, which may be fixed options, and the strings that may be data: the ones that look like a
   name, as `Jane Doe`, and the layers of a component with many texts.
 - **Keys.** A short label, of 3 words at most, of a copy has the key of its text, so the same one is
   translated once: `save`, `forgot_password`. So do the texts of the items of a list, with up to 6
   words of a long one, as the items have the same layers. The other ones have the key of their
   place, as `payments_record_hint`, which stays when their text changes, and a state of a screen, as
-  `Payments - Empty`, shares the ones of `Payments`. `@string: payments.record` gives a text its own
-  key, `payments_record`, as when a word is another one in other languages. Two different texts with
+  `Payments - Empty`, shares the ones of `Payments`. A `key` in Blueprint, as `payments.record`, gives a text its own
+  one, `payments_record`, as when a word is another one in other languages. Two different texts with
   one key are a violation.
 
 #### Translations
@@ -1059,60 +1037,69 @@ setContent {
 }
 ```
 
-### Annotations
+### Penpot Blueprint
 
-The marks of a component are the lines of the annotation of its main that start with `@`; the
-other lines are free text. A copy has them in its layer name, after its name, as `from @focus:
-start`: they say what only that copy is, over the marks of its main, and aren't part of its name.
-The copies inside a main have them in the name of the copy in the main, and the screen that draws
-that copy in its slot does what they say. The generator reads them with the same rules in both
-places, and nothing is inferred: the Tab order is the order of the layers, and the focus and Enter
-only do what the marks say.
+What a layer means is said in Penpot with
+[Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), a plugin of Penpot
+where people choose what each layer is, or with its command line. It saves it in the layers, and
+`penpotGenerate`, `penpotAnalyze` and the rest of the tasks read it from the same download, without
+any configuration. Nothing is inferred: the Tab order is the order of the layers, and the focus and
+Enter only do what is said. The annotation of a component is free text for people.
 
-| Annotation | On a main | On a copy | Example |
-|---|---|---|---|
-| `@codegen: skip` | It isn't generated, and its copies are slots written by hand | A violation: it says how the component is generated | `@codegen: skip` |
-| `@clickable`, `@clickable: button`, `tab`, `checkbox`, `radio` or `switch` | It is clicked whole, with that role | A copy of a component that isn't clicked is clicked whole with `@clickable` or `@clickable: button`, with a callback of the screen. The other values, or a component clicked otherwise, are a violation | `banner @clickable: button` |
-| `@clickable` or `@clickable: button` in the name of a board inside a main, after its name | The board is clicked, with a callback of the component named after it, as `onMinusClick`, as a board with a click interaction in Penpot; `button` gives it the role of a button. The other marks, the other values, or a layer that isn't a board are a violation | The copies of its component take the callback | `minus @clickable: button` |
-| `@scroll: horizontal` | Its root, a row of one line, scrolls the layers that don't fit in its width, with a `scrollState` parameter. The same mark in the name of a board inside the main, after its name, makes that row scroll, with a parameter as `chipsScrollState`. A column, a row that wraps or a layer that fills the row is a violation | That copy scrolls whole in its place, with `horizontalScroll`: its width fills its parent or is fixed, or it is a violation. In the name of a board of a screen, that board scrolls (see [Screens](#screens)); a board of a screen takes no other mark, except `@calendar: year` and `@navigation` | `filters @scroll: horizontal` |
-| `@not-clickable: <layer>` | The copy `<layer>` inside it isn't clicked | `@not-clickable`, without a layer, in a copy of a screen: it isn't clicked, though its component is | `@not-clickable: action` |
-| `@text-field`, `@text-field: email`, `number`, `amount`, `phone`, `search`, `password`, `code` or `multiline` | Its text is edited, with the keyboard and the lines of that field. An `amount` is a number with decimals. The value is always a `String` | A copy of a field that isn't a password nor a code edits another one: `multiline` wraps its text, `@text-field` keeps it on one line, `search` has a search key, `email` and the others have their keyboard, `password` hides it with dots. `code` is a violation | `notes @text-field: multiline` |
-| `@enter: next` or `@enter: submit` | The action key of its field: `next` moves the focus to the next layer that takes it, `submit` clicks the button of the board. On a `@clickable: button`, `@enter: submit` makes it the button that Enter clicks | The same, for that copy only. A copy of a password gives it to the field in its slot | `password @enter: submit` |
-| `@focus: start` | The copy of it has the focus when its screen or overlay opens | That copy has it | `from @focus: start` |
-| `@not-focusable: <layer>` | The clicked board or the copy `<layer>` inside it is still clicked, but the focus of the keyboard skips it, as the − and + of a stepper | The focus skips the content of the slot `<layer>` of that copy. A layer that isn't a slot is a violation | `@not-focusable: minus` |
-| `@select-on-focus` | Its field selects all of its text when it gets the focus, with a key or with a click, so typing replaces it. The next click places the cursor | That copy selects it. Only on a `@text-field` | `count @select-on-focus` |
-| `@focused` or `@focused: <number token>` | The variant `focused` of a `@text-field` is drawn while it has the focus, and it isn't a parameter. The token has the milliseconds of the change. With `@focused: state = typing`, it is that variant, and `@focused: state = typing \| motion.fast` says both (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@focused: motion.fast` |
-| `@error: <text>` | The variant `error` of a `@text-field` is drawn while its parameter `error`, the message that `<text>` shows, isn't null. With `@error: supporting \| state = wrong`, it is that variant (see [Text fields](#text-fields)) | A violation: it says how the component is generated | `@error: supporting` |
-| `@scaled: <property> = <value>` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy (see [Calendars](#calendars)) | A violation: it says how the component is generated | `@scaled: size = compact` |
-| `@key: <key> = <action>`, one line for each key | A key does that while its field has the focus, before its own handling. The keys are `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `enter`, `escape`, `tab` and `shift-tab`; the actions are `increment` and `decrement`, which step the number of the field by one between `minValue` and `maxValue`, `next` and `previous`, which move the focus, `submit`, which calls `onSubmit`, and `dismiss`, which calls `onDismiss`. Another key or action, a key twice, `@key: enter` with `@enter`, or a component that isn't a `@text-field` is a violation | The same, for that copy only, over the keys of its main. `submit` clicks the button of the board, as `@enter: submit` | `@key: arrow-up = increment` |
-| `@lines: <number>` or `@lines: <text> = <number>` | The text, its only one or `<text>`, has that many lines at most, with an ellipsis. The same mark in the name of a text, of a main or of a screen, limits that text, and no other mark is read there. A number under 1, a text that isn't there, or two numbers for one text are a violation | That copy limits it, with a parameter of its component, as `titleMaxLines` | `card @lines: title = 2` |
-| `@collapse: <text>` | Its copies hide that text, next to an icon, where their row has no room for it | The copy hides it, as the "+ New" of a header, which is only its "+" in a narrow window (see [Buttons in a narrow row](#buttons-in-a-narrow-row)) | `new booking @collapse: label` |
-| `@shrink: <text> = <typography token>` | The text gets smaller to fit on its line, or on its `@lines`, from its own size down to the one of that token, and takes more lines only if it doesn't fit then, always whole, as the total of a card in a narrow window. A text that isn't there, a token that isn't a typography one, or one that isn't smaller than the text is a violation | A violation: it says how the component is generated | `@shrink: value = type.title` |
-| `@spin` | All of it turns forever, a turn each second, as what says that something is loading. The same mark in the name of a layer or of a copy inside the main, also of an icon, turns only that one. It is still if the system has no animations. A circle of one color, which looks the same while it turns, is a violation: draw an arc | That copy turns | `spinner @spin` |
-| `@calendar: month`, `week` or `months` | It is a calendar of real dates: a month that is swiped, a week that is swiped, or the 12 months of a year (see [Calendars](#calendars)). Without a value, or with another one, it is a violation that lists the views | A violation: it says how the component is generated. In the name of a board of a screen, `@calendar: year` is the scroll of the months of every year | `@calendar: month` |
-| `@navigation` | Its copies are navigation, as a sidebar or a bar of tabs: they stay in the boards marked with `@under-construction`, and nothing changes in the other ones (see [Screens under construction](#screens-under-construction)) | That copy is navigation. The same mark in the name of a board of a screen, for all of it | `tabs @navigation` |
-| `@under-construction` | It is the notice of the screens under construction, one in the project | A violation: it is a mark of a whole screen, in the name of its board, after its width, which then draws only its navigation and the notice (see [Screens under construction](#screens-under-construction)) | `Trips [wide] @under-construction` |
-| `@title: <text>` | A violation: it is a mark of a whole screen, in the name of its board, after its width | A violation too. In the name of the board of a screen or an overlay, it is what the buttons of the notice that go to it say, instead of its name (see [Screens under construction](#screens-under-construction)) | `Trip - Detail [wide] @title: Your trip` |
-| `@navigate: <screen>` | Its copies go to that screen, of any Penpot file, on a click, if they have no other link (see [Screens](#screens)). It has to be clickable, or it is a violation. The same mark in the name of a layer inside the main, as `back @navigate: Home`, is as a click interaction in Penpot, whose link all of its copies have | A click on that copy goes to that screen. The same mark in the name of a layer inside it or of a `hotspot` | `pay @navigate: Payments · Card` |
-| `@accessible-name: <text>` | What it is for who can't see it, for a clicked thing without words, as an arrow (see [Names for screen readers](#names-for-screen-readers)). The same mark in the name of a clicked board inside the main | That copy says it, instead of its component. Without a text it is a violation | `previous day @accessible-name: Previous day` |
-| `@state`, `@external: <where>`, `@missing`, `@missing: <screen>`, `@action`, `@action: <text>`, with `@navigate` | The same marks in the name of a layer inside the main say where that click goes, as `@navigate` does. `@action` isn't allowed there: it is said where the button is used | What the click of that layer does (see [Screens](#screens)) | `help @external: Help center` |
-| `@entry`, `@entry: <text>`, `@state`, `@state: <screen>` | A violation: they are marks of a whole screen, in the name of its board, after its width | A violation too. In the name of a board of a screen, `@entry` says that the app opens it from outside, and `@state` that it is a state of another screen (see [Screens](#screens)) | `Payments · Failed [wide] @state` |
-| `@data` or `@data: <texts>` | With `strings {}`, its texts, or the ones named, are data, so they are parameters of the screens (see [Strings of the screens](#strings-of-the-screens)) | The texts of that copy are. The same mark in the name of a text, or of a board of a screen for all of its texts | `title @data` |
-| `@string`, `@string: <texts>`, `@string: <key>` or `@string: <text with {data}>` | With `strings {}`, its texts, or the ones named, are fixed, also in a list. With a key or a text with data, for its only text, or for one as `title = payments.record` (see [Strings of the screens](#strings-of-the-screens)) | The texts of that copy are. The same mark in the name of a text, or, without a value, of a board of a screen for all of its texts | `seats @string: {taken} of {total} seats` |
-| `@plural: <one> \| <others>` | With `strings {}`, its only text, or one as `seats = <one> \| <others>`, is a string with a quantity (see [Strings of the screens](#strings-of-the-screens)) | The text of that copy is. The same mark in the name of a text | `seats @plural: {count} seat \| {count} seats` |
-| `@animation` | Planned, not generated yet: the motion of a component with motion tokens | Planned | |
-| `@material: <component>` | It is that official component in the theme of Material 3 | A violation: it says how the component is generated | `@material: NavigationBar` |
-| `@glow: reflection` or `@glow: color` | Its picture has a glow made of itself: the same picture blurred, or its main color, with the offset, the blur and the opacity of its drop shadow (see [Pictures and their glow](#pictures-and-their-glow)). It is written in the name of the layer of the picture, or, for the only picture of the main, here. A layer without a picture or without a drop shadow, or another value, is a violation | That picture has it | `photo @glow: reflection` |
-| `@shadow-from-image` | Its drop shadows take the color of its photo | A violation: it says how the component is generated | `@shadow-from-image` |
-| A mark of the project, as `customMarks("heatmap")` | It is written by hand, and its copies are slots | That copy is written by hand: a slot of its component, or a parameter of its screen. A copy of an image too, for a picture that is data, as a QR: the samples show the one of the design | `map @heatmap` |
+| Part | On a component, or on a layer inside it | On a copy |
+|---|---|---|
+| `text` | With `strings {}`, a fixed text is a string, with its key and its data, or a text is data, a parameter of the screens (see [Strings of the screens](#strings-of-the-screens)) | The text of that copy |
+| `room` | The lines that a text has at most, and what happens to what doesn't fit: an ellipsis, a smaller text down to `smallest`, or only the icon next to it (see [Buttons in a narrow row](#buttons-in-a-narrow-row)) | Its lines, with a parameter of its component, as `titleMaxLines`, or only its icon |
+| `click` | It is clicked, as a button, or as a `tab`, `checkbox`, `radio` or `switch`; and where all of its copies go, if they don't say another thing (see [Screens](#screens)). A layer inside a component has a callback of its own, as `onMinusClick` | What a click on that copy does. A copy of a component that isn't clicked can only be a button. `null`, taken away: it isn't clicked |
+| `list` | Its layers are the items of a list (see [Screens](#screens)) | |
+| `scroll` | With `horizontal`, a row of one line scrolls the layers that don't fit in its width, with a `scrollState` parameter. A column, a row that wraps or a layer that fills the row is a violation | That copy scrolls whole in its place: its width fills its parent or is fixed, or it is a violation |
+| `field` | Its text is edited, with the keyboard and the lines of its type: `text`, `lines`, `email`, `number`, `amount`, `phone`, `date`, `search`, `password` or `code`. The value is always a `String`. Its focus and its error are variants (see [Text fields](#text-fields)) | A copy of a field that isn't a password nor a code edits another one. `code` is a violation |
+| `keyboard` | `startsHere`: the focus starts there. `enter`: the `next` field, or `submit`, which clicks the button. `arrowsStep` and `keys`: what the keys do. `tabSkips`: a clicked layer that the Tab key skips, as the − and + of a stepper | The same, for that copy |
+| `effects` | `spins`: it turns forever, a turn each second, or it is still if the system has no animations. A circle of one color, which looks the same while it turns, is a violation. `glow`: the one of a picture (see [Pictures and their glow](#pictures-and-their-glow)); as `shadow`, only in a component, its drop shadows take the color of its photo | The same, but not `shadow` |
+| `accessibleName` | What a clicked thing without words is, for who can't see it (see [Names for screen readers](#names-for-screen-readers)) | That copy says it, instead of its component |
+| `calendar` | A calendar of real dates (see [Calendars](#calendars)) | A violation |
+| `responsive` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy | A violation |
+| `native` | With `material`, the official component of Material 3 that its clicks and its lists say, as a `NavigationBar` | A violation |
+| `custom` | It is written by hand, and its copies are slots. With a name of `customMarks`, as `route-map` for `Route map`, the samples can draw it | That copy is written by hand |
+| `navigation`, `notice` | It is a menu, or what a screen under construction shows (see [Screens under construction](#screens-under-construction)) | It is a menu |
+| `systemBar` | It is drawn by the system: the `status` bar, the `navigation` bar, or the room of a `pinned` one | |
 
-- **Enter.** A field with `@enter: submit`, or `@key: enter = submit`, clicks the only
-  `@clickable: button` of its board, a screen or an overlay. When the board has several, it
-  clicks the one with `@enter: submit`, in the name of its copy or in the annotation of its main.
-  A board without one, or with several and none or more than one marked, is a violation. `@enter`
-  on a field of several lines is a violation too, as Enter writes a new line there. For example,
-  in a board with the copies `password @enter: submit`, `sign in @enter: submit` and `cancel` of
-  a `@clickable: button`, Enter in `password` clicks `sign in`:
+The board of a screen has `screen`, with its name, size and kind, and `title`, `state`, `outside` and
+`underConstruction` (see [Screens](#screens)). A board of a screen can also be a menu, scroll, be the
+`year` of a calendar or have a glow. A board whose `screen` is taken away, as a sheet of icons, is
+skipped, but not the components in it, and a click that goes to it is a fault.
+
+- **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
+  take away everything, as the Enter key of its component: that is a fault with what to do.
+- **Old marks.** Before Blueprint, a design said the same with lines that started with `@`, as
+  `title @lines: 2`, in the names of the layers and in the annotations. They aren't read, and one
+  that is left in the design fails the build, with the part that takes its place:
+
+  ```
+  `@lines: 2` is in the name of `card > title @lines: 2` of the Penpot file `Shop`, and 3 more of its
+  kind: the marks with `@` are not read. Say it in Penpot Blueprint with `room`, and take the mark out
+  ```
+
+- **Words of a copy.** When a component says that its text is fixed and a copy writes other words
+  there without saying what they are, a value, as `48.00 €`, is data; words with a number or a quote,
+  as `Day 2`, are data too, with a warning; and the rest is another fixed text, or another one of the
+  strings with `chosen`.
+- **Translations.** With `strings {}`, the strings that Blueprint has in other languages are generated
+  next to the ones of the design, as `values-es/strings.xml`. A file of the project with that name is
+  an error, as with `values`: keep the translations in one place.
+- **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
+  say and the code doesn't have yet is told in the build: a warning if the code does something near it,
+  as a picture that appears with a fade, which is shown at once, and a fault that `strict()` fails with if it is lost.
+- **Dates.** A `field` of a `date` has the keyboard of a text: the ones of numbers of some phones have
+  no separator.
+- **Drawers.** A board named `(drawer)` that Blueprint opens as a `panel`, as its first version had no
+  drawer, is still a drawer, with a warning: choose `drawer`.
+- **Enter.** A field whose `enter` is `submit` clicks the only button of its board, a screen or an
+  overlay. When the board has several, it clicks the one whose `enter` is `submit` too. A board
+  without one, or with several and none or more than one that says it, is a violation. `enter` in a
+  field of several lines is a violation too, as Enter writes a new line there. For example, in a
+  board with the copies `password` and `sign in`, both with `submit`, and `cancel`, Enter in
+  `password` clicks `sign in`:
 
   ```kotlin
   Field(
@@ -1123,22 +1110,13 @@ only do what the marks say.
   )
   ```
 
-  Without `@enter: submit` in `sign in`, the board has two buttons and none marked, a violation.
-- **Focus.** The focus starts in one copy of a board, so two copies with `@focus: start` are a
+- **Focus.** The focus starts in one copy of a board, so two copies with `startsHere` are a
   violation.
-- **Clicked layers.** The boards inside a main are clicked with `@clickable` in their names, and
-  the focus skips the ones that its annotation names with `@not-focusable`. A stepper whose boards
-  are `minus @clickable: button`, the text `value` and `plus @clickable: button`, and whose
-  annotation has `@not-focusable: minus` and `@not-focusable: plus`, takes a callback for each one,
-  which a click calls while Tab goes from field to field:
-
-  ```kotlin
-  Stepper(value = "3", onValueChange = {}, onMinusClick = {}, onPlusClick = {})
-  ```
-
-- **Keys.** A stepper whose main has `@text-field`, `@select-on-focus`, `@not-focusable: minus`,
-  `@not-focusable: plus`, `@key: arrow-up = increment` and `@key: arrow-down = decrement` is
-  generated as:
+- **Keys.** The keys act while the field has the focus, before its own handling. `increment` and
+  `decrement` step the number of the field by one between `minValue` and `maxValue`, `next` and
+  `previous` move the focus, `submit` calls `onSubmit`, and `dismiss` calls `onDismiss`. A stepper
+  that is a field with `selectAll` and `arrowsStep`, and whose `minus` and `plus` are clicked and
+  have `tabSkips`, is generated as:
 
   ```kotlin
   Quantity(
@@ -1156,74 +1134,26 @@ only do what the marks say.
   that is alone in its box, as this number, stays where the box has it, in the middle, while it is
   edited, and a click anywhere in the box reaches it. The box is wider when the number needs it, as
   with a large font.
-- **Parameters.** A copy passes what its marks change to the parameters of its component, whose
+- **Parameters.** A copy passes what it changes to the parameters of its component, whose
   defaults are what its main does: `singleLine`, `keyboardOptions`, `keyboardActions`,
   `visualTransformation` and `selectOnFocus` of a field, `minValue` and `maxValue` of a field with
   `increment` or `decrement`, `onSubmit` and `onDismiss` of a field with `submit` or `dismiss`,
   and the `modifier`, with `focusRequester`, `clickable`, `onKey` or
   `focusProperties { canFocus = false }`.
 
-### Penpot Blueprint
-
-[Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) is a plugin of Penpot
-where people choose what each layer is, instead of writing marks. It saves it in the layers, and
-`penpotGenerate`, `penpotAnalyze` and the rest of the tasks read it from the same download, without any
-configuration. A design can have marks, Blueprint, or both: what Blueprint says of a layer takes the
-place of the marks that say the same thing there, and a design without Blueprint is read as always.
-
-| Blueprint | As the mark |
-|---|---|
-| `text` fixed, with its key and its data, or data. A fixed one that the app chooses among several | `@string`, `@plural`, `@data`. With `chosen`, `@data` and `@string` together |
-| `accessibleName`: what a thing without words is for a screen reader | `@accessible-name` |
-| `room`: the lines, and ellipsis, smaller or only its icon | `@lines`, `@shrink`, `@collapse`. The token of `@shrink` is its `smallest`, or else the smallest typography of the design |
-| `click` to a screen of any file, an action or a link | `@navigate`, `@action`. A link is `@action: opens <url>`: the app opens it |
-| `click` as a button, a tab, a checkbox, a radio or a switch | `@clickable: <role>`, a button without it |
-| `click` that leaves the app, and the screen that it comes back to | `@external: <where>`, with the `@navigate` of that screen |
-| `click` to a screen that isn't drawn yet | `@missing` or `@missing: <screen>` |
-| `click` taken away in a copy | `@not-clickable` |
-| `field`: the type, the text and the variant of the error, the variant of the focus and the token of the time of its change, select all | `@text-field` with its type, `@error: <text> \| <property> = <value>`, `@focused: <property> = <value> \| <number token>`, `@select-on-focus` |
-| `keyboard`: starts here, Enter, the arrows step, what each other key does, Tab skips it | `@focus: start`, `@enter`, `@key`, `@not-focusable` |
-| `effects`, `scroll`, `calendar`, `responsive` | `@spin` and `@glow`, `@scroll`, `@calendar`, `@scaled`. The glow `shadow` of a component is `@shadow-from-image` |
-| `list` | `[]` at the end of the name |
-| `native` with Material | `@material`, with the component that its clicks and its lists say |
-| `custom` | The mark of `customMarks` with that name, as `@route-map` for `Route map`, or else `@codegen: skip` |
-| `navigation`, `notice`, `systemBar` | `@navigation`, `@under-construction` in the component that is the notice, and `@status-bar`, `@navigation-bar` or `@bar-inset`, which need no `customMarks` |
-| `screen`: its name, size, kind, state, title, outside, under construction | The name of the board, as `Orders · Paid (dialog) [wide]` or `Menu (drawer) [narrow]`, with `@state`, `@title`, `@entry` or `@entry: <text>`, and `@under-construction` |
-| `screen` taken away, as in a sheet of icons or a page of notes | Nothing: that board is skipped, whatever its name is, but not the mains in it. A click that goes to it is a fault |
-| `description` | Nothing: it is free text |
-
-- **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
-  take away everything, as the Enter key of its component: that is a fault with what to do.
-- **Words of a copy.** When a component says that its text is fixed and a copy writes other words
-  there without saying what they are, a value, as `48.00 €`, is data; words with a number or a quote,
-  as `Day 2`, are data too, with a warning; and the rest is another fixed text, or another one of the
-  strings with `chosen`. A mark in the name of the text, of the copy or of a board around it says it
-  first.
-- **Translations.** With `strings {}`, the strings that Blueprint has in other languages are generated
-  next to the ones of the design, as `values-es/strings.xml`. A file of the project with that name is
-  an error, as with `values`: keep the translations in one place.
-- **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
-  say and the code doesn't have yet is told in the build: a warning if the code does something near it,
-  as a picture that appears with a fade, which is shown at once, and a fault that `strict()` fails with if it is lost.
-- **Dates.** A `field` of a `date` has the keyboard of a text: the ones of numbers of some phones have
-  no separator.
-- **No mark is needed.** Blueprint says all that the marks say, so a design can have none. A board named
-  `(drawer)` that Blueprint opens as a `panel`, as its first version had no drawer, is still a drawer,
-  with a warning: choose `drawer`.
-
 ### Calendars
 
-The mark `@calendar` generates a calendar of real dates from the drawing of one. Its days are
+`calendar` generates a calendar of real dates from the drawing of one. Its days are
 drawn by [Calendar](https://github.com/kizitonwose/Calendar) by Kizitonwose, which depends on no
-Material. A build with a `@calendar` adds `com.kizitonwose.calendar:compose-multiplatform` and
+Material. A build with one adds `com.kizitonwose.calendar:compose-multiplatform` and
 `org.jetbrains.kotlinx:kotlinx-datetime` to `commonMain`, so there is nothing to declare.
 
 | View | Where | What is drawn | What is generated |
 |---|---|---|---|
-| `@calendar: month` | The annotation of a main | A row with 7 texts, `weekdays[]`, and a row with 7 copies of a day for each week, `weeks[]` | `Month`, a month that is swiped to the next one, and `MonthYears`, if its main has a minimum width with a sizing token |
-| `@calendar: week` | The annotation of a main | A row with 7 copies of a day, `days[]` | `Week`, a week that is swiped to the next one |
-| `@calendar: months` | The annotation of a main | 12 copies of a month, in rows of the same length, with a minimum width with a sizing token | `Year`, the 12 months of a year |
-| `@calendar: year` | The name of a board of a screen | A board that wraps the 12 copies of a `@calendar: month`; the layers before it are the header of a year, and the ones after it, its footer. A text with the year, as `2026`, is the year of the header | `MonthYears`, the months of every year in one vertical scroll |
+| `month` | A component | A row with 7 texts, `weekdays[]`, and a row with 7 copies of a day for each week, `weeks[]` | `Month`, a month that is swiped to the next one, and `MonthYears`, if its main has a minimum width with a sizing token |
+| `week` | A component | A row with 7 copies of a day, `days[]` | `Week`, a week that is swiped to the next one |
+| `months` | A component | 12 copies of a month, in rows of the same length, with a minimum width with a sizing token | `Year`, the 12 months of a year |
+| `year` | A board of a screen | A board that wraps the 12 copies of a `month`; the layers before it are the header of a year, and the ones after it, its footer. A text with the year, as `2026`, is the year of the header | `MonthYears`, the months of every year in one vertical scroll |
 
 The names of the days and of the months, the state of each day and the first day of the week are of
 the caller, so the calendar has no language of its own:
@@ -1256,7 +1186,7 @@ Month(
   columns, never smaller months. For example, with a minimum of 320 and a gap of 16, a year has 3
   months in a row from 992, 2 from 656 and 1 under it.
 - **Smaller months.** To draw more months in a row in a narrow window, the month and its day have a
-  smaller variant, marked as `@scaled: size = compact`, with its own minimum width with a sizing
+  smaller variant, the one of `responsive`, as `size = compact`, with its own minimum width with a sizing
   token. The screens with copies of it, in a board of any width, have the fewest months in a row
   that aren't wider than the minimum of the design, and never narrower than the one of the smaller
   variant. A month narrower than the design is drawn smaller whole, with its days, letters, corners
@@ -1282,7 +1212,7 @@ Month(
   way to change the month: `state.animateScrollToMonth(month.next)`. `state.firstVisibleMonth` is
   the month to write next to them.
 - **Years.** `MonthYears` opens at the first visible year of its state and keeps its place. It
-  scrolls by itself, so the screen of a board marked with `@calendar: year` doesn't, and its layers
+  scrolls by itself, so the screen of a board that is a `year` doesn't, and its layers
   over it stay in their place. `isMonthVisible` hides the months before the first date of the app,
   and `state.startYear` can be moved back while it is scrolled. To open it with today under the
   middle of the screen:
@@ -1312,7 +1242,7 @@ Month(
 
 With `screens {}`, the generated `penpotScreenSamples` have the `PenpotScreenBoard` of each width:
 the size of its board in pixels at the scale of its width, and the heights of the status and
-navigation bars that it draws, the copies marked with `@status-bar` and `@navigation-bar`.
+navigation bars that it draws, the copies whose `systemBar` is `status` or `navigation`.
 `PenpotScreenReference(board) { … }` draws a sample as the image of its board, with those bars
 covered with magenta, so a test compares it with the picture that `penpotSnapshots` makes of the
 board, with the same bars covered. `testing { screens() }` does it for all of them (see
@@ -1327,8 +1257,8 @@ penpot {
 }
 ```
 
-The boards marked with `@under-construction` aren't in `boards`, only in `widths`, as their images
-have what their screens don't draw yet. So they aren't compared, and they are when the mark leaves.
+The boards under construction aren't in `boards`, only in `widths`, as their images
+have what their screens don't draw yet. So they aren't compared, and they are when they are generated whole.
 
 ### Tests of the design
 
@@ -1414,7 +1344,7 @@ Two plain [Agent Skills](https://agentskills.io), which people can read as guide
 - [`skills/penpot-design`](skills/penpot-design/SKILL.md) has the rules to build a Penpot design that
   generates good code: the component is the source of truth, every value has a token, and what to
   check before a screen is finished. It has a guide for each topic: what a layer means, with Penpot
-  Blueprint or with marks, and how to move from the marks to it; clicks and hover, navigation and
+  Blueprint, and how to move an old design with marks to it; clicks and hover, navigation and
   motion, cards and rows, bars and scroll, overlays, and copies.
 - [`skills/penpot-generator`](skills/penpot-generator/SKILL.md) has the rules to change this plugin and
   to review what it generates, with the faults that it has already had.

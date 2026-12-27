@@ -235,7 +235,7 @@ internal class PenpotStrings(val resources: PenpotResources) {
                     PenpotScreenViolation(
                         contents.first().screen,
                         PenpotScreenRule.Texts,
-                        "the string `$key` has different texts, $written: write the same one, or give one its own key, as `${PenpotMarks.mark(PenpotMarks.Text, "${contents.last().screen.words().joinToString(".").lowercase()}.$key")}`",
+                        "the string `$key` has different texts, $written: write the same one, or give one its own key, as `${PenpotMarks.said(PenpotMarks.Text, "${contents.last().screen.words().joinToString(".").lowercase()}.$key")}`",
                     )
                 )
             }

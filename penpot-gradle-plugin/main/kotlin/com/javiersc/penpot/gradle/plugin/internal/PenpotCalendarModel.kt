@@ -63,9 +63,8 @@ internal class PenpotCalendarLayers(
                     children.all { it.component != null } &&
                     children.map { it.component }.distinct().size == 1
             val boards: List<PenpotShape> = boards(root)
-            val mark: String = PenpotMarks.mark(PenpotMarks.Calendar, view.value)
-            fun wrong(what: String): Result =
-                Result.Wrong("it is `$mark`, but $what, or remove the mark from its annotation")
+            val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
+            fun wrong(what: String): Result = Result.Wrong("it is `$mark`, but $what, or remove it")
             fun parentOf(rows: List<PenpotShape>): PenpotShape? = boards.singleOrNull { board ->
                 board !== root && board.children.isNotEmpty() && board.children == rows
             }

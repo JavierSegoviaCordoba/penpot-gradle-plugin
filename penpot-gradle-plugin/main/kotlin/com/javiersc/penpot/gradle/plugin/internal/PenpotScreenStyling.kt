@@ -150,7 +150,7 @@ internal fun PenpotScreenWriter.boardGlow(node: JsonObject): String? {
     if (picture == null) {
         problem(
             PenpotScreenRule.Marks,
-            "`$name` is `${written(PenpotMarks.Glow, glow.value)}`, and it doesn't have one picture: write the mark in the name of the picture that glows, with its shadow, or remove it",
+            "`$name` is `${written(PenpotMarks.Glow, glow.value)}`, and it doesn't have one picture: say it in the picture that glows, with its shadow, or remove it",
         )
         return null
     }
@@ -174,7 +174,7 @@ internal fun PenpotScreenWriter.glow(
     if (shadows.isEmpty() && token == null) {
         problem(
             PenpotScreenRule.Marks,
-            "`${node.string("name")}` is `${written(PenpotMarks.Glow, glow.value)}`, and it has no drop shadow, which gives the glow its offset, blur and opacity: add one to it, or remove the mark",
+            "`${node.string("name")}` is `${written(PenpotMarks.Glow, glow.value)}`, and it has no drop shadow, which gives the glow its offset, blur and opacity: add one to it, or remove it",
         )
         return null
     }

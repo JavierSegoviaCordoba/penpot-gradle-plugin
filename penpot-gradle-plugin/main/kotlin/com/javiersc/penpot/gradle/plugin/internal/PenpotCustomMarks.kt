@@ -19,14 +19,15 @@ internal fun PenpotMarks.Companion.customMarks(names: List<String>): Set<String>
                     .joinToString("-")
             if (valid in PenpotMarkSets.Keys) {
                 penpotFail(
-                    "`${PenpotMarks.mark(valid)}` is a built-in mark; remove it from `customMarks`"
+                    "`$valid` is a name of the generator: remove it from `customMarks`, and give what is " +
+                        "drawn by hand another one in Penpot Blueprint"
                 )
             }
             if (!CustomName.matches(name)) {
                 val example: String = valid.takeIf(CustomName::matches) ?: "map"
                 penpotFail(
-                    "`customMarks(\"$name\")` isn't a valid name of a mark: write it without " +
-                        "the `${PenpotMarks.Sign}`, in lowercase letters, digits and hyphens, and with a " +
+                    "`customMarks(\"$name\")` isn't a valid name: write the one of its `custom` in " +
+                        "Penpot Blueprint in lowercase letters, digits and hyphens, and with a " +
                         "letter first, as `customMarks(\"$example\")`"
                 )
             }

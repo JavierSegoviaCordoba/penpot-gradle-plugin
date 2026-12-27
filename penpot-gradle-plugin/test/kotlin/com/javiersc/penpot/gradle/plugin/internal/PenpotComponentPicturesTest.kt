@@ -360,10 +360,12 @@ internal class PenpotComponentPicturesTest {
     fun `a glow without a picture, a shadow or a value says what to do 1`() {
         fun message(name: String, shadows: String = Shadows): String =
             generate(component(glowing(name, shadows))).messages.single()
-        message("photo @glow").shouldContain("write `@glow: reflection` or `@glow: color`")
-        message("photo @glow: sun").shouldContain("write `@glow: reflection` or `@glow: color`")
+        message("photo @glow").shouldContain("has `effects.glow")
+        message("photo @glow: sun").shouldContain("has `effects.glow")
         message("photo @glow: color", shadows = """"opacity": 1""")
-            .shouldContain("is `@glow: color`, and it has no drop shadow, which gives the glow")
+            .shouldContain(
+                "is `effects.glow: color`, and it has no drop shadow, which " + "gives the glow"
+            )
         val empty =
             """
             {
@@ -374,6 +376,6 @@ internal class PenpotComponentPicturesTest {
         generate(component(picture("photo"), empty))
             .messages
             .single()
-            .shouldContain("it has no picture: write the mark in the name of the picture")
+            .shouldContain("it has no picture: say it in the picture that glows")
     }
 }

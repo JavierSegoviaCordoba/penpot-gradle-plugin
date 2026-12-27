@@ -72,16 +72,16 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             with(generate.generated("StatsCard")) {
                 shouldContain("    heatmap: @Composable () -> Unit,\n")
                 shouldContain(
-                    " * @param heatmap the content of `heatmap`, a copy of `Charts / heatmap`, " +
-                        "which is written by hand, as `@heatmap`.\n"
+                    " * @param heatmap the content of `heatmap`, a copy of `Charts / " +
+                        "heatmap`, which is written by hand, as `custom: heatmap`.\n"
                 )
                 shouldContain(".padding(top = SampleTheme.space.sm)")
                 shouldContain(".height(SampleTheme.size.md)")
             }
             with(generate.report()) {
                 shouldContain(
-                    "Written by hand, by the mark of their annotation: 1\n" +
-                        "- Charts / heatmap: `@heatmap`\n"
+                    "Written by hand, by the name of their `custom`: 1\n- Charts / heatmap: " +
+                        "`custom: heatmap`\n"
                 )
                 shouldContain("Violations by rule: 0")
             }
@@ -115,7 +115,8 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             generate
                 .report()
                 .shouldContain(
-                    "it is a copy of an image written by hand, which only takes `@qr-code`"
+                    "it is a copy of an image written by hand, which only takes `custom: " +
+                        "qr-code`"
                 )
         }
     }
@@ -147,10 +148,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             generate.generateFiles()
             generate
                 .report()
-                .shouldContain(
-                    "the copy `chart`: the name of the copy has `@codegen: skip`, which says how its " +
-                        "component is generated, so it is only a mark of the annotation of its main"
-                )
+                .shouldContain("the copy `chart`: the copy has `custom`, which it can't be")
         }
     }
 
@@ -176,20 +174,20 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 shouldNotContain("onSubmit")
             }
             generate.report().run {
+                shouldContain("`field.selectAll` without `field`: it selects the text of a field")
                 shouldContain(
-                    "`@select-on-focus` without `@text-field`: it selects the text of a field"
+                    "`keyboard.keys: escape = dismiss` without `field`: the keys act while " +
+                        "a field has the focus"
                 )
                 shouldContain(
-                    "`@key: escape = dismiss` without `@text-field`: the keys act while a field " +
-                        "has the focus"
+                    "`keyboard.tabSkips` in `label`: the layer `label` isn't a clicked " +
+                        "board nor a copy of a component"
                 )
                 shouldContain(
-                    "@not-focusable: label: the layer `label` isn't a clicked board nor a copy " +
-                        "of a component"
+                    "`keyboard.keys: enter = submit` and `keyboard.enter: next`: " + "keep one"
                 )
-                shouldContain("`@key: enter = submit` and `@enter: next`: keep one")
                 shouldContain("the key `arrow-up` does one thing, so keep one")
-                shouldContain("`@key: space = next`, which isn't a key and what it does")
+                shouldContain("`keyboard.keys: space = next`, whose value isn't valid")
             }
         }
     }
@@ -208,17 +206,14 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 shouldNotContain("onTabClick")
             }
             generate.report().run {
+                shouldContain("the layer `dot`: the layer has `field`, which it can't be")
                 shouldContain(
-                    "the layer `dot`: the name of the layer has `@text-field`, but a layer inside a " +
-                        "component that isn't a copy is only marked as clicked"
+                    "the layer `tab`: the layer has `click.as: tab`, but a layer inside a " +
+                        "component has no selected state"
                 )
                 shouldContain(
-                    "the layer `tab`: the name of the layer has `@clickable: tab`, but a layer " +
-                        "inside a component has no selected state"
-                )
-                shouldContain(
-                    "the rect `shape` is `@clickable`, and only a board is clicked: put it in a " +
-                        "board with the mark"
+                    "the rect `shape` is `click`, and only a board is clicked: put it in a " +
+                        "board that says it"
                 )
                 shouldNotContain("`hint`")
             }
@@ -240,12 +235,12 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             }
             generate.report().run {
                 shouldContain(
-                    "the root board is `@scroll: horizontal`, but it isn't a row with a flex " +
-                        "layout: make it one, or remove the mark"
+                    "the root board is `scroll: horizontal`, but it isn't a row with a flex " +
+                        "layout: make it one, or remove it"
                 )
                 shouldContain(
-                    "`all` fills the width of the layer `chips`, which is `@scroll: horizontal`: " +
-                        "make it hug its content or give it a sizing token"
+                    "`all` fills the width of the layer `chips`, which is `scroll: " +
+                        "horizontal`: make it hug its content or give it a sizing token"
                 )
             }
         }
@@ -276,7 +271,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             shouldThrow<GradleException> { generate.generateFiles() }
                 .message
                 .orEmpty()
-                .shouldContain("@heatmap")
+                .shouldContain("customMarks(\"heatmap\")")
         }
     }
 
@@ -810,7 +805,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
         violation(
             from = "\"state\": \"error\"",
             to = "\"state\": \"wrong\"",
-            message = "no variant is `state=error`: draw it, or remove the mark",
+            message = "no variant is `state=error`: draw it, or remove",
         )
     }
 
@@ -899,7 +894,8 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             generate
                 .report()
                 .shouldContain(
-                    "`dot` is `@spin`, and it is a circle of one color, which looks the same"
+                    "`dot` is `effects.spins`, and it is a circle of one color, which looks " +
+                        "the same"
                 )
         }
     }

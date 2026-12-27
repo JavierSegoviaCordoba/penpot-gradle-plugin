@@ -8,6 +8,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotStates
 import com.javiersc.penpot.gradle.plugin.internal.child
 import com.javiersc.penpot.gradle.plugin.internal.flag
 import com.javiersc.penpot.gradle.plugin.internal.objects
+import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
@@ -34,14 +35,14 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
             board,
             PenpotScreenRule.Navigation,
             if (state.screen.isEmpty()) {
-                "it is marked `${PenpotMarks.State}` and its name has no screen: " +
-                    "write it as `<screen> · ${state.name}`, or mark it as " +
-                    "`${PenpotMarks.mark(PenpotMarks.State, "<screen>")}`"
+                "it is a state and its name has no screen: " +
+                    "write it as `<screen> · ${state.name}`, or say " +
+                    "`${PenpotMarks.said(PenpotMarks.State, "<screen>")}`"
             } else {
                 "it is a state of the screen `${state.screenName}`, which no file of " +
                     "the design has: rename its board after the name of its screen, " +
-                    "or write the one that it is a state of, as " +
-                    "`${PenpotMarks.mark(PenpotMarks.State, "<screen>")}`"
+                    "or say the one that it is a state of, as " +
+                    "`${PenpotMarks.said(PenpotMarks.State, "<screen>")}`"
             },
         )
 
@@ -68,7 +69,7 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
                     PenpotScreenViolation(
                         "$state [$width]",
                         PenpotScreenRule.Navigation,
-                        "`${lost.names.joinToString(" › ")}` has no link nor mark, and the same " +
+                        "`${lost.names.joinToString(" › ")}` goes nowhere, and the same " +
                             "layer of `${ofScreen.string("screen")}` ${describe(layer.layer)}: a " +
                             "state keeps the clicks of its screen, so give it the same one",
                         layer = lost.names,
@@ -105,7 +106,7 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
     /** What the clicks of a layer do, as "has `@action: pays`" or "links to `Orders`". */
     private fun describe(layer: JsonObject): String =
         clicks(layer).joinToString(" and ") { click ->
-            click.string(PenpotScreenLinks.MarkKey)?.let { "has `$it`" }
+            click.string(PenpotScreenLinks.MarkKey)?.let { "has `${PenpotMarks.said(it)}`" }
                 ?: when (click.string("action")) {
                     "back",
                     "close-overlay" -> "goes back"

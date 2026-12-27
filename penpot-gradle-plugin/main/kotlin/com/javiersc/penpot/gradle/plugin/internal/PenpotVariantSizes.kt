@@ -274,7 +274,7 @@ internal fun PenpotVariantWriter.extent(
                     PenpotComponentRule.Sizes,
                     "${shape.what()}: $dimension ${value.designNumber()} is fixed, and " +
                         "`$component` is written by hand, as " +
-                        "`${PenpotMarks.mark(mark)}`: " +
+                        "`${PenpotMarks.said(mark)}`: " +
                         sizeFix(shape, horizontal, parent),
                 )
                 return Extent.Content

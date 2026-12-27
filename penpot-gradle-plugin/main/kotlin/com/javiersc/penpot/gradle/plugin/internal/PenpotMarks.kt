@@ -1,7 +1,11 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * The marks of a Penpot component, which say what its layers can't, in the annotation of its main,
+ * The notation in which `internal/blueprint` writes what Penpot Blueprint says of a design, for the
+ * rest of the generation. Nobody writes it in Penpot: a mark there is an error, of
+ * [com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintOldMarks].
+ *
+ * The marks of a component, which say what its layers can't, are in the annotation of its main,
  * where each one is a line that starts with `@`, or in the layer name of a copy, after its name,
  * where they say what only that copy is ([PenpotCopyMarks]). Both are read with the same rules:
  * - `@codegen: skip`: it is not generated. Only on a main.
@@ -56,12 +60,11 @@ package com.javiersc.penpot.gradle.plugin.internal
  * - `@navigate: Payments · Card`: a click on it goes to that screen, of any file of the design, as
  *   a link of the prototype. On a main, on a copy, or in the name of any layer: see
  *   [PenpotScreenLinks].
- * - `@data`: its texts are data, which the app gives, and not strings of the design. On a main or
- *   on a copy, `@data: title, meta` says which ones.
- * - `@string`: its texts are fixed, so they are strings of the resources, also in a list. On a main
- *   or on a copy, `@string: title, meta` says which ones. `@string: payments.record` gives its text
- *   that key, and `@string: {taken} of {total} seats` says which parts of it are data. With both
- *   `@data` and `@string`, the app chooses one of the strings: see [PenpotStringRules].
+ * - `@data`: a text is data, which the app gives, and not a string of the design. Only on a text.
+ * - `@string`: a text is fixed, so it is a string of the resources, also in a list. Only on a text.
+ *   `@string: payments.record` gives it that key, and `@string: {taken} of {total} seats` says
+ *   which parts of it are data. With both `@data` and `@string`, the app chooses one of the
+ *   strings: see [PenpotStringRules].
  * - `@plural: {count} seat | {count} seats`: a string with a quantity, for one and for the others.
  * - A mark of the project, one of the [customMarks] that its build declares, as `@heatmap`: it is
  *   written by hand, so it isn't generated. It has no value.
@@ -73,9 +76,7 @@ package com.javiersc.penpot.gradle.plugin.internal
  * `@navigation`, `@data` or `@string` ([ofBoard]), and no other mark. A text of a main or of a
  * screen has `@lines: 2`, `@data`, `@string` or `@plural` ([ofText]), and no other mark.
  *
- * A line with an `@` that isn't a mark is an error. The other lines of an annotation are free text
- * and are ignored, but one that is exactly a mark without its `@`, as `clickable: tab`, is an error
- * too.
+ * The other lines of an annotation are free text.
  */
 internal class PenpotMarks
 private constructor(
@@ -92,16 +93,16 @@ private constructor(
 
     /** Where the marks are written, with how a problem says it. */
     enum class Place(val subject: String) {
-        Main("the annotation"),
-        Copy("the name of the copy"),
+        Main("the component"),
+        Copy("the copy"),
         /** The name of a layer inside a main that isn't a copy, as `minus @clickable`. */
-        Layer("the name of the layer"),
+        Layer("the layer"),
         /** The name of a board of a screen that isn't a copy, as `filters @scroll: horizontal`. */
-        Board("the name of the board"),
+        Board("the board"),
         /** The name of a text, of a main or of a screen, as `title @lines: 2`. */
-        Text("the name of the text"),
+        Text("the text"),
         /** The name of the whole board of a screen, as `Home [wide] @under-construction`. */
-        Screen("the name of the screen"),
+        Screen("the screen"),
     }
 
     /** Why some lines aren't valid marks, with how to fix them. */
@@ -233,10 +234,10 @@ private constructor(
     /** The board of a screen is a state of another one, with `@state`. */
     val isState: Boolean
 
-    /** The texts that are data, with `@data`: the names of some, or null for all of them. */
-    val data: List<String?>
+    /** The text is data, with `@data`. */
+    val isData: Boolean
 
-    /** The texts that are strings, with `@string`: which ones, a key or a pattern, or null. */
+    /** The text is a string, with `@string`: its key, its words with data, or null. */
     val strings: List<String?>
 
     /** The strings with a quantity, with `@plural`. */
@@ -253,22 +254,16 @@ private constructor(
         val errors: MutableList<String> = mutableListOf()
         val marks: MutableList<Pair<String, String?>> = mutableListOf()
         val subject: String = place.subject
-        lines.map(String::trim).filter(String::isNotEmpty).forEach { line ->
-            val isMark: Boolean = line.startsWith(Sign)
-            val text: String = line.removePrefix(Sign)
-            val key: String = text.substringBefore(":").trimEnd()
-            val value: String? = if (":" in text) text.substringAfter(":").trim() else null
-            val error: String? =
-                when {
-                    isMark -> markError(line, key.lowercase(), value)
-                    place == Place.Main -> missingSignError(line, key, value)
-                    else -> "$subject has `$line`, which isn't a mark: write it as `$Sign$line`"
-                }
-            when {
-                error != null -> errors += error
-                isMark -> marks += key.lowercase() to value
+        lines
+            .map(String::trim)
+            .filter { it.startsWith(Sign) }
+            .forEach { line ->
+                val text: String = line.removePrefix(Sign)
+                val key: String = text.substringBefore(":").trim().lowercase()
+                val value: String? = if (":" in text) text.substringAfter(":").trim() else null
+                val error: String? = markError(key, value)
+                if (error != null) errors += error else marks += key to value
             }
-        }
         fun values(key: String): List<String?> =
             marks.filter { it.first == key }.map { it.second }.distinct()
         listOf(
@@ -297,18 +292,18 @@ private constructor(
                 val values: List<String?> = values(key)
                 if (values.size > 1) {
                     errors +=
-                        "$subject has ${values.joinToString(" and ") { "`${mark(key, it)}`" }}: " +
+                        "$subject has ${values.joinToString(" and ") { "`${said(key, it)}`" }}: " +
                             "keep one"
                 }
             }
         if (values(Clickable).isNotEmpty() && values(TextField).isNotEmpty()) {
             errors +=
-                "$subject has `${mark(Clickable)}` and `${mark(TextField)}`: a component is " +
+                "$subject has `${said(Clickable)}` and `${said(TextField)}`: a component is " +
                     "clicked whole or its text is edited, so keep one"
         }
         val custom: List<String> = marks.map { it.first }.filter { it in customMarks }.distinct()
         if (custom.size > 1) {
-            errors += "$subject has ${custom.joinToString(" and ") { "`${mark(it)}`" }}: keep one"
+            errors += "$subject has ${custom.joinToString(" and ") { "`${said(it)}`" }}: keep one"
         }
         this.custom = custom.firstOrNull()
         this.marks = marks.map { (key, value) -> mark(key, value) }.distinct()
@@ -340,7 +335,7 @@ private constructor(
             .filterValues { it.size > 1 }
             .forEach { (key, bindings) ->
                 errors +=
-                    "$subject has ${bindings.joinToString(" and ") { "`${mark(Key, it.value)}`" }}: " +
+                    "$subject has ${bindings.joinToString(" and ") { "`${said(Key, it.value)}`" }}: " +
                         "the key `${key.value}` does one thing, so keep one"
             }
         maxLines = values(Lines).mapNotNull(PenpotLines::of).distinct()
@@ -350,7 +345,7 @@ private constructor(
             .forEach { (layer, counts) ->
                 val what: String = if (layer == null) "a text" else "the text `$layer`"
                 errors +=
-                    "$subject has ${counts.joinToString(" and ") { "`${linesMark(it.count, layer)}`" }}: " +
+                    "$subject has ${counts.joinToString(" and ") { "`${saidLines(it.count, layer)}`" }}: " +
                         "$what has one maximum of lines, so keep one"
             }
         shrinks = values(Shrink).mapNotNull(PenpotShrink::of).distinct()
@@ -359,7 +354,7 @@ private constructor(
             .filterValues { it.size > 1 }
             .forEach { (layer, sizes) ->
                 errors +=
-                    "$subject has ${sizes.joinToString(" and ") { "`${mark(Shrink, it.value)}`" }}: " +
+                    "$subject has ${sizes.joinToString(" and ") { "`${said(Shrink, it.value)}`" }}: " +
                         "the text `$layer` has one smallest size, so keep one"
             }
         collapse = values(Collapse).firstOrNull()
@@ -379,11 +374,11 @@ private constructor(
         entry = values(Entry).firstOrNull()
         if (isState && isEntry) {
             errors +=
-                "$subject has `${mark(Entry)}` and `${mark(State)}`: a state is shown by its " +
+                "$subject has `${said(Entry)}` and `${said(State)}`: a state is shown by its " +
                     "screen, and a screen is opened from outside, so keep one"
         }
         accessibleName = values(AccessibleName).firstOrNull()
-        data = values(Data)
+        isData = values(Data).isNotEmpty()
         strings = values(Text)
         plurals = values(Plural).filterNotNull()
         shadowFromImage = values(ShadowFromImage).isNotEmpty()
@@ -393,7 +388,7 @@ private constructor(
             ?.takeIf { shadowFromImage }
             ?.let {
                 errors +=
-                    "$subject has `${mark(ShadowFromImage)}` and `${mark(Glow, it.value)}`, which " +
+                    "$subject has `${said(ShadowFromImage)}` and `${said(Glow, it.value)}`, which " +
                         "both say the color of its shadows: keep one"
             }
         scroll =
@@ -498,8 +493,8 @@ private constructor(
             PenpotMarks(marks, emptySet(), Place.Screen)
 
         /** The `@lines` mark of [count] lines of the text [layer], as `@lines: title = 2`. */
-        fun linesMark(count: Int, layer: String?): String =
-            mark(Lines, if (layer == null) "$count" else "$layer = $count")
+        fun saidLines(count: Int, layer: String?): String =
+            said(Lines, if (layer == null) "$count" else "$layer = $count")
 
         /**
          * The keys of the marks of [lines], as `bar-inset` for `@bar-inset`, valid or not, to find
@@ -514,9 +509,6 @@ private constructor(
 
         /** What a line of a mark starts with. */
         internal const val Sign: String = "@"
-
-        /** How many letters a mistyped mark can have wrong, to suggest the one it looks like. */
-        internal const val SimilarLetters: Int = 2
 
         /** The line of a mark, as `@clickable: button`. */
         fun mark(key: String, value: String? = null): String =

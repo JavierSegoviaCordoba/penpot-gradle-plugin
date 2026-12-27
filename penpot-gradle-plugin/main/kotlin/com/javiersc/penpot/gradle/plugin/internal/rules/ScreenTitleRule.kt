@@ -3,6 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal.rules
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
+import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import com.javiersc.penpot.gradle.plugin.internal.strings
 import kotlinx.serialization.json.JsonObject
@@ -21,7 +22,7 @@ internal object ScreenTitleRule : PenpotRule<PenpotScreenBoardsSubject, PenpotSc
         val written: String =
             titles.entries.joinToString(" and ") { (title, boards) ->
                 val board: JsonObject = boards.first()
-                "`${PenpotMarks.mark(PenpotMarks.Title, title)}` in `[${board.string("width")}]`"
+                "`${PenpotMarks.said(PenpotMarks.Title, title)}` in `[${board.string("width")}]`"
             }
         return listOf(
             PenpotScreenViolation(

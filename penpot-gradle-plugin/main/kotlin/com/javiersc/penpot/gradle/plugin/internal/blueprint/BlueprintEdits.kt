@@ -61,13 +61,10 @@ internal class BlueprintEdits(
         val data: JsonObject = file.json.child("data") ?: return file.json
         val components: Map<String, JsonElement> =
             data.child("components").orEmpty().mapValues { (id, component) ->
-                val edit: BlueprintEdit? = annotations[file to id]
-                if (component !is JsonObject || edit == null || edit.isEmpty) component
-                else {
-                    val annotation: String =
-                        edit.annotation(component.string("annotation").orEmpty())
-                    JsonObject(component + ("annotation" to JsonPrimitive(annotation)))
-                }
+                val written: String = (component as? JsonObject)?.string("annotation").orEmpty()
+                val said: String = annotations[file to id]?.annotation(written) ?: written.plain()
+                if (component !is JsonObject || said == written) component
+                else JsonObject(component + ("annotation" to JsonPrimitive(said)))
             }
         val pages: Map<String, JsonElement> =
             file.pages.mapValues { (_, page) ->
@@ -118,7 +115,7 @@ internal class BlueprintEdits(
         // In a circle, which Penpot never writes, the name is the one that it has
         written[layer] = layer.name
         val origin: BlueprintLayer? = reader.origin(layer)?.takeIf { it.name == layer.name }
-        val base: String = origin?.let(::nameOf) ?: layer.name
+        val base: String = origin?.let(::nameOf) ?: layer.plainName
         val name: String =
             if (layer in boards) screens.of(layer)
             else names[layer]?.let { it.name(base, layer.isText) + linksOfMain(layer, it) } ?: base
@@ -133,7 +130,7 @@ internal class BlueprintEdits(
     private fun linksOfMain(layer: BlueprintLayer, edit: BlueprintEdit): String {
         if (!edit.isRenamed || NameGroup in layer.json.strings("touched")) return ""
         val main: BlueprintLayer = reader.origin(layer) ?: return ""
-        if (main.name == layer.name || PenpotLinkMarks(layer.name).marks.isNotEmpty()) return ""
+        if (main.name == layer.name) return ""
         return PenpotLinkMarks(nameOf(main)).marks.joinToString("") { " $it" }
     }
 
@@ -147,6 +144,4 @@ internal class BlueprintEdits(
 internal class BlueprintAnnotations(private val edits: List<BlueprintEdit>) {
 
     fun add(mark: BlueprintMark): Unit = edits.forEach { it.add(mark) }
-
-    fun drop(isDropped: (String) -> Boolean): Unit = edits.forEach { it.drop(isDropped) }
 }

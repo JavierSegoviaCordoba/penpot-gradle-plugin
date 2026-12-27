@@ -119,7 +119,8 @@ internal class PenpotStringsTest {
             )
             .messages
             .shouldContain(
-                "Trips [narrow]: `seats` says `Full`, which isn't as the text of its mark, `{taken} of {total} seats`: write the same one in both"
+                "Trips [narrow]: `seats` says `Full`, which isn't as its string, `{taken} " +
+                    "of {total} seats`: write the same one in both"
             )
         generate(
                 screen(
@@ -151,7 +152,7 @@ internal class PenpotStringsTest {
             generate(
                 screen(
                     "Trips",
-                    copy("status", "Paid", "Status / chip", annotation = "@data\\n@string"),
+                    copy("status", "Paid", "Status / chip", mainMarks = listOf("@data", "@string")),
                 )
             )
         generated.messages.shouldBeEmpty()
@@ -195,7 +196,9 @@ internal class PenpotStringsTest {
         generate(screen("Trips", copy("save", "Save"), copy("other", "Save…")))
             .messages
             .shouldContainExactly(
-                "Trips: the string `save` has different texts, `Save` in `Trips`: `save › label` and `Save…` in `Trips`: `other › label`: write the same one, or give one its own key, as `@string: trips.save`"
+                "Trips: the string `save` has different texts, `Save` in `Trips`: `save › " +
+                    "label` and `Save…` in `Trips`: `other › label`: write the same one, or " +
+                    "give one its own key, as `text.key: trips.save`"
             )
         // The mark gives it one
         val generated: PenpotGeneratedScreens =
@@ -203,7 +206,7 @@ internal class PenpotStringsTest {
                 screen(
                     "Trips",
                     copy("save", "Save"),
-                    copy("other", "Save…", marks = "@string: trips.save"),
+                    copy("other", "Save…", marks = listOf("@string: trips.save")),
                 )
             )
         generated.messages.shouldBeEmpty()
@@ -229,11 +232,11 @@ internal class PenpotStringsTest {
 
     @Test
     fun `the fixed options of a list are strings with a mark, and are reported without it 1`() {
-        fun rows(annotation: String = ""): Array<String> =
+        fun rows(vararg marks: String): Array<String> =
             arrayOf(
-                copy("tab", "Trips", annotation = annotation),
-                copy("tab-2", "Payments", annotation = annotation),
-                copy("tab-3", "12", annotation = annotation),
+                copy("tab", "Trips", mainMarks = marks.toList()),
+                copy("tab-2", "Payments", mainMarks = marks.toList()),
+                copy("tab-3", "12", mainMarks = marks.toList()),
             )
         val data: PenpotGeneratedScreens = generate(screen("Home", list(*rows())))
         data.messages.shouldBeEmpty()
@@ -242,12 +245,10 @@ internal class PenpotStringsTest {
             ?.lists
             .orEmpty()
             .shouldContainExactly("`Actions / button`: `label` has 2 texts, as `Trips`, `Payments`")
-        listOf(list(*rows("@string")), list(*rows(), marks = "@string")).forEach { options ->
-            val fixed: PenpotGeneratedScreens = generate(screen("Home", options))
-            fixed.messages.shouldBeEmpty()
-            fixed.texts.shouldBe(mapOf("payments" to "Payments", "trips" to "Trips"))
-            fixed.strings?.lists.orEmpty().shouldBeEmpty()
-        }
+        val fixed: PenpotGeneratedScreens = generate(screen("Home", list(*rows("@string"))))
+        fixed.messages.shouldBeEmpty()
+        fixed.texts.shouldBe(mapOf("payments" to "Payments", "text_12" to "12", "trips" to "Trips"))
+        fixed.strings?.lists.orEmpty().shouldBeEmpty()
         generate(screen("Home", list(*rows("@data")))).strings?.lists.orEmpty().shouldBeEmpty()
     }
 
@@ -255,7 +256,7 @@ internal class PenpotStringsTest {
     fun `the texts of the items of a list are their keys 1`() {
         val plan: String = "Every change of the plan, day by day"
         val price: String = "The price of each trip and its seats"
-        val items: String = list(text("label", plan), text("label", price), marks = "@string")
+        val items: String = list(text("label", plan, "@string"), text("label", price, "@string"))
         val generated: PenpotGeneratedScreens = generate(screen("Home", items))
         generated.messages.shouldBeEmpty()
         generated.texts.shouldBe(
@@ -291,7 +292,7 @@ internal class PenpotStringsTest {
                 screen(
                     "Trips",
                     *names.map { copy(it.lowercase(), it) }.toTypedArray(),
-                    copy("open", "Open", annotation = "@string"),
+                    copy("open", "Open", mainMarks = listOf("@string")),
                     copy("status", "Open", "Status / chip"),
                 )
             )
