@@ -13,7 +13,13 @@ internal fun PenpotComposeGenerator.material3(
             it.kind == ThemeKind.Color
         }
     val typography: Map<String, Slot> =
-        slots("typography", "type", Material3TypographySlots, material3.typography, reference) {
+        slots(
+            "typography",
+            "typography",
+            Material3TypographySlots,
+            material3.typography,
+            reference,
+        ) {
             it.kind == ThemeKind.TextStyle
         }
     val shapes: Map<String, Slot> =

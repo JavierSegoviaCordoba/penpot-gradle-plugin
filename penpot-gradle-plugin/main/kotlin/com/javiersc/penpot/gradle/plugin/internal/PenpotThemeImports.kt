@@ -105,7 +105,7 @@ internal val Material3ShapeSlots: List<String> =
 
 /**
  * The Penpot group whose tokens fill the Material 3 slots by their exact names, as
- * `material.color.surface-container-low`, `material.type.display-large` or
+ * `material.color.surface-container-low`, `material.typography.display-large` or
  * `material.shape.extra-small`, before the tokens whose names only look like a slot.
  */
 internal const val Material3Group: String = "material"

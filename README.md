@@ -665,7 +665,7 @@ the layout, the tokens and the prototype of the boards:
   |---|---|
   | `{ "tooLong": "wrap" }` | It wraps in all the lines it needs |
   | `{ "lines": 2, "tooLong": "ellipsis" }` | 2 lines with an ellipsis: `maxLines = 2` |
-  | `{ "lines": 1, "tooLong": "shrink", "smallest": "type.title" }` | One line that gets smaller, down to the size of `type.title`, and then takes more lines. Only in a component |
+  | `{ "lines": 1, "tooLong": "shrink", "smallest": "typography.title" }` | One line that gets smaller, down to the size of `typography.title`, and then takes more lines. Only in a component |
   | `{ "lines": 1, "tooLong": "icon" }` | Only the icon next to it. Only in a component, or in one of its copies |
 
   **A text without `room` fails the build**, always, also without `strict()`, with the list of them.
@@ -688,15 +688,15 @@ the layout, the tokens and the prototype of the boards:
 
   ```kotlin
   // Two lines, and then an ellipsis
-  SampleBaseText(text = trip.title, style = SampleTheme.type.title, maxLines = 2)
+  SampleBaseText(text = trip.title, style = SampleTheme.typography.title, maxLines = 2)
 
   // One line: it gets smaller down to that size, and then it takes another line. It has no ellipsis,
   // as half of an amount is another amount
   SampleBaseText(
       text = total,
-      style = SampleTheme.type.display,
+      style = SampleTheme.typography.display,
       maxLines = 1,
-      smallest = SampleTheme.type.title.fontSize,
+      smallest = SampleTheme.typography.title.fontSize,
   )
   ```
 

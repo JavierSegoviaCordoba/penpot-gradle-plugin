@@ -179,7 +179,7 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) : PenpotStoryboo
             colors.put(token, slot)
         }
 
-        /** `typography("type.heading", slot = "headlineMedium")` */
+        /** `typography("typography.heading", slot = "headlineMedium")` */
         public fun typography(token: String, slot: String) {
             typography.put(token, slot)
         }
