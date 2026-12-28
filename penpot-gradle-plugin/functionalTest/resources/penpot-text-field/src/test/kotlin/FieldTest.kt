@@ -63,7 +63,7 @@ class FieldTest {
         field(answer = 100, selectOnFocus = false) { app ->
             field.performMouseInput { click() }
             waitForIdle()
-            field.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }
+            field.performKeyInput { withKeyDown(selectAllModifier) { pressKey(Key.A) } }
             type("99")
             shows("99", app)
         }
@@ -136,6 +136,10 @@ class FieldTest {
 
     private val ComposeUiTest.field: SemanticsNodeInteraction
         get() = onNodeWithTag("field")
+
+    // The one that selects everything is Command on macOS
+    private val selectAllModifier: Key =
+        if (System.getProperty("os.name").startsWith("Mac")) Key.MetaLeft else Key.CtrlLeft
 
     /** One key every two frames, without waiting for the app. */
     private fun ComposeUiTest.type(text: String) {
