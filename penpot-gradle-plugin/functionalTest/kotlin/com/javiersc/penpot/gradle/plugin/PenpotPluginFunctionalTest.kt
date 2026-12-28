@@ -59,6 +59,7 @@ internal class PenpotPluginFunctionalTest : GradleTestKitTest() {
                         "-Pdesign.server=http://127.0.0.1:${server.address.port}",
                         "-PPENPOT_ACCESS_TOKEN=secret",
                         "--configuration-cache",
+                        "-Dorg.gradle.unsafe.isolated-projects=true",
                         "--no-scan",
                     )
                 val build: BuildResult = gradlew(*arguments)
