@@ -32,6 +32,7 @@ internal fun Project.configureKotlinMultiplatform(extension: PenpotExtension) {
     // while it configures them, as with `setSrcDirs`, which would drop the generated ones
     afterEvaluate { kotlin.sourceSets.named(CommonMain) { it.kotlin.srcDir(code) } }
     extension.whenTestingEnabled { configurePenpotTestTarget(kotlin, extension) }
+    configurePenpotStories(kotlin, extension)
     tasks.named { it == PrepareKotlinIdeaImport }.configureEach { it.dependsOn(generate) }
 }
 

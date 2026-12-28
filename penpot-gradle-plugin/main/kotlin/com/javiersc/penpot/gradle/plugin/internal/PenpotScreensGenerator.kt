@@ -197,6 +197,9 @@ internal class PenpotScreensGenerator(
     /** The routes of the screens with a sample, by Penpot name. */
     internal val routes: MutableMap<String, String> = mutableMapOf()
 
+    /** The boards that are the samples of components, whose clicks go nowhere. */
+    private fun samples(): PenpotSampleBoards = PenpotSampleBoards(root.objects("screens"))
+
     fun generate(): PenpotGeneratedScreens {
         // The boards of an overlay, as `Share (dialog)` and `Share (sheet)`, are one screen
         val boards: Map<String, List<JsonObject>> =
@@ -439,7 +442,7 @@ internal class PenpotScreensGenerator(
         return PenpotGeneratedScreens(
             files,
             generated,
-            violations.toList(),
+            violations.filterNot(samples()::excuses),
             warnings.toList(),
             lacks.toList(),
             links.toList(),

@@ -1,3 +1,24 @@
+## Gallery
+
+With [Storytale](https://github.com/Kotlin/Storytale) applied to the project, `penpotGenerateStories`
+writes a story for each component, icon and image of the design, where you choose which of its
+states is drawn, with the data that the design has. The design needs the token `breakpoint.wide`;
+there is nothing to configure:
+
+```kotlin
+plugins {
+    kotlin("multiplatform")
+    id("org.jetbrains.compose.storytale")
+    id("com.javiersc.penpot")
+}
+```
+
+The tokens have stories too when `testing { background("color.background") }` says what is behind
+them. A theme that needs arguments, as the fonts, is wrapped by a composable of the project that
+`testing { theme("com.example.gallery.GalleryTheme") }` names.
+
+`penpot { gallery(false) }` turns it off.
+
 # Penpot Gradle Plugin
 
 Generate a Compose Multiplatform theme, and optionally a composable per component, from the design
