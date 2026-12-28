@@ -31,7 +31,7 @@ import org.gradle.kotlin.dsl.property
  */
 public abstract class PenpotExtension
 @Inject
-constructor(objects: ObjectFactory, providers: ProviderFactory) : PenpotGallery {
+constructor(objects: ObjectFactory, providers: ProviderFactory) {
 
     /** The id of the Penpot file, as in `…/workspace?file-id=<id>`. */
     public val fileId: Property<String> = objects.property()
@@ -123,8 +123,6 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) : PenpotGallery 
         screens.enabled.set(true)
         action.execute(screens)
     }
-
-    override val gallery: Property<Boolean> = objects.property<Boolean>().convention(true)
 
     public val testing: Testing = objects.newInstance()
 
