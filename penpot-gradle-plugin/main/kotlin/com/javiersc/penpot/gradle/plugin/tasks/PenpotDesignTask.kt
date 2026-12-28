@@ -68,6 +68,9 @@ public interface PenpotDesignTask : Task {
     /** The marks that the project declares, as `heatmap` for `@heatmap`. */
     @get:Input public val customMarks: ListProperty<String>
 
+    /** If the components are stories of Storybook: its plugin is applied and it isn't off. */
+    @get:Input public val storybook: Property<Boolean>
+
     /** If the theme provides the one of Material 3, with the slots of the next maps. */
     @get:Input public val material3: Property<Boolean>
 
@@ -126,6 +129,7 @@ internal fun PenpotDesignTask.config(): PenpotComponentsConfig =
         iconsGroup = iconsGroup.get(),
         imagesGroup = imagesGroup.get(),
         material3Theme = themeSelection(),
+        storybook = storybook.get(),
     )
 
 /**

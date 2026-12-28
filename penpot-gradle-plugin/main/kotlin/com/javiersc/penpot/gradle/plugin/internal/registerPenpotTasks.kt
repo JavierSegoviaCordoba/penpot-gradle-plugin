@@ -62,6 +62,9 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
         task.includes.set(components.includes)
         task.excludes.set(components.excludes)
         task.customMarks.set(components.customMarks)
+        task.storybook.set(
+            extension.storybook.map { it && pluginManager.hasPlugin(StorybookPlugin) }
+        )
         task.material3.set(extension.material3.isEnabled)
         task.material3Colors.set(extension.material3.colors)
         task.material3Typography.set(extension.material3.typography)
@@ -104,3 +107,5 @@ internal const val ComposePluginId: String = "org.jetbrains.compose"
 
 /** What the IDEs set while they sync a project. */
 private const val IdeSync: String = "idea.sync.active"
+
+private const val StorybookPlugin: String = "com.javiersc.storybook"

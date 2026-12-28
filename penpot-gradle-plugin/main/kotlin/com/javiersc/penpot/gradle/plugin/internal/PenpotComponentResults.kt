@@ -29,6 +29,8 @@ internal data class PenpotComponentsConfig(
     val resources: PenpotResources? = null,
     /** The fonts of the project, which say where the letters rest. */
     val fonts: PenpotFonts = PenpotFonts(),
+    /** Whether the components are stories of Storybook. */
+    val storybook: Boolean = false,
 ) {
     fun includes(name: String): Boolean = includes.isEmpty() || includes.any { name.isIn(it) }
 

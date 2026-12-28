@@ -217,6 +217,7 @@ internal fun PenpotComponentWriter.file(
         optional.forEach(::doc)
         trailing?.let(::doc)
         appendLine(" */")
+        if (generator.config.storybook) appendLine(storyAnnotation(component.name))
         appendLine("@Composable")
         val generics: String =
             if (typeParameters.isEmpty()) ""
