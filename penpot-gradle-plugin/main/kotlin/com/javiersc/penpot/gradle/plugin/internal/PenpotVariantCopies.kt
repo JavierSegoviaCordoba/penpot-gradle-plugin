@@ -47,7 +47,7 @@ internal fun PenpotVariantWriter.copy(
                 overrideValue(shape, it, targetStyle) ?: return null
             }
             val modifiers: List<Call> =
-                placement(shape, parent, parentShape) +
+                placement(shape, parent, parentShape, ownSizes = true) +
                     copyEffects(shape) +
                     listOfNotNull(
                         notFocusable(shape),

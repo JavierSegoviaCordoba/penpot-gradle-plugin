@@ -320,8 +320,8 @@ internal fun PenpotVariantWriter.counterparts(shape: PenpotShape): List<PenpotSh
 /**
  * The layer whose corners the effects of a click on [shape] have: its own ones, or the ones of the
  * most similar variant that has them and only differs in its state, first a selected one, as the
- * option of a menu that only has a background once it is selected. Another kind of the component, as
- * a plain checkbox beside a pill one, keeps its own.
+ * option of a menu that only has a background once it is selected. Another kind of the component,
+ * as a plain checkbox beside a pill one, keeps its own.
  */
 internal fun PenpotVariantWriter.clickedCorners(shape: PenpotShape = variant.root): PenpotShape {
     val isClicked: Boolean =

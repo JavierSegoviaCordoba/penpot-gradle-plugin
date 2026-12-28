@@ -50,13 +50,15 @@ internal fun PenpotVariantWriter.coverOrPlacement(
 
 /**
  * Where the shape is in its parent: margin, size and alignment. Of a [slot], whose size is the
- * caller's, only a fill is kept, as the caller can't fill its parent.
+ * caller's, only a fill is kept, as the caller can't fill its parent. With [ownSizes], a copy whose
+ * component sizes itself isn't sized again: see [hasOwnSize].
  */
 internal fun PenpotVariantWriter.placement(
     shape: PenpotShape,
     parent: Parent,
     parentShape: PenpotShape?,
     slot: Boolean = false,
+    ownSizes: Boolean = false,
 ): List<Call> {
     val modifiers: MutableList<Call> = mutableListOf()
     if (parent == Parent.Row || parent == Parent.Column) {
@@ -64,8 +66,14 @@ internal fun PenpotVariantWriter.placement(
             modifiers += it
         }
     }
-    val width: Extent = copiedExtent(shape, horizontal = true, parent)
-    val height: Extent = copiedExtent(shape, horizontal = false, parent)
+    fun extentOf(horizontal: Boolean): Extent {
+        val extent: Extent = copiedExtent(shape, horizontal, parent)
+        val isRepeated: Boolean =
+            ownSizes && extent is Extent.Token && hasOwnSize(shape, horizontal)
+        return if (isRepeated) Extent.Content else extent
+    }
+    val width: Extent = extentOf(horizontal = true)
+    val height: Extent = extentOf(horizontal = false)
     // An absolute layer of a flex board that fills it has the size of the flow, which
     // it never sizes
     val matchesFlow: Boolean =
