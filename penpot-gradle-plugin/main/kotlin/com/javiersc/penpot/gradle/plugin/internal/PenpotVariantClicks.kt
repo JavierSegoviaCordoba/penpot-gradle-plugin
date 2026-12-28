@@ -318,16 +318,18 @@ internal fun PenpotVariantWriter.counterparts(shape: PenpotShape): List<PenpotSh
             .ifEmpty { listOf(shape) }
 
 /**
- * The layer whose corners the effects of a click on [shape] have: its own ones, or the ones of its
- * most similar variant that has them, first a selected one, as the option of a menu that only has a
- * background once it is selected.
+ * The layer whose corners the effects of a click on [shape] have: its own ones, or the ones of the
+ * most similar variant that has them and only differs in its state, first a selected one, as the
+ * option of a menu that only has a background once it is selected. Another kind of the component, as
+ * a plain checkbox beside a pill one, keeps its own.
  */
 internal fun PenpotVariantWriter.clickedCorners(shape: PenpotShape = variant.root): PenpotShape {
     val isClicked: Boolean =
         if (shape === variant.root) variant.marks.clickable != null else shape.clicked != null
     val isOwn: Boolean = hasCorners(shape) || shape.fills.isNotEmpty() || shape.strokes.isNotEmpty()
     if (!isClicked || isOwn) return shape
-    return writing.component.variants
+    return generator
+        .stateVariants(writing.component, variant)
         .flatMap { other ->
             val layers: List<PenpotShape> =
                 if (shape === variant.root) listOf(other.root)
