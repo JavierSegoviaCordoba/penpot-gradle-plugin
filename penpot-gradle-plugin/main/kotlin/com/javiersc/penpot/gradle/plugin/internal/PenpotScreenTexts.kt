@@ -85,7 +85,7 @@ internal fun PenpotScreenWriter.textCode(
             if (rule.isUnmarkedOfList(text, role)) {
                 generator.strings.listed(component ?: name, layer, text)
             }
-            return placeholder(leaf)
+            return placeholder(translatedExample(leaf, text, layer, component))
         }
         PenpotTextSource.Undecided -> {
             generator.strings.undecided(label, where, text)
@@ -96,7 +96,7 @@ internal fun PenpotScreenWriter.textCode(
                     "$where says `${text.replace("\n", " ")}`, and nothing says if it is fixed or data: say it in its `text`",
                     leaf.path + layer,
                 )
-            return placeholder(leaf)
+            return placeholder(translatedExample(leaf, text, layer, component))
         }
         PenpotTextSource.Fixed,
         PenpotTextSource.Option -> Unit

@@ -29,15 +29,19 @@ internal fun PenpotScreenWriter.cardArguments(
         }
         if (texts.all { it == null } && parameter.hasDefault) return null
         val function = "(YearMonth) -> ${parameter.type}"
-        val drawn: List<String> = texts.map { it?.let(generator::literal) ?: "null" }
+        val drawn: List<String> = texts.map { text ->
+            text?.let { exampleOrLiteral(it, path, parameter.name) } ?: "null"
+        }
         return placeholder(
             ScreenLeaf(
                 path = path,
                 local = parameter.name,
                 type = if (parameter.hasDefault) "($function)?" else function,
                 sample =
-                    if (drawn.distinct().size == 1) "{ ${drawn.first()} }"
-                    else "{ month -> listOf(${drawn.joinToString()})[month.month.ordinal] }",
+                    withStringsOutside(
+                        if (drawn.distinct().size == 1) "{ ${drawn.first()} }"
+                        else "{ month -> listOf(${drawn.joinToString()})[month.month.ordinal] }"
+                    ),
                 imports = setOf("kotlinx.datetime.YearMonth"),
             )
         )
@@ -99,13 +103,13 @@ internal fun PenpotScreenWriter.weekdayArgument(
 ): String {
     // `DayOfWeek` starts on a Monday
     val names: List<String> = if (sunday) weekdays.drop(1) + weekdays.take(1) else weekdays
+    val drawn: String = names.joinToString { exampleOrLiteral(it, path, "weekday") }
     val leaf =
         ScreenLeaf(
             path = path,
             local = PenpotCalendarParameter.Weekday,
             type = "(DayOfWeek) -> String",
-            sample =
-                "{ day -> listOf(${names.joinToString { generator.literal(it) }})[day.ordinal] }",
+            sample = withStringsOutside("{ day -> listOf($drawn)[day.ordinal] }"),
             imports = setOf("kotlinx.datetime.DayOfWeek"),
         )
     return "${PenpotCalendarParameter.Weekday} = ${placeholder(leaf)}"

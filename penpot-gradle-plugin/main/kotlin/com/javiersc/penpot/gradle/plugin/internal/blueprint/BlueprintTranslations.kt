@@ -15,9 +15,17 @@ internal class BlueprintTranslations(
 
     private val used: MutableMap<String, Used> = sortedMapOf()
 
+    private val sameWords = BlueprintSameWords(strings)
+
     /** The languages, without the one of the design, by the name that their resources have. */
     val languages: Set<String>
-        get() = used.values.flatMap { it.words.keys }.toSortedSet()
+        get() =
+            (used.values.flatMap { it.words.keys } + sameWords.languages.map(::qualifier))
+                .toSortedSet()
+
+    /** The key of the string that says the [words] of an example, null if none is translated. */
+    fun keyOf(words: String): String? =
+        sameWords.find(words)?.key?.let(PenpotStringKeys::normalized)
 
     /** The text of [place] says the string [key], with its data in [form]. */
     fun use(key: String, form: PenpotStringForm?, place: BlueprintPlace) {
@@ -76,7 +84,7 @@ internal class BlueprintTranslations(
     fun of(language: String, entries: List<PenpotStringEntry>): Map<String, PenpotStringValue> =
         entries
             .mapNotNull { entry ->
-                val string: Used = used[entry.key] ?: return@mapNotNull null
+                val string: Used = used[entry.key] ?: same(entry) ?: return@mapNotNull null
                 val words: BlueprintWords = string.words[language] ?: return@mapNotNull null
                 entry.key to
                     PenpotStringValue(
@@ -84,6 +92,13 @@ internal class BlueprintTranslations(
                     )
             }
             .toMap()
+
+    /** What says the words of an [entry] whose text has no key in Blueprint. */
+    private fun same(entry: PenpotStringEntry): Used? =
+        entry
+            .takeIf { it.one == null }
+            ?.let { sameWords.find(it.text) }
+            ?.let { same -> Used(emptyList(), same.words.mapKeys { qualifier(it.key) }) }
 
     /** The [template] with its data as the [entry] of the design has it, as `%1$d`. */
     private fun resource(

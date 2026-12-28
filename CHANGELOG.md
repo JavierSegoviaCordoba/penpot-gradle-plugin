@@ -10,6 +10,9 @@
 - a copy of a component, or a board, of a screen with the proportion lock of Penpot that fills its width
   keeps its ratio, `fillMaxWidth().aspectRatio(800f / 320f)`, as the layers of the components. Before, its
   height was a violation
+- the example data of the samples and of `PenpotApp`, with the days and months of their calendars, is
+  drawn translated when Penpot Blueprint has a string with its same words in other languages. A fixed text
+  without a key takes the translations of the string with its words too
 - every text says in Penpot Blueprint what happens when it doesn't fit, with `room`, and one that doesn't
   fails the build, also without `strict()`, with the list of them. `wrap` is all the lines that it needs,
   and an amount of money that an ellipsis would cut is a fault. Before, how the text grows in Penpot

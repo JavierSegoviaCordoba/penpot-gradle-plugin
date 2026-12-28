@@ -149,6 +149,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
             screens = screens,
             components = design.components(screensHaveClicks = true),
             stringResources = if (hasStrings.get()) strings() else null,
+            exampleKey = source.blueprint::exampleKey,
             referenceScales = referenceScales.get(),
             allowsMissing = allowsMissing.get(),
         )

@@ -1,19 +1,13 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
-import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignFolder
-import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import java.io.File
 import kotlin.test.Test
 import org.gradle.api.GradleException
-import org.gradle.api.Project
-import org.gradle.kotlin.dsl.getByType
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /** The design that `penpotDownload` leaves, with what Penpot Blueprint says of it. */
 internal class PenpotBlueprintTest : GradleProjectTest() {
@@ -31,7 +25,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
 
     @Test
     fun `a design is generated from what Blueprint says 1`() {
-        val generated: Map<String, String> = generated(BlueprintVersion(marked).files())
+        val generated: Map<String, String> = blueprintGeneration(BlueprintVersion(marked).files())
         generated.shouldContainKey("resources/values/strings.xml")
         val all: String = generated.values.joinToString("\n")
         listOf("notice_soon", "maxLines = 2,", "TripsScreen(").forEach { all.shouldContain(it) }
@@ -39,7 +33,8 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
 
     @Test
     fun `a mark with an at sign that is left in a design fails the build 1`() {
-        val message: String = shouldThrow<GradleException> { generated(marked) }.message.orEmpty()
+        val message: String =
+            shouldThrow<GradleException> { blueprintGeneration(marked) }.message.orEmpty()
         message.shouldContain(
             "of the Penpot file `Library`, and 2 more of its kind: the marks with `@` are not " +
                 "read. Say it in Penpot Blueprint with `room`, and take the mark out"
@@ -54,7 +49,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
                 .getValue(SampleFileId)
                 .replace(Regex(""",?"room":"(\\.|[^"\\])*""" + "\""), "")
                 .replace("{,", "{")
-        shouldThrow<GradleException> { generated(files + (SampleFileId to library)) }
+        shouldThrow<GradleException> { blueprintGeneration(files + (SampleFileId to library)) }
             .message
             .orEmpty()
             .shouldContain("say what happens when")
@@ -74,7 +69,8 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
                 .replace("link @navigate: Trips", "link @missing: Refunds")
                 .replace("@entry", "@entry: A link of an email")
         val files: Map<String, String> = mapOf(SampleFileId to library, ScreensFileId to screens)
-        val all: String = generated(BlueprintVersion(files).files()).values.joinToString("\n")
+        val all: String =
+            blueprintGeneration(BlueprintVersion(files).files()).values.joinToString("\n")
         listOf("Refunds", "Help center", "smallest = ").forEach { all.shouldContain(it) }
     }
 
@@ -92,12 +88,14 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
                 .replaceFirst("\"shapes\":[", "\"shapes\":[\"icons\",")
                 .replaceFirst("\"objects\":{", "\"objects\":{$icons")
         screens.shouldContain("[\"icons\",\"trips-wide\"")
-        generated(blueprint + (ScreensFileId to screens)).shouldBe(generated(blueprint))
+        blueprintGeneration(blueprint + (ScreensFileId to screens))
+            .shouldBe(blueprintGeneration(blueprint))
         // Without what Blueprint says of it, the same board is one more screen
         val asScreen: String =
             screens.replaceFirst("\"pluginData\":{\"penpotBlueprint\"", "\"x\":{\"x\"")
         asScreen.shouldNotBe(screens)
-        generated(blueprint + (ScreensFileId to asScreen)).shouldNotBe(generated(blueprint))
+        blueprintGeneration(blueprint + (ScreensFileId to asScreen))
+            .shouldNotBe(blueprintGeneration(blueprint))
     }
 
     @Test
@@ -114,7 +112,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
                                     "pt-BR": "Esta tela ficará pronta em breve."}""",
                         )
                 )
-        val generated: Map<String, String> = generated(files)
+        val generated: Map<String, String> = blueprintGeneration(files)
         generated
             .getValue("resources/values-es/strings.xml")
             .shouldContain(
@@ -132,9 +130,11 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
         val files: Map<String, String> =
             BlueprintVersion(marked)
                 .files(more = mapOf("button-label" to mapOf("calendar" to """{"view": "month"}""")))
-        generated(files)
+        blueprintGeneration(files)
         val message: String =
-            shouldThrow<GradleException> { generated(files, isStrict = true) }.message.orEmpty()
+            shouldThrow<GradleException> { blueprintGeneration(files, isStrict = true) }
+                .message
+                .orEmpty()
         message.shouldContain("Penpot Blueprint says what the generator can't do")
         message.shouldContain("`button > label` of the Penpot file `Library`: it is")
     }
@@ -144,72 +144,9 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
         val files: Map<String, String> =
             BlueprintVersion(marked)
                 .files(more = mapOf("button" to mapOf("click" to """{"kind": "jump"}""")))
-        shouldThrow<GradleException> { generated(files) }
+        shouldThrow<GradleException> { blueprintGeneration(files) }
             .message
             .orEmpty()
             .shouldContain("`click` of `button` of the Penpot file `Library` can't be read")
-    }
-
-    /** The files that `penpotGenerate` writes of the Penpot [files]. */
-    private fun generated(
-        files: Map<String, String>,
-        isStrict: Boolean = false,
-    ): Map<String, String> {
-        val generated: MutableMap<String, String> = sortedMapOf()
-        blueprintProject(files, isStrict) { generate ->
-            generate.run()
-            listOf(
-                    "kotlin" to generate.kotlinDirectory,
-                    "resources" to generate.resourcesDirectory,
-                    "reports" to generate.reportDirectory,
-                )
-                .forEach { (name, directory) ->
-                    val root: File = directory.get().asFile
-                    root.walk().filter(File::isFile).forEach {
-                        generated["$name/${it.relativeTo(root).invariantSeparatorsPath}"] =
-                            it.readText()
-                    }
-                }
-        }
-        return generated
-    }
-
-    private fun blueprintProject(
-        files: Map<String, String>,
-        isStrict: Boolean,
-        test: Project.(PenpotGenerateTask) -> Unit,
-    ) {
-        gradleProjectTest(name = "sample-design") {
-            group = "com.example"
-            pluginManager.apply("org.jetbrains.kotlin.multiplatform")
-            pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
-            pluginManager.apply("org.jetbrains.compose")
-            pluginManager.apply("com.javiersc.penpot")
-            extensions.getByType<KotlinMultiplatformExtension>().jvm()
-            extensions.getByType<PenpotExtension>().apply {
-                fileId(SampleFileId)
-                packageName("com.example.design")
-                name("Sample")
-                screens { screens ->
-                    screens.files(ScreensFileId)
-                    screens.strings {}
-                    if (isStrict) screens.strict()
-                }
-            }
-            evaluate()
-            val folder = PenpotDesignFolder(projectDir.resolve("build/penpot/design"))
-            folder.write(
-                files.keys.map { PenpotDesignFolder.Entry(id = it, name = it, file = "$it.json") }
-            )
-            files.forEach { (id, json) -> folder.jsonFile(id).writeText(json) }
-            test(generateTask())
-        }
-    }
-
-    private fun String.withTokens(): String =
-        replaceFirst("\"data\": {", "\"data\": {\"tokensLib\": ${UnderConstructionFiles.tokens},")
-
-    private companion object {
-        const val ScreensFileId: String = "11111111-2222-3333-4444-555555555555"
     }
 }

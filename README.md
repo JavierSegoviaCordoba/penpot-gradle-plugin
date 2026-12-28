@@ -1099,6 +1099,12 @@ skipped, but not the components in it, and a click that goes to it is a fault.
 - **Translations.** With `strings {}`, the strings that Blueprint has in other languages are generated
   next to the ones of the design, as `values-es/strings.xml`. A file of the project with that name is
   an error, as with `values`: keep the translations in one place.
+- **Translated examples.** The data of a design, as `Tuesday, 4 March` in a list, isn't a string of the
+  app. But if the file or its library has a string with those same words in another language, whatever
+  its key is, the samples and `PenpotApp` draw it translated. So `translate "Shop/App"
+  example.tuesday_4_march es "Martes, 4 de marzo"` is enough to see a whole screen in that language.
+  If two strings have the same words and other translations, the one whose key is those words is used,
+  or none. An example without a string stays as the design has it.
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
   as a picture that appears with a fade, which is shown at once, and a fault that `strict()` fails with if it is lost.

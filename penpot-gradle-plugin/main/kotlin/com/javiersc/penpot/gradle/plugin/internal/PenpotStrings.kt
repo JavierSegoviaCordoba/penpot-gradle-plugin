@@ -37,7 +37,11 @@ internal class PenpotGeneratedStrings(
  * the code, and its key is known at the end: a string of a state of a screen has the key of the one
  * of its screen.
  */
-internal class PenpotStrings(val resources: PenpotResources) {
+internal class PenpotStrings(
+    val resources: PenpotResources,
+    /** The key of the string that says the words of an example, null if it isn't translated. */
+    val exampleKey: (String) -> String? = { null },
+) {
 
     /** How the key of a string is, when its mark doesn't give it one. */
     enum class Naming {
@@ -304,6 +308,9 @@ internal class PenpotStrings(val resources: PenpotResources) {
 
         private const val Mark: String = "\u0004"
         private const val ImportPrefix: String = "import "
+
+        /** The code of a string without data, while its key isn't known. */
+        val PlainCall: Regex = Regex("""$StringFunction\(\w+\.string\.$Mark\d+$Mark\)""")
 
         /** What separates the names of a screen and of its state, as `Settings - Saved`. */
         private val Separator: Regex = Regex("""\s+[-–·]\s+""")

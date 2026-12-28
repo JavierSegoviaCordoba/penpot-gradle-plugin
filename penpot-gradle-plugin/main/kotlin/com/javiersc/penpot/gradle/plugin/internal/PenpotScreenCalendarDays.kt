@@ -225,7 +225,7 @@ internal fun PenpotScreenWriter.dayArguments(
                 path = path,
                 local = name,
                 type = calendar.type,
-                sample = PenpotCalendarSamples.function(date, subject, values),
+                sample = withStringsOutside(PenpotCalendarSamples.function(date, subject, values)),
                 imports = parameter.imports + "kotlinx.datetime.$dateType",
             )
         "$name = ${placeholder(leaf)}"

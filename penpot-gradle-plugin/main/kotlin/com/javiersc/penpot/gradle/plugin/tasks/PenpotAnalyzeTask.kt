@@ -166,6 +166,7 @@ constructor(private val execOperations: ExecOperations) :
                     components = design.components(screensHaveClicks = true),
                     // Only the strings are read, not the code that has them
                     stringResources = PenpotResources(packageName.get(), "Res"),
+                    exampleKey = source.blueprint::exampleKey,
                 )
                 .strings
                 ?.entries

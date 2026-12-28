@@ -35,6 +35,10 @@ internal class BlueprintStringsReader(
 ) {
     private val read: Map<BlueprintFile, BlueprintStrings> = files.associateWith(::strings)
 
+    /** The strings of each file. */
+    val all: Collection<BlueprintStrings>
+        get() = read.values
+
     fun of(file: BlueprintFile): BlueprintStrings = read.getValue(file)
 
     /** What the string [key] says, in [file] or in another one of the design, as its library. */

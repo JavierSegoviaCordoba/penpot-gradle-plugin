@@ -110,6 +110,7 @@ internal class PenpotDesign(
         screens: String,
         components: PenpotGeneratedComponents,
         stringResources: PenpotResources?,
+        exampleKey: (String) -> String? = { null },
         referenceScales: Map<String, Double> = PenpotScreenReferences.DefaultScales,
         readsUnfinished: Boolean = false,
         allowsMissing: Boolean = false,
@@ -124,6 +125,7 @@ internal class PenpotDesign(
                 themeName = config.themeName,
                 referenceScales = referenceScales,
                 stringResources = stringResources,
+                exampleKey = exampleKey,
                 failed = components.violations.map { it.component }.toSet(),
                 readsUnfinished = readsUnfinished,
                 componentsGlow =

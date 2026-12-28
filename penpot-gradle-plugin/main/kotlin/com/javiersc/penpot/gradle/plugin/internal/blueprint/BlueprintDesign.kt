@@ -31,6 +31,9 @@ private constructor(
         entries: List<PenpotStringEntry>,
     ): Map<String, PenpotStringValue> = translations?.of(language, entries).orEmpty()
 
+    /** The key of the string that says the [words] of an example in other languages. */
+    fun exampleKey(words: String): String? = translations?.keyOf(words)
+
     companion object {
 
         /** A design that has nothing of Blueprint. */

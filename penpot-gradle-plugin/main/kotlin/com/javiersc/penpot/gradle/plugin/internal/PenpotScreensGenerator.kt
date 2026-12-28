@@ -41,6 +41,8 @@ internal class PenpotScreensGenerator(
     internal val customMarks: Set<String> = emptySet(),
     /** The resources that the fixed texts are taken from, null if they are parameters. */
     stringResources: PenpotResources? = null,
+    /** The key of the string that says the words of an example, null if it isn't translated. */
+    exampleKey: (String) -> String? = { null },
     /** The components that aren't generated for their own violations, which their copies follow. */
     internal val failed: Set<String> = emptySet(),
     /**
@@ -64,7 +66,7 @@ internal class PenpotScreensGenerator(
      */
     internal val allowsMissing: Boolean = false,
 ) {
-    internal val strings: PenpotStrings? = stringResources?.let(::PenpotStrings)
+    internal val strings: PenpotStrings? = stringResources?.let { PenpotStrings(it, exampleKey) }
 
     /** The start of the names of the code that the components and the screens share. */
     internal val prefix: String = themeName.toPascalName()
