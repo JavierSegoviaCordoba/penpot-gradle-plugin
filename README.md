@@ -280,6 +280,9 @@ Everything that is clicked, in the components and in the screens, has the same e
 - **Inside a board.** In a board with a background or a border, as a card or the pill of a stepper,
   the effects of a layer without a background keep a gap to its edges and follow its corners. A
   circle gets smaller to fit there, or beside a number, and the area to touch is the same.
+- **Scrolls.** A scroll under a fixed header or over a fixed bar, as the one of a dialog, cuts what
+  goes out of it. A link or an icon at that edge without room for its effects is a warning, which
+  says the screen, the layer and the pixels that are missing, and a fault with `strict()`.
 - **One at a time.** In a clicked layer inside another one, only the inner one shows them.
 - **Motion.** They fade in 120 ms and out in 200 ms, in `SampleClickMotion`, wherever the click
   comes from. Nothing has to be said in the design.

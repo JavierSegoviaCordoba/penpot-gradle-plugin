@@ -93,6 +93,14 @@ internal fun PenpotScreenWriter.scrolledCode(
             .takeIf { scrolled.isNotEmpty() }
             .orEmpty()
     modifiers += padding(board, ScreenPaddingSides.keys - scrolledPadding.toSet())
+    // Only an edge inside the window cuts: the effects are kept inside the window itself
+    fun room(side: String, fixed: List<JsonObject>): Double? =
+        when {
+            fixed.isNotEmpty() -> 0.0
+            !isWrapped -> null
+            else -> board.child("layoutPadding")?.double(side) ?: 0.0
+        }
+    checkHoverCuts(scrolled, top = room("p1", top), bottom = room("p3", bottom))
     // The gap of the board is between the layers that scroll and around the scroll too
     val code = StringBuilder()
     code.append("    Column(\n        modifier = $modifier${chain(modifiers)},\n")
@@ -174,6 +182,7 @@ internal fun PenpotScreenWriter.overlayCode(board: JsonObject): String {
         modifiers += "verticalScroll(rememberScrollState())"
     }
     modifiers += padding(board)
+    if (scrolls && !isMenu) checkHoverCuts(board, children(board))
     return frame(
         "Column",
         "modifier",

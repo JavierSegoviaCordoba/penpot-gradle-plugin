@@ -36,6 +36,8 @@ Read it before putting a link or saying what a click does, and before reviewing 
 
 The same holds for the press and for the focus of the keyboard.
 
+**Room in a scroll.** A link or an icon without a background, first or last in what scrolls under a header or over a fixed bar, needs that room inside the board that scrolls: 8 for a link, or a background. `penpotCheck` says it, with the pixels that are missing.
+
 **The fade is not said.** Every clickable has it by default, with the same times, whether the click comes from its component or from a link of the prototype. Do not write anything in the design to get it.
 
 ## Check

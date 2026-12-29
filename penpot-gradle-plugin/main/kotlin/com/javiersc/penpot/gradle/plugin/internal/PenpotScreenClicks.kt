@@ -97,6 +97,17 @@ internal fun PenpotScreenWriter.clickOf(node: JsonObject, path: List<String>): S
 
 /** The click of a [board] of the screen with a link of the prototype, as a card. */
 internal fun PenpotScreenWriter.boardClick(board: JsonObject): String? {
+    val look: PenpotClickEffects.Look = boardLook(board) ?: return null
+    return ownClick(
+        look = look,
+        shape = shape(board) ?: "RectangleShape".takeIf { isSeen(board) },
+        role = "",
+        click = clickOf(board, listOf(board.string("name").orEmpty())),
+    )
+}
+
+/** What the effects of the click of a [board] with a link cover, or null without a link. */
+internal fun PenpotScreenWriter.boardLook(board: JsonObject): PenpotClickEffects.Look? {
     if (!hasLink(board)) return null
     fun texts(layer: JsonObject): Boolean =
         layer.string("type") == "text" || layer.objects("children").any(::texts)
@@ -114,15 +125,9 @@ internal fun PenpotScreenWriter.boardClick(board: JsonObject): String? {
             else -> PenpotClickEffects.Kind.Around
         }
     val isAround: Boolean = kind == PenpotClickEffects.Kind.Around
-    return ownClick(
-        look =
-            PenpotClickEffects.Look(
-                kind = kind,
-                hasSides = isAround && hasSpace("p2", "p4"),
-                hasTops = isAround && hasSpace("p1", "p3"),
-            ),
-        shape = shape(board) ?: "RectangleShape".takeIf { isSeen(board) },
-        role = "",
-        click = clickOf(board, listOf(board.string("name").orEmpty())),
+    return PenpotClickEffects.Look(
+        kind = kind,
+        hasSides = isAround && hasSpace("p2", "p4"),
+        hasTops = isAround && hasSpace("p1", "p3"),
     )
 }

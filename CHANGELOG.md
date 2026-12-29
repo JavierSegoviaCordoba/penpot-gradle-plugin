@@ -4,6 +4,9 @@
 
 ### Added
 
+- a warning, a fault with `strict()`, for a click whose hover a scroll cuts: a layer without a
+  background at the edge of a scroll, under or over the fixed layers or in a dialog, without the room
+  that its effects need
 - `SampleBaseText`, one composable that every generated text is drawn with, and that the texts written by
   hand can use: it takes the most lines, if it ends with an ellipsis and the smallest size that it can
   have, and no letter is lost without a sign of it
