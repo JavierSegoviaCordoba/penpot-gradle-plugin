@@ -134,6 +134,11 @@ internal class BlueprintPartMarks(
         listOfNotNull(
             BlueprintMark(PenpotMarks.Spin).takeIf { effects.spins },
             effects.glow?.let { BlueprintMark(PenpotMarks.Glow, it.value) },
+            effects.hover
+                .takeIf { it.isNotEmpty() }
+                ?.let { hover ->
+                    BlueprintMark(PenpotMarks.PictureHover, hover.joinToString { it.value })
+                },
             // The copies have the one of their component
             BlueprintMark(PenpotMarks.ShadowFromImage).takeIf {
                 effects.hasShadowOfPicture && place.kind == BlueprintPlace.Kind.Main

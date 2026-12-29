@@ -116,6 +116,7 @@ internal fun PenpotVariantWriter.photo(
         writing.imports += PenpotComponentImports.Clip
         modifiers += Call("clip", listOf(Arg(null, shapeExpression)))
     }
+    pictureHover(shape)?.let { modifiers += it }
     // The theme paints a mask, so the caller only gives its shape
     val mask: MaskPaint? =
         generator.maskOf(shape)?.let { maskPaint(shape, it, shapeExpression) ?: return null }

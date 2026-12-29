@@ -7,6 +7,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
+import com.javiersc.penpot.gradle.plugin.internal.PenpotPictureHover
 
 /** Each thing that Penpot Blueprint says of a layer, by the [key] that has it in the layer. */
 internal enum class BlueprintKey(val key: String) {
@@ -190,6 +191,8 @@ internal data class BlueprintEffects(
     val spins: Boolean = false,
     val glow: PenpotGlow? = null,
     val appears: Appears? = null,
+    /** What its picture does under the pointer. */
+    val hover: List<PenpotPictureHover> = emptyList(),
     /** The shadow of a whole component has the color of its picture. */
     val hasShadowOfPicture: Boolean = false,
 ) : BlueprintPart {

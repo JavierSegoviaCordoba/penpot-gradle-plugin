@@ -285,6 +285,7 @@ internal fun PenpotVariantWriter.croppedPhoto(
     modifiers += click(shape, shapeExpression)
     // The photo covers the board, its corners too
     modifiers += decoration(shape, shapeExpression, shapeExpression, isCovered = true)
+    pictureHover(photo)?.let { modifiers += it }
     if (photo.component != null && photo.componentKind == PenpotComponentKind.Icon) {
         return icon(
             photo,

@@ -4,8 +4,9 @@ package com.javiersc.penpot.gradle.plugin.internal
  * The variants of a component that are only drawings, as its caller doesn't choose them:
  * - The `focused` and the `error` ones of a field marked with `@focused` and `@error: <text>`: the
  *   field draws the first one while it has the focus, and the second one while it has an error.
- * - The `hover` ones of a clickable component: it draws the fill of their board while the pointer
- *   is over it. Only the variants that change on a hover need one.
+ * - The `hover` ones: the component draws the fill of their board while the pointer is over it, and
+ *   the pictures in it react to the pointer anywhere over it. Only the variants that change on a
+ *   hover need one.
  * - The ones of `@scaled: size = compact`, a calendar drawn smaller, as Penpot can't scale a copy.
  *
  * The [component] is the one without them, and without the properties that only tell them apart.
@@ -154,12 +155,10 @@ private constructor(
                     value(PenpotMarks.said(PenpotMarks.Scaled, it.value), it.drawn, it.property)
                 }
             val hover: Pair<String, String>? =
-                if (marks.clickable == null) null
-                else
-                    source.variants
-                        .flatMap { it.properties.entries }
-                        .firstOrNull { it.value.trim().lowercase() in Hover }
-                        ?.let { it.key to it.value }
+                source.variants
+                    .flatMap { it.properties.entries }
+                    .firstOrNull { it.value.trim().lowercase() in Hover }
+                    ?.let { it.key to it.value }
             val drawn: Map<String, Set<String>> =
                 listOfNotNull(focused, error, scaled, hover)
                     .groupBy({ it.first }, { it.second })

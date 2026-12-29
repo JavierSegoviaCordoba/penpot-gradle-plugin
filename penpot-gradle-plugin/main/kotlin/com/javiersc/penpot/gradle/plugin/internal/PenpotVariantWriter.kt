@@ -181,7 +181,7 @@ internal class PenpotVariantWriter(
                         "check its text is of its caller.",
             )
         }
-        root = node(variant.root, Parent.Root, parentShape = null)
+        root = node(variant.root, Parent.Root, parentShape = null)?.let(::hoverArea)
         if (writing.marks.shadowFromImage) root = root?.let(::shadowsFromImage)
     }
 

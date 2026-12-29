@@ -28,6 +28,7 @@ internal object PenpotMarkSets {
             PenpotMarks.Scroll,
             PenpotMarks.Calendar,
             PenpotMarks.Glow,
+            PenpotMarks.PictureHover,
             PenpotMarks.Navigation,
         ) + ClickMarks
 
@@ -36,6 +37,7 @@ internal object PenpotMarkSets {
         setOf(
             PenpotMarks.Clickable,
             PenpotMarks.Glow,
+            PenpotMarks.PictureHover,
             PenpotMarks.Scroll,
             PenpotMarks.Spin,
             PenpotMarks.AccessibleName,
@@ -76,6 +78,7 @@ internal object PenpotMarkSets {
             PenpotMarks.Material,
             PenpotMarks.ShadowFromImage,
             PenpotMarks.Glow,
+            PenpotMarks.PictureHover,
             PenpotMarks.Scroll,
             PenpotMarks.Lines,
             PenpotMarks.Shrink,

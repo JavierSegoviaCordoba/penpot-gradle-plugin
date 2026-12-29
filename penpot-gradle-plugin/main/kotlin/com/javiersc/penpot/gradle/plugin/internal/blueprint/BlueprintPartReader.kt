@@ -7,6 +7,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
+import com.javiersc.penpot.gradle.plugin.internal.PenpotPictureHover
 
 /**
  * Reads each part of a layer with the format of Penpot Blueprint:
@@ -210,6 +211,10 @@ internal object BlueprintPartReader {
                     hasShadowOfPicture = glow == ShadowGlow,
                     appears =
                         find("appears")?.option(BlueprintEffects.Appears.entries) { it.value },
+                    hover =
+                        find("hover")?.list().orEmpty().mapNotNull { one ->
+                            one.option(PenpotPictureHover.entries) { it.value }
+                        },
                 )
             )
         }

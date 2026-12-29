@@ -174,6 +174,9 @@ private constructor(
     /** What the drop shadows of its picture are, with `@glow`. */
     val glow: PenpotGlow?
 
+    /** What its picture does under the pointer, with `@picture-hover`. */
+    val pictureHover: List<PenpotPictureHover>
+
     /** The direction in which it scrolls the layers that don't fit, with `@scroll`. */
     val scroll: PenpotScroll?
 
@@ -351,6 +354,10 @@ private constructor(
         shrink = values(Shrink).firstOrNull()
         collapse = values(Collapse).firstOrNull()
         spins = values(Spin).isNotEmpty()
+        pictureHover =
+            values(PictureHover).filterNotNull().flatMap { written ->
+                written.split(",").mapNotNull(PenpotPictureHover::of)
+            }
         isNavigation = values(Navigation).isNotEmpty()
         underConstruction = values(UnderConstruction).isNotEmpty()
         title = values(Title).firstOrNull()
@@ -420,6 +427,7 @@ private constructor(
         const val Material: String = "material"
         const val ShadowFromImage: String = "shadow-from-image"
         const val Glow: String = "glow"
+        const val PictureHover: String = "picture-hover"
         const val Scroll: String = "scroll"
         const val Lines: String = "lines"
         const val Calendar: String = "calendar"

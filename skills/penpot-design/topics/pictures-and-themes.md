@@ -32,3 +32,7 @@ For each picture, find the last column and the last row that are painted:
 - an empty end where the board has a visible layer means that the picture is not whole.
 
 *Example: 40 dark pictures were declared whole because they were equal in size to the light ones. All of them ended at the same column: the renderer had cut them, and nobody had seen the right side of any table.*
+
+## Under the pointer
+
+Say it on the picture, `effects.hover`: `shine`, `zoom`. When the whole card has to wake its picture, give the card a `state=hover` variant; without one only the picture does.

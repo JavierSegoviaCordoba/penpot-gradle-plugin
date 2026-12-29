@@ -128,6 +128,8 @@ private fun PenpotMarks.isValue(key: String, value: String?): Boolean {
         PenpotMarks.Enter -> isOneOf(PenpotEnter.entries.map { it.value })
         PenpotMarks.Focus -> isOneOf(PenpotFocus.entries.map { it.value })
         PenpotMarks.Glow -> isOneOf(PenpotGlow.entries.map { it.value })
+        PenpotMarks.PictureHover ->
+            value != null && value.split(",").all { PenpotPictureHover.of(it) != null }
         PenpotMarks.Scroll -> isOneOf(PenpotScroll.entries.map { it.value })
         PenpotMarks.Calendar -> isOneOf(PenpotCalendarView.entries.map { it.value })
         PenpotMarks.Key -> PenpotKeyBinding.of(value) != null

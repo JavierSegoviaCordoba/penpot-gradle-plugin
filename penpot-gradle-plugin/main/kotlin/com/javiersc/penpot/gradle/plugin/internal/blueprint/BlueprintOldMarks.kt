@@ -89,6 +89,7 @@ internal class BlueprintOldMarks(customMarks: Set<String>) {
                 PenpotMarks.Material to "`native`",
                 PenpotMarks.ShadowFromImage to "`effects.glow` as `shadow`",
                 PenpotMarks.Glow to "`effects.glow`",
+                PenpotMarks.PictureHover to "`effects.hover`",
                 PenpotMarks.Scroll to "`scroll`",
                 PenpotMarks.Lines to "`room`",
                 PenpotMarks.Shrink to "`room.tooLong` as `shrink`",

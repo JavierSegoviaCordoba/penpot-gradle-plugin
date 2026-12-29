@@ -486,6 +486,12 @@ blur:
   its padding places the picture in it. It may go out of the component by that padding, to be lower
   than the picture: 6 lower and with a padding of 6 at the top, it is drawn 6 larger.
 
+### Pictures under the pointer
+
+`effects.hover` of a picture says what it does under the pointer: `shine`, a light sweeps over it,
+`zoom`, it comes closer, or both. It reacts to the pointer over itself. In a component with a `hover`
+variant, also one that isn't clicked, it reacts to the pointer anywhere over the component.
+
 ### Optional layers
 
 A layer that some copies draw and others don't is optional in its component, and the screens pass
