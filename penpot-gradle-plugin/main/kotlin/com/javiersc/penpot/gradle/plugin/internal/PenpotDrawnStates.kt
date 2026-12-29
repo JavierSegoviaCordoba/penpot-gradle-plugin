@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlin.math.abs
+
 /**
  * The variants of a component that are only drawings, as its caller doesn't choose them:
  * - The `focused` and the `error` ones of a field marked with `@focused` and `@error: <text>`: the
@@ -46,9 +48,20 @@ private constructor(
             return (default.at(path) ?: return null) to (drawn.at(path) ?: return null)
         }
 
-        /** If the state draws [drawn] out of the layout that [default] is in: see `lifted`. */
-        fun isLifted(default: PenpotShape, drawn: PenpotShape): Boolean =
-            drawn.isAbsolute && !default.isAbsolute
+        /**
+         * If the state draws [drawn] out of the place that [default] has: as an absolute layer, or
+         * higher, lower, taller or shorter in a board without a layout, [parent]. See `lifted`.
+         */
+        fun isLifted(default: PenpotShape, drawn: PenpotShape, parent: Parents?): Boolean {
+            if (default.isAbsolute) return false
+            if (drawn.isAbsolute) return true
+            if (parent == null || parent.default.layout != null) return false
+            val top: Double = default.y - parent.default.y - (drawn.y - parent.drawn.y)
+            return abs(top) > Tolerance || abs(drawn.height - default.height) > Tolerance
+        }
+
+        /** The boards that a layer is in, at rest and in the state. */
+        data class Parents(val default: PenpotShape, val drawn: PenpotShape)
 
         /**
          * What the state changes that isn't a color nor a border, as "`p2` of `field`": the field
@@ -62,8 +75,13 @@ private constructor(
             isSameCopy: (PenpotShape, PenpotShape) -> Boolean,
             lifts: Boolean = false,
         ): List<String> {
-            fun compare(default: PenpotShape, drawn: PenpotShape, name: String): List<String> {
-                if (lifts && isLifted(default, drawn)) return emptyList()
+            fun compare(
+                default: PenpotShape,
+                drawn: PenpotShape,
+                name: String,
+                parents: Parents? = null,
+            ): List<String> {
+                if (lifts && isLifted(default, drawn, parents)) return emptyList()
                 val isMessage: Boolean = message != null && default.name.trim() == message
                 if (isOverCopy && default.isAbsolute && drawn.isAbsolute) return emptyList()
                 val ignored: Set<String> = buildSet {
@@ -79,7 +97,7 @@ private constructor(
                     if (before != after) listOf("the layers of $name")
                     else
                         default.children.zip(drawn.children).flatMap { (one, other) ->
-                            compare(one, other, "`${one.name}`")
+                            compare(one, other, "`${one.name}`", Parents(default, drawn))
                         }
                 return own + layers
             }
@@ -290,3 +308,5 @@ internal data class PenpotComponentStates(
     fun isScaled(properties: (String) -> String?): Boolean =
         scaled != null && properties(scaled.first) == scaled.second
 }
+
+private const val Tolerance: Double = 0.5

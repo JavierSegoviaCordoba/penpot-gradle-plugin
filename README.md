@@ -492,8 +492,8 @@ blur:
 `zoom`, it comes closer, or both. It reacts to the pointer over itself. In a component with a `hover`
 variant, also one that isn't clicked, it reacts to the pointer anywhere over the component.
 
-A layer that the `hover` variant draws as an absolute one, higher or lower, taller or shorter, goes
-there under the pointer: a photo that rises out of its card. It takes the same room as before, so
+A layer that the `hover` variant draws higher or lower, taller or shorter, as an absolute one or in a
+board without a layout, goes there under the pointer: a photo that rises out of its card. It takes the same room as before, so
 nothing else moves, and it doesn't move sideways nor change its width.
 
 ### Optional layers

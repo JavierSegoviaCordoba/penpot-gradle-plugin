@@ -48,7 +48,11 @@ internal fun PenpotVariantWriter.lifted(shape: PenpotShape, call: Call): Call {
     val state: PenpotDrawnStates.State = hoverState ?: return call
     if (shape === variant.root) return call
     val (default: PenpotShape, drawn: PenpotShape) = state.layers(layerNames) ?: return call
-    if (!state.isLifted(default, drawn)) return call
+    val parents: PenpotDrawnStates.State.Parents? =
+        state.layers(layerNames.dropLast(1))?.let { (at, over) ->
+            PenpotDrawnStates.State.Parents(at, over)
+        }
+    if (!state.isLifted(default, drawn, parents)) return call
     val left: Double = drawn.x - state.drawn.x - (default.x - state.default.x)
     if (abs(left) > Tolerance || abs(drawn.width - default.width) > Tolerance) {
         problem(
