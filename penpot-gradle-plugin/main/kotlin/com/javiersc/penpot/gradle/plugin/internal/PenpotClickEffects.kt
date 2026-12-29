@@ -127,12 +127,14 @@ internal object PenpotClickEffects {
      * room for its area and its effects: two that are clicked share the gap between them.
      */
     fun spaces(clicked: Clicked, place: Place): List<Pair<String, String>> {
-        fun Distance.limit(needed: Double, isShared: Boolean): String? {
-            if ((if (isShared) value / 2 else value) >= needed) return null
-            val code: String = code() ?: return "0.dp"
-            return if (!isShared) code else if (" + " in code) "($code) / 2" else "$code / 2"
+        fun Distance.limit(needed: Double, isShared: Boolean): Limit? {
+            val room: Double = if (isShared) value / 2 else value
+            if (room >= needed) return null
+            val code: String = code() ?: return Limit(room, "0.dp")
+            if (!isShared) return Limit(room, code)
+            return Limit(room, if (" + " in code) "($code) / 2" else "$code / 2")
         }
-        fun neighbor(neighbor: Neighbor, side: Int, needed: Double): String? =
+        fun neighbor(neighbor: Neighbor, side: Int, needed: Double): Limit? =
             when {
                 // The area can be over a layer that isn't clicked, but not the effects of a link
                 !neighbor.hasClicks && clicked.kind != Kind.Around -> null
@@ -143,40 +145,56 @@ internal object PenpotClickEffects {
                         ?.limit(needed, isShared = neighbor.hasClicks)
             }
         // The circle of an icon doesn't cover the layer next to it, which isn't clicked
-        fun near(neighbor: Neighbor?, side: Int, needed: Double): String? =
+        fun near(neighbor: Neighbor?, side: Int, needed: Double): Limit? =
             neighbor
                 ?.takeIf { clicked.kind == Kind.Circle && !it.hasClicks }
                 ?.let { place.gap?.plus(place.margin[side])?.plus(it.margin) }
                 ?.limit(needed, isShared = false)
         val along: Double = if (place.isVertical) clicked.y else clicked.x
         val across: Double = if (place.isVertical) clicked.x else clicked.y
-        fun edge(side: Int, needed: Double): String? =
+        fun edge(side: Int, needed: Double): Limit? =
             place.padding?.get(side)?.plus(place.margin[side])?.limit(needed, isShared = false)
-        fun line(side: Int): String? =
+        fun line(side: Int): Limit? =
             place.lines?.limit(across, isShared = true) ?: edge(side, across)
         val (first: Int, last: Int) = if (place.isVertical) 0 to 2 else 3 to 1
-        val before: String? = place.before?.let { neighbor(it, first, along) }
-        val after: String? = place.after?.let { neighbor(it, last, along) }
-        val sides: Map<Int, String?> =
+        var before: Limit? =
+            if (place.before == null) edge(first, along) else neighbor(place.before, first, along)
+        var after: Limit? =
+            if (place.after == null) edge(last, along) else neighbor(place.after, last, along)
+        // The effects of a link in a row have the same air at both sides, the smaller one. Without
+        // any air at one side they stay as they are, as glued to both would be worse
+        if (!place.isVertical && clicked.kind == Kind.Around) {
+            val smaller: Limit? = listOfNotNull(before, after).minByOrNull { it.room }
+            if (smaller != null && smaller.room > 0.0) {
+                before = smaller
+                after = smaller
+            }
+        }
+        val sides: Map<Int, Limit?> =
             mapOf(
-                first to if (place.before == null) edge(first, along) else before,
-                last to if (place.after == null) edge(last, along) else after,
+                first to before,
+                last to after,
                 (if (place.isVertical) 3 else 0) to line(if (place.isVertical) 3 else 0),
                 (if (place.isVertical) 1 else 2) to line(if (place.isVertical) 1 else 2),
             )
         val circle: Double = if (place.isVertical) clicked.circleY else clicked.circleX
-        val near: Map<Int, String?> =
+        val near: Map<Int, Limit?> =
             mapOf(
                 first to near(place.before, first, circle),
                 last to near(place.after, last, circle),
             )
         val names: List<Pair<String, Int>> =
             listOf("start" to 3, "top" to 0, "end" to 1, "bottom" to 2)
-        return names.mapNotNull { (name, side) -> sides[side]?.let { name to it } } +
+        return names.mapNotNull { (name, side) -> sides[side]?.let { name to it.code } } +
             names.mapNotNull { (name, side) ->
-                near[side]?.let { "near${name.replaceFirstChar(Char::uppercaseChar)}" to it }
+                near[side]?.let { "near${name.replaceFirstChar(Char::uppercaseChar)}" to it.code }
             }
     }
+
+    /**
+     * The [room] at a side of a layer that has less than it needs, and the [code] that reads it.
+     */
+    private class Limit(val room: Double, val code: String)
 
     /** The defaults of [Token.Size], [Token.SpaceX] and [Token.SpaceY]. */
     private const val Size: Double = 48.0

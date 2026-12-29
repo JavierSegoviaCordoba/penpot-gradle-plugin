@@ -4,6 +4,8 @@
 
 ### Added
 
+- the hover of a link with less room at one side takes that same air at the other one, instead of
+  being off center
 - a warning, a fault with `strict()`, for a click whose hover a scroll cuts: a layer without a
   background at the edge of a scroll, under or over the fixed layers or in a dialog, without the room
   that its effects need
