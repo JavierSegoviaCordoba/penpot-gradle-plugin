@@ -20,6 +20,44 @@ class PenpotPictureHoverTest {
             .shouldContain("internal fun Modifier.samplePictureHover")
     }
 
+    @Test
+    fun `a copy with its own mark reacts inside its corners 2`() {
+        val json =
+            """
+            {
+              "components": {
+                "Media / thumb": [{ "properties": {}, "root": $Thumb }],
+                "Cards / trip": [{
+                  "properties": {},
+                  "root": {
+                    "name": "root", "type": "frame", "width": 64, "height": 64,
+                    "layout": "flex", "layoutFlexDir": "column",
+                    "appliedTokens": { "width": "size.md", "height": "size.md" },
+                    "children": [${Copy}]
+                  }
+                }]
+              },
+              "images": {}
+            }
+            """
+        val trip: String =
+            PenpotComponentGenerator(
+                    sources = PenpotComponents.parse(json),
+                    drawings = PenpotComponents.parseDrawings(json),
+                    tokens = PenpotTokens.parse(Tokens),
+                    config =
+                        PenpotComponentsConfig(
+                            packageName = "com.example.design",
+                            themeName = "Sample",
+                        ),
+                )
+                .generate()
+                .files
+                .single { it.fileName.endsWith("Trip.kt") }
+                .content
+        trip.shouldContain(".samplePictureHover(shines = true, zooms = true)")
+    }
+
     private fun PenpotGeneratedComponents.button(): String =
         files.single { it.fileName.endsWith("Button.kt") }.content
 
@@ -64,6 +102,20 @@ class PenpotPictureHoverTest {
         """
 
     private companion object {
+
+        const val Thumb: String =
+            """
+            { "name": "root", "type": "frame", "width": 64, "height": 64,
+              "fills": [{ "fillColor": "#000000", "fillOpacity": 1 }],
+              "appliedTokens": { "width": "size.md", "height": "size.md", "fill": "color.ink" } }
+            """
+
+        const val Copy: String =
+            """
+            { "name": "cover @picture-hover: shine, zoom", "type": "frame", "width": 64,
+              "height": 64, "component": "Media / thumb", "componentKind": "component",
+              "appliedTokens": { "width": "size.md", "height": "size.md" } }
+            """
 
         const val Tokens: String =
             """

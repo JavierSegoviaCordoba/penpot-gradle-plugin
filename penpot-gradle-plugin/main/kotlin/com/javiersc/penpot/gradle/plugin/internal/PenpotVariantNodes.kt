@@ -8,7 +8,7 @@ internal fun PenpotVariantWriter.node(
     if (shape === variant.root) return drawn(shape, parent, parentShape)
     layerNames += shape.name.trim()
     return drawn(shape, parent, parentShape)
-        ?.let { lifted(shape, it) }
+        ?.let { hoveredCopy(shape, lifted(shape, it)) }
         .also { layerNames.removeAt(layerNames.lastIndex) }
 }
 

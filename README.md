@@ -489,7 +489,8 @@ blur:
 ### Pictures under the pointer
 
 `effects.hover` of a picture says what it does under the pointer: `shine`, a light sweeps over it,
-`zoom`, it comes closer, or both. It reacts to the pointer over itself. In a component with a `hover`
+`zoom`, it comes closer, or both. Set on a copy of a component, the whole copy
+does it, inside its corners. It reacts to the pointer over itself. In a component with a `hover`
 variant, also one that isn't clicked, it reacts to the pointer anywhere over the component.
 
 A layer that the `hover` variant draws higher or lower, taller or shorter, as an absolute one or in a

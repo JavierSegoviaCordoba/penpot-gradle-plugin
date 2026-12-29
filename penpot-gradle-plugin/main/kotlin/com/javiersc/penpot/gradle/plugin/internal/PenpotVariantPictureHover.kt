@@ -22,6 +22,20 @@ internal fun PenpotVariantWriter.pictureHover(shape: PenpotShape): Call? {
     )
 }
 
+/**
+ * The [call] of a copy of a component, [shape], which does what its own marks say under the
+ * pointer, inside its corners.
+ */
+internal fun PenpotVariantWriter.hoveredCopy(shape: PenpotShape, call: Call): Call {
+    if (shape.component == null || shape === variant.root) return call
+    val hover: Call = pictureHover(shape) ?: return call
+    // A copy of a drawing has it already
+    if (call.modifiers.any { it.function == hover.function }) return call
+    val clip: Call? = shapeOf(shape)?.let { Call("clip", listOf(Arg(null, it))) }
+    if (clip != null) writing.imports += "androidx.compose.ui.draw.clip"
+    return call.copy(modifiers = call.modifiers + listOfNotNull(clip, hover))
+}
+
 /** The [root] of a component with a `hover` variant, which its pictures react in all of. */
 internal fun PenpotVariantWriter.hoverArea(root: Call): Call {
     if (hoverState == null) return root
