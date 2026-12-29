@@ -9,7 +9,12 @@ internal fun PenpotVariantWriter.hoverColor(shape: PenpotShape, color: String): 
     val state: PenpotDrawnStates.State = hoverState ?: return color
     if (shape !== variant.root) return color
     val others: List<String> =
-        state.changes(message = null, isOverCopy = false, isSameCopy = { _, _ -> false })
+        state.changes(
+            message = null,
+            isOverCopy = false,
+            isSameCopy = { _, _ -> false },
+            lifts = true,
+        )
     if (others.isNotEmpty()) {
         problem(
             PenpotComponentRule.Variants,

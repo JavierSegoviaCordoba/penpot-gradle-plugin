@@ -36,3 +36,5 @@ For each picture, find the last column and the last row that are painted:
 ## Under the pointer
 
 Say it on the picture, `effects.hover`: `shine`, `zoom`. When the whole card has to wake its picture, give the card a `state=hover` variant; without one only the picture does.
+
+A picture that rises or grows under the pointer is drawn so in that variant, as an **absolute** layer, only higher or taller. No negative margins, and it keeps its width and left side.

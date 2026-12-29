@@ -7,9 +7,9 @@ internal fun PenpotVariantWriter.node(
 ): Call? {
     if (shape === variant.root) return drawn(shape, parent, parentShape)
     layerNames += shape.name.trim()
-    return drawn(shape, parent, parentShape).also {
-        layerNames.removeAt(layerNames.lastIndex)
-    }
+    return drawn(shape, parent, parentShape)
+        ?.let { lifted(shape, it) }
+        .also { layerNames.removeAt(layerNames.lastIndex) }
 }
 
 internal fun PenpotVariantWriter.drawn(

@@ -25,8 +25,10 @@ internal object PenpotHoverAreas {
 
     fun picture(prefix: String): String = "${prefix.replaceFirstChar(Char::lowercase)}PictureHover"
 
+    fun lift(prefix: String): String = "${prefix.replaceFirstChar(Char::lowercase)}HoverLift"
+
     fun isIn(contents: List<String>, prefix: String): Boolean = contents.any {
-        ".${area(prefix)}(" in it || ".${picture(prefix)}(" in it
+        ".${area(prefix)}(" in it || ".${picture(prefix)}(" in it || ".${lift(prefix)}(" in it
     }
 
     fun designFile(prefix: String, packageName: String): PenpotGeneratedFile {
@@ -41,7 +43,9 @@ internal object PenpotHoverAreas {
                 appendLine()
             }
             append(
-                Code.replace("designArea", area(prefix)).replace("designPicture", picture(prefix))
+                Code.replace("designArea", area(prefix))
+                    .replace("designPicture", picture(prefix))
+                    .replace("designLift", lift(prefix))
             )
         }
         return PenpotGeneratedFile(designFileName(prefix), content)
@@ -49,6 +53,7 @@ internal object PenpotHoverAreas {
 
     private val Code: String =
         """
+        |import androidx.compose.animation.core.animateDpAsState
         |import androidx.compose.animation.core.animateFloatAsState
         |import androidx.compose.animation.core.tween
         |import androidx.compose.foundation.hoverable
@@ -66,10 +71,13 @@ internal object PenpotHoverAreas {
         |import androidx.compose.ui.graphics.Brush
         |import androidx.compose.ui.graphics.Color
         |import androidx.compose.ui.graphics.graphicsLayer
+        |import androidx.compose.ui.layout.layout
         |import androidx.compose.ui.modifier.ProvidableModifierLocal
         |import androidx.compose.ui.modifier.modifierLocalConsumer
         |import androidx.compose.ui.modifier.modifierLocalOf
         |import androidx.compose.ui.modifier.modifierLocalProvider
+        |import androidx.compose.ui.unit.Dp
+        |import androidx.compose.ui.unit.dp
         |
         |private val Area: ProvidableModifierLocal<InteractionSource?> = modifierLocalOf { null }
         |
@@ -113,6 +121,24 @@ internal object PenpotHoverAreas {
         |                )
         |            }
         |        }
+        |}
+        |
+        |/**
+        | * A layer that, while the pointer is over what [source] tells of, goes [up] past its top and
+        | * [down] past its bottom, and takes the same room as without it.
+        | */
+        |@Composable
+        |internal fun Modifier.designLift(source: InteractionSource, up: Dp, down: Dp): Modifier {
+        |    val isHovered: Boolean by source.collectIsHoveredAsState()
+        |    val above: Dp by animateDpAsState(if (isHovered) up else 0.dp)
+        |    val below: Dp by animateDpAsState(if (isHovered) down else 0.dp)
+        |    return layout { measurable, constraints ->
+        |        val height: Int = constraints.maxHeight
+        |        val taller: Int = height + above.roundToPx() + below.roundToPx()
+        |        val placeable =
+        |            measurable.measure(constraints.copy(minHeight = taller, maxHeight = taller))
+        |        layout(placeable.width, height) { placeable.place(0, -above.roundToPx()) }
+        |    }
         |}
         |"""
             .trimMargin()

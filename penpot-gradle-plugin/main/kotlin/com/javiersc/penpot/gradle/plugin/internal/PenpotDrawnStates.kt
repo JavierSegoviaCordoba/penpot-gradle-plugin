@@ -46,6 +46,10 @@ private constructor(
             return (default.at(path) ?: return null) to (drawn.at(path) ?: return null)
         }
 
+        /** If the state draws [drawn] out of the layout that [default] is in: see `lifted`. */
+        fun isLifted(default: PenpotShape, drawn: PenpotShape): Boolean =
+            drawn.isAbsolute && !default.isAbsolute
+
         /**
          * What the state changes that isn't a color nor a border, as "`p2` of `field`": the field
          * would move while it is edited. The text [message] is only drawn with the state, and a
@@ -56,8 +60,10 @@ private constructor(
             message: String?,
             isOverCopy: Boolean,
             isSameCopy: (PenpotShape, PenpotShape) -> Boolean,
+            lifts: Boolean = false,
         ): List<String> {
             fun compare(default: PenpotShape, drawn: PenpotShape, name: String): List<String> {
+                if (lifts && isLifted(default, drawn)) return emptyList()
                 val isMessage: Boolean = message != null && default.name.trim() == message
                 if (isOverCopy && default.isAbsolute && drawn.isAbsolute) return emptyList()
                 val ignored: Set<String> = buildSet {

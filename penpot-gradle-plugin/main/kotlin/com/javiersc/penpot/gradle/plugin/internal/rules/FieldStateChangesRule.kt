@@ -15,14 +15,17 @@ internal object FieldStateChangesRule : PenpotComponentCheck {
                     subject.drawnStates.error.map { it to subject.marks.error })
                 .forEach { (state, message) ->
                     val changes: List<String> =
-                        state.changes(message, isOverCopy = subject.hasFieldCopy) { default, drawn
-                            ->
-                            val states: PenpotDrawnStates? = subject.states[drawn.component]
-                            states != null &&
-                                default.component == drawn.component &&
-                                states.properties(default.copyProperties) ==
-                                    states.properties(drawn.copyProperties)
-                        }
+                        state.changes(
+                            message,
+                            isOverCopy = subject.hasFieldCopy,
+                            isSameCopy = { default, drawn ->
+                                val states: PenpotDrawnStates? = subject.states[drawn.component]
+                                states != null &&
+                                    default.component == drawn.component &&
+                                    states.properties(default.copyProperties) ==
+                                        states.properties(drawn.copyProperties)
+                            },
+                        )
                     if (changes.isEmpty()) return@forEach
                     violation(
                         PenpotComponentRule.Variants,
