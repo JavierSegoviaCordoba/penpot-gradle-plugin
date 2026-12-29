@@ -194,9 +194,6 @@ internal class PenpotComposeGenerator(
     internal val warnedTypes: MutableSet<String> = mutableSetOf()
 
     /** The folder, or for one that shares its class, the pattern of all of them. */
-    internal fun ThemeTokenFolder.sharedName(): String =
-        if (isShared) "${path.dropLast(1).joinToString(".")}.*" else name
-
     internal fun StringBuilder.appendThemeObject(groups: Map<String, Map<String, ThemeKind>>) {
         imports += listOf(ThemeImports.Composable, ThemeImports.ReadOnlyComposable)
         val example: String = "${name}Theme.${groupProperty(groups.keys.first())}"
@@ -372,7 +369,7 @@ internal class PenpotComposeGenerator(
         all.distinctBy { it.className }
             .sortedBy { it.className }
             .forEach { folder ->
-                val shared: String = folder.sharedName()
+                val shared: String = folder.sharedName
                 appendLine(
                     if (shared == folder.name) "/** The `$shared` tokens of a $name theme. */"
                     else

@@ -19,10 +19,15 @@ private constructor(
     val folders: Map<String, PenpotTokenFolder<Type>>,
     /** Its class is the one of all the folders next to it, which have the same tokens. */
     val isShared: Boolean,
+    /** [path], with `*` for each folder that shares its class with the ones next to it. */
+    private val classPath: List<String>,
 ) {
 
     /** `color.month.april`. */
     val name: String = path.joinToString(".")
+
+    /** The name of all the folders that have its class, as `color.month.*`. */
+    val sharedName: String = classPath.joinToString(".")
 
     /** This folder and all the ones inside it, the ones inside first. */
     fun all(): List<PenpotTokenFolder<Type>> = folders.values.flatMap { it.all() } + this
@@ -41,10 +46,17 @@ private constructor(
             name: String,
             tokens: Map<String, Type>,
         ): PenpotTokenFolder<Type> =
-            of(listOf(name.toCamelName()), "$theme${name.toPascalName()}", tokens, false)
+            of(
+                path = listOf(name.toCamelName()),
+                classPath = listOf(name.toCamelName()),
+                className = "$theme${name.toPascalName()}",
+                tokens = tokens,
+                isShared = false,
+            )
 
         private fun <Type> of(
             path: List<String>,
+            classPath: List<String>,
             className: String,
             tokens: Map<String, Type>,
             isShared: Boolean,
@@ -76,9 +88,16 @@ private constructor(
                         val suffix: String =
                             if (sharesClass) SharedClass
                             else folder.removeSurrounding("`").replaceFirstChar(Char::uppercaseChar)
-                        of(path + folder, "$className$suffix", list, sharesClass)
+                        of(
+                            path = path + folder,
+                            classPath = classPath + if (sharesClass) "*" else folder,
+                            className = "$className$suffix",
+                            tokens = list,
+                            isShared = sharesClass,
+                        )
                     },
                 isShared = isShared,
+                classPath = classPath,
             )
         }
 

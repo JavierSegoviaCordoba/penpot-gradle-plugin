@@ -153,6 +153,26 @@ internal class PenpotComposeGeneratorTest {
     }
 
     @Test
+    fun `the folders inside folders that share a class share theirs too 1`() {
+        val code: String =
+            generate(
+                    tokens(
+                        "scheme.light.surface" to "color",
+                        "scheme.light.brand.ink" to "color",
+                        "scheme.dark.surface" to "color",
+                        "scheme.dark.brand.ink" to "color",
+                    )
+                )
+                .content
+        with(code) {
+            shouldContain("    public val light: SampleSchemeItem,\n")
+            shouldContain("    public val dark: SampleSchemeItem,\n")
+            shouldContain("    public val brand: SampleSchemeItemBrand,\n")
+            Regex("class SampleSchemeItemBrand\\b").findAll(this).count().shouldBe(1)
+        }
+    }
+
+    @Test
     fun `a token and a folder with the same name are a problem 1`() {
         shouldThrow<PenpotGenerationException> {
                 generate(tokens("color.week-day" to "color", "color.weekDay.today" to "color"))

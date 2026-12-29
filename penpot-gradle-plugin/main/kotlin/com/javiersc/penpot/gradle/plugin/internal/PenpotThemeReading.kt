@@ -140,8 +140,8 @@ internal fun PenpotComposeGenerator.checkNames(
             ) +
             folders
                 .flatMap { it.all() }
-                .distinctBy { it.className to it.sharedName() }
-                .map { it.className to "the `${it.sharedName()}` token class" } +
+                .distinctBy { it.className to it.sharedName }
+                .map { it.className to "the `${it.sharedName}` token class" } +
             themeGroups.map { enumName(it) to "the `${it.name}` theme enum" }
     val composable: List<Pair<String, String>> =
         listOf("content" to "the content", "fontFamilies" to "the font families") +
