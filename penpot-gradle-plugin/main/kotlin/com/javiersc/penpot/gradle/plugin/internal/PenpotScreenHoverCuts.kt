@@ -51,7 +51,7 @@ private fun PenpotScreenWriter.checkHoverCut(
     if (look != null) {
         val missing: Double = reach(node, look) - space
         if (missing > SizeTolerance) {
-            problem(
+            boardProblem(
                 PenpotScreenRule.Layout,
                 "the hover of `${names.joinToString(" › ")}` has no room at its ${edge.side} in " +
                     "the scroll, which cuts it, ${ceil(missing).toInt()}px are missing: give them " +
