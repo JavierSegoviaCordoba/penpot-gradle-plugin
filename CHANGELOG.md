@@ -4,6 +4,8 @@
 
 ### Added
 
+- a `selected` state of the cells of a code: a written character is chosen with a press or the arrows,
+  and replaced by the next one that is typed
 - a `hover` variant of a clickable component is the fill of its board under the pointer. Before, it
   was a violation
 - the hover of a link with less room at one side takes that same air at the other one, instead of

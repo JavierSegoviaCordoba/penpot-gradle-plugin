@@ -230,11 +230,15 @@ internal fun PenpotVariantWriter.codeCells(): CodeCells? {
         listOf("active", "empty", "filled").mapNotNull { state ->
             values.firstOrNull { it.trim().lowercase() == state }?.toPascalName()
         }
-    if (property == null || states.size != 3 || values.size != 3) {
+    val selected: String? =
+        values.firstOrNull { it.trim().lowercase() == "selected" }?.toPascalName()
+    val stateCount: Int = if (selected == null) 3 else 4
+    if (property == null || states.size != 3 || values.size != stateCount) {
         textFieldProblem(
             "its cells are copies of `$name`, with the variants " +
                 "${cell.variants.joinToString { it.label() }}: give it one property " +
-                "with the values `active`, `empty` and `filled`, the states of a cell"
+                "with the values `active`, `empty` and `filled`, the states of a cell, and " +
+                "`selected` for a filled one that is chosen to be replaced"
         )
         return null
     }
@@ -268,6 +272,7 @@ internal fun PenpotVariantWriter.codeCells(): CodeCells? {
         active = states[0],
         empty = states[1],
         filled = states[2],
+        selected = selected,
         character = texts.single(),
         activeText = cellText("active"),
         emptyText = cellText("empty"),
@@ -342,10 +347,19 @@ internal fun PenpotVariantWriter.codeField(
     val behavior: List<Arg> = textFieldBehavior(board) ?: return null
     val interactionSource: String = interactionSource(board) ?: return null
     writing.imports += CodeFieldImports
-    writing.helpers += if (cells.hasCursor) CodeFieldWithCursor else CodeField
-    val isActive = "isFocused && index == $value.length"
+    val field: String = if (cells.hasCursor) CodeFieldWithCursor else CodeField
+    val selected: String? = cells.selected
+    if (selected != null) writing.imports += CodeSelectionImports
+    writing.helpers += if (selected == null) field else codeFieldWithSelection(field)
+    // A chosen filled cell leaves the next empty one as such
+    val isChosen: String = if (selected == null) "" else " && position == index"
+    val isActive = "isFocused && index == $value.length$isChosen"
+    val selectedState: String =
+        if (selected == null) ""
+        else "isFocused$isChosen && index < $value.length -> ${cells.enum}.$selected; "
     val state: String =
-        "when { index < $value.length -> ${cells.enum}.${cells.filled}; " +
+        "when { $selectedState" +
+            "index < $value.length -> ${cells.enum}.${cells.filled}; " +
             "$isActive -> ${cells.enum}.${cells.active}; " +
             "else -> ${cells.enum}.${cells.empty} }"
     val hasTexts: Boolean = cells.activeText.isNotEmpty() || cells.emptyText.isNotEmpty()
@@ -385,6 +399,9 @@ internal fun PenpotVariantWriter.codeField(
                     ),
             )
     }
+    if (selected != null) {
+        cellModifiers += Call("choosesCell", listOf(Arg(null, "index"), Arg(null, "choose")))
+    }
     val content =
         Call(
             function = cell,
@@ -411,7 +428,13 @@ internal fun PenpotVariantWriter.codeField(
                 Arg("length", "${copies.size}"),
             ) + behavior + Arg("interactionSource", interactionSource),
         modifiers = modifiers,
-        lambda = if (cells.hasCursor) listOf("isFocused", "isCursorShown") else listOf("isFocused"),
+        lambda =
+            listOfNotNull(
+                "isFocused",
+                "isCursorShown".takeIf { cells.hasCursor },
+                "position".takeIf { selected != null },
+                "choose".takeIf { selected != null },
+            ),
         children = listOf(layout.copy(children = listOf(repeat.withoutShare(layout.function)))),
     )
 }

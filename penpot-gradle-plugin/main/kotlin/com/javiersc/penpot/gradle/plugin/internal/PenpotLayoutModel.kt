@@ -125,6 +125,8 @@ internal class CodeCells(
     val active: String,
     val empty: String,
     val filled: String,
+    /** The state of a filled cell that is chosen, or null if the design doesn't draw it. */
+    val selected: String?,
     val character: String,
     val activeText: String,
     val emptyText: String,

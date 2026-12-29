@@ -92,15 +92,15 @@ internal val CodeField: String =
 
 /** The [CodeField] of a design with a cursor in its active cell. */
 internal val CodeFieldWithCursor: String =
-    CodeField.replace(
+    CodeField.changing(
             "with whether it is focused. Its own\n",
             "with whether it is focused and its cursor is shown. Its own\n",
         )
-        .replace(
+        .changing(
             "cells: @Composable (isFocused: Boolean) -> Unit",
             "cells: @Composable (isFocused: Boolean, isCursorShown: Boolean) -> Unit",
         )
-        .replace(
+        .changing(
             "    BasicTextField(\n",
             """
             |    val isCursorShown: Boolean =
@@ -109,7 +109,7 @@ internal val CodeFieldWithCursor: String =
             |"""
                 .trimMargin(),
         )
-        .replace("cells(isFocused)", "cells(isFocused, isCursorShown)") +
+        .changing("cells(isFocused)", "cells(isFocused, isCursorShown)") +
         """
         |
         |/**

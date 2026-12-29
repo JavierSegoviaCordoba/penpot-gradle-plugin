@@ -46,3 +46,7 @@ The rest, and what each part does, are in the [README](https://github.com/Javier
 - `penpot-cli fixes "Shop/App" --from blueprint`: 0, or each one with its reason. `penpot-cli fix "Shop/App" --from blueprint` writes the ones with one right answer.
 - `penpotCheck`: it fails with data that cannot be read, and says what the code does not do yet.
 - Layers with a mark, as `title @lines: 2`: 0.
+
+## The cells of a code
+
+Draw them as copies of one component with the states `active`, `empty` and `filled`, and `selected` for a written cell that is chosen: without it, a written character can only be deleted from the end, never changed where it is.

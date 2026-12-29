@@ -389,6 +389,14 @@ chooses them:
 - The screens have an error for each field, as `emailError: String?`, and the samples have the ones
   that the design draws.
 
+#### Codes
+
+A code is one text field drawn as cells, one for each character, copies of one component with the
+states `active`, `empty` and `filled`. A fourth state, `selected`, is how a written cell looks while it
+is chosen: then a press on a cell, or the left and right arrows, choose it, and the next character that
+is typed replaces its own. With all the code written, the last cell stays selected. Without that state,
+the cursor is always at the end.
+
 ### Buttons in a narrow row
 
 A button beside a title can be only its icon where its text doesn't fit, so the title is never cut.
