@@ -285,6 +285,9 @@ Everything that is clicked, in the components and in the screens, has the same e
   says the screen, the layer and the pixels that are missing, and a fault with `strict()`.
 - **Same air at both sides.** A link with less room at one side, next to a text or another click,
   keeps that same air at the other side, so it is never off center.
+- **Its own color.** A clickable component with a `hover` variant, as `state = hover` beside
+  `state = default`, has the fill of that drawing under the pointer. Only the variants that change
+  need one, and only the fill of their board can be another one.
 - **One at a time.** In a clicked layer inside another one, only the inner one shows them.
 - **Motion.** They fade in 120 ms and out in 200 ms, in `SampleClickMotion`, wherever the click
   comes from. Nothing has to be said in the design.

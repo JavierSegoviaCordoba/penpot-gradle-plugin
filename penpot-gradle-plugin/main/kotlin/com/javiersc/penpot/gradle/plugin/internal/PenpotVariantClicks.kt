@@ -68,7 +68,7 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
         }
     val rises: Boolean = rises(writing.component.variants.map { it.root }, clickable)
     val source: String =
-        if (!rises) interactionSource
+        if (!rises && hoverState == null) interactionSource
         else "clickSource".also { clickSources[it] = "$interactionSource ?: " }
     val arguments: List<Arg> =
         listOfNotNull(state, Arg("enabled", enabled), role) +

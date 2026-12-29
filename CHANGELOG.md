@@ -4,6 +4,8 @@
 
 ### Added
 
+- a `hover` variant of a clickable component is the fill of its board under the pointer. Before, it
+  was a violation
 - the hover of a link with less room at one side takes that same air at the other one, instead of
   being off center
 - a warning, a fault with `strict()`, for a click whose hover a scroll cuts: a layer without a

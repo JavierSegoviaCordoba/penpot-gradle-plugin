@@ -89,7 +89,11 @@ internal fun PenpotVariantWriter.background(shape: PenpotShape, shapeExpression:
             "background",
             listOfNotNull(
                 if (brush) Arg("brush", writing.style.containerName)
-                else Arg("color", stateColor(shape, writing.style.containerName)),
+                else
+                    Arg(
+                        "color",
+                        hoverColor(shape, stateColor(shape, writing.style.containerName)),
+                    ),
                 fillShape?.let { Arg("shape", it) },
             ),
         )
@@ -101,7 +105,10 @@ internal fun PenpotVariantWriter.background(shape: PenpotShape, shapeExpression:
     return Call(
         "background",
         listOfNotNull(
-            Arg(value.first, value.second),
+            Arg(
+                value.first,
+                if (value.first == "color") hoverColor(shape, value.second) else value.second,
+            ),
             fillShape?.let { Arg("shape", it) },
         ),
     )

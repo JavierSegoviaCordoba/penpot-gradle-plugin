@@ -201,6 +201,9 @@ internal class PenpotVariantWriter(
     internal val errorState: PenpotDrawnStates.State? =
         if (writing.hasFieldCopy) null else writing.drawnStates.error.getOrNull(index)
 
+    /** Its drawing under the pointer, if the design has one. */
+    internal val hoverState: PenpotDrawnStates.State? = writing.drawnStates.hover.getOrNull(index)
+
     /** What changes with those states, by the name that the code gives it. */
     val stateValues: MutableMap<String, StateValue> = mutableMapOf()
 

@@ -4,6 +4,8 @@ package com.javiersc.penpot.gradle.plugin.internal
  * The variants of a component that are only drawings, as its caller doesn't choose them:
  * - The `focused` and the `error` ones of a field marked with `@focused` and `@error: <text>`: the
  *   field draws the first one while it has the focus, and the second one while it has an error.
+ * - The `hover` ones of a clickable component: it draws the fill of their board while the pointer
+ *   is over it. Only the variants that change on a hover need one.
  * - The ones of `@scaled: size = compact`, a calendar drawn smaller, as Penpot can't scale a copy.
  *
  * The [component] is the one without them, and without the properties that only tell them apart.
@@ -17,6 +19,8 @@ private constructor(
     val focused: List<State>,
     /** The drawing of each variant of [component] with an error, in their order. */
     val error: List<State>,
+    /** The drawing of each variant of [component] under the pointer, in their order. */
+    val hover: List<State?>,
     /** The property and the value of the error, as `state` and `error`. */
     private val errorValue: Pair<String, String>?,
     /** The property and the value of the smaller drawing, as `size` and `compact`. */
@@ -93,6 +97,7 @@ private constructor(
         const val Focused: String = "focused"
         const val Error: String = "error"
         private const val Default: String = "default"
+        private val Hover: Set<String> = setOf("hover", "hovered")
 
         fun of(source: PenpotComponent): PenpotDrawnStates {
             val marks: PenpotMarks = source.marks
@@ -148,8 +153,15 @@ private constructor(
                 marks.scaled?.let {
                     value(PenpotMarks.said(PenpotMarks.Scaled, it.value), it.drawn, it.property)
                 }
+            val hover: Pair<String, String>? =
+                if (marks.clickable == null) null
+                else
+                    source.variants
+                        .flatMap { it.properties.entries }
+                        .firstOrNull { it.value.trim().lowercase() in Hover }
+                        ?.let { it.key to it.value }
             val drawn: Map<String, Set<String>> =
-                listOfNotNull(focused, error, scaled)
+                listOfNotNull(focused, error, scaled, hover)
                     .groupBy({ it.first }, { it.second })
                     .mapValues { it.value.toSet() }
             fun plain(): PenpotDrawnStates =
@@ -158,6 +170,7 @@ private constructor(
                     values = emptyMap(),
                     focused = emptyList(),
                     error = emptyList(),
+                    hover = emptyList(),
                     errorValue = null,
                     scaledValue = null,
                     scaled = null,
@@ -208,6 +221,16 @@ private constructor(
                     }
                 }
             }
+            val hoverStates: List<State?> =
+                hover?.let { (property, value) ->
+                    kept.map { variant ->
+                        val base: String = bases.getValue(property)
+                        if (variant.properties[property] != base) return@map null
+                        val drawing: PenpotVariant =
+                            variant.with(property, value) ?: return@map null
+                        State(drawing.label(), variant.root, drawing.root)
+                    }
+                } ?: emptyList()
             val focusedStates: List<State> = states(focused)
             val errorStates: List<State> = states(error)
             if (problems.isNotEmpty()) return plain()
@@ -229,6 +252,7 @@ private constructor(
                     },
                 focused = focusedStates,
                 error = errorStates,
+                hover = hoverStates,
                 errorValue = error,
                 scaledValue = scaled,
                 scaled =
