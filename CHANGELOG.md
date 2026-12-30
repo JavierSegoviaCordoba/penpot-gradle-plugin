@@ -287,6 +287,14 @@
 
 ### Changed
 
+- each generated `@StoryComponent` says the `id` of its story, and the links of the inspector have that
+  same one. Before, the plugin repeated how Storybook makes the ids, and a component without a group in Penpot
+  had no link. It needs a `com.javiersc.storybook` whose `StoryComponent` has an `id`
+- in a project without `wasmJs`, `testing { theme(name, files) }` says the files of the theme of the tests, as
+  `theme("com.example.design.TestTheme", "src/commonMain/kotlin/TestTheme.kt")`, and `penpotTest` fails
+  without them. Before, the file was looked for in the text of the code of the project
+- the target of the tests of a project without `wasmJs` is one that Kotlin doesn't publish, instead of being
+  removed from the metadata after it is written
 - nothing is known by its name: a variant called `selected`, `active` or `disabled`, a layer called `fill`
   and a text with digits mean nothing until Penpot Blueprint says it, with `variants`, `progress` and
   `number`

@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin
 
 import javax.inject.Inject
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
@@ -55,8 +56,19 @@ public abstract class PenpotTesting @Inject constructor(objects: ObjectFactory) 
      */
     public val theme: Property<String> = objects.property()
 
-    public fun theme(name: String) {
+    /**
+     * The files of [theme] and of what it uses of the project. A project without `wasmJs` needs
+     * them, as its tests compile nothing else of it; in the others, they are ignored.
+     */
+    public val themeFiles: ConfigurableFileCollection = objects.fileCollection()
+
+    /**
+     * Draws in the composable [name], which is in [files], as `theme("com.example.TestTheme",
+     * "src/commonMain/kotlin/TestTheme.kt")`. Only a project without `wasmJs` needs the [files].
+     */
+    public fun theme(name: String, vararg files: Any) {
         theme.set(name)
+        themeFiles.from(*files)
     }
 
     /**

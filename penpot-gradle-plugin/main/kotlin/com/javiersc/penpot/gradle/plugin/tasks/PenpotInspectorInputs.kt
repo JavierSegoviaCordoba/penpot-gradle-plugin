@@ -3,7 +3,6 @@ package com.javiersc.penpot.gradle.plugin.tasks
 import com.javiersc.penpot.gradle.plugin.PenpotExtension
 import com.javiersc.penpot.gradle.plugin.PenpotInspector
 import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectorConfig
-import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectorPieces
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
@@ -61,23 +60,11 @@ internal fun PenpotInspectorInputs.set(extension: PenpotExtension) {
     template.setInCode(inspector.template)
 }
 
-/** What the links of the inspector of [pieces] lack, whose components are stories or not. */
-internal fun PenpotInspectorInputs.warnings(
-    hasStories: Boolean,
-    pieces: PenpotInspectorPieces,
-): List<String> {
-    if (!storybook.isPresent) return emptyList()
-    if (!hasStories) {
-        return listOf(
-            "the inspector has no links to Storybook, as the components aren't stories: apply " +
-                "the plugin `com.javiersc.storybook`, without `storybook(false)`"
-        )
-    }
-    val lacking: List<String> =
-        pieces.components.filter { it.storybook == null }.map { it.function }.sorted()
-    if (lacking.isEmpty()) return emptyList()
+/** What the links of the inspector lack, whose components are stories or not. */
+internal fun PenpotInspectorInputs.warnings(hasStories: Boolean): List<String> {
+    if (!storybook.isPresent || hasStories) return emptyList()
     return listOf(
-        "the inspector has no link to Storybook in ${lacking.joinToString()}, as only the " +
-            "components in a group of Penpot have a known place there"
+        "the inspector has no links to Storybook, as the components aren't stories: apply " +
+            "the plugin `com.javiersc.storybook`, without `storybook(false)`"
     )
 }

@@ -200,13 +200,14 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         val pieces: PenpotInspectorPieces =
             PenpotInspectorPieces.of(
                 config = config,
+                packageName = packageName.get(),
                 files = source.places,
                 library = fileId.get(),
                 screenFiles = screenFiles.get().map { it.id },
                 components = components,
                 screens = screens,
             )
-        inspector.warnings(hasStories = storybook.get(), pieces = pieces).forEach(::warn)
+        inspector.warnings(hasStories = storybook.get()).forEach(::warn)
         return files.inspector(config, pieces)
     }
 

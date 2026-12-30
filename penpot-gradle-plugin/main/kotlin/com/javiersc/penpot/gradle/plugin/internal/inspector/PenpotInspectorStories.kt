@@ -1,31 +1,10 @@
 package com.javiersc.penpot.gradle.plugin.internal.inspector
 
-import com.javiersc.penpot.gradle.plugin.internal.storyGroup
+import com.javiersc.penpot.gradle.plugin.internal.storyId
 
 /**
- * The address of the story of a component in the Storybook of the plugin `com.javiersc.storybook`.
- * Its place there is `Components/<group>/<composable>`, and its only export is `Story`.
+ * The address of the story of the composable [function] of [packageName] in [storybook]: the id is
+ * the one that its annotation asks for, so nothing here depends on how Storybook makes the others.
  */
-internal object PenpotInspectorStories {
-
-    /**
-     * The story of the composable [function] of the [component] of Penpot, or null if it has no
-     * group: then its place is the one of its package among the ones of all the stories, which only
-     * that plugin knows.
-     */
-    fun address(storybook: String, component: String, function: String): String? {
-        val group: String =
-            storyGroup(component).ifEmpty {
-                return null
-            }
-        val id: String = slug("Components/$group/$function") + "--story"
-        return "${storybook.trimEnd('/')}/?path=/story/$id"
-    }
-
-    /** A title as Storybook has it in its ids: its signs are `-`, never two together. */
-    private fun slug(title: String): String =
-        title.lowercase().replace(Signs, "-").replace(Regex("-+"), "-").trim('-')
-
-    /** The signs that `sanitize` of Storybook changes: any other letter stays, as `ñ`. */
-    private val Signs: Regex = Regex("""[ ’–—―′¿'`~!@#$%^&*()_|+\-=?;:",.<>{}\[\]\\/]""")
-}
+internal fun storyAddress(storybook: String, packageName: String, function: String): String =
+    "${storybook.trimEnd('/')}/?path=/story/${storyId(packageName, function)}--story"

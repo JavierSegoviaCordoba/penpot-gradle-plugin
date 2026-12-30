@@ -29,11 +29,12 @@ internal data class PenpotInspectorPieces(
     companion object {
 
         /**
-         * The ones of the [components], and of the [screens] with their widths, as they are in the
-         * Penpot [files] by id: the one of the [library], and the [screenFiles].
+         * The ones of the [components] of [packageName], and of the [screens] with their widths, as
+         * they are in the Penpot [files] by id: the one of the [library], and the [screenFiles].
          */
         fun of(
             config: PenpotInspectorConfig,
+            packageName: String,
             files: Map<String, PenpotFilePlaces>,
             library: String,
             screenFiles: List<String>,
@@ -51,7 +52,7 @@ internal data class PenpotInspectorPieces(
                             penpot = addresses.component(components?.calendars?.get(name) ?: name),
                             storybook =
                                 config.storybook?.let {
-                                    PenpotInspectorStories.address(it, name, api.function)
+                                    storyAddress(it, packageName, api.function)
                                 },
                         )
                     },

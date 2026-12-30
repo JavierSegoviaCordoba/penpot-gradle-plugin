@@ -43,6 +43,7 @@ class PenpotInspectorPiecesTest {
             )
         PenpotInspectorPieces.of(
                 config = PenpotInspectorConfig(server = "https://penpot.example.com"),
+                packageName = "com.example.design",
                 files = mapOf("library" to PenpotFilePlaces.of("library", library)),
                 library = "library",
                 screenFiles = emptyList(),

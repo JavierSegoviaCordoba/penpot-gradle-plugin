@@ -11,10 +11,12 @@ import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import org.gradle.api.Project
 import org.gradle.api.Task
+import org.gradle.kotlin.dsl.get
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
+import org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile
 
 /** The Kotlin target that compiles what draws the design in its tests. */
 internal class PenpotTestTargetTest : GradleProjectTest() {
@@ -81,6 +83,60 @@ internal class PenpotTestTargetTest : GradleProjectTest() {
                 shouldContain("`penpotDesignMain` depends on `commonMain`")
                 shouldContain("Add `wasmJs { browser() }`")
             }
+    }
+
+    @Test
+    fun `without wasmJs the tests compile the files that the build says for the theme 1`() {
+        val file = "src/commonMain/kotlin/TestTheme.kt"
+        testProject(
+            hasWasm = false,
+            beforeEvaluate = {
+                projectDir.resolve(file).apply { parentFile.mkdirs() }.writeText("package a")
+                projectDir.resolve("src/commonMain/kotlin/Other.kt").writeText("package a")
+                testing { it.theme("com.example.design.TestTheme", file) }
+            },
+        ) { kotlin ->
+            tasks.getByName(PenpotTestTask.NAME)
+            val tests = kotlin.targets.getByName("penpotDesign").compilations["penpotTest"]
+            val compile: Kotlin2JsCompile =
+                tasks.withType(Kotlin2JsCompile::class.java).getByName(tests.compileKotlinTaskName)
+            compile.sources.files
+                .map { it.name }
+                .run {
+                    shouldContain("TestTheme.kt")
+                    shouldNotContain("Other.kt")
+                }
+        }
+    }
+
+    @Test
+    fun `without wasmJs a theme without its file says what to write 1`() {
+        fun message(vararg files: String): String =
+            shouldThrow<Exception> {
+                    testProject(
+                        hasWasm = false,
+                        beforeEvaluate = {
+                            testing { it.theme("com.example.design.TestTheme", *files) }
+                        },
+                    ) {
+                        tasks.getByName(PenpotTestTask.NAME)
+                    }
+                }
+                .stackTraceToString()
+        message().run {
+            shouldContain("need the file of `com.example.design.TestTheme`")
+            shouldContain(
+                "`theme(\"com.example.design.TestTheme\", \"src/commonMain/kotlin/TestTheme.kt\")`"
+            )
+        }
+        message("src/Missing.kt").run {
+            shouldContain("The files of the theme of the tests of Penpot don't exist")
+            shouldContain("Missing.kt")
+        }
+    }
+
+    private fun Project.testing(configure: (PenpotTesting) -> Unit) {
+        extensions.getByType<PenpotExtension>().testing { configure(it) }
     }
 
     /** The names of the tasks that [task] needs, and the ones that those need. */

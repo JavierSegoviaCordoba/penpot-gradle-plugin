@@ -83,8 +83,8 @@ as without `inspector {}`: no names, links nor address of Penpot. Write the prop
   window. It is saved there, by the person that is logged in: there is no token in the app.
 
 `storybook(url)` and `issues(repository, template)` are optional, and so are their links. The links to Storybook
-need the plugin `com.javiersc.storybook`, and a component without a group in Penpot has none, as only that
-plugin knows its folder. What an app draws by hand, without a component of the design, isn't inspected.
+need the plugin `com.javiersc.storybook`. Each story has an id of its own, `com-example-design-primarybutton`,
+that the generated `@StoryComponent(id = …)` asks for, so the link doesn't depend on its folder. What an app draws by hand, without a component of the design, isn't inspected.
 
 ### Tasks
 
@@ -1374,7 +1374,7 @@ have what their screens don't draw yet. So they aren't compared, and they are wh
 ```kotlin
 penpot {
     testing {
-        theme("com.example.design.TestTheme") // see below
+        theme("com.example.design.TestTheme") // with its file too in a project without `wasmJs`, see below
         themes("Mode")                        // also its `Dark`, with the rest as in the default
         background("color.background")        // around the components in their pictures
         tokens()      // each typography, shadow, radius, border and color
@@ -1418,9 +1418,9 @@ The plugin never adds `wasmJs` to a project that doesn't have it.
 
 The plugin adds a web target of its own, `penpotDesign`, out of the source sets of the project, only
 for the tests. It isn't built nor published. As nothing of the project is for the web, it compiles
-the generated code again, and **only one file of the project**: the one that declares
-`testing { theme }`. That file can use the generated code and the Compose libraries that it uses, and nothing else of
-the app nor other libraries. For example:
+the generated code again, and **only the files of the project that `theme` says**. They can use the
+generated code and the Compose libraries that it uses, and nothing else of the app nor other libraries. For
+example:
 
 ```kotlin
 // src/commonMain/kotlin/TestTheme.kt
@@ -1441,13 +1441,18 @@ internal fun TestTheme(mode: SampleMode = SampleMode.Light, content: @Composable
 ```
 
 ```kotlin
-penpot { testing { theme("com.example.design.TestTheme"); themes("Mode") } }
+penpot {
+    testing {
+        theme("com.example.design.TestTheme", "src/commonMain/kotlin/TestTheme.kt")
+        themes("Mode")
+    }
+}
 ```
 
-If that file uses something else, as a class of your app or another library, the compilation of
-the tests fails with Kotlin's own error, `Unresolved reference 'Analytics'`, in that file. Nothing
-else is added: move what the theme needs to another file that the theme calls, or add `wasmJs` to
-the project. If `penpotDesign` ends up depending on `commonMain`, as with `dependsOn` in `all {}`,
+Without the file, `penpotTest` fails and says what to write. If the theme uses another file, as
+`Fonts.kt`, write it too: `theme("com.example.design.TestTheme", "…/TestTheme.kt", "…/Fonts.kt")`. If it
+uses something that isn't in them, the compilation of the tests fails with Kotlin's own error,
+`Unresolved reference 'Analytics'`: say its file, or add `wasmJs` to the project. If `penpotDesign` ends up depending on `commonMain`, as with `dependsOn` in `all {}`,
 `penpotTest` says so and what to do. A project that isn't Kotlin Multiplatform has no `penpotTest`.
 
 ### Skills for AI agents

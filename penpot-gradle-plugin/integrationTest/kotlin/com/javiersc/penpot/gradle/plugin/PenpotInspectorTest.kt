@@ -93,7 +93,7 @@ internal class PenpotInspectorTest : GradleProjectTest() {
                 |                name = "Sidebar",
                 |                group = "Navigation",
                 |                penpot = "$address$SampleFileId&page-id=page&board-id=sidebar",
-                |                storybook = "http://localhost:6006/?path=/story/components-navigation-sidebar--story",
+                |                storybook = "http://localhost:6006/?path=/story/com-example-design-sidebar--story",
                 |            )
                 |"""
                     .trimMargin()
