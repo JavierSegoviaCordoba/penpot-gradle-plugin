@@ -3,6 +3,8 @@ package com.javiersc.penpot.gradle.plugin.tasks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignFolder
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDownloader
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnreachableException
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFontsOutcome
 import java.io.File
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
@@ -107,12 +109,21 @@ constructor(private val execOperations: ExecOperations) :
      */
     private fun downloadFonts() {
         if (!cli.isPresent || ideSync.get()) return
-        penpotCli(
-            execOperations,
-            listOf("fonts", folder().directory.absolutePath),
-            account = this,
-            failure = "The fonts of the design can't be downloaded",
-        )
+        val outcome: CliFontsOutcome =
+            penpotCli(
+                execOperations,
+                CliCommand.Fonts,
+                listOf(folder().directory.absolutePath),
+                CliFontsOutcome.serializer(),
+                account = this,
+            )
+        when (outcome) {
+            is CliFontsOutcome.Done -> outcome.said.forEach(logger::info)
+            is CliFontsOutcome.Failed ->
+                throw GradleException(
+                    "The fonts of the design can't be downloaded: ${outcome.error.text}"
+                )
+        }
     }
 
     private fun folder(): PenpotDesignFolder {

@@ -1,5 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCombination
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFaultPictures
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliTheme
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -9,60 +13,28 @@ import kotlin.test.Test
 internal class PenpotFaultsTest {
 
     @Test
-    fun `a fault is read with what it asks and why it has no fix 1`() {
-        val faults: List<PenpotFault> =
-            PenpotFault.read(
-                """
-                [
-                  { "id": "button-color", "file": "Library", "layer": "Button > label",
-                    "problem": "No token", "fix": "Apply `color.ink`", "ask": true },
-                  { "id": "icon-size", "file": "Library", "layer": "Icon", "problem": "Two sizes",
-                    "fix": null, "why": "Two tokens have this size", "warning": true }
-                ]
-                """
-            )
-        faults[0].run {
-            asks.shouldBe(true)
-            hasFix.shouldBe(true)
-            isWarning.shouldBe(false)
-        }
-        faults[1].run {
-            asks.shouldBe(false)
-            hasFix.shouldBe(false)
-            why.shouldBe("Two tokens have this size")
-            isWarning.shouldBe(true)
-        }
-    }
-
-    @Test
-    fun `the pictures are one for each theme or only one 1`() {
-        val faults: List<PenpotFault> =
-            PenpotFault.read(
-                """
-                [{ "id": "a", "before": { "Mode/Light": "b-l.png", "Mode/Dark": "b-d.png" },
-                   "after": "a.png" },
-                 { "id": "b", "before": null }]
-                """
-            )
-        faults[0].before.shouldBe(mapOf("Mode/Light" to "b-l.png", "Mode/Dark" to "b-d.png"))
-        faults[0].after.shouldBe(mapOf("" to "a.png"))
-        faults[1].before.shouldBe(emptyMap())
-    }
-
-    @Test
-    fun `what is written is read again 1`() {
-        val faults =
+    fun `what is written is read again, with each kind of repair 1`() {
+        val pictures =
             listOf(
-                PenpotFault(
-                    id = "a",
-                    file = "Library",
-                    layer = "Card",
-                    problem = "No token",
-                    fix = "Apply `x`",
-                    asks = true,
-                    before = mapOf("Mode/Light" to "b.png"),
-                )
+                CliFaultPictures(
+                    CliCombination.Chosen(listOf(CliTheme("Mode", "Light"))),
+                    "b.png",
+                    "a.png",
+                ),
+                CliFaultPictures(CliCombination.AsSaved, "b-2.png", "a-2.png"),
             )
+        val faults: List<PenpotFault> =
+            listOf(
+                    CliRepair.Sure("Apply `x`", pictures),
+                    CliRepair.Proposed("Apply `x`", emptyList()),
+                    CliRepair.Choice(
+                        listOf(CliRepair.Choice.Option("a:1", "Apply `x`", emptyList())),
+                        listOf(CliRepair.Choice.Discarded("a:2", "Apply `y`", "It is locked")),
+                    ),
+                    CliRepair.Impossible("Apply `x`", "It is locked"),
+                    CliRepair.ByHand,
+                )
+                .map { PenpotFault("a", "Library", "Card", "No token", it, isWarning = true) }
         PenpotFault.read(PenpotFault.write(faults)).shouldBe(faults)
     }
 

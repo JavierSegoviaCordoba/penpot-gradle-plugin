@@ -122,7 +122,8 @@ Penpot file `Sample Library`: revision 412
 - **`penpotApply`** writes all the fixes that have one right answer, or none: if somebody changes the
   design while it runs, or one fix goes wrong, it writes nothing. It never writes a fix that only
   exists because a value matches a token: a person decides it, and says its name,
-  `--only=card-radius`. `--only=a,b` writes only those. It needs [`penpot-cli`](#penpot-cli), and it
+  `--only=card-radius`. `--only=a,b` writes only those. A fault with several fixes has a name for each
+  one, `--only=icon-size:2`, and none is written until a person chooses. It needs [`penpot-cli`](#penpot-cli), and it
   refuses a fixed version of the design.
 - **`penpotUndo`** goes back one `penpotApply` at a time, the last one first. `--id=2` takes back
   that one, `--list` shows what `penpotApply` wrote and takes back nothing. It only takes back what
@@ -157,6 +158,11 @@ penpot.cli=/path/to/penpot-cli/cli/main.mjs
 
 Without it, `penpotCheck` still checks the rules of the generator, and says that the fixes aren't
 found.
+
+The plugin reads what `penpot-cli` answers with `--json`, whose
+[format](https://github.com/JavierSegoviaCordoba/penpot-cli/blob/main/docs/json.md) has a number. With
+another one, or with an answer that isn't as it says, the task fails and says why, and
+`penpotApply` and `penpotUndo` look at it before writing anything.
 
 ### The design
 
@@ -1373,7 +1379,9 @@ penpot {
 
 - `penpotGenerateTests` writes a test for each picture, and a program that draws them, in a source
   set of its own, so your tests don't change them.
-- `penpotSnapshots` paints the pictures of Penpot with `penpot-cli`, in `build/penpot/snapshots`.
+- `penpotSnapshots` paints the pictures of Penpot with `penpot-cli`, in `build/penpot/snapshots`. Each one
+  has a theme of every group of the design on, as the app does: in a group that isn't compared, its first
+  one. It fails if a picture isn't whole, as with a token that has no value in a theme.
 - `penpotTest` draws the same pictures with Compose and compares them. It is in `check`. It writes a
   page, `build/reports/penpot/tests/index.html`, with the two pictures side by side and how much they
   differ, and fails if one is different. An edge can be up to half a pixel from its place, as Penpot

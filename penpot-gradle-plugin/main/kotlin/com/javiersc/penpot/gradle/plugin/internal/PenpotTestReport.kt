@@ -1,10 +1,12 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPictureLayer
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.max
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -34,7 +36,7 @@ internal class PenpotTestReport(
 ) {
 
     /** The layers of each picture, which `penpotSnapshots` left beside the pictures. */
-    private val layers: Map<String, List<PenpotPictureLayer>> by lazy { layers(pictures) }
+    private val layers: Map<String, List<CliPictureLayer>> by lazy { layers(pictures) }
 
     /** Writes the page of the [tested] pictures, with their [results] by path. */
     fun write(tested: List<JsonObject>, results: Map<String, PenpotTestResult>): File {
@@ -187,33 +189,23 @@ internal class PenpotTestReport(
         /** The file with the layers of the pictures of a directory. */
         const val LayersFile: String = "layers.json"
 
-        /**
-         * The layers by the path of their picture: the ones that are as in another one say its
-         * path.
-         */
-        fun layers(directory: File): Map<String, List<PenpotPictureLayer>> {
+        /** The layers of the pictures of a [directory], by their paths. */
+        fun layers(directory: File): Map<String, List<CliPictureLayer>> {
             val file: File = directory.resolve(LayersFile)
             if (!file.exists()) return emptyMap()
-            val all: JsonObject = Json.parseToJsonElement(file.readText()) as JsonObject
-            fun layersOf(path: String): List<PenpotPictureLayer> =
-                when (val layers: JsonElement? = all[path]) {
-                    is JsonArray -> layers.map { PenpotPictureLayer.of(it as JsonObject) }
-                    is JsonPrimitive -> layersOf(layers.content)
-                    else -> emptyList()
-                }
-            return all.keys.associateWith(::layersOf)
+            return Json.decodeFromString<List<PicturesLayers>>(file.readText())
+                .flatMap { some -> some.paths.map { it to some.layers } }
+                .toMap()
         }
 
         /** Writes the [layers] of each picture, once the ones that are equal in several. */
-        fun writeLayers(directory: File, layers: Map<String, JsonArray>) {
-            val written: MutableMap<JsonArray, String> = mutableMapOf()
-            val lines: List<String> =
-                layers.toSortedMap().map { (path, list) ->
-                    val same: String? = written[list]
-                    if (same == null) written[list] = path
-                    "${JsonPrimitive(path)}: ${same?.let(::JsonPrimitive) ?: list}"
+        fun writeLayers(directory: File, layers: Map<String, List<CliPictureLayer>>) {
+            val all: List<PicturesLayers> =
+                layers.toSortedMap().entries.groupBy({ it.value }, { it.key }).map { (some, paths)
+                    ->
+                    PicturesLayers(paths, some)
                 }
-            directory.resolve(LayersFile).writeText(lines.joinToString(",\n", "{\n", "\n}\n"))
+            directory.resolve(LayersFile).writeText(Json.encodeToString(all))
         }
 
         /** What `penpot-tests.mjs` says in its [answer], by the path of the picture. */
@@ -231,3 +223,7 @@ internal class PenpotTestReport(
                 }
     }
 }
+
+/** The layers of the pictures of [paths], which have the same ones, as in two themes. */
+@Serializable
+private data class PicturesLayers(val paths: List<String>, val layers: List<CliPictureLayer>)

@@ -163,7 +163,11 @@ internal data class PenpotGeneratedTests(
                                 lacks.isNotEmpty() &&
                                 lacks.all { it.endsWith(PenpotGeneratedScreens.HandWritten) }
                         val why: String =
-                            fault ?: lacks.joinToString("; ").ifEmpty { "it has no sample" }
+                            fault
+                                ?: lacks.joinToString("; ").ifEmpty { null }
+                                // What the design lacks for every screen, as a token
+                                ?: faults[PenpotScreenViolation.Everywhere]?.joinToString("; ")
+                                ?: "it has no sample"
                         (if (isHandWritten) skipped else missing) +=
                             "`${state.component}` (${state.label}): $why"
                     }

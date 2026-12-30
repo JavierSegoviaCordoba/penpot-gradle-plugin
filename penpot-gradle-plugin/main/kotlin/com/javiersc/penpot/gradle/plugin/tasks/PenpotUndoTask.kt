@@ -1,6 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFixesHistory
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliWriteOutcome
+import com.javiersc.penpot.gradle.plugin.internal.cli.failure
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -63,12 +66,19 @@ constructor(private val execOperations: ExecOperations) :
                 ?: entries.lastOrNull { !it.isUndone }
                 ?: throw GradleException("There are no fixes to undo")
         if (entry.isUndone) throw GradleException("The number ${entry.number} is already undone")
-        penpotCli(
-            execOperations,
-            listOf("undo", entry.job),
-            account = this,
-            failure = "The fixes of the number ${entry.number} are still in Penpot",
-        )
+        checkPenpotCliFormat(execOperations)
+        val outcome: CliWriteOutcome =
+            penpotCli(
+                execOperations,
+                CliCommand.Undo,
+                listOf(entry.job),
+                CliWriteOutcome.serializer(),
+                account = this,
+                afterwards = "`penpot-cli history` lists what it wrote",
+            )
+        outcome.failure?.let {
+            throw GradleException("The number ${entry.number} isn't taken back. $it")
+        }
         history.undone(entry.number)
         logger.lifecycle(
             "The fixes of the number ${entry.number} aren't in Penpot any more: " +

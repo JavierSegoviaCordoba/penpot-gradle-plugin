@@ -4,8 +4,8 @@ import java.io.File
 
 /**
  * A program that takes the place of `penpot-cli` in the tests: it writes what it is asked in
- * `calls.txt`, and answers what the test says in `answer.json` (the faults), `fix.txt` (what `fix`
- * prints) and `exit.txt` (the exit code, by command, as `fix=2`).
+ * `calls.txt`, and answers the outcome that the test says for each command, in the envelope of the
+ * real one.
  */
 internal class FakeCli(private val directory: File) {
 
@@ -18,24 +18,33 @@ internal class FakeCli(private val directory: File) {
     val main: String
         get() = directory.resolve("main.mjs").path
 
-    /** What the tasks asked, a call by line, as `fix --design /x --only a,b`. */
+    /**
+     * What the tasks asked, a call by line, as `fix --design /x --only a,b`, without the `--json`
+     * that all of them have and without the `version` that goes before what writes.
+     */
     fun calls(): List<String> =
-        directory.resolve("calls.txt").takeIf(File::exists)?.readLines().orEmpty()
+        directory
+            .resolve("calls.txt")
+            .takeIf(File::exists)
+            ?.readLines()
+            .orEmpty()
+            .filter { it != "version --json" }
+            .map { it.removeSuffix(" --json") }
 
-    /** What `fixes` leaves in `faults.json`. */
-    fun faults(json: String) {
-        directory.resolve("answer.json").writeText(json)
+    /** Makes a [command] answer an [outcome], and end with [code]. */
+    fun answers(command: String, outcome: String, code: Int = 0) {
+        directory.resolve("$command.json").writeText(outcome)
+        exits(command, code)
     }
 
-    /** What `fix` prints. */
-    fun fixSays(text: String) {
-        directory.resolve("fix.txt").writeText(text)
+    /** Makes a [command] print [text] as it is, and end with [code]. */
+    fun prints(command: String, text: String, code: Int = 0) {
+        directory.resolve("$command.txt").writeText(text)
+        exits(command, code)
     }
 
-    /** Makes a command end with [code]. */
-    fun exits(command: String, code: Int) {
-        val file: File = directory.resolve("exit.txt")
-        file.appendText("$command=$code\n")
+    private fun exits(command: String, code: Int) {
+        directory.resolve("$command.exit").writeText("$code")
     }
 
     private companion object {
@@ -52,25 +61,37 @@ internal class FakeCli(private val directory: File) {
               const file = path.join(here, name)
               return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
             }
-            const exits = Object.fromEntries(
-              (read('exit.txt') ?? '').split('\n').filter(Boolean).map((line) => line.split('=')),
-            )
+            const saved = { type: 'saved', job: 'job-1', files: [], fixed: [], left: [], pieces: [] }
+            const usual = {
+              fix: saved,
+              undo: saved,
+              fixes: { type: 'complete', faults: [] },
+              version: { type: 'complete', version: '1.0.0' },
+            }
             const command = args[0]
-            if (command === 'fixes') {
+            const own = read(command + '.json')
+            const outcome = own ? JSON.parse(own) : usual[command]
+            // The pictures that the answer names, wherever they are
+            const pictures = (value) =>
+              value && typeof value === 'object'
+                ? Object.values(value).flatMap(pictures)
+                : String(value).endsWith('.png') ? [value] : []
+            if (args.includes('--out')) {
               const out = args[args.indexOf('--out') + 1]
-              fs.mkdirSync(out, { recursive: true })
-              fs.writeFileSync(path.join(out, 'faults.json'), read('answer.json') ?? '[]')
-              for (const picture of JSON.parse(read('answer.json') ?? '[]')
-                .flatMap((fault) => Object.values(fault.before ?? {}).concat(Object.values(fault.after ?? {})))) {
+              for (const picture of pictures(outcome)) {
                 fs.mkdirSync(path.dirname(path.join(out, picture)), { recursive: true })
                 fs.writeFileSync(path.join(out, picture), 'picture')
               }
             }
-            if (command === 'fix') console.log(read('fix.txt') ?? '{ "state": "SAVED", "job": "job-1" }')
-            if (exits[command]) {
-              console.error('The command ' + command + ' failed on purpose')
-              process.exit(Number(exits[command]))
+            if (args.includes('--themes')) {
+              fs.copyFileSync(args[args.indexOf('--themes') + 1], path.join(here, 'themes.json'))
             }
+            console.error('doing ' + command)
+            console.log(
+              read(command + '.txt') ??
+                JSON.stringify({ format: 1, command: { type: command }, outcome }),
+            )
+            process.exitCode = Number(read(command + '.exit') ?? 0)
             """
                 .trimIndent()
     }

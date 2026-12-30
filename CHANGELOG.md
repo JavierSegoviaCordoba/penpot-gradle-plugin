@@ -297,6 +297,13 @@
 
 ### Changed
 
+- the answers of `penpot-cli` are read whole, with the format 1 of its `--json`: a field that isn't there, a
+  kind that isn't known or another format fail with their name, and before writing anything in Penpot. It
+  needs a `penpot-cli` with that format
+- a fault with several fixes shows them, in `penpotCheck` and in its page, and `penpotApply --only=icon-size:2`
+  writes the one that is chosen. Before, it was a fault to fix by hand
+- `penpotAnalyze` fails if `penpot-cli` couldn't look at a file, and `penpotSnapshots` if a picture isn't
+  whole. Before, there were no faults there, and the tests compared with half a picture
 - a fault of the design fails every build, and not only the ones whose task has a name of a release: the
   final web of `wasmJsBrowserDistribution` could have a box in the place of a piece. `-Ppenpot.boxes=true`,
   or `strict(false)`, asks for the boxes
@@ -358,6 +365,10 @@
 - a download that is cut halfway is an error after a minute without a byte. Before, it never ended
 - `penpotApply` reads the `--json` answer of `penpot-cli`, and not a sentence for people: with another
   wording, the fixes were written and couldn't be undone
+- `penpotGenerateTests` says that a design has no token `breakpoint.wide`, instead of only that its components
+  have no sample
+- the pictures of Penpot have a theme of every group on. Before, with two groups in `testing { themes(…) }`, as
+  `Mode` and `Brand`, each picture only had one of them
 - the list of a field to choose from opens next to the field, with its place and its width, and not next
   to the button that was clicked before
 - the lines of a text that a copy inside another copy says, as a cell of a row, are the ones of the app, and

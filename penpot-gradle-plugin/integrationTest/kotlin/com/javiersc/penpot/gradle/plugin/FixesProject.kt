@@ -2,7 +2,9 @@ package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.FakePenpot
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFault
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFixesHistory
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotAnalyzeTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotApplyTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotCliTask
@@ -62,10 +64,10 @@ internal fun Project.analysisDirectory(): File = projectDir.resolve("build/penpo
 internal fun Project.history() = PenpotFixesHistory(projectDir.resolve(".gradle/penpot/fixes.txt"))
 
 /** The faults that `penpotAnalyze` left. */
-internal fun Project.analysis(faults: List<String>) {
+internal fun Project.analysis(faults: List<PenpotFault>) {
     analysisDirectory().apply {
         mkdirs()
-        resolve("faults.json").writeText(faults.joinToString(prefix = "[", postfix = "]"))
+        resolve("faults.json").writeText(PenpotFault.write(faults))
         resolve("index.html").writeText("<html></html>")
     }
 }
@@ -87,14 +89,32 @@ internal fun Project.writeDesign() {
 
 internal fun fault(
     id: String,
+    repair: CliRepair = CliRepair.ByHand,
     file: String = "Library",
     layer: String = "Button / Primary > label",
-    fix: String? = null,
-    ask: Boolean = false,
-    why: String? = null,
-    warning: Boolean = false,
-): String {
-    fun text(value: String?): String = value?.let { "\"$it\"" } ?: "null"
-    return """{"id":"$id","file":"$file","layer":"$layer","problem":"The color has no token",""" +
-        """"fix":${text(fix)},"ask":$ask,"warning":$warning,"why":${text(why)}}"""
-}
+    isWarning: Boolean = false,
+): PenpotFault =
+    PenpotFault(
+        id = id,
+        file = file,
+        layer = layer,
+        problem = "The color has no token",
+        repair = repair,
+        isWarning = isWarning,
+    )
+
+internal fun sure(fix: String): CliRepair = CliRepair.Sure(fix, emptyList())
+
+internal fun proposed(fix: String): CliRepair = CliRepair.Proposed(fix, emptyList())
+
+/** A fault with two fixes to choose from, and one that can't be written. */
+internal fun choice(id: String): CliRepair =
+    CliRepair.Choice(
+        options =
+            listOf(
+                CliRepair.Choice.Option("$id:1", "Apply the token `size.sm`", emptyList()),
+                CliRepair.Choice.Option("$id:2", "Apply the token `size.md`", emptyList()),
+            ),
+        discarded =
+            listOf(CliRepair.Choice.Discarded("$id:3", "Apply `size.lg`", "The layer is locked")),
+    )

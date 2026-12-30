@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPictureLayer
 import java.awt.Color
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
@@ -8,8 +9,8 @@ import kotlin.test.assertEquals
 
 class PenpotDifferenceCauseTest {
 
-    private val total = PenpotPictureLayer("label", "text", 20.0, 10.0, 30.0, 12.0, text = "Total")
-    private val card = PenpotPictureLayer("card", "frame", 5.0, 5.0, 90.0, 50.0)
+    private val total = CliPictureLayer("label", "text", 20.0, 10.0, 30.0, 12.0, text = "Total")
+    private val card = CliPictureLayer("card", "frame", 5.0, 5.0, 90.0, 50.0, text = "")
 
     private fun picture(width: Int = 100, height: Int = 60, draw: Graphics2D.() -> Unit) =
         BufferedImage(width, height, BufferedImage.TYPE_INT_RGB).apply {

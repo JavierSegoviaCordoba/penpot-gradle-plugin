@@ -42,35 +42,39 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`
 const MOON = icon('<path fill="currentColor" d="M14 9.6A6.3 6.3 0 1 1 6.4 2 5.6 5.6 0 0 0 14 9.6Z"/>'), SUN = icon('<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.4M8 13.6V15M1 8h1.4M13.6 8H15M3 3l1 1M12 12l1 1M13 3l-1 1M4 12l-1 1"/>')
 const MODES = { side:['Side', icon('<rect x="1.5" y="3" width="5.5" height="10" rx="1.2"/><rect x="9" y="3" width="5.5" height="10" rx="1.2"/>')], swipe:['Swipe', icon('<path d="M8 1.5v13M5 5.5 2.5 8 5 10.5M11 5.5 13.5 8 11 10.5"/>')] }
-const canFix = f => f.fix && !f.why, can = F.filter(canFix), S = { mode:'side', look:0, picked:new Set(can.filter(f => !f.ask).map(f => f.id)) }
-const lookName = l => l.split('/').pop(), layers = f => f.layer.split(' > ')
-const KINDS = [['Penpot fixes them', f => canFix(f) && !f.ask], ['You decide', f => canFix(f) && f.ask], ['By hand', f => !canFix(f)]]
+const is = type => f => f.repair.type === type, isSure = is('sure'), options = f => f.repair.options ?? []
+const canFix = f => isSure(f) || is('proposed')(f) || options(f).length > 0, can = F.filter(canFix)
+/** `picked` has what is written of each fault: its own name, or the one of the option that a person chooses. */
+const S = { mode:'side', look:0, picked:new Map(can.filter(isSure).map(f => [f.id, f.id])) }
+const lookName = c => (c.themes ?? []).map(t => t.name).join(' + '), layers = f => f.layer.split(' > ')
+const KINDS = [['Penpot fixes them', isSure], ['You decide', f => canFix(f) && !isSure(f)], ['By hand', f => !canFix(f)]]
 
-S.id = KINDS.flatMap(([, is]) => F.filter(is))[0]?.id
+S.id = KINDS.flatMap(([, has]) => F.filter(has))[0]?.id
 
 function list() {
   $('sum').innerHTML = F.length ? `<strong>${S.picked.size}</strong> of ${can.length} fixes selected · ${F.length - can.length} by hand` : 'The design has no faults'
   $('picks').style.display = can.length < 2 ? 'none' : ''
-  $('list').innerHTML = KINDS.map(([name, is]) => {
-    const some = F.filter(is)
-    return some.length ? `<p class="kind">${name} · ${some.length}</p>` + some.map(f => `<div class="fix" aria-current="${f.id === S.id}">${canFix(f) ? `<input type="checkbox" data-pick="${esc(f.id)}" aria-label="Fix ${esc(f.id)}" ${S.picked.has(f.id) ? 'checked' : ''}>` : '<i></i>'}<button data-id="${esc(f.id)}"><b>${esc(layers(f).at(-1))}</b><small>${esc(layers(f)[0])}</small></button></div>`).join('') : ''
+  $('list').innerHTML = KINDS.map(([name, has]) => {
+    const some = F.filter(has)
+    return some.length ? `<p class="kind">${name} · ${some.length}</p>` + some.map(f => `<div class="fix" aria-current="${f.id === S.id}">${canFix(f) && (!options(f).length || S.picked.has(f.id)) ? `<input type="checkbox" data-pick="${esc(f.id)}" aria-label="Fix ${esc(f.id)}" ${S.picked.has(f.id) ? 'checked' : ''}>` : '<i></i>'}<button data-id="${esc(f.id)}"><b>${esc(layers(f).at(-1))}</b><small>${esc(layers(f)[0])}</small></button></div>`).join('') : ''
   }).join('')
   // Without names it writes the ones that need no decision
-  const all = can.filter(f => !f.ask), same = S.picked.size === all.length && all.every(f => S.picked.has(f.id))
-  document.querySelector('#command code').textContent = S.picked.size ? D.command + (same ? '' : ' --only=' + can.filter(f => S.picked.has(f.id)).map(f => f.id).join(',')) : 'Select at least one fix'
+  const all = can.filter(isSure), same = S.picked.size === all.length && all.every(f => S.picked.has(f.id))
+  document.querySelector('#command code').textContent = S.picked.size ? D.command + (same ? '' : ' --only=' + can.filter(f => S.picked.has(f.id)).map(f => S.picked.get(f.id)).join(',')) : 'Select at least one fix'
   document.querySelector('.copy').disabled = !S.picked.size
   $('command').style.display = can.length ? '' : 'none'
 }
 function show() {
   const f = F.find(x => x.id === S.id)
   if (!f) { $('name').textContent = 'No faults'; $('stage').innerHTML = '<p class="empty">The design follows every rule.</p>'; for (const c of ['.tools', '#changes', '#command']) document.querySelector(c).style.display = 'none'; return }
-  const looks = Object.keys(f.before), look = looks[Math.min(S.look, looks.length - 1)], before = f.before[look], after = f.after[look]
+  const R = f.repair, looks = R.pictures ?? options(f).find(o => o.id === S.picked.get(f.id))?.pictures ?? [], look = looks[Math.min(S.look, looks.length - 1)], before = look?.before, after = look?.after
   $('path').textContent = [f.file, ...layers(f).slice(0, -1)].filter(Boolean).join(' › '); $('name').textContent = layers(f).at(-1); $('what').textContent = f.problem
-  $('why').textContent = f.why ? `It can't be fixed here: ${f.why}` : canFix(f) ? '' : f.warning ? "It isn't finished yet, so it is only a warning" : f.file ? 'Fix it by hand in Penpot' : 'Fix it by hand'
-  $('axes').innerHTML = looks.length > 1 ? `<div class="seg">${looks.map((l, i) => `<button data-look="${i}" aria-pressed="${l === look}">${esc(lookName(l))}</button>`).join('')}</div>` : ''
+  $('why').textContent = R.why ? `It can't be fixed here: ${R.why}` : canFix(f) ? '' : R.discarded?.length ? `It can't be fixed here: ${R.discarded.map(o => `${o.fix}: ${o.why}`).join('. ')}` : f.isWarning ? "It isn't finished yet, so it is only a warning" : f.file ? 'Fix it by hand in Penpot' : 'Fix it by hand'
+  $('axes').innerHTML = looks.length > 1 ? `<div class="seg">${looks.map((l, i) => `<button data-look="${i}" aria-pressed="${l === look}">${esc(lookName(l.combination))}</button>`).join('')}</div>` : ''
   document.querySelector('.tools').style.display = after ? '' : 'none'
   $('modes').innerHTML = Object.entries(MODES).map(([m, [name, i]]) => `<button data-mode="${m}" aria-pressed="${m === S.mode}">${i}${name}</button>`).join('')
-  $('changes').innerHTML = `<span><b>${esc(f.id)}</b></span>` + (f.fix ? `<span>${f.ask ? 'You decide: ' : ''}${esc(f.fix)}</span>` : '') + (f.ask && canFix(f) ? `<span><code>${esc(D.command)} --only=${esc(f.id)}</code></span>` : '')
+  $('changes').innerHTML = `<span><b>${esc(f.id)}</b></span>` + (R.fix ? `<span>${is('proposed')(f) ? 'You decide: ' : ''}${esc(R.fix)}</span>` : '') + (is('proposed')(f) ? `<span><code>${esc(D.command)} --only=${esc(f.id)}</code></span>` : '')
+    + options(f).map(o => `<label><input type="radio" name="option" data-option="${esc(o.id)}" ${S.picked.get(f.id) === o.id ? 'checked' : ''}> ${esc(o.fix)}</label>`).join('')
   const box = (src, over = '') => `<div class="box ${over ? 'swipe' : ''}" style="--at:50%"><img src="${esc(src)}" alt="">${over}</div>`
   $('stage').innerHTML = !before ? '<p class="empty">It has no picture.</p>' : '<div class="views">' + (S.mode === 'side' || !after
     ? `<figure><figcaption>Before</figcaption>${box(before)}</figure>` + (after ? `<figure><figcaption>After</figcaption>${box(after)}</figure>` : '')
@@ -90,10 +94,11 @@ const select = id => { S.id = id; list(); show() }
 
 $('home').innerHTML = LOGO + 'Penpot Fixes'
 $('theme').onclick = () => theme(document.documentElement.dataset.theme !== 'dark')
-$('every').onclick = () => { S.picked = new Set(can.map(f => f.id)); list() }
-$('none').onclick = () => { S.picked = new Set(); list() }
+$('every').onclick = () => { for (const f of can) if (!options(f).length) S.picked.set(f.id, f.id); list() }
+$('none').onclick = () => { S.picked = new Map(); list(); show() }
 $('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) select(b.dataset.id) }
-$('list').onchange = e => { const id = e.target.dataset.pick; e.target.checked ? S.picked.add(id) : S.picked.delete(id); select(id); document.querySelector(`[data-pick="${id}"]`).focus() }
+$('list').onchange = e => { const id = e.target.dataset.pick; e.target.checked ? S.picked.set(id, id) : S.picked.delete(id); select(id); document.querySelector(`[data-pick="${id}"]`)?.focus() }
+$('changes').onchange = e => { const option = e.target.dataset.option; if (!option) return; S.picked.set(S.id, option); select(S.id); document.querySelector(`[data-option="${option}"]`).focus() }
 $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) { S.mode = b.dataset.mode; show() } }
 $('axes').onclick = e => { const b = e.target.closest('[data-look]'); if (b) { S.look = +b.dataset.look; show() } }
 $('stage').onpointermove = $('stage').onpointerdown = e => { const b = e.target.closest('.swipe'); if (!b || e.type === 'pointermove' && !e.buttons && e.pointerType !== 'mouse') return; const r = b.getBoundingClientRect(); b.style.setProperty('--at', Math.max(0, Math.min(100, 100 * (e.clientX - r.left) / r.width)) + '%') }
@@ -102,7 +107,7 @@ document.querySelector('.copy').onclick = async e => {
   try { await navigator.clipboard.writeText(code.textContent) } catch { getSelection().selectAllChildren(code); document.execCommand('copy') }
   e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1500)
 }
-onkeydown = e => { const d = { ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1 }[e.key], all = KINDS.flatMap(([, is]) => F.filter(is)), i = all.findIndex(f => f.id === S.id) + d; if (d && all[i]) { e.preventDefault(); select(all[i].id) } }
+onkeydown = e => { if (e.target.type === 'radio') return; const d = { ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1 }[e.key], all = KINDS.flatMap(([, has]) => F.filter(has)), i = all.findIndex(f => f.id === S.id) + d; if (d && all[i]) { e.preventDefault(); select(all[i].id) } }
 onresize = fit
 theme(matchMedia('(prefers-color-scheme:dark)').matches)
 list(); show()

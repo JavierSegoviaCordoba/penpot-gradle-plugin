@@ -30,7 +30,14 @@ internal object UnderConstructionNoticeRule :
         val list: String = PenpotUnderConstruction.DestinationsList
         val button: String = PenpotMarks.said(PenpotMarks.Clickable, PenpotClickable.Button.value)
         fun wrong(message: String, cause: String? = null): List<PenpotScreenViolation> =
-            listOf(PenpotScreenViolation("Screens", PenpotScreenRule.Marks, message, cause = cause))
+            listOf(
+                PenpotScreenViolation(
+                    PenpotScreenViolation.Everywhere,
+                    PenpotScreenRule.Marks,
+                    message,
+                    cause = cause,
+                )
+            )
         val notice: String =
             when {
                 notices.size > 1 ->

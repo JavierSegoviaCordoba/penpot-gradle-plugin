@@ -8,10 +8,15 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotTestReport
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
 import com.javiersc.penpot.gradle.plugin.internal.boardIds
 import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPicture
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPictureLayer
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPicturesOutcome
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliTheme
+import com.javiersc.penpot.gradle.plugin.internal.cli.text
 import com.javiersc.penpot.gradle.plugin.internal.double
 import com.javiersc.penpot.gradle.plugin.internal.mainIds
 import com.javiersc.penpot.gradle.plugin.internal.string
-import com.javiersc.penpot.gradle.plugin.internal.strings
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
@@ -20,10 +25,9 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -77,7 +81,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         val work: File = temporaryDir
         work.deleteRecursively()
         work.mkdirs()
-        val painted: MutableMap<String, File> = sortedMapOf()
+        val painted: MutableMap<String, Painted> = sortedMapOf()
         val (screens: List<JsonObject>, others: List<JsonObject>) =
             all.partition { it.string("screen") != null }
         val (tokens: List<JsonObject>, copies: List<JsonObject>) =
@@ -97,17 +101,10 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         val directory: File = directory.get().asFile
         directory.deleteRecursively()
         directory.mkdirs()
-        val layers: MutableMap<String, JsonArray> = mutableMapOf()
-        painted.forEach { (path, picture) ->
-            // Where each layer is, so the page can say which one is different
-            val boxes: File = picture.resolveSibling("${picture.nameWithoutExtension}.json")
-            if (boxes.exists()) {
-                layers[path] = Json.parseToJsonElement(boxes.readText()) as JsonArray
-            }
-            picture.copyTo(directory.resolve(path))
-        }
+        painted.forEach { (path, picture) -> picture.file.copyTo(directory.resolve(path)) }
         directory.resolve(IndexFile).writeText(list)
-        PenpotTestReport.writeLayers(directory, layers)
+        // Where each layer is, so the page can say which one is different
+        PenpotTestReport.writeLayers(directory, painted.mapValues { it.value.layers })
         work.deleteRecursively()
         logger.lifecycle("Pictures of Penpot: ${painted.size}")
     }
@@ -117,7 +114,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         work: File,
         folder: PenpotDesignFolder,
         screens: List<JsonObject>,
-        painted: MutableMap<String, File>,
+        painted: MutableMap<String, Painted>,
     ) {
         fun board(screen: JsonObject): Pair<String, String> =
             screen.string("screen").orEmpty() to screen.string("width").orEmpty()
@@ -142,19 +139,26 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
                 }
                 // With a little room around, the shadow of a board is in the corners that it rounds
                 val options: List<String> =
-                    listOf("--whole-pixels", "--layers", "--around", "$Room") +
+                    listOf("--whole-pixels", "--around", "$Room") +
                         if (look.background.isEmpty()) emptyList()
                         else listOf("--back", look.background)
                 paintById(work, file, look, byId, options, painted)
             }
         }
-        screens.forEach { finishScreen(painted.getValue(it.string("path").orEmpty()), it) }
+        screens.forEach { screen ->
+            painted.computeIfPresent(screen.string("path").orEmpty()) { _, picture ->
+                finishScreen(picture, screen)
+            }
+        }
     }
+
+    /** A picture that is painted, and where its layers are. */
+    private class Painted(val file: File, val layers: List<CliPictureLayer>)
 
     /** What the pictures of a run of the program have in common. */
     private data class Look(
         val kind: String,
-        val themes: List<String>,
+        val themes: List<CliTheme>,
         val background: String,
         val scale: Double,
         val margin: Int,
@@ -163,16 +167,20 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
             picture: JsonObject
         ) : this(
             kind = picture.kind,
-            themes = picture.strings("themes"),
+            themes = Json.decodeFromJsonElement(picture.getValue("combination")),
             background = picture.string("background").orEmpty(),
             scale = picture.double("scale") ?: 1.0,
             margin = picture.double("margin")?.toInt() ?: 0,
         )
 
-        /** The options of the program. */
-        val options: List<String> =
-            listOf("--scale", scale.toBigDecimal().stripTrailingZeros().toPlainString()) +
-                if (themes.isEmpty()) emptyList() else listOf("--theme", themes.joinToString(","))
+        /** The options of the program, whose list of themes is left in [out]. */
+        fun options(out: File): List<String> {
+            val scale: String = scale.toBigDecimal().stripTrailingZeros().toPlainString()
+            if (themes.isEmpty()) return listOf("--scale", scale)
+            val file: File = out.resolve("themes.json")
+            file.writeText(Json.encodeToString(listOf(themes)))
+            return listOf("--scale", scale, "--themes", file.absolutePath)
+        }
     }
 
     /** The boards that are in no file, as the ones of the tokens. */
@@ -180,10 +188,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         work: File,
         look: Look,
         pictures: List<JsonObject>,
-        painted: MutableMap<String, File>,
+        painted: MutableMap<String, Painted>,
     ) {
-        val out: File = work.resolve("${look.kind}-${work.list().orEmpty().size}")
-        out.mkdirs()
+        val out: File = outOf(work, look)
         val boards: File = out.resolve("boards.json")
         val named: Map<String, JsonObject> =
             pictures.withIndex().associate { (index, picture) -> "board-$index" to picture }
@@ -197,8 +204,13 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
                 )
                 .toString()
         )
-        paint(out, fileId.get(), look.options + listOf("--boards", boards.absolutePath))
-        collect(out, named, painted) { it.substringBefore(".") }
+        val pictures: List<CliPicture> =
+            paint(
+                out,
+                fileId.get(),
+                look.options(out) + listOf("--boards", boards.absolutePath),
+            )
+        collect(out, named, pictures.associateBy { it.board.name }, painted)
     }
 
     /** The mains of the components of the file, by their [ids]. */
@@ -207,7 +219,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         look: Look,
         pictures: List<JsonObject>,
         ids: Map<Pair<String, Map<String, String>>, String>,
-        painted: MutableMap<String, File>,
+        painted: MutableMap<String, Painted>,
     ) {
         // The name of a component has no marks in the pictures
         val clean: Map<Pair<String, Map<String, String>>, String> =
@@ -221,14 +233,13 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         val around: List<String> =
             // The app places its layers in whole pixels, as every screen
             listOf("--around", "${look.margin}", "--back", look.background, "--whole-pixels") +
-                listOf("--layers") +
                 // The shadow of the board of a drawing is of its place in the file
                 if (look.kind == PenpotTestCode.Assets) listOf("--only-board") else emptyList()
         paintById(work, fileId.get(), look, byId, around, painted)
     }
 
     /** Leaves the picture of a screen as the app draws it, see [PenpotScreenPicture]. */
-    private fun finishScreen(file: File, picture: JsonObject) {
+    private fun finishScreen(painted: Painted, picture: JsonObject): Painted {
         val scale: Double = picture.double("scale") ?: 1.0
         val (top: Int, bottom: Int) =
             listOf("statusBar", "navigationBar").map {
@@ -243,29 +254,19 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
             picture.string("background")?.removePrefix("#")?.toIntOrNull(16)?.let(::Color)
         val image: BufferedImage =
             PenpotScreenPicture.finish(
-                drawn = ImageIO.read(file),
+                drawn = ImageIO.read(painted.file),
                 room = room,
                 size = if (size.size == 2) size[0] to size[1] else null,
                 background = background,
                 top = top,
                 bottom = bottom,
             )
-        ImageIO.write(image, "png", file)
+        ImageIO.write(image, "png", painted.file)
         // The boxes of the layers are of the board, not of the room around it
-        val boxes: File = file.resolveSibling("${file.nameWithoutExtension}.json")
-        if (boxes.exists()) {
-            val moved: List<JsonElement> =
-                (Json.parseToJsonElement(boxes.readText()) as JsonArray).map { layer ->
-                    JsonObject(
-                        (layer as JsonObject).mapValues { (key, value) ->
-                            val at: Int? = (value as? JsonPrimitive)?.intOrNull
-                            if ((key == "x" || key == "y") && at != null) JsonPrimitive(at - room)
-                            else value
-                        }
-                    )
-                }
-            boxes.writeText(JsonArray(moved).toString())
-        }
+        return Painted(
+            file = painted.file,
+            layers = painted.layers.map { it.copy(x = it.x - room, y = it.y - room) },
+        )
     }
 
     private fun paintById(
@@ -274,57 +275,58 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         look: Look,
         byId: Map<String, JsonObject>,
         options: List<String>,
-        painted: MutableMap<String, File>,
+        painted: MutableMap<String, Painted>,
     ) {
-        // The program names a picture with the end of its id, so the ones with the same end go in
-        // different runs
-        val groups: MutableList<MutableMap<String, JsonObject>> = mutableListOf()
-        byId.forEach { (id, picture) ->
-            val end: String = id.takeLast(IdEnd)
-            val group: MutableMap<String, JsonObject> =
-                groups.firstOrNull {
-                    it.size < IdsOfRun && it.keys.none { key -> key.endsWith(end) }
-                } ?: mutableMapOf<String, JsonObject>().also(groups::add)
-            group[id] = picture
-        }
-        groups.forEach { group ->
-            val out: File = work.resolve("${look.kind}-${work.list().orEmpty().size}")
-            out.mkdirs()
-            paint(out, file, group.keys.toList() + look.options + options)
-            collect(out, group.mapKeys { it.key.takeLast(IdEnd) }, painted) { name ->
-                name.split(".").first { part -> group.keys.any { it.endsWith(part) } }
-            }
+        byId.entries.chunked(IdsOfRun).forEach { some ->
+            val out: File = outOf(work, look)
+            val group: Map<String, JsonObject> = some.associate { it.key to it.value }
+            val pictures: List<CliPicture> =
+                paint(out, file, group.keys.toList() + look.options(out) + options)
+            collect(out, group, pictures.associateBy { it.board.id }, painted)
         }
     }
 
-    /** The pictures of [out] by the path that they have in the tests. */
+    /** A new directory of [work]. */
+    private fun outOf(work: File, look: Look): File =
+        work.resolve("${look.kind}-${work.list().orEmpty().size}").apply { mkdirs() }
+
+    /** The [answered] pictures of [out], by the path that the ones of [asked] have in the tests. */
     private fun collect(
         out: File,
-        pictures: Map<String, JsonObject>,
-        painted: MutableMap<String, File>,
-        key: (String) -> String,
+        asked: Map<String, JsonObject>,
+        answered: Map<String, CliPicture>,
+        painted: MutableMap<String, Painted>,
     ) {
-        val files: Map<String, File> =
-            out.listFiles { file -> file.extension == "png" }
-                .orEmpty()
-                .associateBy {
-                    key(it.name)
-                }
-        pictures.forEach { (name, picture) ->
+        asked.forEach { (board, picture) ->
             val path: String = picture.string("path").orEmpty()
-            painted[path] =
-                files[name] ?: throw GradleException("penpot-cli didn't paint the picture `$path`")
+            val found: CliPicture =
+                answered[board]
+                    ?: throw GradleException("penpot-cli didn't paint the picture `$path`")
+            painted[path] = Painted(out.resolve(found.path), found.layers)
         }
     }
 
-    private fun paint(out: File, file: String, arguments: List<String>) {
-        penpotCli(
-            execOperations,
-            listOf("picture", file) +
-                arguments +
-                listOf("--design", designDirectory.get().asFile.absolutePath) +
-                listOf("--out", out.absolutePath),
-        )
+    private fun paint(out: File, file: String, arguments: List<String>): List<CliPicture> {
+        val outcome: CliPicturesOutcome =
+            penpotCli(
+                execOperations,
+                CliCommand.Picture,
+                listOf(file) +
+                    arguments +
+                    listOf("--design", designDirectory.get().asFile.absolutePath) +
+                    listOf("--out", out.absolutePath, "--layers"),
+                CliPicturesOutcome.serializer(),
+            )
+        return when (outcome) {
+            is CliPicturesOutcome.Complete -> outcome.pictures
+            is CliPicturesOutcome.Partial ->
+                throw GradleException(
+                    "Some pictures of Penpot aren't whole, so nothing can be compared with them:\n" +
+                        outcome.problems.joinToString("\n") { "  - ${it.text}" }
+                )
+            is CliPicturesOutcome.Failed ->
+                throw GradleException("Penpot isn't painted: ${outcome.error.text}")
+        }
     }
 
     public companion object {
@@ -336,9 +338,6 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         /** The kind of a picture, as `components`. */
         private val JsonObject.kind: String
             get() = string("path").orEmpty().substringBefore("/")
-
-        /** What the name of a picture has of its id. */
-        private const val IdEnd: Int = 6
 
         /** The room around a board, in units, so that its shadow is painted in the corners. */
         private const val Room: Int = 1

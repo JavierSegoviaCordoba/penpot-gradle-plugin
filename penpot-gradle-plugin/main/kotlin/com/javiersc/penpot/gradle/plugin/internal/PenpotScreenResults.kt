@@ -29,6 +29,12 @@ internal data class PenpotScreenViolation(
     val cause: String? = null,
 ) {
     override fun toString(): String = "$screen: $message"
+
+    companion object {
+
+        /** The [screen] of what is wrong for all of them, as a token that isn't in the design. */
+        const val Everywhere: String = "Screens"
+    }
 }
 
 internal class PenpotGeneratedScreens(

@@ -15,6 +15,11 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringsXml
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTranslationCheck
 import com.javiersc.penpot.gradle.plugin.internal.asFaults
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFault
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFaultsOutcome
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
+import com.javiersc.penpot.gradle.plugin.internal.cli.withPictures
 import com.javiersc.penpot.gradle.plugin.internal.textReport
 import java.io.File
 import javax.inject.Inject
@@ -126,19 +131,31 @@ constructor(private val execOperations: ExecOperations) :
         val out: File = temporaryDir
         out.deleteRecursively()
         out.mkdirs()
-        penpotCli(
-            execOperations,
-            listOf("fixes", "--design", designFolder.directory.absolutePath) +
-                listOf("--out", out.absolutePath),
-            success = setOf(0, HasFaults),
-        )
-        val faults: List<PenpotFault> =
-            PenpotFault.read(out.resolve(FaultsFile).readText()).map { fault ->
-                fault.copy(
-                    before = fault.before.mapValues { move(it.value, out, directory) },
-                    after = fault.after.mapValues { move(it.value, out, directory) },
-                )
+        val outcome: CliFaultsOutcome =
+            penpotCli(
+                execOperations,
+                CliCommand.Fixes,
+                listOf("--design", designFolder.directory.absolutePath) +
+                    listOf("--out", out.absolutePath),
+                CliFaultsOutcome.serializer(),
+            )
+        val found: List<CliFault> =
+            when (outcome) {
+                is CliFaultsOutcome.Complete -> outcome.faults
+                is CliFaultsOutcome.Partial ->
+                    throw GradleException(
+                        "The design isn't checked whole, penpot-cli couldn't look at:\n" +
+                            outcome.notLooked.joinToString("\n") {
+                                "  - ${it.file.name}: ${it.why}"
+                            }
+                    )
+                is CliFaultsOutcome.Failed ->
+                    throw GradleException("The design isn't checked: ${outcome.error.text}")
             }
+        val faults: List<PenpotFault> = found.map { fault ->
+            val moved: CliRepair = fault.repair.withPictures { move(it, out, directory) }
+            PenpotFault.of(fault).copy(repair = moved)
+        }
         out.deleteRecursively()
         return faults
     }
@@ -218,8 +235,5 @@ constructor(private val execOperations: ExecOperations) :
 
         /** What `penpot-cli` says of a value without a token. */
         private const val WithoutToken: String = "without a token"
-
-        /** What `penpot-cli` ends with when it finds faults. */
-        private const val HasFaults: Int = 5
     }
 }

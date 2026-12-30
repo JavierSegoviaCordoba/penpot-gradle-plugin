@@ -12,13 +12,13 @@ hubdle {
             features { //
                 jvmVersion(JavaVersion.VERSION_17)
                 kotest()
+                serialization()
             }
 
             main {
                 dependencies {
                     compileOnly(libs.jetbrains.compose.gradle.plugin)
                     compileOnly(libs.jetbrains.kotlin.gradle.plugin)
-                    implementation(libs.jetbrains.kotlinx.serialization.json)
                 }
             }
 

@@ -1,5 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCombination
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFaultPictures
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -20,17 +23,24 @@ internal class PenpotFixesPageTest {
                     file = "Sample </script>",
                     layer = "Cards / card > line",
                     problem = "Its color is a raw value",
-                    fix = "Apply the token `color.line`",
-                    before = mapOf("Mode/Light" to "before/card.png"),
-                    after = mapOf("Mode/Light" to "after/card.png"),
+                    repair =
+                        CliRepair.Sure(
+                            "Apply the token `color.line`",
+                            listOf(
+                                CliFaultPictures(
+                                    CliCombination.AsSaved,
+                                    "before/card.png",
+                                    "after/card.png",
+                                )
+                            ),
+                        ),
                 ),
                 PenpotFault(
                     id = "card-title-color",
                     file = "Sample",
                     layer = "Cards / card > title",
                     problem = "Two tokens have this color",
-                    fix = "Apply the token `color.ink`",
-                    asks = true,
+                    repair = CliRepair.Proposed("Apply the token `color.ink`", emptyList()),
                 ),
             )
 
@@ -38,10 +48,10 @@ internal class PenpotFixesPageTest {
 
         page.name.shouldBe("index.html")
         val text: String = page.readText()
-        text.shouldContain(""""before":{"Mode/Light":"before/card.png"}""")
-        text.shouldContain(""""after":{"Mode/Light":"after/card.png"}""")
+        text.shouldContain(""""before":"before/card.png"""")
+        text.shouldContain(""""after":"after/card.png"""")
         text.shouldContain(""""command":"./gradlew penpotApply"""")
-        text.shouldContain(""""ask":true""")
+        text.shouldContain(""""type":"proposed"""")
         // A name can't close the script
         text.shouldNotContain("Sample </script>")
         // The style is the one of the other page

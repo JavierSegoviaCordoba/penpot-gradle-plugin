@@ -1,47 +1,24 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliPictureLayer
 import java.awt.image.BufferedImage
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlinx.serialization.json.JsonObject
 
-/** A layer of a picture of Penpot, with its box in pixels of the picture. */
-internal data class PenpotPictureLayer(
-    val name: String,
-    val type: String,
-    val x: Double,
-    val y: Double,
-    val width: Double,
-    val height: Double,
-    val text: String? = null,
-) {
-
-    /** How a sentence names it. */
-    val label: String =
-        if (text.isNullOrBlank()) "`$name`"
-        else {
-            val line: String = text.trim().replace(Regex("\\s+"), " ")
-            "the text \"" + (if (line.length > LongText) line.take(LongText) + "…" else line) + "\""
-        }
-
-    companion object {
-        private const val LongText: Int = 32
-
-        fun of(layer: JsonObject): PenpotPictureLayer =
-            PenpotPictureLayer(
-                name = layer.string("name").orEmpty(),
-                type = layer.string("type").orEmpty(),
-                x = layer.double("x") ?: 0.0,
-                y = layer.double("y") ?: 0.0,
-                width = layer.double("w") ?: 0.0,
-                height = layer.double("h") ?: 0.0,
-                text = layer.string("text"),
-            )
+/** How a sentence names a layer. */
+private val CliPictureLayer.label: String
+    get() {
+        if (text.isBlank()) return "`$name`"
+        val line: String = text.trim().replace(Regex("\\s+"), " ")
+        return "the text \"" +
+            (if (line.length > LongText) line.take(LongText) + "…" else line) +
+            "\""
     }
-}
+
+private const val LongText: Int = 32
 
 /**
  * Says why the picture of the app isn't as the one of Penpot, by measuring the layers where they
@@ -52,7 +29,7 @@ internal class PenpotDifferenceCause(
     private val penpot: BufferedImage,
     private val app: BufferedImage,
     /** The layers of the picture, from the ones behind to the ones in front. */
-    private val layers: List<PenpotPictureLayer>,
+    private val layers: List<CliPictureLayer>,
 ) {
 
     private val width: Int = min(penpot.width, app.width)
@@ -70,8 +47,8 @@ internal class PenpotDifferenceCause(
                 listOf("The whole picture is $sizes")
             }
         val places: List<Area> = areas()
-        val found: List<PenpotPictureLayer?> = places.map(::layerOf)
-        val byLayer: Map<PenpotPictureLayer?, List<Area>> =
+        val found: List<CliPictureLayer?> = places.map(::layerOf)
+        val byLayer: Map<CliPictureLayer?, List<Area>> =
             places.indices.groupBy({ movedFrom(places[it], found[it], found) }, places::get)
         val sentences: List<String> =
             byLayer.entries
@@ -82,7 +59,7 @@ internal class PenpotDifferenceCause(
         return size + sentences + if (rest > 0) listOf("And $rest more layers") else emptyList()
     }
 
-    private fun sentence(layer: PenpotPictureLayer?, place: Area): String {
+    private fun sentence(layer: CliPictureLayer?, place: Area): String {
         val area: Area = layer?.let { areaOf(it, Margin) } ?: grown(place, Margin)
         val label: String =
             (layer?.label ?: "the area at ${place.left}, ${place.top}").replaceFirstChar(
@@ -203,10 +180,10 @@ internal class PenpotDifferenceCause(
      */
     private fun movedFrom(
         area: Area,
-        layer: PenpotPictureLayer?,
-        different: List<PenpotPictureLayer?>,
-    ): PenpotPictureLayer? {
-        fun size(layer: PenpotPictureLayer): Double = layer.width * layer.height
+        layer: CliPictureLayer?,
+        different: List<CliPictureLayer?>,
+    ): CliPictureLayer? {
+        fun size(layer: CliPictureLayer): Double = layer.width * layer.height
         return different
             .filterNotNull()
             .distinct()
@@ -216,7 +193,7 @@ internal class PenpotDifferenceCause(
     }
 
     /** The smallest layer with all of [area], the one in front if there are several. */
-    private fun layerOf(area: Area): PenpotPictureLayer? =
+    private fun layerOf(area: Area): CliPictureLayer? =
         layers
             .filter { layer ->
                 layer.x - Near <= area.left &&
@@ -227,7 +204,7 @@ internal class PenpotDifferenceCause(
             .asReversed()
             .minByOrNull { it.width * it.height }
 
-    private fun areaOf(layer: PenpotPictureLayer, margin: Int): Area =
+    private fun areaOf(layer: CliPictureLayer, margin: Int): Area =
         grown(
             Area(
                 left = floor(layer.x).toInt(),

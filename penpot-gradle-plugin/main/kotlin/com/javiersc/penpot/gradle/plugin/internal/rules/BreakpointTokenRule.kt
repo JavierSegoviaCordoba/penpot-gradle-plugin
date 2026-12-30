@@ -15,7 +15,7 @@ internal object BreakpointTokenRule : PenpotRule<Set<String>, PenpotScreenViolat
         if (Token in subject) return emptyList()
         return listOf(
             PenpotScreenViolation(
-                "Screens",
+                PenpotScreenViolation.Everywhere,
                 PenpotScreenRule.Tokens,
                 "the token `$Token` doesn't exist: add it to the design system, as the width " +
                     "from which the screens are wide",

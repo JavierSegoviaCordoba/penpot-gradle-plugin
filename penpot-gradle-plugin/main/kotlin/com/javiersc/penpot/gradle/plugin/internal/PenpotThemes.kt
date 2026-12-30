@@ -65,6 +65,9 @@ private const val Flare: Double = 0.05
 /** The themes of a Penpot file, and what its tokens and their references are in each one. */
 internal class PenpotThemes(private val tokens: PenpotTokens) {
 
+    /** If the design has themes: one without them has a single one that isn't in the file. */
+    val isDesigned: Boolean = tokens.themes.isNotEmpty()
+
     private val themes: List<PenpotTheme> =
         tokens.themes.ifEmpty {
             listOf(PenpotTheme(name = "Default", group = "", sets = tokens.sets.keys.toList()))

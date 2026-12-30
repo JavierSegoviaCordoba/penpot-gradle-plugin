@@ -110,7 +110,7 @@ h3 { margin:0 0 12px; font-size:16px; display:flex; gap:8px; align-items:baselin
 .fix button { flex:1; min-width:0; text-align:left; padding:8px 10px }
 .fix b { display:block; font-weight:600 } .fix small { color:var(--soft); font-size:12px }
 .changes { display:flex; flex-wrap:wrap; gap:6px; padding:12px 24px 0 }
-.changes span { padding:4px 10px; border-radius:9px; background:var(--panel); border:1px solid var(--line) }
+.changes span, .changes label { padding:4px 10px; border-radius:9px; background:var(--panel); border:1px solid var(--line) }
 .command { margin:12px 24px 20px; padding:12px 12px 12px 16px; border-radius:16px; border:1px solid var(--line); background:var(--panel); display:flex; align-items:center; gap:12px; flex-wrap:wrap }
 .command code { flex:1; min-width:200px; font:13px/1.5 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; user-select:all }
 .copy { padding:9px 16px; border-radius:10px; background:var(--accent); color:var(--on); font-weight:600 } .copy:hover { background:var(--accent-hover) } .copy:disabled { opacity:.45; cursor:default }

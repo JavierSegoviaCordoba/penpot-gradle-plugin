@@ -1,15 +1,16 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFault
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
 import java.text.Normalizer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 
 /** A fault of the design in `faults.json`, which `penpotAnalyze` leaves for the other tasks. */
+@Serializable
 internal data class PenpotFault(
     /** Its fixed name, which is the same in the next analysis, as `button-primary-color`. */
     val id: String,
@@ -18,76 +19,32 @@ internal data class PenpotFault(
     /** The layers down to the one with the fault, as `Button / Primary > label`. */
     val layer: String,
     val problem: String,
-    /** What `penpotApply` does, null if a person has to fix it. */
-    val fix: String? = null,
-    /** If a person decides whether the [fix] is right, so it is only written by its name. */
-    val asks: Boolean = false,
+    /** What can be done with it. */
+    val repair: CliRepair = CliRepair.ByHand,
     /** If it is only a warning, as in a screen under construction. */
     val isWarning: Boolean = false,
-    /** Why the [fix] can't be written, null if it can. */
-    val why: String? = null,
-    /** The pictures of the board before and after the fix, by theme. */
-    val before: Map<String, String> = emptyMap(),
-    val after: Map<String, String> = emptyMap(),
 ) {
-
-    /** If `penpotApply` can write its fix. */
-    val hasFix: Boolean
-        get() = fix != null && why == null
-
-    val json: JsonObject
-        get() =
-            JsonObject(
-                mapOf(
-                    "id" to JsonPrimitive(id),
-                    "file" to JsonPrimitive(file),
-                    "layer" to JsonPrimitive(layer),
-                    "problem" to JsonPrimitive(problem),
-                    "fix" to JsonPrimitive(fix),
-                    "ask" to JsonPrimitive(asks),
-                    "warning" to JsonPrimitive(isWarning),
-                    "why" to JsonPrimitive(why),
-                    "before" to pictures(before),
-                    "after" to pictures(after),
-                )
-            )
 
     companion object {
 
-        /** The faults of a `faults.json`, the one of `penpot-cli` or the one of `penpotAnalyze`. */
-        fun read(text: String): List<PenpotFault> =
-            Json.parseToJsonElement(text)
-                .asArray("the faults of the design")
-                .filterIsInstance<JsonObject>()
-                .map { fault ->
-                    PenpotFault(
-                        id = fault.string("id").orEmpty(),
-                        file = fault.string("file").orEmpty(),
-                        layer = fault.string("layer").orEmpty(),
-                        problem = fault.string("problem").orEmpty(),
-                        fix = fault.string("fix"),
-                        asks = fault.flag("ask") == true,
-                        isWarning = fault.flag("warning") == true,
-                        why = fault.string("why"),
-                        before = pictures(fault["before"]),
-                        after = pictures(fault["after"]),
-                    )
-                }
+        private val json = Json { encodeDefaults = true }
 
-        /** One for each theme, or only one. */
-        private fun pictures(element: JsonElement?): Map<String, String> =
-            when (element) {
-                is JsonObject -> element.keys.associateWith { element.string(it).orEmpty() }
-                is JsonPrimitive ->
-                    if (element is JsonNull) emptyMap() else mapOf("" to element.content)
-                else -> emptyMap()
-            }
+        /** The faults of the `faults.json` that `penpotAnalyze` left. */
+        fun read(text: String): List<PenpotFault> = json.decodeFromString(text)
 
-        private fun pictures(pictures: Map<String, String>): JsonObject =
-            JsonObject(pictures.mapValues { JsonPrimitive(it.value) })
+        fun write(faults: List<PenpotFault>): String = json.encodeToString(faults)
 
-        fun write(faults: List<PenpotFault>): String =
-            JsonArray(faults.map(PenpotFault::json)).toString()
+        fun element(faults: List<PenpotFault>): JsonElement = json.encodeToJsonElement(faults)
+
+        /** The fault that `penpot-cli` found. */
+        fun of(fault: CliFault): PenpotFault =
+            PenpotFault(
+                id = fault.id,
+                file = fault.file.name,
+                layer = fault.layer.path,
+                problem = fault.problem,
+                repair = fault.repair,
+            )
 
         /** The [faults] with other names in the ones that have the same. */
         fun named(faults: List<PenpotFault>): List<PenpotFault> {

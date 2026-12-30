@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFault
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
 import java.io.File
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -66,11 +67,22 @@ public abstract class PenpotCheckTask : DefaultTask() {
 
     private fun PenpotFault.howToFix(): String {
         val apply = "./gradlew ${PenpotApplyTask.NAME}"
-        return when {
-            why != null -> "by hand in Penpot, as its fix can't be written: $why"
-            fix == null -> if (file.isEmpty()) "by hand" else "by hand in Penpot"
-            asks -> "you decide: $fix, with `$apply --only=$id`"
-            else -> "$fix, with `$apply`"
+        return when (val repair: CliRepair = repair) {
+            is CliRepair.Sure -> "${repair.fix}, with `$apply`"
+            is CliRepair.Proposed -> "you decide: ${repair.fix}, with `$apply --only=$id`"
+            is CliRepair.Choice ->
+                if (repair.options.isEmpty()) {
+                    "by hand in Penpot, as none of its fixes can be written: " +
+                        repair.discarded.joinToString("; ") { "${it.fix}: ${it.why}" }
+                } else {
+                    "you choose: " +
+                        repair.options.joinToString(", or ") {
+                            "${it.fix}, with `$apply --only=${it.id}`"
+                        }
+                }
+            is CliRepair.Impossible ->
+                "by hand in Penpot, as its fix can't be written: ${repair.why}"
+            is CliRepair.ByHand -> if (file.isEmpty()) "by hand" else "by hand in Penpot"
         }
     }
 

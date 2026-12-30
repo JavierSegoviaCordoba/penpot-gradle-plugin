@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import java.io.File
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -24,7 +23,7 @@ internal object PenpotFixesPage {
                 mapOf(
                     "command" to JsonPrimitive(command),
                     "scale" to JsonPrimitive(Scale),
-                    "faults" to JsonArray(faults.map(PenpotFault::json)),
+                    "faults" to PenpotFault.element(faults),
                 )
             )
         val page: File = directory.resolve("index.html")

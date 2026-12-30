@@ -1,9 +1,14 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotProgramLines
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliAnswer
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFormatException
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliVersionOutcome
 import com.javiersc.penpot.gradle.plugin.internal.string
+import java.io.ByteArrayOutputStream
 import java.io.File
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.gradle.api.GradleException
@@ -50,19 +55,21 @@ internal fun penpotCliVersion(cli: File): String? =
         ?.string("version")
 
 /**
- * Runs `penpot-cli` with [arguments] and gives its answer. What it is doing is told as it says it,
- * so a long work isn't silent. [failure] goes with its error, which is any exit code out of
- * [success]. With an [account] it knows the server and the token.
+ * Runs a [command] of `penpot-cli` with its [arguments] and gives how it ended, which the task
+ * reads whole: a command that fails has an [outcome] too. What it is doing is told as it says it,
+ * so a long work isn't silent. With an [account] it knows the server and the token. An answer that
+ * can't be read fails, and says [afterwards] what to look at.
  *
  * TODO: download the program of its release, once there is one, when nobody says where it is.
  */
-internal fun PenpotCliTask.penpotCli(
+internal fun <T> PenpotCliTask.penpotCli(
     execOperations: ExecOperations,
+    command: CliCommand,
     arguments: List<String>,
+    outcome: KSerializer<T>,
     account: PenpotServerTask? = null,
-    failure: String? = null,
-    success: Set<Int> = setOf(0),
-): String {
+    afterwards: String? = null,
+): T {
     val cli: String =
         cli.orNull
             ?: throw GradleException(
@@ -72,52 +79,62 @@ internal fun PenpotCliTask.penpotCli(
     if (!File(cli).exists()) throw GradleException("There is no penpot-cli in $cli")
     val program: List<String> =
         if (cli.endsWith(".mjs") || cli.endsWith(".js")) listOf("node", cli) else listOf(cli)
-    val answer = PenpotProgramLines { logger.info(it) }
+    val output = ByteArrayOutputStream()
     val progress = PenpotProgramLines { logger.lifecycle(it) }
     val result = execOperations.exec { spec ->
-        spec.commandLine(program + arguments)
+        spec.commandLine(program + command.word + arguments + "--json")
         // Never in the command, which other programs can read
         account?.let {
             spec.environment("PENPOT_CLI_SERVER", it.server.get())
             it.token.orNull?.let { token -> spec.environment("PENPOT_CLI_TOKEN", token) }
         }
-        spec.standardOutput = answer
+        spec.standardOutput = output
         spec.errorOutput = progress
         spec.isIgnoreExitValue = true
     }
-    answer.end()
     progress.end()
-    if (result.exitValue !in success) {
+    val text: String = output.toString(Charsets.UTF_8)
+    val answer: CliAnswer<T> =
+        try {
+            CliAnswer.read(text, outcome)
+        } catch (exception: CliFormatException) {
+            throw GradleException(
+                listOfNotNull(
+                        "The answer of `penpot-cli ${command.word}`, which ended with " +
+                            "${result.exitValue}, can't be read: ${exception.message}",
+                        afterwards,
+                        (progress.text + text).trim().takeLast(LogEnd).ifEmpty { null },
+                    )
+                    .joinToString("\n"),
+                exception,
+            )
+        }
+    if (answer.command != command) {
         throw GradleException(
-            listOfNotNull(
-                    failure,
-                    "penpot-cli failed with ${result.exitValue}:\n" +
-                        (penpotCliError(answer.text)
-                            ?: (progress.text + answer.text).takeLast(LogEnd)),
-                )
-                .joinToString(". ")
+            "`penpot-cli ${command.word}` answered as `penpot-cli ${answer.command.word}`"
         )
     }
-    return answer.text
+    return answer.outcome
 }
 
-/** What an answer of `--json` says of its error, or null if it isn't one. */
-private fun penpotCliError(answer: String): String? {
-    val json: JsonObject = penpotCliJson(answer) ?: return null
-    val error: String = json.string("error") ?: return null
-    return listOfNotNull(
-            "${json.string("state") ?: "ERROR"}: $error",
-            json.string("job")?.let { "Its job is `$it`" },
+/**
+ * Fails if this plugin can't read what [cli][PenpotCliTask.cli] answers. It goes before anything
+ * that writes in Penpot, as it would be written and nobody would know its job.
+ */
+internal fun PenpotCliTask.checkPenpotCliFormat(execOperations: ExecOperations) {
+    val outcome: CliVersionOutcome =
+        penpotCli(
+            execOperations,
+            CliCommand.Version,
+            emptyList(),
+            CliVersionOutcome.serializer(),
+            afterwards = "Nothing is written in Penpot",
         )
-        .joinToString("\n")
-}
-
-/** The [answer] of a command with `--json`, or null if it isn't an object. */
-internal fun penpotCliJson(answer: String): JsonObject? =
-    try {
-        Json.parseToJsonElement(answer) as? JsonObject
-    } catch (_: SerializationException) {
-        null
+    when (outcome) {
+        is CliVersionOutcome.Complete -> logger.info("penpot-cli ${outcome.version}")
+        is CliVersionOutcome.Failed ->
+            throw GradleException("penpot-cli can't be used: ${outcome.error.text}")
     }
+}
 
 private const val LogEnd: Int = 3_000

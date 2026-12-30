@@ -1,12 +1,19 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.JsonArray
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliTheme
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 
 /** A theme that the screenshot tests draw in: the default one, or one with another value. */
 internal data class PenpotTestTheme(
+    /**
+     * The theme of every group of the design, also of the ones that aren't compared: a group that
+     * nobody says would be painted as the file has it, which isn't the default of the app.
+     */
+    val combination: List<CliTheme> = emptyList(),
     /** The value of each theme group that is compared, as `Mode` to `Dark`. */
     val modes: Map<String, String> = emptyMap(),
     /** The group and the value that tell it from the default theme; null for the default one. */
@@ -26,7 +33,7 @@ internal data class PenpotTestTheme(
     fun json(): Map<String, JsonElement> =
         mapOf(
             "modes" to JsonObject(modes.mapValues { JsonPrimitive(it.value) }),
-            "themes" to JsonArray(modes.map { (group, theme) -> JsonPrimitive("$group/$theme") }),
+            "combination" to Json.encodeToJsonElement(combination),
             "background" to JsonPrimitive(background),
         )
 
@@ -61,16 +68,28 @@ internal data class PenpotTestTheme(
             val default: Map<String, String> = compared.associate {
                 it.name to it.themes.first().name
             }
+            // A design without themes has none to say
+            fun of(combination: PenpotThemeCombination): List<CliTheme> =
+                if (themes.isDesigned) combination.themes.map { CliTheme(it.group, it.name) }
+                else emptyList()
             val others: List<PenpotTestTheme> = compared.flatMap { group ->
                 group.themes.drop(1).map { theme ->
+                    val combination: PenpotThemeCombination = themes.combinationWith(theme)
                     PenpotTestTheme(
+                        combination = of(combination),
                         modes = default + (group.name to theme.name),
                         change = group to theme,
-                        background = color(themes.combinationWith(theme)),
+                        background = color(combination),
                     )
                 }
             }
-            return listOf(PenpotTestTheme(default, null, color(themes.default))) + others
+            return listOf(
+                PenpotTestTheme(
+                    combination = of(themes.default),
+                    modes = default,
+                    background = color(themes.default),
+                )
+            ) + others
         }
     }
 }
