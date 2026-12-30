@@ -27,6 +27,20 @@ internal class PenpotDesignReaderTest {
     }
 
     @Test
+    fun `a whole file is read as its pages, their layers and the rest of it 1`() {
+        fun file(computed: String): String =
+            """
+            { "id": "file", "data": {
+              "pagesIndex": { "page": { "name": "Page", "objects": {
+                "layer": { "name": "title", "width": 20.5, "hidden": null $computed },
+                "empty": {} } } },
+              "components": { "one": { "name": "tag" $computed } }, "options": [1, "two", true] } }
+            """
+        read(file(computed = """, "points": [{ "x": 1 }]"""))
+            .shouldBe(Json.parseToJsonElement(file(computed = "")))
+    }
+
+    @Test
     fun `the same value of two files is once in memory 1`() {
         val reader = PenpotDesignReader()
         val one: JsonObject = read("""{ "sizing": "auto" }""", reader)

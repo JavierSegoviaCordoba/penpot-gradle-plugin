@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -20,8 +19,7 @@ internal object PenpotScreenHiddenLayers {
      * layer inside a copy inside another copy is one of the inner component, unless the inner copy
      * itself is hidden.
      */
-    fun of(screensJson: String): List<PenpotHiddenLayer> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
+    fun of(screens: JsonObject): List<PenpotHiddenLayer> {
         val found: MutableSet<PenpotHiddenLayer> = linkedSetOf()
         fun inCopy(layer: JsonObject, copy: JsonObject) {
             for (child: JsonObject in layer.objects("children")) {
@@ -38,7 +36,7 @@ internal object PenpotScreenHiddenLayers {
             val copy: JsonObject? = layer.child("copy")
             if (copy != null) inCopy(layer, copy) else layer.objects("children").forEach(::inScreen)
         }
-        root.objects("screens").forEach { screen -> screen.child("root")?.let(::inScreen) }
+        screens.objects("screens").forEach { screen -> screen.child("root")?.let(::inScreen) }
         return found.toList()
     }
 

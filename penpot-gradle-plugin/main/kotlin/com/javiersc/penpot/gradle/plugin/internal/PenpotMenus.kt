@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,11 +18,10 @@ internal object PenpotMenus {
     private const val NarrowestWindow: Double = 320.0
 
     /**
-     * The screens file [screensJson] with the suffix `(menu)` in the boards of the screens that are
-     * menus for their size, and in the links to them.
+     * The screens file [root] with the suffix `(menu)` in the boards of the screens that are menus
+     * for their size, and in the links to them.
      */
-    fun named(screensJson: String): String {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
+    fun named(root: JsonObject): JsonObject {
         val screens: List<JsonObject> = root.objects("screens")
         val names: Set<String> =
             screens
@@ -34,7 +32,7 @@ internal object PenpotMenus {
                         boards.all { it.child("root")?.string("layoutItemVSizing") == "auto" }
                 }
                 .keys
-        if (names.isEmpty()) return screensJson
+        if (names.isEmpty()) return root
         val out: List<JsonObject> = screens.map { screen ->
             val board: JsonObject = screen.child("root") ?: return@map screen
             val linked = JsonObject(screen + ("root" to linked(board, names)))
@@ -47,7 +45,7 @@ internal object PenpotMenus {
                         (UnnamedKey to JsonPrimitive(true))
                 )
         }
-        return JsonObject(root + ("screens" to JsonArray(out))).toString()
+        return JsonObject(root + ("screens" to JsonArray(out)))
     }
 
     private fun menu(name: String): String = "$name (${PenpotOverlayKind.Menu.suffix})"

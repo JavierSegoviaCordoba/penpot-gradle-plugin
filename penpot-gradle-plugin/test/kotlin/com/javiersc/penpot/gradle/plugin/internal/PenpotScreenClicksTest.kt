@@ -196,14 +196,16 @@ internal class PenpotScreenClicksTest {
                     ),
                 )
             return PenpotScreensGenerator(
-                    screensJson =
-                        """
+                    screens =
+                        parsed(
+                            """
                         {
                           "screens": [${ScreenFixture.screens("Home", copy)}],
                           "components": { "Cards / total": [{ "properties": {}, "root": $main }] },
                           "images": {}
                         }
-                        """,
+                        """
+                        ),
                     tokensJson =
                         """
                         {

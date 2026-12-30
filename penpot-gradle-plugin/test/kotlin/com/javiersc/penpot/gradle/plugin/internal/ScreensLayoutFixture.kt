@@ -205,8 +205,10 @@ internal object ScreensLayoutFixture {
             }
             """
         return PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${home(copy).joinToString()}], "components": { "Inputs / button": [$main] }, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${home(copy).joinToString()}], "components": { "Inputs / button": [$main] }, "images": {} }"""
+                    ),
                 tokensJson = layoutTokens,
                 apis = buttonApis,
                 packageName = "com.example.design",
@@ -352,8 +354,10 @@ internal object ScreensLayoutFixture {
         val boards: List<String> =
             home(bar).toList() + home(root).map { it.replace("Home", "Settings") }
         return PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = tokens,
                 apis = mapOf("Bars / bar" to api),
                 packageName = "com.example.design",

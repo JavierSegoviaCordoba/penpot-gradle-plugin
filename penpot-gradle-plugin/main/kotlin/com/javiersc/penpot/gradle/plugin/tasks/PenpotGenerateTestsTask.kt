@@ -12,6 +12,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotThemes
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTokens
 import java.io.File
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -82,8 +83,8 @@ public abstract class PenpotGenerateTestsTask : DefaultTask(), PenpotDesignTask 
 
     /** Generates the tests of [source]. */
     internal fun generate(source: PenpotDesignSource): Unit = failing {
-        val components: String = source.components.orEmpty()
-        val screens: String? = source.drawnScreens
+        val components: JsonObject = source.components ?: JsonObject(emptyMap())
+        val screens: JsonObject? = source.drawnScreens
         val designThemes = PenpotThemes(PenpotTokens.parse(source.tokens))
         val testThemes: List<PenpotTestTheme> =
             PenpotTestTheme.of(designThemes, themes.get(), background.orNull)

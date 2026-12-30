@@ -38,12 +38,12 @@ internal class PenpotScreenReferencesTest {
 
     @Test
     fun `the boards have their size and their system bars 1`() {
-        PenpotScreenReferences.boards(screens)
+        PenpotScreenReferences.boards(parsed(screens))
             .shouldContainExactly(
                 PenpotScreenBoard("Settings · Profile", "narrow", 390.0, 843.99, 62, 34),
                 PenpotScreenBoard("Settings · Profile", "wide", 1440.0, 1024.0, 0, 0),
             )
-        val board: PenpotScreenBoard = PenpotScreenReferences.boards(screens).first()
+        val board: PenpotScreenBoard = PenpotScreenReferences.boards(parsed(screens)).first()
         board.function.shouldBe("SettingsProfileScreen")
         board.pixels(2.0).shouldBe(780 to 1688)
         PenpotScreenReferences.path(board.width, board.function)
@@ -63,7 +63,7 @@ internal class PenpotScreenReferencesTest {
               "images": {}
             }
             """
-        PenpotScreenReferences.boards(overlay)
+        PenpotScreenReferences.boards(parsed(overlay))
             .map { PenpotScreenReferences.path(it.width, it.function) }
             .shouldContainExactly("wide/ShareOverlay.png", "narrow/ShareOverlay.png")
     }

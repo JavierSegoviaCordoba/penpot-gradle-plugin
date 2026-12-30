@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -65,9 +64,9 @@ internal object PenpotScreenReferences {
     /** The file of the reference image of [board], relative to the references directory. */
     fun path(width: String, function: String): String = "$width/$function.png"
 
-    /** The boards of the JSON of the screens. */
-    fun boards(screensJson: String): List<PenpotScreenBoard> =
-        (Json.parseToJsonElement(screensJson) as JsonObject).objects("screens").map { screen ->
+    /** The boards of the file of the [screens]. */
+    fun boards(screens: JsonObject): List<PenpotScreenBoard> =
+        screens.objects("screens").map { screen ->
             val root: JsonObject = screen.child("root") ?: JsonObject(emptyMap())
             PenpotScreenBoard(
                 screen = screen.string("screen").orEmpty(),

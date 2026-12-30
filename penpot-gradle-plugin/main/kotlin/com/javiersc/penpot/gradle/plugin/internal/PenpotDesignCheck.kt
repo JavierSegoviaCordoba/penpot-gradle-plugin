@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -89,7 +88,7 @@ internal object PenpotDesignCheck {
      */
     fun check(
         design: PenpotDesign?,
-        screens: String?,
+        screens: JsonObject?,
         hasStrings: Boolean,
         allowsHandChanges: Boolean = true,
         allowsMissing: Boolean = false,
@@ -156,8 +155,7 @@ internal object PenpotDesignCheck {
                 readsUnfinished = true,
                 allowsMissing = allowsMissing,
             )
-        val root: JsonObject = Json.parseToJsonElement(screens) as JsonObject
-        val screenBoards: List<JsonObject> = root.objects("screens")
+        val screenBoards: List<JsonObject> = screens.objects("screens")
         val boards: List<PenpotCheckedBoard> = screenBoards.map { board(it, it.name()) }
         // A fault is of a board, of a screen or of an overlay, as the generator says it
         val owners: Map<String, List<PenpotCheckedBoard>> =
@@ -247,7 +245,7 @@ internal object PenpotDesignCheck {
             unfinished =
                 screenBoards.filter { it.facts.isUnderConstruction }.map { it.name() }.toSet(),
             ignored =
-                root.objects(PenpotScreensExtractor.IgnoredKey).map {
+                screens.objects(PenpotScreensExtractor.IgnoredKey).map {
                     board(
                         json = JsonObject(it + ("screen" to JsonPrimitive(it.string("board")))),
                         name = "${it.string("page")} › ${it.string("board")}",

@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlinx.serialization.json.JsonObject
+
 /** A library and the files of its screens, with clicked buttons, as Penpot saves them. */
 internal object ClickedDesignFixture {
 
@@ -36,7 +38,7 @@ internal object ClickedDesignFixture {
         val allowsMissing: Boolean = false,
     ) {
 
-        private val screens: String =
+        private val screens: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = files.map { PenpotScreensExtractor.Source(it) },
                 libraryFile = library,

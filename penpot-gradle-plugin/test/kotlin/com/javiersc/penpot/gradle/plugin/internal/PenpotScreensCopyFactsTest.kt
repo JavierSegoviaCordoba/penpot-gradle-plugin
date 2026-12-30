@@ -149,7 +149,7 @@ internal class PenpotScreensCopyFactsTest {
                 """
             }
         return PenpotScreensGenerator(
-                screensJson = """{ "screens": [$boards], "components": {}, "images": {} }""",
+                screens = parsed("""{ "screens": [$boards], "components": {}, "images": {} }"""),
                 tokensJson = tokens,
                 apis = apis,
                 packageName = "com.example.design",

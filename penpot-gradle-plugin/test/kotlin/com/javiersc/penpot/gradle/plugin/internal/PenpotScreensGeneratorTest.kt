@@ -43,6 +43,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonObject
 
 internal class PenpotScreensGeneratorTest {
 
@@ -50,7 +51,7 @@ internal class PenpotScreensGeneratorTest {
     fun `the value of a code is the characters of its filled cells 1`() {
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson = screens,
+                    screens = parsed(screens),
                     tokensJson = tokens,
                     apis = apis,
                     packageName = "com.example.design",
@@ -136,8 +137,10 @@ internal class PenpotScreensGeneratorTest {
     fun `a text that a copy hides is null if its component takes null 1`() {
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(button("save", "Save", hidden = true)).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(button("save", "Save", hidden = true)).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis =
                         buttonApis.mapValues { (_, api) ->
@@ -210,8 +213,10 @@ internal class PenpotScreensGeneratorTest {
     fun `the text of a field that a copy hides is empty 1`() {
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(button("name", "Ana", hidden = true)).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(button("name", "Ana", hidden = true)).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis =
                         buttonApis.mapValues { (_, api) ->
@@ -265,8 +270,10 @@ internal class PenpotScreensGeneratorTest {
                 .replace("""[wide]",""", """[wide]", "width": 1440, "height": 1024,""")
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [$narrow, $wide], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [$narrow, $wide], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = buttonApis,
                     packageName = "com.example.design",
@@ -474,8 +481,10 @@ internal class PenpotScreensGeneratorTest {
                     listOf(board(it, "Home"), board(it, "Settings"))
                 }
             return PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = mapOf("Inputs / button" to api),
                     packageName = "com.example.design",
@@ -889,13 +898,13 @@ internal class PenpotScreensGeneratorTest {
 
     @Test
     fun `a board narrower than any window is a menu without its suffix 1`() {
-        fun named(vararg boards: String): String =
-            PenpotMenus.named("""{ "screens": [${boards.joinToString()}] }""")
+        fun named(vararg boards: String): JsonObject =
+            PenpotMenus.named(parsed("""{ "screens": [${boards.joinToString()}] }"""))
         val orders: String = board("Orders", "wide", "Sort", navigate("Orders - Sort"))
         val sort: String = menu("Orders - Sort", hugs)
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson = named(orders, sort),
+                    screens = (named(orders, sort)),
                     tokensJson = tokens,
                     apis = buttonApis,
                     packageName = "com.example.design",
@@ -908,8 +917,10 @@ internal class PenpotScreensGeneratorTest {
             .getValue(PenpotScreenNotes.UnnamedMenus)
             .shouldContainExactly("Orders - Sort [wide]")
         // A board as wide as a phone, or as high as one, is a screen
-        named(orders, sort.replace("240", "390")).shouldNotContain("(menu)")
-        named(orders, menu("Orders - Sort", """"width": 240,""")).shouldNotContain("(menu)")
+        named(orders, sort.replace("240", "390")).toString().shouldNotContain("(menu)")
+        named(orders, menu("Orders - Sort", """"width": 240,"""))
+            .toString()
+            .shouldNotContain("(menu)")
     }
 
     @Test
@@ -927,8 +938,10 @@ internal class PenpotScreensGeneratorTest {
                 .joinToString()
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(days).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(days).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = dayApis,
                     packageName = "com.example.design",
@@ -1044,8 +1057,10 @@ internal class PenpotScreensGeneratorTest {
                 """
             val generated: PenpotGeneratedScreens =
                 PenpotScreensGenerator(
-                        screensJson =
-                            """{ "screens": [${home(row).joinToString()}], "components": {}, "images": {} }""",
+                        screens =
+                            parsed(
+                                """{ "screens": [${home(row).joinToString()}], "components": {}, "images": {} }"""
+                            ),
                         tokensJson = layoutTokens,
                         apis = apis,
                         packageName = "com.example.design",
@@ -1193,8 +1208,10 @@ internal class PenpotScreensGeneratorTest {
             """
         fun generated(masks: Map<String, PenpotMask>): PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(code).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(code).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = emptyMap(),
                     packageName = "com.example.design",
@@ -1226,8 +1243,10 @@ internal class PenpotScreensGeneratorTest {
             }
             """
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${home(ticket).joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${home(ticket).joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = layoutTokens,
                 apis = emptyMap(),
                 packageName = "com.example.design",
@@ -1287,8 +1306,10 @@ internal class PenpotScreensGeneratorTest {
                 variants = emptyMap(),
             )
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${home(card).joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${home(card).joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = tokens,
                 apis = mapOf("Tickets / ticket-card" to api),
                 packageName = "com.example.design",
@@ -1312,8 +1333,9 @@ internal class PenpotScreensGeneratorTest {
     fun `the glow of an image of a screen is drawn with that image 1`() {
         fun generated(glow: String): PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """
+                    screens =
+                        parsed(
+                            """
                         {
                           "screens": [${
                             home(
@@ -1330,7 +1352,8 @@ internal class PenpotScreensGeneratorTest {
                           }],
                           "components": {}, "images": {}
                         }
-                        """,
+                        """
+                        ),
                     tokensJson = layoutTokens,
                     apis = emptyMap(),
                     packageName = "com.example.design",
@@ -1909,9 +1932,11 @@ internal class PenpotScreensGeneratorTest {
             """
         fun screen(main: String): PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(copy("label", """, "unresolved": true""")).joinToString()}],
-                            "components": { "Inputs / button": [${copy(main)}] }, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(copy("label", """, "unresolved": true""")).joinToString()}],
+                            "components": { "Inputs / button": [${copy(main)}] }, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = buttonApis,
                     packageName = "com.example.design",
@@ -1998,8 +2023,10 @@ internal class PenpotScreensGeneratorTest {
             }
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [$boards], "components": { $mains }, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [$boards], "components": { $mains }, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = apis,
                     packageName = "com.example.design",
@@ -2023,8 +2050,10 @@ internal class PenpotScreensGeneratorTest {
             )
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = emptyMap(),
                     packageName = "com.example.design",
@@ -2050,8 +2079,9 @@ internal class PenpotScreensGeneratorTest {
     fun `a copy written by hand in a slot of another copy is a parameter of the screen 1`() {
         fun generated(handWritten: Set<String>): PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """
+                    screens =
+                        parsed(
+                            """
                         { "screens": [${home(
                             """
                             {
@@ -2064,7 +2094,8 @@ internal class PenpotScreensGeneratorTest {
                             }
                             """
                         ).joinToString()}], "components": {}, "images": {} }
-                        """,
+                        """
+                        ),
                     tokensJson = tokens,
                     apis =
                         mapOf(
@@ -2344,8 +2375,10 @@ internal class PenpotScreensGeneratorTest {
             )
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(cover("flat", "radius.none") + "," + cover("rounded", "radius.xl")).joinToString()}], "components": { "Cards / cover": [$main] }, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(cover("flat", "radius.none") + "," + cover("rounded", "radius.xl")).joinToString()}], "components": { "Cards / cover": [$main] }, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = apis,
                     packageName = "com.example.design",
@@ -2408,8 +2441,10 @@ internal class PenpotScreensGeneratorTest {
             )
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(row("tinted", "color.background") + "," + row("plain", "color.surface")).joinToString()}], "components": { "Cards / row": [$mains] }, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(row("tinted", "color.background") + "," + row("plain", "color.surface")).joinToString()}], "components": { "Cards / row": [$mains] }, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = apis,
                     packageName = "com.example.design",
@@ -2496,8 +2531,10 @@ internal class PenpotScreensGeneratorTest {
             """
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(row("plain") + "," + row("band")).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(row("plain") + "," + row("band")).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis =
                         mapOf(
@@ -2588,8 +2625,10 @@ internal class PenpotScreensGeneratorTest {
             """
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = apis,
                     packageName = "com.example.design",
@@ -2690,8 +2729,10 @@ internal class PenpotScreensGeneratorTest {
             """
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = mapOf("Inputs / link" to link, "Cards / footer-column" to column),
                     packageName = "com.example.design",
@@ -2710,8 +2751,10 @@ internal class PenpotScreensGeneratorTest {
         val (narrow: String, wide: String) = home(footer)
         val byWidth: String =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [$narrow, ${wide.replace("Help", "Support")}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [$narrow, ${wide.replace("Help", "Support")}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = mapOf("Inputs / link" to link, "Cards / footer-column" to column),
                     packageName = "com.example.design",
@@ -2804,8 +2847,10 @@ internal class PenpotScreensGeneratorTest {
                 }
                 """
             return PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = mapOf("Inputs / link" to link(role), "Cards / footer-column" to column),
                     packageName = "com.example.design",
@@ -2940,8 +2985,10 @@ internal class PenpotScreensGeneratorTest {
             """
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${home(galleryCopy).joinToString()}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${home(galleryCopy).joinToString()}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = layoutTokens,
                     apis = mapOf("Media / thumb" to thumb, "Cards / gallery" to gallery),
                     packageName = "com.example.design",

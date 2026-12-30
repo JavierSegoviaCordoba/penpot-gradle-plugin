@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.math.abs
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -52,10 +51,9 @@ internal data class PenpotStyledLayer(
 internal object PenpotLayerStyles {
 
     /** The styles that the copies of the screens change with a token. */
-    fun inScreens(screensJson: String): Set<PenpotStyledLayer> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
+    fun inScreens(screens: JsonObject): Set<PenpotStyledLayer> {
         val mains: Map<String, List<JsonObject>> =
-            root.child("components").orEmpty().mapValues { (_, variants) ->
+            screens.child("components").orEmpty().mapValues { (_, variants) ->
                 (variants as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
             }
         val found: MutableSet<PenpotStyledLayer> = linkedSetOf()
@@ -103,7 +101,9 @@ internal object PenpotLayerStyles {
             val isList: Boolean = layer.string("name").orEmpty().trim().endsWith("[]")
             layer.objects("children").forEach { visit(it, owner, isList, isMonth) }
         }
-        root.objects("screens").forEach { screen -> screen.child("root")?.let { visit(it, null) } }
+        screens.objects("screens").forEach { screen ->
+            screen.child("root")?.let { visit(it, null) }
+        }
         return found
     }
 

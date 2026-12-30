@@ -1,15 +1,12 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.io.encoding.Base64
-import kotlin.math.round
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.doubleOrNull
 
 /**
  * Keeps from the Penpot files of the screens, as `get-file` answers them in JSON, the boards named
@@ -126,7 +123,7 @@ internal object PenpotScreensExtractor {
         libraryFile: String,
         drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
         image: (id: String) -> ByteArray,
-    ): String =
+    ): JsonObject =
         extract(
             screenFiles,
             Json.parseToJsonElement(libraryFile).asObject("the Penpot file"),
@@ -140,13 +137,15 @@ internal object PenpotScreensExtractor {
         libraryFile: JsonObject,
         drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
         image: (id: String) -> ByteArray,
-    ): String {
+    ): JsonObject {
         val library: JsonObject = data(libraryFile)
         val components: Map<String, JsonObject> = components(library)
         val libraryObjects: Map<String, JsonObject> = objects(library)
 
         val screens: MutableList<JsonObject> = mutableListOf()
         val ignored: MutableList<JsonObject> = mutableListOf()
+        val photos: MutableList<JsonObject> = mutableListOf()
+        val values = PenpotSortedValues()
         for (file: Source in screenFiles) {
             val root: JsonObject = file.file
             val data: JsonObject = root["data"] as JsonObject
@@ -183,7 +182,7 @@ internal object PenpotScreensExtractor {
                         continue
                     }
                     extractor.interactions = interactions(objects, board)
-                    screens +=
+                    val screen =
                         JsonObject(
                             buildMap {
                                 file.app?.let { put(PenpotScreenFiles.AppKey, JsonPrimitive(it)) }
@@ -201,12 +200,13 @@ internal object PenpotScreensExtractor {
                                 }
                             }
                         )
+                    photos += usedImages(screen)
+                    screens += values.layer(screen)
                 }
             }
         }
         val images: Map<String, JsonElement> =
-            screens
-                .flatMap { usedImages(it) }
+            photos
                 .distinctBy { it.string("id") }
                 .associate { photo ->
                     val id: String = photo.string("id").orEmpty()
@@ -217,6 +217,7 @@ internal object PenpotScreensExtractor {
             ignored = ignored,
             images = images,
             mains = mains(components, libraryObjects, drawings),
+            values = values,
         )
     }
 
@@ -241,7 +242,12 @@ internal object PenpotScreensExtractor {
         val library: JsonObject = data(file)
         val mains: Map<String, List<JsonObject>> =
             mains(components(library), objects(library), drawings)
-        return JsonObject(mains.mapValues { JsonArray(it.value) }).sorted() as JsonObject
+        val values = PenpotSortedValues()
+        return JsonObject(
+            mains.toSortedMap().mapValues { (_, variants) ->
+                JsonArray(variants.map(values::layer))
+            }
+        )
     }
 
     internal fun mains(
@@ -292,28 +298,6 @@ internal object PenpotScreensExtractor {
             "layoutItemMargin",
             "layoutItemAlignSelf",
         )
-
-    @OptIn(ExperimentalSerializationApi::class)
-    internal val Printer: Json = Json {
-        prettyPrint = true
-        prettyPrintIndent = "  "
-    }
-
-    internal fun JsonElement.sorted(): JsonElement =
-        when (this) {
-            is JsonObject ->
-                JsonObject(entries.sortedBy { it.key }.associate { it.key to it.value.sorted() })
-            is JsonArray -> JsonArray(map { it.sorted() })
-            is JsonPrimitive -> rounded()
-            else -> this
-        }
-
-    internal fun JsonPrimitive.rounded(): JsonPrimitive {
-        if (isString) return this
-        val number: Double = doubleOrNull ?: return this
-        val value: Double = round(number * 100) / 100
-        return if (value == round(value)) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
-    }
 
     /** The text of a Penpot text, with its paragraphs in lines. */
     fun text(content: JsonObject): String {

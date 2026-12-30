@@ -109,7 +109,7 @@ internal object PenpotComponents {
         fileJson: String,
         iconsGroup: String = DefaultIconsGroup,
         imagesGroup: String = DefaultImagesGroup,
-    ): String =
+    ): JsonObject =
         extract(
             Json.parseToJsonElement(fileJson).asObject("the Penpot file"),
             iconsGroup,
@@ -121,7 +121,7 @@ internal object PenpotComponents {
         file: JsonObject,
         iconsGroup: String = DefaultIconsGroup,
         imagesGroup: String = DefaultImagesGroup,
-    ): String {
+    ): JsonObject {
         val data: JsonObject =
             file["data"]?.asObject("the data of the Penpot file")
                 ?: error("The Penpot file has no data")
@@ -238,7 +238,7 @@ internal object PenpotComponents {
             )
         val all: Map<String, JsonElement> =
             output.sorted().asObject("the components") + copies + drawings
-        return print(JsonObject(all.toSortedMap()))
+        return JsonObject(all.toSortedMap())
     }
 
     /** The text style that Penpot reads from the paragraph, and not from its spans. */

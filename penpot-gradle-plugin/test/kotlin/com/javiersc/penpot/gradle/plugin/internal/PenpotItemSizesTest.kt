@@ -30,7 +30,7 @@ class PenpotItemSizesTest {
 
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson = screens(fill, narrow, narrow),
+                    screens = parsed(screens(fill, narrow, narrow)),
                     tokensJson = Tokens,
                     apis = components(widths).apis,
                     packageName = "com.example.design",
@@ -53,7 +53,7 @@ class PenpotItemSizesTest {
         val hugs: String = Row.replace(fill, """"layoutItemHSizing": "auto"""")
         val widths: Set<PenpotSizedList> =
             PenpotItemSizes.inScreens(
-                screensJson = screens(fill, fill),
+                screens = parsed(screens(fill, fill)),
                 components = PenpotComponents.parse("""{ "components": { $hugs, $Cell } }"""),
             )
         widths.shouldBe(setOf(PenpotSizedList("Lists / row", "cells[]")))
@@ -67,7 +67,7 @@ class PenpotItemSizesTest {
         }
         fun screen(sizing: String): String =
             PenpotScreensGenerator(
-                    screensJson = screens(sizing, sizing),
+                    screens = parsed(screens(sizing, sizing)),
                     tokensJson = Tokens,
                     apis = components.apis,
                     packageName = "com.example.design",
@@ -106,8 +106,9 @@ class PenpotItemSizesTest {
                         """"component": "Lists / row", "properties": { "width": "$width" },""",
                     )
             return PenpotScreensGenerator(
-                    screensJson =
-                        """
+                    screens =
+                        parsed(
+                            """
                         {
                           "screens": [{
                             "name": "Home [narrow]", "screen": "Home", "width": "narrow",
@@ -119,7 +120,8 @@ class PenpotItemSizesTest {
                           }],
                           "components": { "Lists / row": [${copy(main)}] }, "images": {}
                         }
-                        """,
+                        """
+                        ),
                     tokensJson = Tokens,
                     apis = components.apis,
                     packageName = "com.example.design",
@@ -139,7 +141,7 @@ class PenpotItemSizesTest {
 
     private fun sized(vararg sizings: String): Set<PenpotSizedList> =
         PenpotItemSizes.inScreens(
-            screensJson = screens(*sizings),
+            screens = parsed(screens(*sizings)),
             components = PenpotComponents.parse("""{ "components": { $Row, $Cell } }"""),
         )
 

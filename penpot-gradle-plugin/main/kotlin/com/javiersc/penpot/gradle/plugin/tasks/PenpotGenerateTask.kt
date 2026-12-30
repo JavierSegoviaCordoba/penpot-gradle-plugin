@@ -22,6 +22,7 @@ import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import com.javiersc.penpot.gradle.plugin.internal.strictError
 import com.javiersc.penpot.gradle.plugin.internal.textReport
 import java.io.File
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -169,8 +170,11 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         if (errors.isNotEmpty()) throw GradleException((errors + Boxes).joinToString("\n\n"))
     }
 
-    private fun screens(source: PenpotDesignSource, components: String): PenpotGeneratedScreens {
-        val screens: String = source.drawnScreens.orEmpty()
+    private fun screens(
+        source: PenpotDesignSource,
+        components: JsonObject,
+    ): PenpotGeneratedScreens {
+        val screens: JsonObject = source.drawnScreens ?: JsonObject(emptyMap())
         val design: PenpotDesign =
             design(source.tokens, components, screens, isInspected = inspector.active.get())
         return design.screens(
@@ -196,7 +200,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         val pieces: PenpotInspectorPieces =
             PenpotInspectorPieces.of(
                 config = config,
-                files = source.blueprint.files,
+                files = source.places,
                 library = fileId.get(),
                 screenFiles = screenFiles.get().map { it.id },
                 components = components,

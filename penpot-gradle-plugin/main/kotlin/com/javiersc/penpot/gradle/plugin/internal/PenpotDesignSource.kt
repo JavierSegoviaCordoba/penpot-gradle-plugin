@@ -2,8 +2,8 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.PenpotScreenFile
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
+import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotFilePlaces
 import java.io.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -18,23 +18,25 @@ internal data class PenpotDesignFiles(
 ) : Serializable
 
 /**
- * What the generation reads of a design, each part in JSON: its [tokens], its [components], null
- * without them, and its [screens], null without them.
+ * What the generation reads of a design: its [tokens], in JSON, its [components], null without
+ * them, and its [screens], null without them. The Penpot files, which are much bigger, are read and
+ * left.
  */
 internal class PenpotDesignSource(
     val tokens: String,
-    val components: String?,
+    val components: JsonObject?,
     /** The screens whole, also the ones under construction. */
-    val screens: String?,
+    val screens: JsonObject?,
     /** The photos that the components show, the data of their tests, by Penpot id. */
     val photos: Map<String, JsonElement> = emptyMap(),
     /** What Penpot Blueprint says of it that isn't in the other parts. */
     val blueprint: BlueprintDesign = BlueprintDesign.Empty,
+    /** Where the pieces of each Penpot file are, by its id. */
+    val places: Map<String, PenpotFilePlaces> = emptyMap(),
 ) {
 
     /** The screens as the generation draws them. */
-    val drawnScreens: String?
-        get() = screens?.let(PenpotUnderConstruction::reduced)
+    val drawnScreens: JsonObject? by lazy { screens?.let(PenpotUnderConstruction::reduced) }
 
     companion object {
 
@@ -53,7 +55,7 @@ internal class PenpotDesignSource(
                     tokens = { tokens(read.getValue(files.library)) },
                 )
             val library: JsonObject = blueprint.files.getValue(files.library)
-            val components: String? =
+            val components: JsonObject? =
                 if (!files.hasComponents) null
                 else
                     PenpotComponents.extract(
@@ -61,7 +63,7 @@ internal class PenpotDesignSource(
                         iconsGroup = files.drawings.icons,
                         imagesGroup = files.drawings.images,
                     )
-            val screens: String? =
+            val screens: JsonObject? =
                 if (components == null || files.screens.isEmpty()) null
                 else
                     PenpotScreensExtractor.extract(
@@ -82,7 +84,8 @@ internal class PenpotDesignSource(
                 components = components,
                 screens = screens?.let(PenpotMenus::named),
                 photos = components?.let { photos(it, folder) }.orEmpty(),
-                blueprint = blueprint,
+                blueprint = blueprint.withoutFiles(),
+                places = blueprint.files.mapValues { (id, file) -> PenpotFilePlaces.of(id, file) },
             )
         }
 
@@ -93,10 +96,10 @@ internal class PenpotDesignSource(
             )
 
         private fun photos(
-            components: String,
+            components: JsonObject,
             folder: PenpotDesignFolder,
         ): Map<String, JsonElement> =
-            PenpotComponentFiles.mains(Json.parseToJsonElement(components) as JsonObject)
+            PenpotComponentFiles.mains(components)
                 .values
                 .flatten()
                 .flatMap(PenpotScreensExtractor::usedImages)

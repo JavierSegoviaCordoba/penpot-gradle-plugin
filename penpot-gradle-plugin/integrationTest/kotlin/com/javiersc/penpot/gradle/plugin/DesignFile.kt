@@ -54,9 +54,8 @@ internal fun Project.designSource(): PenpotDesignSource {
         JsonObject(mains(screens, "components") + mains(components, PenpotComponentFiles.Copies))
     return PenpotDesignSource(
         tokens = tokensFile.readText(),
-        components =
-            components?.let { JsonObject(it + (PenpotComponentFiles.Copies to copies)).toString() },
-        screens = screens?.toString(),
+        components = components?.let { JsonObject(it + (PenpotComponentFiles.Copies to copies)) },
+        screens = screens,
     )
 }
 

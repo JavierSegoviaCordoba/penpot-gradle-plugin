@@ -431,8 +431,11 @@ internal class PenpotScreenLinksTest {
             }
             """
         PenpotUnderConstruction.reduced(
-                """{ "screens": [${boards.joinToString()}], "notices": ["Feedback / notice"], "components": { "Feedback / notice": [$notice] } }"""
+                parsed(
+                    """{ "screens": [${boards.joinToString()}], "notices": ["Feedback / notice"], "components": { "Feedback / notice": [$notice] } }"""
+                )
             )
+            .toString()
             .shouldContain(""""text":"Share"}],"interactions":[{"action":"navigate"""")
     }
 

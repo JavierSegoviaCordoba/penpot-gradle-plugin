@@ -25,7 +25,8 @@ import kotlinx.serialization.json.JsonObject
  * generated with that width.
  */
 internal class PenpotScreensGenerator(
-    screensJson: String,
+    /** The file of the screens, as [PenpotScreensExtractor] gives it. */
+    screens: JsonObject,
     tokensJson: String,
     internal val apis: Map<String, PenpotComponentApi>,
     internal val packageName: String,
@@ -71,14 +72,12 @@ internal class PenpotScreensGenerator(
 
     internal val root: JsonObject =
         PenpotItemStyles.inScreens(
-            PenpotStyledValues.inScreens(
-                PenpotScreenLinks.resolved(Json.parseToJsonElement(screensJson) as JsonObject)
-            )
+            PenpotStyledValues.inScreens(PenpotScreenLinks.resolved(screens))
         )
 
     /** The boards of the screens, by screen and width, as their references are drawn. */
     internal val referenceBoards: Map<Pair<String, String>, PenpotScreenBoard> =
-        PenpotScreenReferences.boards(screensJson).associateBy { it.screen to it.width }
+        PenpotScreenReferences.boards(screens).associateBy { it.screen to it.width }
 
     internal val designedMains: Map<String, List<JsonObject>> =
         root.child("components").orEmptyObject().mapValues {
@@ -90,7 +89,7 @@ internal class PenpotScreensGenerator(
 
     /** The components have the file of the effects of the clicks, as something is clicked. */
     internal val hasClickEffects: Boolean =
-        PenpotClickEffects.isInScreens(screensJson) || apis.values.any { it.hasClicks }
+        PenpotClickEffects.isInScreens(screens) || apis.values.any { it.hasClicks }
 
     /** What each text is, data or a string, null if all of them are parameters. */
     internal val stringRules: PenpotStringRules? = strings?.let {

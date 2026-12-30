@@ -35,6 +35,9 @@ private constructor(
     /** The key of the string that says the [words] of an example in other languages. */
     fun exampleKey(words: String): String? = translations?.keyOf(words)
 
+    /** The same without its [files], which weigh much more than what Blueprint says of them. */
+    fun withoutFiles(): BlueprintDesign = BlueprintDesign(emptyMap(), notes, translations)
+
     companion object {
 
         /** A design that has nothing of Blueprint. */

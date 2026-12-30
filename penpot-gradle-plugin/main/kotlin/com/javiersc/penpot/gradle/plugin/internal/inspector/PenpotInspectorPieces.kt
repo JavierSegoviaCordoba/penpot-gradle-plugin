@@ -3,7 +3,6 @@ package com.javiersc.penpot.gradle.plugin.internal.inspector
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotOverlayKind
 import com.javiersc.penpot.gradle.plugin.internal.storyGroup
-import kotlinx.serialization.json.JsonObject
 
 /** The pieces of the generated code that the inspector knows, with their links. */
 internal data class PenpotInspectorPieces(
@@ -35,7 +34,7 @@ internal data class PenpotInspectorPieces(
          */
         fun of(
             config: PenpotInspectorConfig,
-            files: Map<String, JsonObject>,
+            files: Map<String, PenpotFilePlaces>,
             library: String,
             screenFiles: List<String>,
             components: PenpotGeneratedComponents?,

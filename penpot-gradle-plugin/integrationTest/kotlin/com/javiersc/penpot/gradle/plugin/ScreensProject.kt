@@ -42,20 +42,21 @@ internal fun Project.writeUnderConstruction(
         BlueprintDesign.read(files + ("library" to PenpotScreensExtractor.Source(library).file))
             .files
     tokensFile.writeText(UnderConstructionTokens)
-    componentsFile.writeText(PenpotComponents.extract(design.getValue("library")))
+    componentsFile.writeText(PenpotComponents.extract(design.getValue("library")).toString())
     screensFile.writeText(
         PenpotScreensExtractor.extract(
-            screenFiles =
-                sources.mapIndexed { index, source ->
-                    PenpotScreensExtractor.Source(
-                        file = design.getValue("screens-$index"),
-                        app = source.app,
-                        width = source.width,
-                    )
-                },
-            libraryFile = design.getValue("library"),
-            image = { id -> id.encodeToByteArray() },
-        )
+                screenFiles =
+                    sources.mapIndexed { index, source ->
+                        PenpotScreensExtractor.Source(
+                            file = design.getValue("screens-$index"),
+                            app = source.app,
+                            width = source.width,
+                        )
+                    },
+                libraryFile = design.getValue("library"),
+                image = { id -> id.encodeToByteArray() },
+            )
+            .toString()
     )
 }
 

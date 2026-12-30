@@ -7,6 +7,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonObject
 
 /** The check of the files of a design, whose boards under construction are read whole. */
 internal class PenpotDesignCheckTest {
@@ -156,7 +157,7 @@ internal class PenpotDesignCheckTest {
         tokens: List<String> = emptyList(),
         allowsHandChanges: Boolean = true,
     ): PenpotCheckedDesign {
-        val extracted: String =
+        val extracted: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles =
                     listOf(PenpotScreensExtractor.Source(screens, app = app, width = width)),

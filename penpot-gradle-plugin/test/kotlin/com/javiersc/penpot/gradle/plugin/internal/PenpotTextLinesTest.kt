@@ -76,7 +76,7 @@ internal class PenpotTextLinesTest {
               ]
             } }] }
             """
-        PenpotTextLines.ofScreens(screens)
+        PenpotTextLines.ofScreens(parsed(screens))
             .shouldContainExactly(
                 PenpotWrappedText("Cards / card", emptyMap(), "title", 3, "Home [narrow]"),
                 PenpotWrappedText(
@@ -363,7 +363,7 @@ internal class PenpotTextLinesTest {
               { "copy": { "component": "Inputs / check" }, ${says(PenpotFact.Enter(PenpotEnter.Next))} }
             ] } }] }
             """
-        PenpotTextLines.limitedInScreens(screens)
+        PenpotTextLines.limitedInScreens(parsed(screens))
             .shouldContainExactly(PenpotLimitedText("Cards / card", "title"))
     }
 

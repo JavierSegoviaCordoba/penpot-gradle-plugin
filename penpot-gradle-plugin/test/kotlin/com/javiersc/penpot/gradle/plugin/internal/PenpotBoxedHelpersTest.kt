@@ -55,8 +55,10 @@ internal class PenpotBoxedHelpersTest {
 
     private fun generate(vararg layers: String): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${ScreenFixture.screens("Home", *layers)}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${ScreenFixture.screens("Home", *layers)}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = Tokens,
                 apis = mapOf(field),
                 packageName = "com.example.design",

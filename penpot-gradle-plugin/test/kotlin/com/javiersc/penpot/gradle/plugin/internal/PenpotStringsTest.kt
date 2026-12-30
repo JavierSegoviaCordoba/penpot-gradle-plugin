@@ -489,8 +489,9 @@ internal class PenpotStringsTest {
             )
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """
+                    screens =
+                        parsed(
+                            """
                         { "screens": [${screen(
                             "Home",
                             """
@@ -501,7 +502,8 @@ internal class PenpotStringsTest {
                             }
                             """,
                         ).joinToString()}], "components": {}, "images": {} }
-                        """,
+                        """
+                        ),
                     tokensJson = tokens,
                     apis = mapOf("Actions / button" to clickedButton, "Lists / list" to list),
                     packageName = "com.example.design",

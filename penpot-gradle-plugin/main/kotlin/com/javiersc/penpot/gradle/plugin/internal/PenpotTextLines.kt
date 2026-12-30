@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -62,9 +61,8 @@ internal object PenpotTextLines {
      * The texts of several lines of the copies of the screens, from the JSON of
      * [PenpotScreensExtractor]. A text of a copy inside another copy is one of the inner component.
      */
-    fun ofScreens(screensJson: String): List<PenpotWrappedText> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
-        return root.objects("screens").flatMap { screen ->
+    fun ofScreens(screens: JsonObject): List<PenpotWrappedText> {
+        return screens.objects("screens").flatMap { screen ->
             val place = "${screen.string("screen")} [${screen.string("width")}]"
             fun texts(layer: JsonObject, copy: JsonObject?): List<PenpotWrappedText> {
                 if (layer.flag("hidden") == true) return emptyList()
@@ -106,13 +104,12 @@ internal object PenpotTextLines {
      * The texts whose most lines a copy in the screens says, which are parameters of their
      * components.
      */
-    fun limitedInScreens(screensJson: String): List<PenpotLimitedText> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
+    fun limitedInScreens(screens: JsonObject): List<PenpotLimitedText> {
         fun limited(layer: JsonObject): List<PenpotLimitedText> {
             val component: String? = layer.child("copy")?.string("component")
             return limited(component, layer.facts) + layer.objects("children").flatMap(::limited)
         }
-        return root.objects("screens").mapNotNull { it.child("root") }.flatMap(::limited)
+        return screens.objects("screens").mapNotNull { it.child("root") }.flatMap(::limited)
     }
 
     /** The texts of [component] whose lines a copy of it with these [facts] says. */

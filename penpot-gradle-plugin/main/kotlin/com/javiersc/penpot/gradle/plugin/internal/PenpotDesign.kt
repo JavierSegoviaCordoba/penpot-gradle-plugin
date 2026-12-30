@@ -1,8 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The parts of a design. The generation and the check of the design read it here, so the rules that
@@ -10,12 +11,12 @@ import kotlinx.serialization.json.JsonObject
  */
 internal class PenpotDesign(
     private val tokens: String,
-    components: String,
+    components: JsonObject,
     /**
      * The screens file, whole for the check, or as the generation draws it: see
      * [PenpotUnderConstruction.reduced]. Null without screens.
      */
-    screens: String?,
+    screens: JsonObject?,
     private val config: PenpotComponentsConfig,
 ) {
 
@@ -41,32 +42,28 @@ internal class PenpotDesign(
             }
         }
 
-    private val components: String = calendars.componentsJson
+    private val components: JsonObject = calendars.components
 
-    private val screens: String? =
-        screens?.let(calendars::screens)?.let { json ->
-            val root: JsonObject = Json.parseToJsonElement(json) as JsonObject
-            PenpotItemStyles.inScreens(PenpotStyledValues.inScreens(root)).toString()
-        }
+    private val screens: JsonObject? =
+        screens
+            ?.let(calendars::screens)
+            ?.let(PenpotStyledValues::inScreens)
+            ?.let(PenpotItemStyles::inScreens)
 
     /**
      * The variants of each component of [components] that isn't written by hand, by their label.
      */
-    private fun variants(components: String): Map<String, Map<String, JsonObject>> =
-        (Json.parseToJsonElement(components) as JsonObject)
-            .child("components")
-            .orEmpty()
-            .mapValues { (_, variants) ->
-                (variants as? JsonArray)
-                    .orEmpty()
-                    .filterIsInstance<JsonObject>()
-                    .filterNot { it.facts.isCustom }
-                    .associateBy {
-                        val properties: JsonObject =
-                            it.child("properties") ?: JsonObject(emptyMap())
-                        properties.keys.joinToString { key -> "$key=${properties.string(key)}" }
-                    }
-            }
+    private fun variants(components: JsonObject): Map<String, Map<String, JsonObject>> =
+        components.child("components").orEmpty().mapValues { (_, variants) ->
+            (variants as? JsonArray)
+                .orEmpty()
+                .filterIsInstance<JsonObject>()
+                .filterNot { it.facts.isCustom }
+                .associateBy {
+                    val properties: JsonObject = it.child("properties") ?: JsonObject(emptyMap())
+                    properties.keys.joinToString { key -> "$key=${properties.string(key)}" }
+                }
+        }
 
     /**
      * The components, with [screensHaveClicks] if the screens click a copy of one that isn't
@@ -79,8 +76,7 @@ internal class PenpotDesign(
         val themes = PenpotThemes(parsedTokens)
         // First the ones that the design uses: others can have the same value, as the ones of
         // Material
-        val typographies: Set<String> =
-            TypographyRegex.findAll(components).map { it.groupValues[1] }.toSet()
+        val typographies: Set<String> = buildSet { addTypographies(components) }
         val sources: List<PenpotComponent> =
             PenpotComponents.parse(components) { style ->
                 val same: List<String> = themes.typographiesOf(style)
@@ -107,7 +103,7 @@ internal class PenpotDesign(
 
     /** The [screens], which call the generated [components]. */
     fun screens(
-        screens: String,
+        screens: JsonObject,
         components: PenpotGeneratedComponents,
         stringResources: PenpotResources?,
         exampleKey: (String) -> String? = { null },
@@ -116,7 +112,7 @@ internal class PenpotDesign(
         allowsMissing: Boolean = false,
     ): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson = calendars.screens(screens),
+                screens = calendars.screens(screens),
                 tokensJson = tokens,
                 apis = components.apis,
                 handWritten = (components.skipped + components.custom.keys).toSet(),
@@ -139,9 +135,19 @@ internal class PenpotDesign(
             )
             .generate()
 
-    companion object {
+    /** Adds the typography tokens that [element] has, wherever they are. */
+    private fun MutableSet<String>.addTypographies(element: JsonElement) {
+        when (element) {
+            is JsonObject -> {
+                element.string("typography")?.let(::add)
+                element.values.forEach { addTypographies(it) }
+            }
+            is JsonArray -> element.forEach { addTypographies(it) }
+            is JsonPrimitive -> Unit
+        }
+    }
 
-        private val TypographyRegex: Regex = Regex(""""typography"\s*:\s*"([^"]+)"""")
+    companion object {
 
         /**
          * The theme of [tokens], which reads the icons and the images of [components], null without
@@ -149,7 +155,7 @@ internal class PenpotDesign(
          */
         fun theme(
             tokens: String,
-            components: String?,
+            components: JsonObject?,
             config: PenpotComponentsConfig,
             tokenVisibility: String,
             material3: PenpotMaterial3Config?,

@@ -48,7 +48,8 @@ internal object PenpotItemStyles {
         val screens: List<JsonObject> =
             root.objects("screens").map { screen ->
                 val board: JsonObject = screen.child("root") ?: return@map screen
-                JsonObject(screen + ("root" to visit(board, components = emptyList())))
+                val changed: JsonObject = visit(board, components = emptyList())
+                if (changed === board) screen else JsonObject(screen + ("root" to changed))
             }
         return JsonObject(root + ("screens" to JsonArray(screens)))
     }
@@ -102,8 +103,10 @@ internal object PenpotItemStyles {
 
     private fun JsonObject.withLayers(change: (JsonObject) -> JsonObject): JsonObject {
         val layers: List<JsonObject> = objects("children")
-        return if (layers.isEmpty()) this
-        else JsonObject(this + ("children" to JsonArray(layers.map(change))))
+        val changed: List<JsonObject> = layers.map(change)
+        // A big design is not copied: most of its layers don't change
+        return if (layers.zip(changed).all { (old, new) -> old === new }) this
+        else JsonObject(this + ("children" to JsonArray(changed)))
     }
 
     private fun JsonObject?.orEmpty(): JsonObject = this ?: JsonObject(emptyMap())

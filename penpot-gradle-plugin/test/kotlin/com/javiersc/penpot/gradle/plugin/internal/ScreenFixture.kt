@@ -116,7 +116,7 @@ internal object ScreenFixture {
         failed: Set<String> = emptySet(),
     ): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson = """{ "screens": [$screens], "components": {}, "images": {} }""",
+                screens = parsed("""{ "screens": [$screens], "components": {}, "images": {} }"""),
                 tokensJson = Tokens,
                 apis = mapOf(*apis),
                 packageName = "com.example.design",

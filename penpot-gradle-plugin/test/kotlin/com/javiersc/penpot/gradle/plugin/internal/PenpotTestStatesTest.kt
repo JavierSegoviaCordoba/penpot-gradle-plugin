@@ -6,7 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 internal class PenpotTestStatesTest {
@@ -21,8 +20,9 @@ internal class PenpotTestStatesTest {
             """
     }
 
-    private val components: String =
-        """
+    private val components: JsonObject =
+        parsed(
+            """
         { "components": {}, "copies": {
           "Inputs / tag": [
             ${main("Inputs / tag", "size" to "lg", "state" to "hover")},
@@ -37,6 +37,7 @@ internal class PenpotTestStatesTest {
           ]
         } }
         """
+        )
 
     @Test
     fun `each variant is a state with its own picture 1`() {
@@ -65,8 +66,7 @@ internal class PenpotTestStatesTest {
     @Test
     fun `the board of a state is as big as its component and has its data 1`() {
         val states: List<PenpotTestState> = PenpotTestStates.of(components, setOf("Inputs / tag"))
-        val screens =
-            Json.parseToJsonElement(PenpotTestStates.screens(components, states)) as JsonObject
+        val screens = PenpotTestStates.screens(components, states)
         val root: JsonObject = screens.objects("screens").first().child("root")!!
         root.double("width").shouldBe(80.0)
         root.double("height").shouldBe(32.0)

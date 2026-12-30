@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -59,11 +58,10 @@ internal fun PenpotComponents.properties(component: JsonObject): Map<String, Str
         property.string("name").orEmpty() to property.string("value").orEmpty()
     }
 
-/** The icons and the images of the JSON, sorted by name. */
-internal fun PenpotComponents.parseDrawings(json: String): PenpotDrawings {
-    val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
+/** The icons and the images of the file of the [components], sorted by name. */
+internal fun PenpotComponents.parseDrawings(components: JsonObject): PenpotDrawings {
     fun drawn(key: String): List<PenpotDrawnComponent> =
-        (root[key] as? JsonObject)
+        (components[key] as? JsonObject)
             .orEmpty()
             .entries
             .sortedBy { it.key }
@@ -88,17 +86,16 @@ internal fun PenpotComponents.withoutHidden(shape: JsonObject): JsonObject {
 }
 
 /**
- * The components of the JSON, sorted by name. The layers hidden in the main of a component are
+ * The components of their [file], sorted by name. The layers hidden in the main of a component are
  * optional in it, see [PenpotShape.isHidden], except in an official Material one. [typography]
  * gives the typography token of a style: see [PenpotStrongWords].
  */
 internal fun PenpotComponents.parse(
-    json: String,
+    file: JsonObject,
     typography: (JsonObject) -> String? = { null },
 ): List<PenpotComponent> {
-    val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
     val components: JsonObject =
-        root["components"]?.asObject("components") ?: JsonObject(emptyMap())
+        file["components"]?.asObject("components") ?: JsonObject(emptyMap())
     return components.entries
         .sortedBy { it.key }
         .map { (name, variants) ->

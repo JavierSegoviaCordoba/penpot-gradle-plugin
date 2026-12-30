@@ -5,13 +5,17 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** All that the screens file has: the [screens], and what they use of the [mains]. */
+/**
+ * All that the screens file has: the [screens], which [values] has sorted, and what they use of the
+ * [mains].
+ */
 internal fun PenpotScreensExtractor.whole(
     screens: List<JsonObject>,
     ignored: List<JsonObject>,
     images: Map<String, JsonElement>,
     mains: Map<String, List<JsonObject>>,
-): String {
+    values: PenpotSortedValues,
+): JsonObject {
     val sorted: List<JsonObject> =
         screens.sortedWith(
             compareBy(
@@ -34,44 +38,44 @@ internal fun PenpotScreensExtractor.whole(
     val used: Set<String> =
         sorted.flatMap { PenpotUnderConstruction.usedComponents(it) }.toSet() +
             if (hasUnfinished) notices else emptySet()
-    return print(
-        JsonObject(
-            buildMap {
-                put("screens", JsonArray(sorted))
-                put(
-                    "components",
-                    JsonObject(
-                        mains
-                            .filterKeys { it in used }
-                            .mapValues { (_, variants) ->
-                                JsonArray(variants.map { outline(it, isRoot = true) })
-                            }
-                    ),
-                )
-                put("images", JsonObject(images))
-                if (notices.isNotEmpty()) {
-                    put(
-                        PenpotUnderConstruction.NoticesKey,
-                        JsonArray(notices.map(::JsonPrimitive)),
-                    )
-                }
-                if (ignored.isNotEmpty()) {
-                    put(
-                        IgnoredKey,
-                        JsonArray(
-                            ignored.sortedWith(
-                                compareBy(
-                                    { it.string("file") },
-                                    { it.string("page") },
-                                    { it.string("board") },
-                                )
-                            )
-                        ),
-                    )
-                }
-            }
+    val whole: Map<String, JsonElement> = buildMap {
+        put("screens", JsonArray(sorted))
+        put(
+            "components",
+            JsonObject(
+                mains
+                    .filterKeys { it in used }
+                    .toSortedMap()
+                    .mapValues { (_, variants) ->
+                        JsonArray(variants.map { values.layer(outline(it, isRoot = true)) })
+                    }
+            ),
         )
-    )
+        put("images", values.value(JsonObject(images)))
+        if (notices.isNotEmpty()) {
+            put(
+                PenpotUnderConstruction.NoticesKey,
+                JsonArray(notices.map(::JsonPrimitive)),
+            )
+        }
+        if (ignored.isNotEmpty()) {
+            put(
+                IgnoredKey,
+                values.value(
+                    JsonArray(
+                        ignored.sortedWith(
+                            compareBy(
+                                { it.string("file") },
+                                { it.string("page") },
+                                { it.string("board") },
+                            )
+                        )
+                    )
+                ),
+            )
+        }
+    }
+    return JsonObject(whole.toSortedMap())
 }
 
 /** A [layer] of a main with what a copy can change of the ones inside it. */
@@ -234,6 +238,3 @@ internal fun PenpotScreensExtractor.objects(data: JsonObject): Map<String, JsonO
             }
         }
         .toMap()
-
-internal fun PenpotScreensExtractor.print(element: JsonElement): String =
-    Printer.encodeToString(JsonElement.serializer(), element.sorted()) + "\n"

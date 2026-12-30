@@ -88,7 +88,7 @@ internal fun PenpotComponentWriter.official(
             }
             val indicator: String = indicators.values.filterNotNull().first()
             readVariants.clear()
-            selectedValues?.let { (property, _) -> readVariants += property }
+            selectedVariant?.let { readVariants += it.property }
             PenpotNavigationBarItemCall(
                 selected = selected.orEmpty(),
                 iconFunction = generator.iconFunction,

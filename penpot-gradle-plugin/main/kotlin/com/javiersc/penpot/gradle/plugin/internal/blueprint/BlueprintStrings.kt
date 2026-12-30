@@ -30,20 +30,21 @@ internal data class BlueprintWords(val forms: Map<String, String>) {
  * Reads the languages and the strings of the [files], where each layer finds the ones of its file.
  */
 internal class BlueprintStringsReader(
-    private val files: List<BlueprintFile>,
+    files: List<BlueprintFile>,
     private val problems: BlueprintProblems,
 ) {
-    private val read: Map<BlueprintFile, BlueprintStrings> = files.associateWith(::strings)
+    /** By the id of the file and not by the file: what the strings say outlives the files. */
+    private val read: Map<String, BlueprintStrings> = files.associate { it.id to strings(it) }
 
     /** The strings of each file. */
     val all: Collection<BlueprintStrings>
         get() = read.values
 
-    fun of(file: BlueprintFile): BlueprintStrings = read.getValue(file)
+    fun of(file: BlueprintFile): BlueprintStrings = read.getValue(file.id)
 
     /** What the string [key] says, in [file] or in another one of the design, as its library. */
     fun find(key: String, file: BlueprintFile): Map<String, BlueprintWords>? =
-        of(file).words[key] ?: files.firstNotNullOfOrNull { of(it).words[key] }
+        of(file).words[key] ?: all.firstNotNullOfOrNull { it.words[key] }
 
     private fun strings(file: BlueprintFile): BlueprintStrings {
         val words: MutableMap<String, Map<String, BlueprintWords>> = sortedMapOf()
