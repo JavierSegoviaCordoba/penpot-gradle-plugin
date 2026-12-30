@@ -109,7 +109,7 @@ internal class PenpotScreenParts(screens: List<JsonObject>) {
             layer.string("layout") == "flex" &&
             SeenKeys.none { (layer.double(it) ?: 0.0) > 0 } &&
             layer.objects("interactions").isEmpty() &&
-            layer.strings("marks").isEmpty() &&
+            layer.facts.isEmpty &&
             layer.objects("children").isNotEmpty() &&
             layer.objects("children").none { "[]" in it.string("name").orEmpty() }
 

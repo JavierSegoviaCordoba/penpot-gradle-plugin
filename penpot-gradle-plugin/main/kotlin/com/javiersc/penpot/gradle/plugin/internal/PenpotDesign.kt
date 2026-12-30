@@ -17,10 +17,9 @@ internal class PenpotDesign(
      */
     screens: String?,
     private val config: PenpotComponentsConfig,
-    val customMarks: Set<String>,
 ) {
 
-    private val calendars = PenpotCalendarSizes(components, customMarks)
+    private val calendars = PenpotCalendarSizes(components)
 
     /** What to say of a value without a token. */
     val hints: PenpotTokenHints = PenpotTokenHints(PenpotTokens.parse(tokens))
@@ -61,7 +60,7 @@ internal class PenpotDesign(
                 (variants as? JsonArray)
                     .orEmpty()
                     .filterIsInstance<JsonObject>()
-                    .filterNot { PenpotMarks(it.string("annotation"), customMarks).isSkipped }
+                    .filterNot { it.facts.isCustom }
                     .associateBy {
                         val properties: JsonObject =
                             it.child("properties") ?: JsonObject(emptyMap())
@@ -83,7 +82,7 @@ internal class PenpotDesign(
         val typographies: Set<String> =
             TypographyRegex.findAll(components).map { it.groupValues[1] }.toSet()
         val sources: List<PenpotComponent> =
-            PenpotComponents.parse(components, customMarks) { style ->
+            PenpotComponents.parse(components) { style ->
                 val same: List<String> = themes.typographiesOf(style)
                 same.filter { it in typographies }.ifEmpty { same }.singleOrNull()
             }
@@ -91,7 +90,7 @@ internal class PenpotDesign(
                 sources = sources,
                 tokens = parsedTokens,
                 config = config,
-                drawings = PenpotComponents.parseDrawings(components, customMarks),
+                drawings = PenpotComponents.parseDrawings(components),
                 screenHiddenLayers = screens?.let(PenpotScreenHiddenLayers::of).orEmpty(),
                 screenWrappedTexts = screens?.let(PenpotTextLines::ofScreens).orEmpty(),
                 screenLimitedTexts = screens?.let(PenpotTextLines::limitedInScreens).orEmpty(),
@@ -121,7 +120,6 @@ internal class PenpotDesign(
                 tokensJson = tokens,
                 apis = components.apis,
                 handWritten = (components.skipped + components.custom.keys).toSet(),
-                customMarks = customMarks,
                 packageName = config.packageName,
                 themeName = config.themeName,
                 referenceScales = referenceScales,
@@ -137,7 +135,7 @@ internal class PenpotDesign(
                         config.themeName.toPascalName(),
                     ),
                 masks =
-                    PenpotComponents.parseDrawings(this.components, customMarks)
+                    PenpotComponents.parseDrawings(this.components)
                         .images
                         .mapNotNull { image -> image.mask?.let { image.name to it } }
                         .toMap(),
@@ -159,13 +157,12 @@ internal class PenpotDesign(
             tokens: String,
             components: String?,
             config: PenpotComponentsConfig,
-            customMarks: Set<String>,
             tokenVisibility: String,
             material3: PenpotMaterial3Config?,
         ): PenpotGeneratedCode {
             val drawings: PenpotGeneratedDrawings? = components?.let {
                 PenpotDrawingGenerator(
-                        drawings = PenpotComponents.parseDrawings(it, customMarks),
+                        drawings = PenpotComponents.parseDrawings(it),
                         config = config,
                     )
                     .generate()
@@ -182,7 +179,7 @@ internal class PenpotDesign(
                             hasImages = drawings?.images.orEmpty().isNotEmpty(),
                             material3Theme =
                                 components?.let {
-                                    config.material3ThemeOf(PenpotComponents.parse(it, customMarks))
+                                    config.material3ThemeOf(PenpotComponents.parse(it))
                                 },
                         ),
                 )

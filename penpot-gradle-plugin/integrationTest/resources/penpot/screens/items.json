@@ -27,9 +27,7 @@
             ],
             "layoutItemHSizing": "auto",
             "layoutItemVSizing": "auto",
-            "marks": [
-              "@spin"
-            ]
+            "facts": [{ "type": "spins" }]
           },
           {
             "name": "menu",
@@ -164,9 +162,7 @@
             ],
             "layoutItemHSizing": "auto",
             "layoutItemVSizing": "auto",
-            "marks": [
-              "@spin"
-            ]
+            "facts": [{ "type": "spins" }]
           },
           {
             "name": "menu",

@@ -3,19 +3,18 @@ package com.javiersc.penpot.gradle.plugin.internal.rules
 import com.javiersc.penpot.gradle.plugin.internal.ListMark
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
-import com.javiersc.penpot.gradle.plugin.internal.said
 
-/** The layer of each `@not-clickable` is a copy of a clickable component. */
+/** Each layer that a component says that isn't clicked is a copy of a clickable component. */
 internal object NotClickableRule : PenpotComponentCheck {
 
     override val id: String = "not-clickable"
 
     override fun check(subject: PenpotComponentSubject): List<PenpotComponentViolation> =
         subject.findings {
-            subject.marks.notClickable.forEach { name ->
-                val mark: String = PenpotMarks.said(PenpotMarks.NotClickable, name)
+            subject.facts.notClicked.forEach { name ->
+                val written: String = PenpotFact.LayerNotClicked(name).said
                 fun layers(shape: PenpotShape, inList: Boolean): List<Pair<PenpotShape, Boolean>> =
                     shape.children.flatMap { child ->
                         val isItem: Boolean = inList || shape.name.trim().endsWith(ListMark)
@@ -34,7 +33,7 @@ internal object NotClickableRule : PenpotComponentCheck {
                         target == null ->
                             "the layer `$name` isn't a copy of a component, so it isn't clicked: remove " +
                                 "it"
-                        subject.componentsByName[target.component]?.marks?.clickable == null ->
+                        subject.componentsByName[target.component]?.facts?.clickable == null ->
                             "the copy `$name` is of `${target.component}`, which isn't clicked: " +
                                 "remove it"
                         found.any { it.second } ->
@@ -44,8 +43,8 @@ internal object NotClickableRule : PenpotComponentCheck {
                     }
                 if (error != null) {
                     violation(
-                        PenpotComponentRule.Annotations,
-                        "the component has `$mark`, and $error",
+                        PenpotComponentRule.Blueprint,
+                        "the component has `$written`, and $error",
                     )
                 }
             }

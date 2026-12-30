@@ -133,15 +133,15 @@ internal fun PenpotVariantWriter.fillsWithPicture(layer: PenpotShape): Boolean {
 /**
  * The size of [component] along one axis is fixed without a token, so it is its caller's (see
  * [extent]), and a copy of it with that size has to say it. One that isn't generated, as it is
- * drawn by hand, decides its own, and so does an official component of Material 3, marked with
- * `@material`, whose size is Material's.
+ * drawn by hand, decides its own, and so does an official component of Material 3, whose size is
+ * Material's.
  */
 internal fun PenpotVariantWriter.leavesSize(component: String, horizontal: Boolean): Boolean =
     generator.componentsByName[component]
-        ?.takeIf { it.marks.material == null }
+        ?.takeIf { it.facts.material == null }
         ?.variants
         .orEmpty()
-        .filterNot { it.marks.isSkipped }
+        .filterNot { it.facts.isCustom }
         .any { (_, root) ->
             val sizing: String = if (horizontal) root.horizontalSizing else root.verticalSizing
             val isFixed: Boolean =

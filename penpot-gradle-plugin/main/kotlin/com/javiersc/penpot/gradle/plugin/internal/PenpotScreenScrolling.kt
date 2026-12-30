@@ -3,9 +3,9 @@ package com.javiersc.penpot.gradle.plugin.internal
 import kotlinx.serialization.json.JsonObject
 
 /**
- * If a [row] hides the text of a button of it marked with `@collapse`, or of a row in it, where its
- * layers don't fit. A row in another one has no width of its own, so the outer one, which has the
- * title that is beside the button, is the one that knows it.
+ * If a [row] hides the text of a button of it, or of a row in it, where its layers don't fit. A row
+ * in another one has no width of its own, so the outer one, which has the title that is beside the
+ * button, is the one that knows it.
  */
 internal fun PenpotScreenWriter.markCollapseRow(row: JsonObject): Boolean {
     if (row in collapseLayers) return false
@@ -29,12 +29,9 @@ internal fun PenpotScreenWriter.markCollapseRow(row: JsonObject): Boolean {
     return true
 }
 
-/** The copy [node] hides its text, by its name or by the annotation of its [component]. */
+/** The copy [node] hides its text, as it or its [component] says. */
 internal fun PenpotScreenWriter.collapses(node: JsonObject, component: String): Boolean =
-    PenpotCollapse.of(component, node.strings("marks")) != null ||
-        node.child("copy")?.string("annotation")?.let {
-            PenpotMarks(it, generator.customMarks).collapse
-        } != null
+    PenpotCollapse.of(component, node.facts) != null || node.child("copy")?.facts?.collapses != null
 
 /**
  * Finds the layer of a [row] of one line that gives way when they don't fit, as the components do,
@@ -89,12 +86,12 @@ internal fun PenpotScreenWriter.ownWidth(): String {
 }
 
 /**
- * If a board scrolls its layers horizontally: a row of one line marked with `@scroll: horizontal`
- * in its name, as `filters @scroll: horizontal`, or one whose layers are wider than it in the
- * design, where Penpot cuts them, as it clips its content. Only a row that fills its parent or has
- * a fixed width scrolls: one that hugs its layers is as wide as them, and in a row that scrolls too
- * it would have no width, so both are violations, as the mark on a column or a board that wraps its
- * layers. The layers of a row that scrolls can't fill its width, which they have no end of.
+ * If a board scrolls its layers horizontally: a row of one line that says it, or one whose layers
+ * are wider than it in the design, where Penpot cuts them, as it clips its content. Only a row that
+ * fills its parent or has a fixed width scrolls: one that hugs its layers is as wide as them, and
+ * in a row that scrolls too it would have no width, so both are violations, as saying it of a
+ * column or a board that wraps its layers. The layers of a row that scrolls can't fill its width,
+ * which they have no end of.
  */
 internal fun PenpotScreenWriter.scrollsHorizontally(
     node: JsonObject,
@@ -102,40 +99,40 @@ internal fun PenpotScreenWriter.scrollsHorizontally(
     wraps: Boolean,
 ): Boolean {
     val name: String = node.string("name").orEmpty()
-    val marks: PenpotMarks = PenpotMarks.ofBoard(node.strings("marks"))
-    marks.errors.forEach { problem(PenpotScreenRule.Marks, "`$name`: $it") }
-    val marked: Boolean = marks.errors.isEmpty() && marks.scroll == PenpotScroll.Horizontal
-    val mark: String = written(PenpotMarks.Scroll, PenpotScroll.Horizontal.value)
-    if (!marked && (vertical || wraps || !cutsItsLayers(node))) return false
+    val errors: List<String> = node.facts.boardErrors()
+    errors.forEach { problem(PenpotScreenRule.Blueprint, "`$name`: $it") }
+    val said: Boolean = errors.isEmpty() && node.facts.scrolls
+    val written: String = PenpotFact.Scrolls.said
+    if (!said && (vertical || wraps || !cutsItsLayers(node))) return false
     val outer: String? = scrollingRow
     when {
         vertical -> {
             problem(
-                PenpotScreenRule.Marks,
-                "`$name` is `$mark`, but it is a column: make it a row, or remove it",
+                PenpotScreenRule.Blueprint,
+                "`$name` is `$written`, but it is a column: make it a row, or remove it",
             )
             return false
         }
         wraps -> {
             problem(
-                PenpotScreenRule.Marks,
-                "`$name` is `$mark`, but it wraps its layers, which never go out of it: make it a row of one line, or remove it",
+                PenpotScreenRule.Blueprint,
+                "`$name` is `$written`, but it wraps its layers, which never go out of it: make it a row of one line, or remove it",
             )
             return false
         }
         node.string("layoutItemHSizing") == "auto" -> {
             problem(
-                PenpotScreenRule.Marks,
-                "`$name` is `$mark`, but its width hugs its layers, so they always fit: make it fill its parent or give it a sizing token",
+                PenpotScreenRule.Blueprint,
+                "`$name` is `$written`, but its width hugs its layers, so they always fit: make it fill its parent or give it a sizing token",
             )
             return false
         }
         // A row that only cuts its layers is as wide as them in one that scrolls
         outer != null -> {
-            if (marked) {
+            if (said) {
                 problem(
-                    PenpotScreenRule.Marks,
-                    "`$name` is `$mark` inside $outer, which scrolls horizontally too and gives it no width: scroll only one of them",
+                    PenpotScreenRule.Blueprint,
+                    "`$name` is `$written` inside $outer, which scrolls horizontally too and gives it no width: scroll only one of them",
                 )
             }
             return false

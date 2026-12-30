@@ -4,14 +4,18 @@ package com.javiersc.penpot.gradle.plugin.internal
 internal object ComponentPicturesFixture {
 
     /** A copy of an image with the raw drop shadow of its drawing, and its own corners. */
-    fun glowing(name: String, shadows: String = Shadows): String {
+    fun glowing(glow: PenpotGlow, shadows: String = Shadows): String {
         val corners: List<String> = listOf("r1", "r2", "r3", "r4")
         val radius: String = corners.joinToString { "\"$it\": 6" }
         val tokens: String = corners.joinToString { "\"$it\": \"space.sm\"" }
         return picture("photo")
-            .replace("\"name\": \"photo\"", "\"name\": \"$name\"")
+            .saying(PenpotFact.Glow(glow))
             .replaceFirst("{", "{ $radius, $shadows, \"appliedTokens\": { $tokens },")
     }
+
+    /** This picture, whose name is `photo`, with what it says. */
+    fun String.saying(vararg facts: PenpotFact): String =
+        replace("\"name\": \"photo\"", "\"name\": \"photo\", ${says(*facts)}")
 
     /** The code without its spaces, nor the commas that the formatter adds. */
     fun String.collapsed(): String = replace(Regex("""\s+"""), "").replace(",)", ")")

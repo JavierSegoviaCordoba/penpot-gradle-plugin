@@ -1,21 +1,21 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 
 /**
- * Writes what Blueprint says of the layers of the design as the marks that the generation reads, so
- * both have the same rules: in the annotation of a main, in the name of a layer, and in the one of
- * the board of a screen. What Blueprint says takes the place of the marks that say the same thing.
+ * Gives what Blueprint says of the layers of the design to what the generation reads of them, as
+ * their [com.javiersc.penpot.gradle.plugin.internal.PenpotFacts]: to a component, to a layer, or to
+ * the board of a screen.
  */
 internal class BlueprintLowering(
     private val reader: BlueprintReader,
     private val edits: BlueprintEdits,
-    private val texts: BlueprintTextMarks,
-    private val clicks: BlueprintClickMarks,
-    private val parts: BlueprintPartMarks,
-    private val rooms: BlueprintRoomMarks,
-    private val focus: BlueprintFocusMarks,
-    private val customMarks: Set<String>,
+    private val texts: BlueprintTextFacts,
+    private val clicks: BlueprintClickFacts,
+    private val parts: BlueprintPartFacts,
+    private val rooms: BlueprintRoomFacts,
+    private val focus: BlueprintFocusFacts,
     private val problems: BlueprintProblems,
 ) {
     private val checks = BlueprintChecks(parts, problems)
@@ -29,7 +29,6 @@ internal class BlueprintLowering(
             parts,
             rooms,
             focus,
-            customMarks,
             problems,
         )
 
@@ -53,7 +52,7 @@ internal class BlueprintLowering(
 
     private fun main(place: BlueprintPlace, seen: BlueprintSeen) {
         val component: String = place.main ?: return
-        val edit: BlueprintEdit = edits.annotation(place.layer.file, component)
+        val edit: BlueprintEdit = edits.component(place.layer.file, component)
         for (key: BlueprintKey in seen.own.keys + seen.inherited.keys) {
             when (val part: BlueprintPart? = seen.all[key]) {
                 null -> Unit
@@ -84,25 +83,25 @@ internal class BlueprintLowering(
 
     /** A text, or a layer that isn't a copy, of a main or of a screen. */
     private fun layer(place: BlueprintPlace, seen: BlueprintSeen) {
-        val edit: BlueprintEdit = edits.name(place.layer)
+        val edit: BlueprintEdit = edits.layer(place.layer)
         for (key: BlueprintKey in seen.own.keys + seen.inherited.keys) {
             if (key !in place.kind.says) continue
             val part: BlueprintPart? = seen.all[key]
-            if (key in seen.own) edit.replace(BlueprintPartMarks.keys(key, part, customMarks))
+            if (key in seen.own) edit.replace(key)
             when (part) {
                 null -> Unit
-                is BlueprintText -> texts.of(place)?.let(edit::add)
-                is BlueprintRoom -> edit.add(rooms.of(part, place, place.layer.plainName))
+                is BlueprintText -> texts.of(place)?.let { edit.add(PenpotFact.Text(it)) }
+                is BlueprintRoom -> edit.add(rooms.of(part, place, place.layer.name))
                 is BlueprintClick -> edit.add(clickOf(part, place))
                 is BlueprintList -> edit.isList = true
-                is BlueprintKeyboard -> keyboard(part, place, place.layer.plainName)
+                is BlueprintKeyboard -> keyboard(part, place, place.layer.name)
                 else -> edit.add(parts.of(part, place))
             }
         }
     }
 
-    private fun clickOf(click: BlueprintClick, place: BlueprintPlace): List<BlueprintMark> {
-        val destination: List<BlueprintMark> = clicks.destination(click, place)
+    private fun clickOf(click: BlueprintClick, place: BlueprintPlace): List<PenpotFact> {
+        val destination: List<PenpotFact> = clicks.destination(click, place)
         // Only a layer of a component has a click before it has a destination
         if (place.kind == BlueprintPlace.Kind.Layer) {
             return listOf(clicks.clickable(click.role)) + destination

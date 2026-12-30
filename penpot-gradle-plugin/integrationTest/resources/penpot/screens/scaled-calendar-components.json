@@ -42,7 +42,8 @@
           "layoutAlignItems": "center",
           "layoutJustifyContent": "center"
         },
-        "annotation": "@scaled: size = compact"
+        "annotation": "",
+        "facts": [{ "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }]
       },
       {
         "properties": {
@@ -85,7 +86,8 @@
           "layoutAlignItems": "center",
           "layoutJustifyContent": "center"
         },
-        "annotation": "@scaled: size = compact"
+        "annotation": "",
+        "facts": [{ "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }]
       },
       {
         "properties": {
@@ -128,7 +130,8 @@
           "layoutAlignItems": "center",
           "layoutJustifyContent": "center"
         },
-        "annotation": "@scaled: size = compact"
+        "annotation": "",
+        "facts": [{ "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }]
       },
       {
         "properties": {
@@ -171,12 +174,17 @@
           "layoutAlignItems": "center",
           "layoutJustifyContent": "center"
         },
-        "annotation": "@scaled: size = compact"
+        "annotation": "",
+        "facts": [{ "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }]
       }
     ],
     "Calendar / month": [
       {
-        "annotation": "@calendar: month\n@scaled: size = compact",
+        "annotation": "",
+        "facts": [
+          { "type": "calendar", "view": "Month" },
+          { "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }
+        ],
         "properties": {
           "size": "default"
         },
@@ -901,7 +909,11 @@
         }
       },
       {
-        "annotation": "@calendar: month\n@scaled: size = compact",
+        "annotation": "",
+        "facts": [
+          { "type": "calendar", "view": "Month" },
+          { "type": "scaled", "variant": {"property": "size", "drawn": "compact"} }
+        ],
         "properties": {
           "size": "compact"
         },

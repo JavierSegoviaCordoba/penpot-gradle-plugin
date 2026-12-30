@@ -19,10 +19,10 @@ import kotlinx.serialization.json.JsonObject
  * the window, wide from the token `breakpoint.wide`. The size of a board is only the one of its
  * preview: the screen fills the window, and it scrolls if the height of its board hugs its layers.
  *
- * The copies of the components are calls to their generated composables, and the layers that the
- * component marks with `@status-bar` or `@navigation-bar` are the insets of the system bars. Every
- * spacing and size comes from a token or a property of the layout: a board that doesn't say it is a
- * violation, and its screen is not generated with that width.
+ * The copies of the components are calls to their generated composables, and the copies of the bars
+ * of the system are the insets of the system bars. Every spacing and size comes from a token or a
+ * property of the layout: a board that doesn't say it is a violation, and its screen is not
+ * generated with that width.
  */
 internal class PenpotScreensGenerator(
     screensJson: String,
@@ -33,12 +33,10 @@ internal class PenpotScreensGenerator(
     /** The scales of the references of the boards by width, which their samples are drawn at. */
     internal val referenceScales: Map<String, Double> = PenpotScreenReferences.DefaultScales,
     /**
-     * The components written by hand, skipped or with a mark of the project, whose copies are
-     * parameters of the screens, as `routeMap: @Composable () -> Unit`.
+     * The components written by hand, whose copies are parameters of the screens, as
+     * `routeMap: @Composable () -> Unit`.
      */
     internal val handWritten: Set<String> = emptySet(),
-    /** The marks that the build declares, which a copy can have in its name too. */
-    internal val customMarks: Set<String> = emptySet(),
     /** The resources that the fixed texts are taken from, null if they are parameters. */
     stringResources: PenpotResources? = null,
     /** The key of the string that says the words of an example, null if it isn't translated. */
@@ -46,13 +44,11 @@ internal class PenpotScreensGenerator(
     /** The components that aren't generated for their own violations, which their copies follow. */
     internal val failed: Set<String> = emptySet(),
     /**
-     * The boards marked with `@under-construction` are read whole, as the finished ones, to check
-     * them: without it they are the ones of [PenpotUnderConstruction.reduced].
+     * The boards under construction are read whole, as the finished ones, to check them: without it
+     * they are the ones of [PenpotUnderConstruction.reduced].
      */
     internal val readsUnfinished: Boolean = false,
-    /**
-     * A component has a picture with `@glow`, and so the file of [PenpotPictureGlow.designFile].
-     */
+    /** A component has a picture that glows, and so the file of [PenpotPictureGlow.designFile]. */
     internal val componentsGlow: Boolean = false,
     /** A component has a text, and so the file of [PenpotBaseText]. */
     internal val componentsText: Boolean = false,
@@ -61,8 +57,8 @@ internal class PenpotScreensGenerator(
     /** The fonts of the project, which say where the letters rest. */
     internal val fonts: PenpotFonts = PenpotFonts(),
     /**
-     * A click marked `@missing` is only reported, and not a fault: the screens that the design
-     * still has to draw are listed in the report.
+     * A click whose screen isn't drawn yet is only reported, and not a fault: the screens that the
+     * design still has to draw are listed in the report.
      */
     internal val allowsMissing: Boolean = false,
     /** The screens tell the inspector of the design where they are. */
@@ -108,7 +104,7 @@ internal class PenpotScreensGenerator(
         else
             designedMains.mapValues { (_, variants) ->
                 // What they say is checked in the copies of the screens
-                variants.map { stringRules.marked(it, problem = {}) }
+                variants.map { stringRules.ruled(it, problem = {}) }
             }
 
     /** The photos of the screens, by Penpot media id, with their name and their bytes in Base64. */
@@ -283,7 +279,7 @@ internal class PenpotScreensGenerator(
                 if (readsUnfinished) variants.forEach(::check)
                 continue
             }
-            violations += PenpotRules.screenMarks.check(boardsSubject)
+            violations += PenpotRules.screenFacts.check(boardsSubject)
             val unfinished: Set<String> =
                 if (readsUnfinished) emptySet()
                 else
@@ -304,8 +300,7 @@ internal class PenpotScreensGenerator(
                 )
             val (drawable: List<JsonObject>, broken: List<JsonObject>) =
                 variants.partition { variant ->
-                    variant.string("width") !in duplicated &&
-                        PenpotMarks.ofScreen(variant.strings("marks")).errors.isEmpty()
+                    variant.string("width") !in duplicated && variant.facts.screenErrors().isEmpty()
                 }
             if (readsUnfinished) broken.forEach(::check)
             val drawn: List<Pair<String, String>> =
@@ -349,7 +344,7 @@ internal class PenpotScreensGenerator(
                     underConstruction += board
                     if (variant.flag(PenpotUnderConstruction.OmitsBackKey) == true) {
                         warnings +=
-                            "$board: it is under construction, and only what it omits goes back: say `${PenpotMarks.said(PenpotMarks.Navigation)}` in the layer that does"
+                            "$board: it is under construction, and only what it omits goes back: say `navigation` in the layer that does"
                     }
                 }
             built += screen to drawn.map { it.first }

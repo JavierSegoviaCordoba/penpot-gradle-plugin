@@ -14,10 +14,10 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.hasTok
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isContainer
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isFixed
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isKept
+import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isNavigationBar
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isPinned
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.isRow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.kept
-import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction.marks
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -146,7 +146,7 @@ internal class PenpotUnderConstructionBoard(
         }
         if (board === place && replaced == null && !isWholeMenu) {
             val isAfter: (JsonObject) -> Boolean = { layer ->
-                isPinned(layer) || PenpotScreenReferences.NavigationBarMark in marks(layer)
+                isPinned(layer) || isNavigationBar(layer)
             }
             out.add(out.indexOfLast { !isAfter(it) } + 1, content(board, destinations))
         }

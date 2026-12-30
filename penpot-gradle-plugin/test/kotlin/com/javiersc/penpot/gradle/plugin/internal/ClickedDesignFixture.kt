@@ -18,8 +18,9 @@ internal object ClickedDesignFixture {
         val link: String? = null,
         /** The name of the label in the copy, null for the one of its main. */
         val label: String? = null,
-        val isRenamed: Boolean = false,
         val isLabelHidden: Boolean = false,
+        val says: PenpotFacts = PenpotFacts.None,
+        val labelSays: PenpotFacts = PenpotFacts.None,
     )
 
     class Board(
@@ -27,8 +28,9 @@ internal object ClickedDesignFixture {
         vararg val buttons: Button,
         /** The name of a layer over the first button. */
         val hotspot: String? = null,
-        /** The name of the board with the buttons. */
-        val row: String = "row",
+        val says: PenpotFacts = PenpotFacts.None,
+        val hotspotSays: PenpotFacts = PenpotFacts.None,
+        val rowSays: PenpotFacts = PenpotFacts.None,
     )
 
     class Design(
@@ -50,7 +52,6 @@ internal object ClickedDesignFixture {
                 components = PenpotComponents.extract(library),
                 screens = screens,
                 config = Config,
-                customMarks = emptySet(),
             )
 
         fun generated(): PenpotGeneratedScreens =
@@ -95,24 +96,32 @@ internal object ClickedDesignFixture {
     ): Design = Design(files.toList(), library, allowMissing)
 
     /**
-     * `Orders` with the [buttons], which opens `Payments` in another one; the `Orders` board has
-     * [entry] after its width, as it is opened from outside.
+     * `Orders` with the [buttons], which opens `Payments` in another one; the `Orders` board [says]
+     * that it is opened from outside.
      */
     fun orders(
         vararg buttons: Button,
-        entry: String = " @entry",
+        says: PenpotFacts = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
         allowMissing: Boolean = false,
     ): Design =
         design(
             file(
                 "Orders",
-                Board("Orders [wide]$entry", *buttons),
-                Board("Orders [narrow]$entry", *buttons),
+                Board("Orders [wide]", *buttons, says = says),
+                Board("Orders [narrow]", *buttons, says = says),
             ),
             file(
                 "Payments",
-                Board("Payments [wide] @entry", Button("done @action")),
-                Board("Payments [narrow] @entry", Button("done @action")),
+                Board(
+                    "Payments [wide]",
+                    Button("done", says = PenpotFacts(PenpotDestination.Action())),
+                    says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                ),
+                Board(
+                    "Payments [narrow]",
+                    Button("done", says = PenpotFacts(PenpotDestination.Action())),
+                    says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                ),
             ),
             allowMissing = allowMissing,
         )
@@ -120,15 +129,23 @@ internal object ClickedDesignFixture {
     /** `Home`, with the [buttons], and `Card`, in another file. */
     fun home(
         vararg buttons: Button,
-        hotspot: String? = null,
-        row: String = "row",
+        hotspot: PenpotFacts? = null,
+        row: PenpotFacts = PenpotFacts.None,
         library: String = library(),
-    ): Design =
-        design(
+    ): Design {
+        fun home(name: String) =
+            Board(
+                name,
+                *buttons,
+                hotspot = hotspot?.let { "hotspot-pay" },
+                hotspotSays = hotspot ?: PenpotFacts.None,
+                rowSays = row,
+            )
+        return design(
             file(
                 "Home",
-                Board("Home [wide]", *buttons, hotspot = hotspot, row = row),
-                Board("Home [narrow]", *buttons, hotspot = hotspot, row = row),
+                home("Home [wide]"),
+                home("Home [narrow]"),
             ),
             file(
                 "Payments",
@@ -137,10 +154,11 @@ internal object ClickedDesignFixture {
             ),
             library = library,
         )
+    }
 
     fun library(
-        annotation: String = "@clickable: button",
-        label: String = "label",
+        says: PenpotFacts = PenpotFacts(PenpotFact.Click()),
+        labelSays: PenpotFacts = PenpotFacts.None,
     ): String =
         """
         {
@@ -148,7 +166,7 @@ internal object ClickedDesignFixture {
           "data": {
             "components": {
               "c-button": {
-                "name": "button", "path": "Actions", "annotation": "$annotation",
+                "name": "button", "path": "Actions", ${says(says)},
                 "mainInstanceId": "m-button", "mainInstancePage": "p"
               }
             },
@@ -158,7 +176,7 @@ internal object ClickedDesignFixture {
                 "id": "m-button", "name": "button", "componentId": "c-button", "mainInstance": true,
                 $Hugs, "shapes": ["m-label"]
               },
-              "m-label": { "id": "m-label", "name": "$label", $Label }
+              "m-label": { "id": "m-label", "name": "label", ${says(labelSays)}, $Label }
             } } }
           }
         }
@@ -185,21 +203,21 @@ internal object ClickedDesignFixture {
             listOf(
                 """
                 "$id": {
-                  "id": "$id", "name": "${board.name}", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
+                  "id": "$id", "name": "${board.name}", ${says(board.says)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                   "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "x": 0, "y": 0, "width": 390, "height": 844,
                   "shapes": [${(listOf("$id-row") + hotspots).joinToString { "\"$it\"" }}]
                 }
                 """,
                 """
                 "$id-row": {
-                  "id": "$id-row", "name": "${board.row}", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
+                  "id": "$id-row", "name": "row", ${says(board.rowSays)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                   "layoutItemHSizing": "auto", "layoutItemVSizing": "auto", "x": 0, "y": 0, "width": 80, "height": 80,
                   "shapes": [${copies.joinToString { "\"$it\"" }}]
                 }
                 """,
                 """
                 "$id-hotspot": {
-                  "id": "$id-hotspot", "name": "${board.hotspot}", "type": "rect", "layoutItemAbsolute": true,
+                  "id": "$id-hotspot", "name": "${board.hotspot}", ${says(board.hotspotSays)}, "type": "rect", "layoutItemAbsolute": true,
                   "x": 0, "y": 0, "width": 10, "height": 10
                 }
                 """,
@@ -209,19 +227,17 @@ internal object ClickedDesignFixture {
                         if (button.link == null) ""
                         else
                             """"interactions": [{ "eventType": "click", "actionType": "navigate", "destination": "${id(button.link)}" }],"""
-                    val touched: String =
-                        if (button.isRenamed) """"touched": ["name-group"],""" else ""
                     val hidden: String = if (button.isLabelHidden) """"hidden": true,""" else ""
                     listOf(
                         """
                         "$copy": {
-                          "id": "$copy", "name": "${button.name}", "componentId": "c-button",
+                          "id": "$copy", "name": "${button.name}", ${says(button.says)}, "componentId": "c-button",
                           "shapeRef": "m-button", $link $Hugs, "shapes": ["$copy-label"]
                         }
                         """,
                         """
                         "$copy-label": {
-                          "id": "$copy-label", "name": "${button.label ?: "label"}", "shapeRef": "m-label", $touched $hidden $Label
+                          "id": "$copy-label", "name": "${button.label ?: "label"}", "shapeRef": "m-label", ${says(button.labelSays)}, $hidden $Label
                         }
                         """,
                     )

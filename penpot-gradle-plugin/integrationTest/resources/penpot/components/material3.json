@@ -2,7 +2,8 @@
   "components": {
     "Navigation / bar": [
       {
-        "annotation": "@material: NavigationBar",
+        "annotation": "",
+        "facts": [{ "type": "official", "component": "NavigationBar" }],
         "properties": {},
         "root": {
           "name": "bar",
@@ -36,7 +37,11 @@
     ],
     "Navigation / tab": [
       {
-        "annotation": "@clickable: tab\n@material: NavigationBarItem",
+        "annotation": "",
+        "facts": [
+          { "type": "click", "role": "Tab" },
+          { "type": "official", "component": "NavigationBarItem" }
+        ],
         "properties": { "state": "active" },
         "root": {
           "name": "tab",
@@ -75,7 +80,11 @@
         }
       },
       {
-        "annotation": "@clickable: tab\n@material: NavigationBarItem",
+        "annotation": "",
+        "facts": [
+          { "type": "click", "role": "Tab" },
+          { "type": "official", "component": "NavigationBarItem" }
+        ],
         "properties": { "state": "inactive" },
         "root": {
           "name": "tab",

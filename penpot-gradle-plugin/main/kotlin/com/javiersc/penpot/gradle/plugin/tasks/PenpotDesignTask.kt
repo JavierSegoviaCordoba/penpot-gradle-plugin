@@ -11,12 +11,10 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawingGroups
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFonts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Config
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Dark
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeSelection
-import com.javiersc.penpot.gradle.plugin.internal.customMarks
 import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import org.gradle.api.GradleException
 import org.gradle.api.Task
@@ -35,7 +33,7 @@ import org.gradle.api.tasks.PathSensitivity
 
 /**
  * A task that reads the design that `penpotDownload` leaves with the rules of the build: which
- * files, components and screens it has, their marks and their themes.
+ * files, components and screens it has, what they say and their themes.
  */
 public interface PenpotDesignTask : Task {
 
@@ -69,9 +67,6 @@ public interface PenpotDesignTask : Task {
     /** The Penpot names or groups of the components not to generate nor report. */
     @get:Input public val excludes: ListProperty<String>
 
-    /** The marks that the project declares, as `heatmap` for `@heatmap`. */
-    @get:Input public val customMarks: ListProperty<String>
-
     /** If the components are stories of Storybook: its plugin is applied and it isn't off. */
     @get:Input public val storybook: Property<Boolean>
 
@@ -91,8 +86,8 @@ public interface PenpotDesignTask : Task {
     @get:Input public val material3IsWithoutDark: Property<Boolean>
 
     /**
-     * The Penpot theme group of the theme where the components with the mark `@material` are the
-     * official ones, as `Style`; without it, no theme has them.
+     * The Penpot theme group of the theme where the native components are the official ones, as
+     * `Style`; without it, no theme has them.
      */
     @get:Input @get:Optional public val material3ThemeGroup: Property<String>
 
@@ -120,7 +115,6 @@ internal fun PenpotDesignTask.source(): PenpotDesignSource? =
                 screens = screenFiles.get(),
                 drawings = PenpotDrawingGroups(iconsGroup.get(), imagesGroup.get()),
             ),
-        customMarks = PenpotMarks.customMarks(customMarks.get()),
     )
 
 internal fun PenpotDesignTask.themeSelection(): PenpotThemeSelection? {
@@ -158,7 +152,6 @@ internal fun PenpotDesignTask.design(
         components = components,
         screens = screens,
         config = config().copy(resources = resources, inspector = isInspected),
-        customMarks = PenpotMarks.customMarks(customMarks.get()),
     )
 
 private fun PenpotDesignTask.material3Dark(): PenpotMaterial3Dark {
@@ -183,7 +176,6 @@ internal fun PenpotDesignTask.theme(
         tokens = source.tokens,
         components = source.components,
         config = config(),
-        customMarks = PenpotMarks.customMarks(customMarks.get()),
         tokenVisibility = tokenVisibility,
         material3 =
             PenpotMaterial3Config(

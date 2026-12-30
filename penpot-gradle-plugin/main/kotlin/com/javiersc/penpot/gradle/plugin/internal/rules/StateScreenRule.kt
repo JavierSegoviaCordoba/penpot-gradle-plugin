@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenLinks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
@@ -8,7 +7,6 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotStates
 import com.javiersc.penpot.gradle.plugin.internal.child
 import com.javiersc.penpot.gradle.plugin.internal.flag
 import com.javiersc.penpot.gradle.plugin.internal.objects
-import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
@@ -19,7 +17,7 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
 
     override fun check(subject: PenpotNavigationGraph): List<PenpotScreenViolation> =
         subject.states.entries.flatMap { (key, state) ->
-            if (state.screen.isEmpty() || state.screen !in subject.boards) {
+            if (state.screen !in subject.boards) {
                 listOf(withoutScreen(subject.name(key), state))
             } else {
                 lostClicks(
@@ -34,16 +32,8 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
         PenpotScreenViolation(
             board,
             PenpotScreenRule.Navigation,
-            if (state.screen.isEmpty()) {
-                "it is a state and its name has no screen: " +
-                    "write it as `<screen> · ${state.name}`, or say " +
-                    "`${PenpotMarks.said(PenpotMarks.State, "<screen>")}`"
-            } else {
-                "it is a state of the screen `${state.screenName}`, which no file of " +
-                    "the design has: rename its board after the name of its screen, " +
-                    "or say the one that it is a state of, as " +
-                    "`${PenpotMarks.said(PenpotMarks.State, "<screen>")}`"
-            },
+            "it is a state of the screen `${state.screenName}`, which no file of the design has: " +
+                "say in `screen` the name of the one that it is a state of",
         )
 
     /**
@@ -103,10 +93,10 @@ internal object StateScreenRule : PenpotRule<PenpotNavigationGraph, PenpotScreen
     private fun clicks(layer: JsonObject): List<JsonObject> =
         layer.objects("interactions").filter { it.string("event") == null }
 
-    /** What the clicks of a layer do, as "has `@action: pays`" or "links to `Orders`". */
+    /** What the clicks of a layer do, as "has `click.action: pays`" or "links to `Orders`". */
     private fun describe(layer: JsonObject): String =
         clicks(layer).joinToString(" and ") { click ->
-            click.string(PenpotScreenLinks.MarkKey)?.let { "has `${PenpotMarks.said(it)}`" }
+            PenpotScreenLinks.destination(click)?.let { "has `${it.said}`" }
                 ?: when (click.string("action")) {
                     "back",
                     "close-overlay" -> "goes back"

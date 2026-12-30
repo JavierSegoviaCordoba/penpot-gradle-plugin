@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * A board of a screen of the design, as the reference image of its generated screen: its size, and
- * the heights of the system bars that it draws, the copies marked with `@status-bar` at its top and
- * `@navigation-bar` at its bottom, which the generated screen leaves to the system. Both images
- * have those bars painted with [PenpotScreenReferences.MaskColor], so only the screen is compared.
+ * the heights of the system bars that it draws, the status bar at its top and the navigation bar at
+ * its bottom, which the generated screen leaves to the system. Both images have those bars painted
+ * with [PenpotScreenReferences.MaskColor], so only the screen is compared.
  */
 internal data class PenpotScreenBoard(
     val screen: String,
@@ -50,20 +50,6 @@ internal data class PenpotScreenBoard(
  */
 internal object PenpotScreenReferences {
 
-    const val StatusBarMark: String = "status-bar"
-
-    const val NavigationBarMark: String = "navigation-bar"
-
-    /**
-     * The mark of a spacer as high as the bars pinned over the start or the end of the content of a
-     * screen, which the board draws so the content isn't under them, and the screen takes from the
-     * height of the bars.
-     */
-    const val BarInsetMark: String = "bar-inset"
-
-    /** The marks of what the app leaves free for a bar. */
-    val BarMarks: Set<String> = setOf(StatusBarMark, NavigationBarMark, BarInsetMark)
-
     /** The opaque magenta that covers the system bars in both images. */
     const val MaskColor: Int = 0xFFFF00FF.toInt()
 
@@ -88,34 +74,27 @@ internal object PenpotScreenReferences {
                 width = screen.string("width").orEmpty(),
                 boardWidth = root.double("width") ?: 0.0,
                 boardHeight = root.double("height") ?: 0.0,
-                statusBar = barHeight(root, StatusBarMark),
-                navigationBar = barHeight(root, NavigationBarMark),
+                statusBar = barHeight(root, PenpotSystemBar.Status),
+                navigationBar = barHeight(root, PenpotSystemBar.Navigation),
                 focusedField = focusedField(root),
                 drawsCursor = fields(root).firstOrNull(::isFocused)?.let(::hasActiveCell) == true,
                 glow = PenpotPictureGlow.designColors(root).singleOrNull(),
             )
         }
 
-    /**
-     * The keys of the marks of a copy of a screen, as `status-bar` for `@status-bar`: the ones of
-     * the annotation of its main and the ones in its name. Empty for a layer that isn't a copy.
-     */
-    fun marks(layer: JsonObject): Set<String> {
-        val copy: JsonObject = layer.child("copy") ?: return emptySet()
-        return PenpotMarks.keysOf(
-            copy.string("annotation").orEmpty().lines() + layer.strings("marks")
-        )
-    }
+    /** What the copy [layer] of a screen is, over what its component is. Nothing for the others. */
+    fun facts(layer: JsonObject): PenpotFacts =
+        layer.child("copy")?.let { layer.facts.over(it.facts) } ?: PenpotFacts.None
 
     /** Which of the visible fields of the board [root], from 0, is drawn with the focus. */
     fun focusedField(root: JsonObject): Int? =
         fields(root).indexOfFirst(::isFocused).takeIf { it >= 0 }
 
-    /** The visible copies of a component marked with `@text-field`, the outermost ones. */
+    /** The visible copies of a component that is a field, the outermost ones. */
     private fun fields(layer: JsonObject): List<JsonObject> =
         when {
             layer.flag("hidden") == true -> emptyList()
-            PenpotMarks.TextField in marks(layer) -> listOf(layer)
+            facts(layer).textField != null -> listOf(layer)
             else -> layer.objects("children").flatMap(::fields)
         }
 
@@ -124,11 +103,7 @@ internal object PenpotScreenReferences {
         if (layer.flag("hidden") == true) return false
         val copy: JsonObject? = layer.child("copy")
         val properties: JsonObject? = copy?.child("properties")
-        val focused: PenpotStateVariant? =
-            copy
-                ?.string("annotation")
-                ?.takeIf { PenpotMarks.mark(PenpotMarks.Focused) in it }
-                ?.let { PenpotMarks(it).focusedVariant }
+        val focused: PenpotStateVariant? = copy?.facts?.focused?.variant
         return properties?.keys.orEmpty().any { property ->
             val value: String? = properties?.string(property)?.trim()
             if (focused == null) value?.lowercase() in FocusedValues
@@ -147,13 +122,13 @@ internal object PenpotScreenReferences {
     private const val ActiveCell: String = "active"
 
     /** The variant of a field with the focus, and the one of the cell of a code that is next. */
-    private val FocusedValues: Set<String> = setOf(PenpotDrawnStates.Focused, ActiveCell)
+    private val FocusedValues: Set<String> = setOf("focused", ActiveCell)
 
-    /** The height of the first copy of [layer] that is marked with [mark], 0 if none is. */
-    private fun barHeight(layer: JsonObject, mark: String): Int {
-        if (mark in marks(layer)) return (layer.double("height") ?: 0.0).roundToInt()
+    /** The height of the first copy of [layer] that is the [bar] of the system, 0 if none is. */
+    private fun barHeight(layer: JsonObject, bar: PenpotSystemBar): Int {
+        if (facts(layer).systemBar == bar) return (layer.double("height") ?: 0.0).roundToInt()
         return layer.objects("children").firstNotNullOfOrNull { child ->
-            barHeight(child, mark).takeIf { it > 0 }
+            barHeight(child, bar).takeIf { it > 0 }
         } ?: 0
     }
 }

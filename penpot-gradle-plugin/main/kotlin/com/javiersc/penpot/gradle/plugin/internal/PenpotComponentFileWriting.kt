@@ -46,7 +46,7 @@ internal fun PenpotComponentWriter.api(
     return PenpotComponentApi(
         penpotName = component.name,
         function = functionName,
-        marks = component.marks,
+        facts = component.facts,
         lines =
             component.variants.associate { variant ->
                 variant.properties to
@@ -65,7 +65,7 @@ internal fun PenpotComponentWriter.api(
         unclicked =
             if (generator.isClicked(component))
                 component.variants
-                    .filter { it.marks.clickable == null }
+                    .filter { it.facts.clickable == null }
                     .map { it.properties }
                     .toSet()
             else emptySet(),
@@ -209,7 +209,7 @@ internal fun PenpotComponentWriter.file(
             appendLine(" *")
             appendLine(
                 " * In the `${theme.theme}` theme of `${theme.group}` it is the " +
-                    "`${marks.material?.officialName}` of Material 3, and the design in the " +
+                    "`${facts.material?.officialName}` of Material 3, and the design in the " +
                     "others."
             )
         }
@@ -267,7 +267,7 @@ internal fun PenpotComponentWriter.file(
                 appendLine("}")
             }
             implementation(
-                doc = "[$functionName] as the official `${marks.material?.officialName}`.",
+                doc = "[$functionName] as the official `${facts.material?.officialName}`.",
                 name = officialName,
                 params = officialParams,
                 body = official.body,

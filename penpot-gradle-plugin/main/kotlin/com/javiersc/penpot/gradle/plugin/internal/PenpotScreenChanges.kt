@@ -33,7 +33,7 @@ internal inline fun <T> PenpotScreenWriter.inLayer(name: String, draw: () -> T):
  * as it is of the place that it lacks.
  */
 internal fun PenpotScreenWriter.checkUnplaced(layer: JsonObject) {
-    if (layer.child("copy") != null && BarInsetMark in marks(layer)) return
+    if (layer.child("copy") != null && factsOf(layer).systemBar == PenpotSystemBar.Pinned) return
     val fill = JsonPrimitive("fill")
     val placed: Map<String, JsonElement> =
         layer.filterKeys { it !in generator.PlaceKeys } +
@@ -344,12 +344,12 @@ internal fun PenpotScreenWriter.shown(copy: JsonObject, component: String) {
 
 /**
  * Reports the texts that a [copy] of [component] draws on more lines than the most that the
- * component, or the copy, says with `@lines`: the code cuts them with an ellipsis.
+ * component, or the copy, says with its `room`: the code cuts them with an ellipsis.
  */
 internal fun PenpotScreenWriter.cut(copy: JsonObject, component: String) {
-    fun List<PenpotLines>.of(layer: String): Int? =
+    fun List<PenpotFact.Lines>.of(layer: String): Int? =
         (firstOrNull { it.layer == layer } ?: firstOrNull { it.layer == null })?.count
-    val ofCopy: List<PenpotLines> = PenpotMarks.ofCopy(copy.strings("marks")).maxLines
+    val ofCopy: List<PenpotFact.Lines> = copy.facts.lines
     val api: PenpotComponentApi = generator.apis[component] ?: return
     val properties: JsonObject = copy.child("copy")?.child("properties").orEmptyObject()
     val ofVariant: Map<String, Int> =
@@ -363,16 +363,16 @@ internal fun PenpotScreenWriter.cut(copy: JsonObject, component: String) {
             val lines: Int = child.double(PenpotTextLines.Key)?.toInt() ?: continue
             val most: Int =
                 ofCopy.of(name)
-                    ?: PenpotMarks.ofText(child.strings("marks")).maxLines.of(name)
+                    ?: child.facts.lines.of(name)
                     ?: ofVariant[name]
-                    ?: api.marks.maxLines.of(name)
+                    ?: api.facts.lines.of(name)
                     ?: continue
             if (lines <= most) continue
             generator.mismatches +=
                 PenpotScreenViolation(
                     label,
                     PenpotScreenRule.Overrides,
-                    "`${(layerNames + names).joinToString(" › ")}` is drawn on $lines lines, and it has $most at most in `$component`, so the code cuts it: write less, or give more lines to that text of the copy, as `${PenpotMarks.said(PenpotMarks.Lines, "$lines")}`",
+                    "`${(layerNames + names).joinToString(" › ")}` is drawn on $lines lines, and it has $most at most in `$component`, so the code cuts it: write less, or give more lines to that text of the copy, as `${PenpotFact.Lines(lines).said}`",
                     layerNames + names,
                 )
         }

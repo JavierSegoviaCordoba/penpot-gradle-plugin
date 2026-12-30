@@ -101,12 +101,12 @@ internal object PenpotComponents {
         )
 
     /**
-     * Keeps from a Penpot file, as `get-file` answers it in JSON, the UI components, their
-     * annotations and the shapes of their main instances, with only the properties the generator
-     * reads, and the drawings of the icons and the images, the components in the groups
-     * [iconsGroup] and [imagesGroup]. Prototype hotspots (`hotspot · …`) are dropped, the layers
-     * hidden in a main are kept with `hidden`, as they are optional in their component, and the
-     * texts are not kept, only their styles.
+     * Keeps from a Penpot file, as `get-file` answers it in JSON, the UI components, what they say
+     * and the shapes of their main instances, with only the properties the generator reads, and the
+     * drawings of the icons and the images, the components in the groups [iconsGroup] and
+     * [imagesGroup]. Prototype hotspots (`hotspot · …`) are dropped, the layers hidden in a main
+     * are kept with `hidden`, as they are optional in their component, and the texts are not kept,
+     * only their styles.
      */
     fun extract(
         fileJson: String,
@@ -184,28 +184,24 @@ internal object PenpotComponents {
                         extractor.shape(objects, root, parent = null) ?: return@mapNotNull null
                     val properties: Map<String, JsonElement> =
                         properties(component).mapValues { JsonPrimitive(it.value) }
-                    val annotation: String? = annotation(component)
                     fullName(component) to
                         JsonObject(
                             buildMap {
                                 put("properties", JsonObject(properties))
                                 put("root", shape)
-                                annotation?.let { put("annotation", JsonPrimitive(it)) }
-                                val marks = PenpotMarks(annotation)
+                                val facts: PenpotFacts = component.facts
+                                facts.json()?.let { put(PenpotFacts.Key, it) }
                                 PenpotRawValues.of(
                                         root = root,
-                                        glows = marks.glow != null || marks.shadowFromImage,
+                                        glows = facts.glow != null || facts.hasShadowOfPicture,
                                         objects = objects,
                                         mains = allObjects,
                                         isIcon = { kinds[it] == PenpotComponentKind.Icon },
                                         isImage = { kinds[it] == PenpotComponentKind.Image },
-                                        scrolls = { id ->
-                                            PenpotMarks(components[id]?.let(::annotation)).scroll !=
-                                                null
-                                        },
+                                        scrolls = { components[it]?.facts?.scrolls == true },
                                     )
                                     ?.let { put(PenpotRawValues.Key, it) }
-                                if (PenpotMarks(annotation).textField == PenpotTextField.Code) {
+                                if (facts.textField == PenpotTextField.Code) {
                                     extractor.cellTexts(objects, root)?.let { put("cellTexts", it) }
                                 }
                             }

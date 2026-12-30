@@ -4,9 +4,9 @@ import com.javiersc.penpot.gradle.plugin.internal.FieldPlaceholder
 import com.javiersc.penpot.gradle.plugin.internal.FieldValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 
-/** The text of each `@lines` is one of the component. */
+/** Each text with its lines is one of the component. */
 internal object LinesRule : PenpotComponentCheck {
 
     override val id: String = "lines"
@@ -15,7 +15,7 @@ internal object LinesRule : PenpotComponentCheck {
         subject.findings {
             // The lines of the texts of a field are what its user writes
             val edited: Set<String> =
-                if (subject.marks.textField == null) emptySet()
+                if (subject.facts.textField == null) emptySet()
                 else setOf(FieldValue, FieldPlaceholder)
             val names: List<String> =
                 subject.component.variants
@@ -29,25 +29,24 @@ internal object LinesRule : PenpotComponentCheck {
                     names.isEmpty() -> "it has no texts: remove it"
                     layer == null && names.size > 1 ->
                         "it has several texts: say which one, as " +
-                            "`${PenpotMarks.saidLines(count = 2, names.first())}`, with $written"
+                            "`${PenpotFact.Lines(2, names.first()).said}`, with $written"
                     layer != null && layer !in names -> "there is no text `$layer`: write $written"
                     else -> null
                 }
             }
-            subject.marks.maxLines.forEach { lines ->
+            subject.facts.lines.forEach { lines ->
                 error(lines.layer)?.let {
                     violation(
-                        PenpotComponentRule.Annotations,
-                        "the component has `${PenpotMarks.saidLines(lines.count, lines.layer)}`, " +
-                            "and $it",
+                        PenpotComponentRule.Blueprint,
+                        "the component has `${lines.said}`, " + "and $it",
                     )
                 }
             }
             subject.linesOfCopies.forEach { layer ->
                 error(layer)?.let {
                     violation(
-                        PenpotComponentRule.Annotations,
-                        "a copy has `${PenpotMarks.saidLines(count = 2, layer)}`, or " +
+                        PenpotComponentRule.Blueprint,
+                        "a copy has `${PenpotFact.Lines(2, layer).said}`, or " +
                             "another number of lines, and $it",
                     )
                 }

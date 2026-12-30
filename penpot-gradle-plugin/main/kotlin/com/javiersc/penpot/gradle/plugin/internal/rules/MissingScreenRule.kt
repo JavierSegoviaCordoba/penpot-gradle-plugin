@@ -1,6 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotClickMark
+import com.javiersc.penpot.gradle.plugin.internal.PenpotClickAnswer
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
 
@@ -15,15 +15,15 @@ internal object MissingScreenRule : PenpotRule<PenpotMissingClickSubject, Penpot
             PenpotScreenViolation(
                 subject.screen,
                 PenpotScreenRule.Navigation,
-                "${subject.what}${message(subject.marker)}",
+                "${subject.what}${message(subject.answer)}",
                 layer = subject.layers,
             )
         )
     }
 
-    private fun message(marker: PenpotClickMark): String {
-        val screen: String = marker.text?.let { "the screen `$it`" } ?: "the screen"
-        return "has $marker: $screen isn't drawn yet. Draw it and link the click, or let the " +
+    private fun message(answer: PenpotClickAnswer): String {
+        val screen: String = answer.text?.let { "the screen `$it`" } ?: "the screen"
+        return "has $answer: $screen isn't drawn yet. Draw it and link the click, or let the " +
             "build go on without it with `allowsMissing` in `screens {}` or " +
             "`-Ppenpot.allowMissing=true`"
     }

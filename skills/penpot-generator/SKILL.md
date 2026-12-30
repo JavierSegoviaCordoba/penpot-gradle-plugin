@@ -17,7 +17,7 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 4. **Generated code is not edited by hand**, and the downloaded design neither. What a trial adds on top of the download is listed and said.
 5. **One fault costs one piece, not the screen.** It is drawn as a crossed box in its place, and the warning names the one cause, not its consequences.
 6. **Good behaviour is the default.** Hover, press, focus and transitions work with nothing said in the design. Only something different from the default is said.
-7. **Only Blueprint says what a design means**: its data, from [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint). Nothing is read from an annotation, and a mark with `@` of an old design fails the build with the part that takes its place.
+7. **Only Blueprint says what a design means**: its data, from [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint). Nothing is read from an annotation, and nothing of a name is what the layer means: `Support @ Acme` is only a name.
 8. **Everything in English**: code, comments, generated code, warnings, docs and these guides. Another language is only in test data that needs it.
 
 ## Order for a fault
@@ -33,10 +33,10 @@ For the design itself, read [`penpot-design`](../penpot-design/SKILL.md) and the
 
 ## Blueprint inside
 
-- `internal/blueprint` reads the data and writes it in a notation of its own, the one of `PenpotMarks`, as `@lines: 2`, that the rest of the generator reads. So there is one set of rules. It is only of the inside: nobody writes it in Penpot. A new rule goes in the generator, not there.
+- `internal/blueprint` reads the data, `BlueprintPart`, and gives what each layer says as typed facts, `PenpotFact`, which go with the layer to the rest of the generator. There is no text to read again: a rule asks for a fact. A new rule goes in the generator, not there.
 - Data that cannot be read is an error with its layer and why. What Blueprint can say and the code does not do is a warning if the code does something near it, and a fault if it is lost.
-- A new part needs its mark of the notation, its words in `PenpotMarkWords`, its row in the table of the README, and a test with a design that says it.
-- **A message speaks as Blueprint**: `room.lines: 2`, never `@lines: 2`. `PenpotMarks.said` writes it.
+- A new part needs its fact, with what it is called in Blueprint in `said`, its row in the table of the README, and a test with a design that says it.
+- **A message speaks as Blueprint**: `room.lines: 2`, never the name of a class. `PenpotFact.said` writes it.
 
 ## What it has to do, by topic
 
@@ -130,7 +130,7 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | The boxes of a 6-digit code were 1-2 px off, and the last one ended short of the edge | Penpot rounds each edge of the equal parts of a row; Compose's `weight` rounds each size, and a place arranged afterwards can't change a size | Counting the pixels that change by more than 100, as a sum of the channels: the comparator forgives a border moved 1 px. Parts of equal share go in a layout of their own, by rounded edges; a mend that moves the places only is not enough |
 | The chosen day, when it was today, was a circle without its number | A combination of variants that nobody drew, so another one was drawn | A warning of the missing combinations. Filling them in the code did not work: a row with six properties has more than a thousand |
 | Most screens of a file disappeared with a new kind of data, and the build was green | Every page has the same root id, so the layers of the last page took the place of the others | Counting the screens before and after, and a test file with two pages |
-| Amounts in copies became strings to translate | The component said that its text was fixed, and the copy only had other words | Generating the same design from the marks and from the data, and comparing every file |
+| Amounts in copies became strings to translate | The component said that its text was fixed, and the copy only had other words | Generating the same design before and after the change, and comparing every file |
 | A right total was painted in red, as an error | The app gave the words of the status, and its color stayed as the design drew it | Using the app with data that is not the one of the design |
 | The Close button of a long dialog was out of the window | The whole dialog scrolled, and its layers fixed when scrolling were ignored in silence | A dialog with more data than the one of the design |
 | The rounded border of a picture was cut in its corners | The copy was bigger than its main, and its border kept the corners of the main | Comparing the pixels of the corners of each picture that is not of the size of its main |

@@ -47,8 +47,7 @@ internal fun PenpotVariantWriter.overflow(
  * their content, so they and the row are as wide as what the caller gives, as tabs or chips, or
  * they already don't fit in the design. The items that share the width of the row always fit, the
  * ones of a row that wraps go on in another line, and the ones with a size token that fit in the
- * design are a number of it, as the stars of a rating or the days of a week. A row marked with
- * `@scroll: horizontal`, in the annotation of the main for its root or in the name of a layer,
+ * design are a number of it, as the stars of a rating or the days of a week. A row that says it
  * always scrolls them.
  */
 internal fun PenpotVariantWriter.scrolls(shape: PenpotShape): Boolean {
@@ -56,10 +55,10 @@ internal fun PenpotVariantWriter.scrolls(shape: PenpotShape): Boolean {
     val isList: Boolean = shape.name.trim().endsWith(ListMark)
     val items: List<PenpotShape> = shape.children
     if (!isRow || shape.wrap == "wrap" || codeCells?.board === shape) return false
-    if (scrollMark(shape) == PenpotScroll.Horizontal) return true
+    if (saysScroll(shape)) return true
     if (!isList) return false
     // The official bar gives an equal part of its width to each item
-    if (writing.marks.material == PenpotMaterial3Component.NavigationBar) return false
+    if (writing.facts.material == PenpotMaterial3Component.NavigationBar) return false
     if (items.isEmpty() || items.any { it.horizontalSizing == "fill" }) return false
     if (items.all { it.horizontalSizing == "auto" }) return true
     if (shape.horizontalSizing != "auto") {
@@ -68,14 +67,9 @@ internal fun PenpotVariantWriter.scrolls(shape: PenpotShape): Boolean {
     return boardOf(shape)?.let { hugsOutOf(shape, it, horizontal = true) } == true
 }
 
-/**
- * The `@scroll` mark of [shape]: the one of the annotation of the main for its root, the one in its
- * name for a layer inside it, as `chips @scroll: horizontal`.
- */
-internal fun PenpotVariantWriter.scrollMark(shape: PenpotShape): PenpotScroll? =
-    if (shape === variant.root) writing.marks.scroll
-    else if (shape.layerMarks.isEmpty()) null
-    else PenpotMarks.ofLayer(shape.layerMarks).takeIf { it.errors.isEmpty() }?.scroll
+/** [shape] says that it scrolls, or the component says it of its root. */
+private fun PenpotVariantWriter.saysScroll(shape: PenpotShape): Boolean =
+    if (shape === variant.root) writing.facts.scrolls else shape.facts.scrolls
 
 /** The board of [shape], null for the root. */
 internal fun PenpotVariantWriter.boardOf(

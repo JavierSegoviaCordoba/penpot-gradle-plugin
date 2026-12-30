@@ -1,48 +1,48 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarkSets
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextChoice
 
 /**
- * Writes what a copy says that its component doesn't: Penpot and the generation already have the
+ * Gives what a copy says that its component doesn't: Penpot and the generation already have the
  * rest from the component.
  */
 internal class BlueprintCopyLowering(
     private val reader: BlueprintReader,
     private val edits: BlueprintEdits,
-    private val texts: BlueprintTextMarks,
-    private val clicks: BlueprintClickMarks,
-    private val parts: BlueprintPartMarks,
-    private val rooms: BlueprintRoomMarks,
-    private val focus: BlueprintFocusMarks,
-    private val customMarks: Set<String>,
+    private val texts: BlueprintTextFacts,
+    private val clicks: BlueprintClickFacts,
+    private val parts: BlueprintPartFacts,
+    private val rooms: BlueprintRoomFacts,
+    private val focus: BlueprintFocusFacts,
     private val problems: BlueprintProblems,
 ) {
 
     /** A copy of a main or of a screen: only what isn't of its component. */
     fun copy(place: BlueprintPlace, seen: BlueprintSeen) {
-        val edit: BlueprintEdit = edits.name(place.layer)
-        val name: String = place.layer.plainName
+        val edit: BlueprintEdit = edits.layer(place.layer)
+        val name: String = place.layer.name
         copyClick(place, seen, edit, name)
         for ((key: BlueprintKey, own: BlueprintPart?) in seen.own) {
             if (key !in place.kind.says || key == BlueprintKey.Click) continue
-            edit.replace(BlueprintPartMarks.keys(key, own, customMarks))
+            edit.replace(key)
             if (own is BlueprintList) edit.isList = true
-            val marks: List<BlueprintMark> = own?.let { parts.of(it, place) }.orEmpty()
-            val ofComponent: List<BlueprintMark> =
+            val facts: List<PenpotFact> = own?.let { parts.of(it, place) }.orEmpty()
+            val ofComponent: List<PenpotFact> =
                 seen.inherited[key]?.let { parts.of(it, place) }.orEmpty()
-            val lost: Set<String> =
-                ofComponent.map { it.key }.toSet() - marks.map { it.key }.toSet()
+            val lost: List<PenpotFact> = ofComponent.filter { before ->
+                facts.none { it::class == before::class }
+            }
             if (lost.isNotEmpty()) {
                 problems.fault(
                     place,
                     "its `${key.key}` takes away what its component says, " +
-                        "${ofComponent.filter { it.key in lost }.joinToString(" and ") { "`${it.text}`" }}, " +
+                        "${lost.joinToString(" and ") { "`${it.said}`" }}, " +
                         "and a copy can only add to it: change the component, or use another one",
                 )
             }
-            edit.add(marks - ofComponent.toSet())
+            edit.add(facts - ofComponent.toSet())
         }
         if (seen.find<BlueprintKeyboard>()?.tabSkips == true) focus.skip(place, name)
     }
@@ -57,7 +57,7 @@ internal class BlueprintCopyLowering(
         val ofComponent: BlueprintClick? = seen.findInherited<BlueprintClick>()
         val role: PenpotClickable? = ofComponent?.roleOrButton
         if (BlueprintKey.Click !in seen.own) {
-            // The annotation of a component doesn't say what the app does
+            // A component doesn't say what the app does
             val isSaid: Boolean =
                 ofComponent == null || clicks.isOfMain(ofComponent) || component.hasOwnLink
             if (!isSaid) edit.add(clicks.destination(ofComponent, place))
@@ -65,19 +65,16 @@ internal class BlueprintCopyLowering(
         }
         val click: BlueprintClick? = seen.find<BlueprintClick>()
         if (click == null) {
-            edit.replace(BlueprintPartMarks.keys(BlueprintKey.Click, part = null, customMarks))
+            edit.replace(BlueprintKey.Click)
             val main: String? = place.main
             when {
                 role == null -> Unit
-                main == null -> edit.add(BlueprintMark(PenpotMarks.NotClickable))
-                else ->
-                    edits
-                        .annotationOfAll(place.layer.file, main)
-                        .add(BlueprintMark(PenpotMarks.NotClickable, name))
+                main == null -> edit.add(PenpotFact.NotClicked)
+                else -> edits.variants(place.layer.file, main).add(PenpotFact.LayerNotClicked(name))
             }
             return
         }
-        edit.replace(BlueprintPartMarks.keys(BlueprintKey.Click, click, customMarks))
+        edit.replace(BlueprintKey.Click)
         if (
             click is BlueprintClick.Undecided &&
                 ofComponent != null &&
@@ -97,20 +94,17 @@ internal class BlueprintCopyLowering(
 
     /** A layer inside a copy, whose component draws it: only what is of its own changes. */
     fun nested(place: BlueprintPlace, seen: BlueprintSeen) {
-        val edit: BlueprintEdit = edits.name(place.layer)
-        val name: String = place.layer.plainName
+        val edit: BlueprintEdit = edits.layer(place.layer)
+        val name: String = place.layer.name
         nestedText(place, seen, edit)
         nestedEffects(place, seen, edit)
-        // The name of a copy says the lines of its own texts, and not of the ones of its copies
+        // A copy says the lines of its own texts, and not of the ones of its copies
         val copy: BlueprintLayer = place.closestCopy?.layer ?: return
         if (BlueprintKey.Room in seen.own) {
             val room: BlueprintRoom? = seen.find<BlueprintRoom>()
             val ofComponent: BlueprintRoom? = seen.findInherited<BlueprintRoom>()
             if (room != ofComponent) {
-                val ofCopy: BlueprintEdit = edits.name(copy)
-                ofCopy.add(rooms.ofCopied(room, ofComponent, place, name))
-                // Penpot only says that a copy inside another one has a name if somebody renames it
-                if (place.closestCopy.kind == BlueprintPlace.Kind.Nested) ofCopy.isRenamed = true
+                edits.layer(copy).add(rooms.ofCopied(room, ofComponent, place, name))
             }
         }
         if (BlueprintKey.Click in seen.own) nestedClick(place, seen, edit)
@@ -133,10 +127,10 @@ internal class BlueprintCopyLowering(
 
     private fun nestedText(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {
         if (!place.layer.isText) return
-        val marks: List<BlueprintMark>? = texts.of(place)
-        val ofComponent: List<BlueprintMark>? = texts.ofOrigin(place)
-        if (marks == ofComponent) return
-        if (marks == null) {
+        val choice: PenpotTextChoice? = texts.of(place)
+        val ofComponent: PenpotTextChoice? = texts.ofOrigin(place)
+        if (choice == ofComponent) return
+        if (choice == null) {
             if (BlueprintKey.Text in seen.own) {
                 problems.fault(
                     place,
@@ -146,10 +140,7 @@ internal class BlueprintCopyLowering(
             }
             return
         }
-        edit.replace(BlueprintPartMarks.keys(BlueprintKey.Text, part = null, customMarks))
-        edit.add(marks)
-        // Penpot only says that the copy gives it a name if somebody renames it
-        edit.isRenamed = true
+        edit.add(PenpotFact.Text(choice))
     }
 
     /** A picture that glows, or that turns, in the place of the one of its component. */
@@ -157,7 +148,7 @@ internal class BlueprintCopyLowering(
         if (BlueprintKey.Effects !in seen.own) return
         val effects: BlueprintEffects = seen.find<BlueprintEffects>() ?: BlueprintEffects()
         if (effects == seen.findInherited<BlueprintEffects>()) return
-        edit.replace(BlueprintPartMarks.keys(BlueprintKey.Effects, effects, customMarks))
+        edit.replace(BlueprintKey.Effects)
         edit.add(parts.of(effects, place))
     }
 
@@ -187,7 +178,6 @@ internal class BlueprintCopyLowering(
             clicks.undecided(place)
         }
         if (click == null || click is BlueprintClick.Undecided) return
-        edit.replace(PenpotMarkSets.ClickMarks)
         edit.add(clicks.destination(click, place))
     }
 }

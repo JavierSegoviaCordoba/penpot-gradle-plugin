@@ -127,7 +127,7 @@ internal class PenpotCopyDifferences(
         val PlaceKeys: Set<String> =
             setOf(
                 "name",
-                "marks",
+                PenpotFacts.Key,
                 "absolute",
                 "offsets",
                 "constraintsH",

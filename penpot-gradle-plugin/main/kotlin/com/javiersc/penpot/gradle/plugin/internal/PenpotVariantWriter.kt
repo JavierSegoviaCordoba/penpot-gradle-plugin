@@ -121,13 +121,13 @@ internal class PenpotVariantWriter(
      * in its cells.
      */
     internal val hasTexts: Boolean =
-        writing.marks.textField != null && writing.marks.textField != PenpotTextField.Code
+        writing.facts.textField != null && writing.facts.textField != PenpotTextField.Code
     internal val valueLayer: PenpotShape? =
         if (hasTexts) textLayer(variant.root, FieldValue) else null
     internal val placeholderLayer: PenpotShape? =
         if (hasTexts) textLayer(variant.root, FieldPlaceholder) else null
 
-    internal val isPassword: Boolean = writing.marks.textField == PenpotTextField.Password
+    internal val isPassword: Boolean = writing.facts.textField == PenpotTextField.Password
 
     /** The copy of a text field that a password without its own `value` hides. */
     internal val passwordCopy: PenpotShape? =
@@ -135,7 +135,7 @@ internal class PenpotVariantWriter(
             copies(variant.root)
                 .filter { copy ->
                     val field: PenpotTextField? =
-                        generator.componentsByName[copy.component]?.marks?.textField
+                        generator.componentsByName[copy.component]?.facts?.textField
                     field != null &&
                         field != PenpotTextField.Password &&
                         field != PenpotTextField.Code
@@ -156,7 +156,7 @@ internal class PenpotVariantWriter(
 
     /** The layers of a calendar, whose days its dates give. */
     val calendarLayers: PenpotCalendarLayers? =
-        writing.marks.calendar?.let { view ->
+        writing.facts.calendar?.let { view ->
             (PenpotCalendarLayers.of(view, variant.root) as? PenpotCalendarLayers.Result.Found)
                 ?.layers
         }
@@ -179,16 +179,16 @@ internal class PenpotVariantWriter(
                 type = "String?",
                 default = "null",
                 doc =
-                    "the message of the error that `${writing.marks.error}` shows, or null without " +
+                    "the message of the error that `${writing.facts.error?.text}` shows, or null without " +
                         "one. The field is drawn with an error until it is null: when to " +
                         "check its text is of its caller.",
             )
         }
         root = node(variant.root, Parent.Root, parentShape = null)?.let(::hoverArea)
-        if (writing.marks.shadowFromImage) root = root?.let(::shadowsFromImage)
+        if (writing.facts.hasShadowOfPicture) root = root?.let(::shadowsFromImage)
     }
 
-    /** The photo whose color its drop shadows and gradients take, with `@shadow-from-image`. */
+    /** The photo whose color its drop shadows and gradients take. */
     var imagePhoto: Param? = null
 
     /** Its drop shadows or gradients take the color of [imagePhoto]. */

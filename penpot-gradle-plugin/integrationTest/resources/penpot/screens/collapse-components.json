@@ -2,7 +2,8 @@
   "components": {
     "Inputs / button": [
       {
-        "annotation": "@clickable: button",
+        "annotation": "",
+        "facts": [{ "type": "click" }],
         "properties": {},
         "root": {
           "name": "button",

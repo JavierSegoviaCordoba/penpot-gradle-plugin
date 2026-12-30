@@ -20,10 +20,10 @@ import kotlin.test.Test
 /** Every click goes to a screen or says why not, and every screen can be opened. */
 internal class PenpotNavigationTest {
 
-    // region marks
+    // region answers
 
     @Test
-    fun `a click has a link or a mark, and else it is a fault that says what to write 1`() {
+    fun `a click has a link or says what it does, and else it is a fault that says what to write 1`() {
         val design: Design = orders(Button("pay"))
         design
             .navigation()
@@ -36,41 +36,21 @@ internal class PenpotNavigationTest {
     }
 
     @Test
-    fun `each mark answers for its click 1`() {
+    fun `what a click says answers for it 1`() {
         listOf(
-                "pay @navigate: Payments",
-                "pay @external: Bank",
-                "pay @missing",
-                "pay @missing: Refunds",
-                "pay @action",
-                "pay @action: sends the form",
+                PenpotDestination.Screen("Payments"),
+                PenpotDestination.Outside("Bank"),
+                PenpotDestination.Missing(),
+                PenpotDestination.Missing("Refunds"),
+                PenpotDestination.Action(),
+                PenpotDestination.Action("sends the form"),
             )
-            .forEach { name ->
-                orders(Button(name), allowMissing = true)
+            .forEach { destination ->
+                orders(Button("pay", says = PenpotFacts(destination)), allowMissing = true)
                     .navigation()
                     .filter { "goes nowhere" in it }
                     .shouldBeEmpty()
             }
-    }
-
-    @Test
-    fun `several marks in a name take the free text up to the next mark 1`() {
-        val marks = PenpotLinkMarks("pay @navigate: Payments @state: Failed")
-        marks.name.shouldBe("pay")
-        marks.marks.shouldContainExactly("@navigate: Payments", "@state: Failed")
-        PenpotLinkMarks("pay @action: sends the form @external: Bank")
-            .marks
-            .shouldContainExactly("@action: sends the form", "@external: Bank")
-    }
-
-    @Test
-    fun `a mark of a click goes through a copy and its main alike 1`() {
-        // On the copy, by its layer name
-        orders(Button("pay @action")).navigation().filter { "goes nowhere" in it }.shouldBeEmpty()
-        orders(Button("pay @navigate: Payments"))
-            .generated()
-            .links
-            .shouldContainExactly("Orders: `pay` → `Payments` ([narrow] [wide])")
     }
 
     // endregion
@@ -83,44 +63,58 @@ internal class PenpotNavigationTest {
             design(
                 file(
                     "All",
-                    Board("Orders [wide] @entry", Button("pay @navigate: Payments @state: Paid")),
-                    Board("Orders [narrow] @entry", Button("pay @navigate: Payments @state: Paid")),
-                    Board("Payments [wide]", Button("done @navigate: Orders")),
-                    Board("Payments [narrow]", Button("done @navigate: Orders")),
-                    Board("Payments · Failed [wide] @state", Button("retry @navigate: Orders")),
-                    Board("Payments · Failed [narrow] @state", Button("retry @navigate: Orders")),
+                    Board(
+                        "Orders [wide]",
+                        Button(
+                            "pay",
+                            says = PenpotFacts(PenpotDestination.Screen("Payments", "Paid")),
+                        ),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Orders [narrow]",
+                        Button(
+                            "pay",
+                            says = PenpotFacts(PenpotDestination.Screen("Payments", "Paid")),
+                        ),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Payments [wide]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments [narrow]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments · Failed [wide]",
+                        Button("retry", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
+                    Board(
+                        "Payments · Failed [narrow]",
+                        Button("retry", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
                 )
             )
         design
             .faults()
             .filter { "Paid" in it }
             .shouldContain(
-                "Orders [narrow]: `row › pay` has `click: Payments`, which has " +
-                    "`screen.state: Paid`, but the screen `Payments` has the states `Failed`"
+                "Orders [narrow]: `row › pay` has `click: Payments`, which goes " +
+                    "to the state `Paid`, but the screen `Payments` has the states `Failed`"
             )
-    }
-
-    @Test
-    fun `a state is told with the screen and its name, and a state board isn't a navigate target 1`() {
-        design(
-                file(
-                    "All",
-                    Board("Orders [wide] @entry", Button("pay @navigate: Payments · Failed")),
-                    Board("Orders [narrow] @entry", Button("pay @navigate: Payments · Failed")),
-                    Board("Payments [wide]", Button("done @navigate: Orders")),
-                    Board("Payments [narrow]", Button("done @navigate: Orders")),
-                    Board("Payments · Failed [wide] @state", Button("retry @navigate: Orders")),
-                    Board("Payments · Failed [narrow] @state", Button("retry @navigate: Orders")),
-                )
-            )
-            .faults()
-            .first { "Failed" in it }
-            .shouldContain("click: Payments screen.state: Failed")
     }
 
     @Test
     fun `a screen that no click opens needs an entry or to be a state 1`() {
-        val closed: Design = orders(Button("pay @action"), entry = "")
+        val closed: Design =
+            orders(
+                Button("pay", says = PenpotFacts(PenpotDestination.Action())),
+                says = PenpotFacts.None,
+            )
         closed
             .navigation()
             .shouldContain(
@@ -129,7 +123,10 @@ internal class PenpotNavigationTest {
                     "outside, say `screen.outside` in its board, and if it is a state of " +
                     "another screen, `screen.state`"
             )
-        orders(Button("pay @action"), entry = " @entry")
+        orders(
+                Button("pay", says = PenpotFacts(PenpotDestination.Action())),
+                says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+            )
             .navigation()
             .filter { "no click opens" in it }
             .shouldBeEmpty()
@@ -140,31 +137,46 @@ internal class PenpotNavigationTest {
         design(
                 file(
                     "All",
-                    Board("Orders [wide] @entry", Button("pay @action")),
-                    Board("Orders [narrow] @entry", Button("pay @action")),
-                    Board("Refunds · Failed [wide] @state", Button("retry @action")),
-                    Board("Refunds · Failed [narrow] @state", Button("retry @action")),
+                    Board(
+                        "Orders [wide]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Action())),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Orders [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Action())),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Refunds · Failed [wide]",
+                        Button("retry", says = PenpotFacts(PenpotDestination.Action())),
+                        says = PenpotFacts(PenpotScreenFact.State("Refunds", "Failed")),
+                    ),
+                    Board(
+                        "Refunds · Failed [narrow]",
+                        Button("retry", says = PenpotFacts(PenpotDestination.Action())),
+                        says = PenpotFacts(PenpotScreenFact.State("Refunds", "Failed")),
+                    ),
                 )
             )
             .navigation()
             .filter { "Refunds" in it }
             .shouldContain(
                 "Refunds · Failed: it is a state of the screen `Refunds`, which no file of " +
-                    "the design has: rename its board after the name of its screen, or say the " +
-                    "one that it is a state of, as `screen.state: <screen>`"
+                    "the design has: say in `screen` the name of the one that it is a state of"
             )
     }
 
     @Test
-    fun `contradictory marks are a fault each 1`() {
+    fun `a click that contradicts itself is a fault 1`() {
         listOf(
-                "pay @action @navigate: Payments",
-                "pay @missing @navigate: Payments",
-                "pay @external: Bank @action",
-                "pay @missing @action",
+                PenpotFacts(PenpotDestination.Action(), PenpotDestination.Screen("Payments")),
+                PenpotFacts(PenpotDestination.Missing(), PenpotDestination.Screen("Payments")),
+                PenpotFacts(PenpotDestination.Outside("Bank"), PenpotDestination.Action()),
+                PenpotFacts(PenpotDestination.Missing(), PenpotDestination.Action()),
             )
-            .forEach { name ->
-                orders(Button(name), allowMissing = true)
+            .forEach { says ->
+                orders(Button("pay", says = says), allowMissing = true)
                     .faults()
                     .filter {
                         "pay`" in it && "click" in it
@@ -176,7 +188,7 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `missing of a screen that exists says to use navigate 1`() {
-        orders(Button("pay @missing: Payments"))
+        orders(Button("pay", says = PenpotFacts(PenpotDestination.Missing("Payments"))))
             .faults()
             .first { "click.missing: Payments" in it }
             .shouldContain("click: Payments")
@@ -184,7 +196,8 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `an external that leaves for good is only reported 1`() {
-        val design: Design = orders(Button("pay @external: Bank"))
+        val design: Design =
+            orders(Button("pay", says = PenpotFacts(PenpotDestination.Outside("Bank"))))
         design.navigation().filter { "Bank" in it }.shouldBeEmpty()
         design.generated().leaving.shouldContain("Orders: `pay` → `Bank`")
     }
@@ -195,7 +208,7 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `a missing screen fails, and with allow missing it is only in the report 1`() {
-        orders(Button("pay @missing: Refunds"))
+        orders(Button("pay", says = PenpotFacts(PenpotDestination.Missing("Refunds"))))
             .generated()
             .violations
             .map { it.message }
@@ -204,7 +217,11 @@ internal class PenpotNavigationTest {
                     "it and link the click, or let the build go on without it with " +
                     "`allowsMissing` in `screens {}` or `-Ppenpot.allowMissing=true`"
             )
-        val allowed: Design = orders(Button("pay @missing: Refunds"), allowMissing = true)
+        val allowed: Design =
+            orders(
+                Button("pay", says = PenpotFacts(PenpotDestination.Missing("Refunds"))),
+                allowMissing = true,
+            )
         allowed
             .generated()
             .violations
@@ -219,8 +236,8 @@ internal class PenpotNavigationTest {
     fun `a missing screen is once in the report with all the clicks that ask for it 1`() {
         val design: Design =
             orders(
-                Button("pay @missing: Refunds"),
-                Button("cancel @missing: Refunds"),
+                Button("pay", says = PenpotFacts(PenpotDestination.Missing("Refunds"))),
+                Button("cancel", says = PenpotFacts(PenpotDestination.Missing("Refunds"))),
                 allowMissing = true,
             )
         design.generated().missing.single().clicks.size.shouldBe(2)
@@ -230,7 +247,7 @@ internal class PenpotNavigationTest {
     @Test
     fun `the action text is the documentation of the callback 1`() {
         val code: String =
-            orders(Button("pay @action: sends the form"))
+            orders(Button("pay", says = PenpotFacts(PenpotDestination.Action("sends the form"))))
                 .generated()
                 .files
                 .values
@@ -248,12 +265,34 @@ internal class PenpotNavigationTest {
             design(
                 file(
                     "All",
-                    Board("Orders [wide] @entry", Button("pay @navigate: Payments")),
-                    Board("Orders [narrow] @entry", Button("pay @navigate: Payments")),
-                    Board("Payments [wide]", Button("done @navigate: Orders")),
-                    Board("Payments [narrow]", Button("done @navigate: Orders")),
-                    Board("Payments · Failed [wide] @state", Button("done @navigate: Orders")),
-                    Board("Payments · Failed [narrow] @state", Button("done @navigate: Orders")),
+                    Board(
+                        "Orders [wide]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Orders [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Payments [wide]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments [narrow]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments · Failed [wide]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
+                    Board(
+                        "Payments · Failed [narrow]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
                 )
             )
         design.generated().closedStates.shouldContainExactly("Payments · Failed")
@@ -266,12 +305,34 @@ internal class PenpotNavigationTest {
         design(
                 file(
                     "All",
-                    Board("Orders [wide] @entry", Button("pay @navigate: Payments")),
-                    Board("Orders [narrow] @entry", Button("pay @navigate: Payments")),
-                    Board("Payments [wide]", Button("done @navigate: Orders")),
-                    Board("Payments [narrow]", Button("done @navigate: Orders")),
-                    Board("Payments · Failed [wide] @state", Button("done")),
-                    Board("Payments · Failed [narrow] @state", Button("done")),
+                    Board(
+                        "Orders [wide]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Orders [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                        says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                    ),
+                    Board(
+                        "Payments [wide]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments [narrow]",
+                        Button("done", says = PenpotFacts(PenpotDestination.Screen("Orders"))),
+                    ),
+                    Board(
+                        "Payments · Failed [wide]",
+                        Button("done"),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
+                    Board(
+                        "Payments · Failed [narrow]",
+                        Button("done"),
+                        says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                    ),
                 )
             )
             .navigation()
@@ -282,17 +343,38 @@ internal class PenpotNavigationTest {
     @Test
     fun `a state that hides a layer doesn't need the link that it has in its screen 1`() {
         fun isTold(isLabelHidden: Boolean): Boolean {
-            val linked = Button("done", label = "label @navigate: Orders")
+            val linked =
+                Button(
+                    "done",
+                    label = "label",
+                    labelSays = PenpotFacts(PenpotDestination.Screen("Orders")),
+                )
             val lost = Button("done", isLabelHidden = isLabelHidden)
             return design(
                     file(
                         "All",
-                        Board("Orders [wide] @entry", Button("pay @navigate: Payments")),
-                        Board("Orders [narrow] @entry", Button("pay @navigate: Payments")),
+                        Board(
+                            "Orders [wide]",
+                            Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                            says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                        ),
+                        Board(
+                            "Orders [narrow]",
+                            Button("pay", says = PenpotFacts(PenpotDestination.Screen("Payments"))),
+                            says = PenpotFacts(PenpotScreenFact.OpenedFromOutside()),
+                        ),
                         Board("Payments [wide]", linked),
                         Board("Payments [narrow]", linked),
-                        Board("Payments · Failed [wide] @state", lost),
-                        Board("Payments · Failed [narrow] @state", lost),
+                        Board(
+                            "Payments · Failed [wide]",
+                            lost,
+                            says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                        ),
+                        Board(
+                            "Payments · Failed [narrow]",
+                            lost,
+                            says = PenpotFacts(PenpotScreenFact.State("Payments", "Failed")),
+                        ),
                     )
                 )
                 .navigation()
@@ -306,12 +388,12 @@ internal class PenpotNavigationTest {
 
     // region variants
 
-    /** `Lists / row` with a variant for each of [annotations], by its `mode`. */
-    private fun row(vararg annotations: Pair<String, String?>): PenpotGeneratedComponents {
-        fun variant(mode: String, annotation: String?): String =
+    /** `Lists / row` with a variant for each of the [modes], by what it says. */
+    private fun row(vararg modes: Pair<String, PenpotFacts>): PenpotGeneratedComponents {
+        fun variant(mode: String, says: PenpotFacts): String =
             """
             {
-              "properties": { "mode": "$mode" }, ${annotation?.let { """"annotation": "$it",""" }.orEmpty()}
+              "properties": { "mode": "$mode" }, ${says(says)},
               "root": {
                 "name": "row", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
                 "layoutItemHSizing": "auto", "layoutItemVSizing": "auto", "width": 80, "height": 40,
@@ -322,7 +404,7 @@ internal class PenpotNavigationTest {
         return PenpotComponentGenerator(
                 sources =
                     PenpotComponents.parse(
-                        """{ "components": { "Lists / row": [${annotations.joinToString { (mode, annotation) -> variant(mode, annotation) }}] } }"""
+                        """{ "components": { "Lists / row": [${modes.joinToString { (mode, says) -> variant(mode, says) }}] } }"""
                     ),
                 tokens = PenpotTokens.parse(Tokens),
                 config = Config,
@@ -333,7 +415,7 @@ internal class PenpotNavigationTest {
     @Test
     fun `a variant without clickable isn't clicked, and the others are 1`() {
         val generated: PenpotGeneratedComponents =
-            row("link" to "@clickable: button", "plain" to null)
+            row("link" to PenpotFacts(PenpotFact.Click()), "plain" to PenpotFacts.None)
         generated.drawingViolations.shouldBeEmpty()
         val code: String = generated.files.joinToString("\n") { it.content }
         code.shouldContain("onClick")
@@ -343,10 +425,10 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `no variant with clickable keeps the component as it was 1`() {
-        row("link" to "@clickable: button", "plain" to "@clickable: button")
+        row("link" to PenpotFacts(PenpotFact.Click()), "plain" to PenpotFacts(PenpotFact.Click()))
             .drawingViolations
             .shouldBeEmpty()
-        row("link" to null, "plain" to null)
+        row("link" to PenpotFacts.None, "plain" to PenpotFacts.None)
             .files
             .joinToString { it.content }
             .shouldNotContain("onClick")
@@ -354,7 +436,10 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `variants clicked in different ways are a fault 1`() {
-        row("link" to "@clickable: button", "tab" to "@clickable: tab")
+        row(
+                "link" to PenpotFacts(PenpotFact.Click()),
+                "tab" to PenpotFacts(PenpotFact.Click(PenpotClickable.Tab)),
+            )
             .drawingViolations
             .map { it.message }
             .single()
@@ -367,19 +452,20 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `a screen under construction only answers for the clicks that it generates 1`() {
-        fun clicks(marks: String): List<String> =
+        fun clicks(vararg says: PenpotFact): List<String> =
             design(
                     file(
                         "Orders",
-                        Board("Orders [wide]$marks", Button("pay")),
-                        Board("Orders [narrow]$marks", Button("pay")),
+                        Board("Orders [wide]", Button("pay"), says = PenpotFacts(*says)),
+                        Board("Orders [narrow]", Button("pay"), says = PenpotFacts(*says)),
                     )
                 )
                 .navigation()
                 .filter { "goes nowhere" in it }
-        clicks(" @entry").size.shouldBe(1)
+        clicks(PenpotScreenFact.OpenedFromOutside()).size.shouldBe(1)
         // Only its navigation is drawn, and `pay` isn't part of it
-        clicks(" @under-construction @entry").shouldBeEmpty()
+        clicks(PenpotScreenFact.UnderConstruction, PenpotScreenFact.OpenedFromOutside())
+            .shouldBeEmpty()
     }
 
     // endregion
@@ -387,7 +473,7 @@ internal class PenpotNavigationTest {
     // region items
 
     @Test
-    fun `without allow missing, nothing generated changes for a design without the new marks 1`() {
+    fun `without allow missing, nothing generated changes for a design that says nothing 1`() {
         val code: Map<String, String> =
             design(
                     file(

@@ -87,7 +87,7 @@ internal fun PenpotVariantWriter.itemCopies(
             listOf(ItemCopy(layer, component, isIcon = true, values, hidden = ""))
         }
         PenpotComponentKind.Component -> {
-            if (customMark(item) != null) return emptyList()
+            if (customOf(item) != null) return emptyList()
             val style: RootStyle =
                 generator.componentsByName[component]?.let(generator::rootStyle) ?: RootStyle()
             val touched: List<String> =
@@ -173,7 +173,7 @@ internal fun PenpotVariantWriter.describedArgument(value: () -> String?): Penpot
  */
 internal fun PenpotVariantWriter.checkRepeatedCopies(shape: PenpotShape) {
     // The cells of a code, which are checked with their field
-    if (writing.marks.textField == PenpotTextField.Code && shape.hasCells) return
+    if (writing.facts.textField == PenpotTextField.Code && shape.hasCells) return
     shape.children
         .filter {
             it.component != null && it.componentKind == PenpotComponentKind.Component

@@ -38,14 +38,10 @@ internal class PenpotDesignSource(
 
     companion object {
 
-        /**
-         * Reads the [files] of the design in [folder], where some components can have the
-         * [customMarks] of the build, or null if there is no design there.
-         */
+        /** Reads the [files] of the design in [folder], or null if there is no design there. */
         fun read(
             folder: PenpotDesignFolder,
             files: PenpotDesignFiles,
-            customMarks: Set<String> = emptySet(),
         ): PenpotDesignSource? {
             if (folder.entries().isEmpty()) return null
             val read: Map<String, JsonObject> =
@@ -53,7 +49,6 @@ internal class PenpotDesignSource(
             val blueprint: BlueprintDesign =
                 BlueprintDesign.read(
                     files = read,
-                    customMarks = customMarks,
                     drawings = files.drawings,
                     tokens = { tokens(read.getValue(files.library)) },
                 )

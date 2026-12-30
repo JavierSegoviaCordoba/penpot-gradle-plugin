@@ -2,7 +2,8 @@
   "components": {
     "Buttons / main": [
       {
-        "annotation": "@clickable: button",
+        "annotation": "",
+        "facts": [{ "type": "click" }],
         "properties": {},
         "root": {
           "name": "main",
@@ -58,7 +59,8 @@
     ],
     "Buttons / accent": [
       {
-        "annotation": "@clickable: button",
+        "annotation": "",
+        "facts": [{ "type": "click" }],
         "properties": {},
         "root": {
           "name": "accent",
@@ -114,7 +116,8 @@
     ],
     "Buttons / chip": [
       {
-        "annotation": "@clickable: button",
+        "annotation": "",
+        "facts": [{ "type": "click" }],
         "properties": {},
         "root": {
           "name": "chip",
@@ -192,7 +195,8 @@
               }
             },
             {
-              "name": "value @shrink: type.title",
+              "name": "value",
+              "facts": [{ "type": "shrinks", "smallest": "type.title" }],
               "type": "text",
               "growType": "auto-width",
               "layoutItemHSizing": "auto",
@@ -219,7 +223,8 @@
           "layoutItemVSizing": "auto",
           "children": [
             {
-              "name": "wheel @spin",
+              "name": "wheel",
+              "facts": [{ "type": "spins" }],
               "type": "frame",
               "layoutItemHSizing": "fix",
               "layoutItemVSizing": "fix",
@@ -268,7 +273,8 @@
     ],
     "Inputs / box field": [
       {
-        "annotation": "@text-field",
+        "annotation": "",
+        "facts": [{ "type": "field", "field": "Plain" }],
         "properties": {},
         "root": {
           "name": "box field",

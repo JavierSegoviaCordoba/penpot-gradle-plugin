@@ -251,7 +251,7 @@ internal class PenpotScreensGeneratorTest {
             {
               "name": "System / status-bar", "type": "frame", "width": 390, "height": 62,
               "layoutItemHSizing": "fill", "layoutItemVSizing": "fix",
-              "copy": { "component": "System / status-bar", "annotation": "@status-bar" }
+              "copy": { "component": "System / status-bar", ${says(PenpotFact.SystemBar(PenpotSystemBar.Status))} }
             },
             """
         val narrow: String =
@@ -441,7 +441,7 @@ internal class PenpotScreensGeneratorTest {
                     )
                 }
                 .copy(
-                    marks = PenpotMarks("@clickable: button"),
+                    facts = PenpotFacts(PenpotFact.Click()),
                     isClicked = true,
                     unclicked = setOf(mapOf("mode" to "static")),
                 )
@@ -449,7 +449,7 @@ internal class PenpotScreensGeneratorTest {
             fun board(width: String, screen: String): String =
                 """
                 {
-                  "screen": "$screen", "width": "$width", "marks": ["@entry"],
+                  "screen": "$screen", "width": "$width", ${says(PenpotScreenFact.OpenedFromOutside())},
                   "root": {
                     "name": "$screen [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                     "children": [{
@@ -1206,7 +1206,7 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
-    fun `an image of a screen with a mark of the project is a parameter 1`() {
+    fun `an image of a screen that is custom is a parameter 1`() {
         val ticket: String =
             """
             {
@@ -1214,7 +1214,7 @@ internal class PenpotScreensGeneratorTest {
               "layoutItemHSizing": "fix", "layoutItemVSizing": "fix",
               "appliedTokens": { "width": "size.column", "height": "size.column" },
               "copy": { "component": "Images / qr code", "group": "Images" },
-              "marks": ["@qr-code"]
+              ${says(PenpotFact.Custom("qr-code"))}
             }
             """
         PenpotScreensGenerator(
@@ -1224,7 +1224,6 @@ internal class PenpotScreensGeneratorTest {
                 apis = emptyMap(),
                 packageName = "com.example.design",
                 themeName = "Sample",
-                customMarks = setOf("qr-code"),
             )
             .generate()
             .run {
@@ -1245,7 +1244,7 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
-    fun `an image with a mark of the project in a slot of a copy has its picture as sample 1`() {
+    fun `a custom image in a slot of a copy has its picture as sample 1`() {
         val card: String =
             """
             {
@@ -1255,7 +1254,7 @@ internal class PenpotScreensGeneratorTest {
               "children": [{
                 "name": "ticket", "type": "frame",
                 "copy": { "component": "Images / qr code", "group": "Images" },
-                "marks": ["@qr-code"]
+                ${says(PenpotFact.Custom("qr-code"))}
               }]
             }
             """
@@ -1285,7 +1284,6 @@ internal class PenpotScreensGeneratorTest {
                 apis = mapOf("Tickets / ticket-card" to api),
                 packageName = "com.example.design",
                 themeName = "Sample",
-                customMarks = setOf("qr-code"),
             )
             .generate()
             .run {
@@ -1303,7 +1301,7 @@ internal class PenpotScreensGeneratorTest {
 
     @Test
     fun `the glow of an image of a screen is drawn with that image 1`() {
-        fun generated(marks: String, glow: String): PenpotGeneratedScreens =
+        fun generated(glow: String): PenpotGeneratedScreens =
             PenpotScreensGenerator(
                     screensJson =
                         """
@@ -1316,7 +1314,7 @@ internal class PenpotScreensGeneratorTest {
                                   "layoutItemHSizing": "fix", "layoutItemVSizing": "fix",
                                   "appliedTokens": { "width": "size.column", "height": "size.column" },
                                   "copy": { "component": "Images / place", "group": "Images" },
-                                  "marks": ["$marks"], "shadows": 1, "glow": [$glow]
+                                  ${says(PenpotFact.Glow(PenpotGlow.Reflection))}, "shadows": 1, "glow": [$glow]
                                 }
                                 """
                             ).joinToString()
@@ -1331,7 +1329,7 @@ internal class PenpotScreensGeneratorTest {
                 )
                 .generate()
         val shadow = """{ "offsetX": 0, "offsetY": 16, "blur": 28, "spread": 0, "opacity": 0.6 }"""
-        generated("@glow: reflection", shadow).run {
+        generated(shadow).run {
             drawingViolations.shouldBe(emptyList())
             val code: String = files.getValue("HomeScreen.kt")
             code.shouldContain(".imageGlow(")
@@ -1342,7 +1340,7 @@ internal class PenpotScreensGeneratorTest {
                 shouldContain("private fun rememberImageColor(")
             }
         }
-        generated("@glow: reflection", "")
+        generated("")
             .drawingViolations
             .map { it.message }
             .distinct()
@@ -1432,7 +1430,7 @@ internal class PenpotScreensGeneratorTest {
                 buttonMain(""""layoutFlexDir": "row", "layoutItemVSizing": "auto",""")
                     .replace(
                         """"group": "Inputs" }""",
-                        """"group": "Inputs", "annotation": "@material: NavigationBar" }""",
+                        """"group": "Inputs", ${says(PenpotFact.Official(PenpotMaterial3Component.NavigationBar))} }""",
                     )
             )
             .drawingViolations
@@ -1501,7 +1499,7 @@ internal class PenpotScreensGeneratorTest {
             .files
             .getValue("HomeScreen.kt")
             .shouldNotContain("weight(1f, fill = false)")
-        code(text("label", """"marks": ["@lines: 3"],""")).shouldContain("maxLines = 3,")
+        code(text("label", """${says(PenpotFact.Lines(3))},""")).shouldContain("maxLines = 3,")
         code(text("label", """"layoutItemHSizing": "fill",""").replace("auto-width", "auto-height"))
             .shouldNotContain("maxLines")
     }
@@ -1532,14 +1530,14 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
-    fun `a row marked to scroll horizontally scrolls its layers with its padding 1`() {
+    fun `a row that says that it scrolls scrolls its layers with its padding 1`() {
         val generated: PenpotGeneratedScreens =
             generateWith(
                 layoutTokens,
                 *home(
                     chips(
                         """
-                        "marks": ["@scroll: horizontal"], "layoutItemHSizing": "fill", "width": 600,
+                        ${says(PenpotFact.Scrolls)}, "layoutItemHSizing": "fill", "width": 600,
                         "layoutPadding": { "p1": 0, "p2": 16, "p3": 0, "p4": 16 },
                         """,
                         tokens = """, "p2": "space.md", "p4": "space.md"""",
@@ -1579,14 +1577,14 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
-    fun `a row marked to scroll that can't scroll is a violation 1`() {
+    fun `a row that says that it scrolls and can't is a violation 1`() {
         fun violations(vararg children: String): List<String> =
             generateWith(layoutTokens, *home(children.joinToString()))
                 .drawingViolations
                 .map { it.toString() }
                 .filter { it.startsWith("Home [narrow]") }
-        val marked = """"marks": ["@scroll: horizontal"],"""
-        violations(chips("""$marked "layoutItemHSizing": "auto", "width": 384,"""))
+        val scrolls = """${says(PenpotFact.Scrolls)},"""
+        violations(chips("""$scrolls "layoutItemHSizing": "auto", "width": 384,"""))
             .shouldContainExactly(
                 "Home [narrow]: `chips` is `scroll: horizontal`, but its width hugs its " +
                     "layers, so they always fit: make it fill its parent or give it a sizing " +
@@ -1594,7 +1592,7 @@ internal class PenpotScreensGeneratorTest {
             )
         violations(
                 chips(
-                    """$marked "layoutItemHSizing": "fill", "layoutFlexDir": "column", "width": 384,"""
+                    """$scrolls "layoutItemHSizing": "fill", "layoutFlexDir": "column", "width": 384,"""
                 )
             )
             .shouldContainExactly(
@@ -1603,7 +1601,7 @@ internal class PenpotScreensGeneratorTest {
             )
         violations(
                 chips(
-                    """$marked "layoutItemHSizing": "fill", "width": 300,""",
+                    """$scrolls "layoutItemHSizing": "fill", "width": 300,""",
                     children = text("all", """"layoutItemHSizing": "fill", "width": 120,"""),
                 )
             )
@@ -1613,10 +1611,10 @@ internal class PenpotScreensGeneratorTest {
             )
         violations(
                 chips(
-                    """$marked "layoutItemHSizing": "fill", "width": 300,""",
+                    """$scrolls "layoutItemHSizing": "fill", "width": 300,""",
                     children =
                         chips(
-                                """$marked "layoutItemHSizing": "fix", "width": 256,""",
+                                """$scrolls "layoutItemHSizing": "fix", "width": 256,""",
                                 tokens = """, "width": "size.column"""",
                             )
                             .replace("\"chips\"", "\"tags\""),
@@ -1626,19 +1624,16 @@ internal class PenpotScreensGeneratorTest {
                 "Home [narrow]: `tags` is `scroll: horizontal` inside `chips`, which " +
                     "scrolls horizontally too and gives it no width: scroll only one of them"
             )
-        violations(chips(""""marks": ["@clickable"], "layoutItemHSizing": "fill", "width": 384,"""))
-            .single()
-            .shouldContain("`chips`: the board has `click`")
     }
 
     @Test
-    fun `a copy marked to scroll horizontally scrolls in its place 1`() {
+    fun `a copy that says that it scrolls scrolls in its place 1`() {
         val copy: String =
             button("save", "Save")
                 .replace("\"layoutItemHSizing\": \"auto\"", "\"layoutItemHSizing\": \"fill\"")
                 .replace(
                     "\"name\": \"save\",",
-                    "\"name\": \"save\", \"marks\": [\"@scroll: horizontal\"],",
+                    "\"name\": \"save\", ${says(PenpotFact.Scrolls)},",
                 )
         val generated: PenpotGeneratedScreens = generateWith(layoutTokens, *home(copy))
         generated.drawingViolations.shouldBe(emptyList())
@@ -1653,7 +1648,7 @@ internal class PenpotScreensGeneratorTest {
             button("save", "Save")
                 .replace(
                     "\"name\": \"save\",",
-                    "\"name\": \"save\", \"marks\": [\"@scroll: horizontal\"],",
+                    "\"name\": \"save\", ${says(PenpotFact.Scrolls)},",
                 )
         generateWith(layoutTokens, *home(hugging))
             .drawingViolations
@@ -2091,7 +2086,7 @@ internal class PenpotScreensGeneratorTest {
             drawingViolations.shouldBe(emptyList())
             files.getValue("HomeScreen.kt").shouldContain("map: @Composable () -> Unit,\n")
         }
-        // One that the design should generate, and that isn't marked, is a fault
+        // One that the design should generate, and that isn't custom, is a fault
         generated(handWritten = emptySet())
             .drawingViolations
             .map { it.message }
@@ -2103,7 +2098,7 @@ internal class PenpotScreensGeneratorTest {
 
     @Test
     fun `a board that is a row of a menu and a column scrolls the column only 1`() {
-        val generated: PenpotGeneratedScreens = menuRow(menu(mark = "\"@navigation\""))
+        val generated: PenpotGeneratedScreens = menuRow(menu(PenpotFacts(PenpotFact.Navigation)))
         generated.drawingViolations.shouldBe(emptyList())
         val wide: String =
             generated.files.getValue("HomeScreen.kt").substringAfter("private fun HomeScreenWide(")
@@ -2156,7 +2151,8 @@ internal class PenpotScreensGeneratorTest {
         fun dock(left: Int): String =
             bar("dock", "bottom", """{ "top": 1520, "left": $left, "right": 0, "bottom": 0 }""")
                 .replaceFirst("{", "{ \"height\": 80,")
-        val menu: String = menu(mark = "\"@navigation\"").replaceFirst("{", "{ \"width\": 240,")
+        val menu: String =
+            menu(PenpotFacts(PenpotFact.Navigation)).replaceFirst("{", "{ \"width\": 240,")
         val generated: PenpotGeneratedScreens =
             menuRow(menu, pinned = listOf(dock(left = 240)), end = listOf(inset("space")))
         generated.drawingViolations.shouldBe(emptyList())
@@ -2187,7 +2183,7 @@ internal class PenpotScreensGeneratorTest {
 
     @Test
     fun `a board that is another row is a violation 1`() {
-        menuRow(menu(mark = ""))
+        menuRow(menu(PenpotFacts.None))
             .drawingViolations
             .first()
             .message
@@ -2707,8 +2703,8 @@ internal class PenpotScreensGeneratorTest {
     }
 
     @Test
-    fun `each item of a list has its own link or mark, and one without is a fault 1`() {
-        fun link(mark: String): PenpotComponentApi =
+    fun `each item of a list has its own link or says what it does, and one without is a fault 1`() {
+        fun link(role: PenpotClickable): PenpotComponentApi =
             PenpotComponentApi(
                 penpotName = "Inputs / link",
                 function = "Link",
@@ -2727,7 +2723,7 @@ internal class PenpotScreensGeneratorTest {
                 iconFunction = "SampleIcon",
                 itemIcons = emptyMap(),
                 variants = emptyMap(),
-                marks = PenpotMarks(mark),
+                facts = PenpotFacts(PenpotFact.Click(role)),
                 isClicked = true,
             )
         val column: PenpotComponentApi =
@@ -2760,12 +2756,15 @@ internal class PenpotScreensGeneratorTest {
             """
             {
               "name": "link", "type": "frame",
-              "interactions": [${if (name == "marked") PenpotScreenLinks.interaction("@action") else ""}],
+              "interactions": [${if (name == "answered") PenpotScreenLinks.interaction(PenpotDestination.Action()) else ""}],
               "copy": { "component": "Inputs / link", "group": "Inputs" },
               "children": [{ "name": "label", "type": "text", "text": "$label" }]
             }
             """
-        fun generated(vararg items: String, mark: String = "@clickable"): PenpotGeneratedScreens {
+        fun generated(
+            vararg items: String,
+            role: PenpotClickable = PenpotClickable.Button,
+        ): PenpotGeneratedScreens {
             val footer: String =
                 """
                 {
@@ -2781,17 +2780,17 @@ internal class PenpotScreensGeneratorTest {
                     screensJson =
                         """{ "screens": [${home(footer).joinToString()}], "components": {}, "images": {} }""",
                     tokensJson = layoutTokens,
-                    apis = mapOf("Inputs / link" to link(mark), "Cards / footer-column" to column),
+                    apis = mapOf("Inputs / link" to link(role), "Cards / footer-column" to column),
                     packageName = "com.example.design",
                     themeName = "Sample",
                 )
                 .generate()
         }
-        generated(item("About", "marked"), item("Help", "marked"))
+        generated(item("About", "answered"), item("Help", "answered"))
             .violations
             .filter { it.rule == PenpotScreenRule.Navigation && "goes nowhere" in it.message }
             .shouldBe(emptyList())
-        generated(item("About", "marked"), item("Help", "plain"))
+        generated(item("About", "answered"), item("Help", "plain"))
             .violations
             .map { it.message }
             .filter { "goes nowhere" in it }
@@ -2799,22 +2798,22 @@ internal class PenpotScreensGeneratorTest {
             .single()
             .shouldContain("each item has its own")
         // A choice only changes the screen where it is
-        fun unanswered(mark: String): Int =
-            generated(item("About", "plain"), item("Help", "plain"), mark = mark).violations.count {
+        fun unanswered(role: PenpotClickable): Int =
+            generated(item("About", "plain"), item("Help", "plain"), role = role).violations.count {
                 "goes nowhere" in it.message
             }
-        listOf("@clickable: radio", "@clickable: checkbox", "@clickable: switch")
+        listOf(PenpotClickable.Radio, PenpotClickable.Checkbox, PenpotClickable.Switch)
             .map(::unanswered)
             .shouldBe(listOf(0, 0, 0))
-        listOf("@clickable", "@clickable: button").map(::unanswered).shouldBe(listOf(2, 2))
+        unanswered(PenpotClickable.Button).shouldBe(2)
         // Tabs without any link are options too, and they are told in the report
-        val tab = "@clickable: tab"
+        val tab: PenpotClickable = PenpotClickable.Tab
         unanswered(tab).shouldBe(0)
-        generated(item("About", "plain"), item("Help", "plain"), mark = tab)
+        generated(item("About", "plain"), item("Help", "plain"), role = tab)
             .tabChoices
             .size
             .shouldBe(1)
-        generated(item("About", "marked"), item("Help", "plain"), mark = tab)
+        generated(item("About", "answered"), item("Help", "plain"), role = tab)
             .violations
             .count { "goes nowhere" in it.message }
             .shouldBe(1)

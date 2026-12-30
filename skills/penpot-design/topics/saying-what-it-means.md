@@ -2,8 +2,6 @@
 
 What a picture does not show (where a click goes, which texts are translated, what repeats) is said in the design with [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint), a plugin of Penpot: it is data of each layer. **Everything is said there**, never in names nor in annotations, which are for people.
 
-An old design can have marks instead, lines with `@` as `title @lines: 2`. The generator does not read them: they fail the build, with the part that takes their place. See [Moving from marks to Blueprint](from-marks-to-blueprint.md).
-
 A person says it in the window of the plugin, in *This layer*. A program, with `penpot-cli blueprint`. How to add it, and how to use it well, is in the skill [`penpot-blueprint`](https://github.com/JavierSegoviaCordoba/penpot-blueprint/blob/main/skills/penpot-blueprint/SKILL.md).
 
 ## Which part says each thing
@@ -46,7 +44,6 @@ The rest, and what each part does, are in the [README](https://github.com/Javier
 
 - `penpot-cli fixes "Shop/App" --from blueprint`: 0, or each one with its reason. `penpot-cli fix "Shop/App" --from blueprint` writes the ones with one right answer.
 - `penpotCheck`: it fails with data that cannot be read, and says what the code does not do yet.
-- Layers with a mark, as `title @lines: 2`: 0.
 
 ## The cells of a code
 

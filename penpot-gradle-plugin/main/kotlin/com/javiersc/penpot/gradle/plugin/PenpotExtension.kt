@@ -217,9 +217,6 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         /** The theme of Material 3, as `Material`; none by default. */
         public val material3Theme: Property<String> = objects.property()
 
-        /** The marks of [customMarks], without their `@`; none by default. */
-        public val customMarks: ListProperty<String> = objects.listProperty()
-
         /**
          * `include("Inputs / tag")` generates that component, as Penpot names it with its path, and
          * `include("Inputs")` every component of that group.
@@ -248,8 +245,8 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
 
         /**
          * `material3(themeGroup = "Style", theme = "Material")` says in which theme the components
-         * marked in Penpot with `@material`, as `@material: NavigationBar`, are the official ones
-         * of Material 3, with the tokens of the theme. In the other themes they are drawn as the
+         * that are native in Penpot Blueprint, as `NavigationBar`, are the official ones of
+         * Material 3, with the tokens of the theme. In the other themes they are drawn as the
          * design, and the caller writes the same code in all of them.
          *
          * It adds Material 3 to the dependencies. The `penpot { material3() }` of the theme, which
@@ -258,17 +255,6 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         public fun material3(themeGroup: String, theme: String) {
             material3ThemeGroup.set(themeGroup)
             material3Theme.set(theme)
-        }
-
-        /**
-         * `customMarks("heatmap")` declares a mark of the project: a component whose annotation in
-         * Penpot has the line `@heatmap` is written by hand in Compose, and Penpot only has a
-         * picture of it. It isn't generated nor are its layers checked, and a copy of it in another
-         * component is a slot with the place and the size of the copy, as `StatsCard(heatmap = {
-         * HeatMap(…) })`. A mark that isn't declared is a violation.
-         */
-        public fun customMarks(vararg names: String) {
-            customMarks.addAll(names.toList())
         }
 
         /** `strict(false)` draws a box in the place of a component that breaks a rule. */
@@ -320,15 +306,15 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         }
 
         /**
-         * If a click marked `@missing`, whose screen isn't drawn yet, is only reported, and not a
-         * fault. It is `false` by default, and the Gradle property `penpot.allowMissing` sets it
-         * for one build, as `-Ppenpot.allowMissing=true`. `penpotGenerate` and `penpotCheck` both
-         * read it, and the rest of the faults are still faults.
+         * If a click whose screen isn't drawn yet is only reported, and not a fault. It is `false`
+         * by default, and the Gradle property `penpot.allowMissing` sets it for one build, as
+         * `-Ppenpot.allowMissing=true`. `penpotGenerate` and `penpotCheck` both read it, and the
+         * rest of the faults are still faults.
          */
         public val allowsMissing: Property<Boolean> =
             objects.penpotFlag(providers.gradleProperty(AllowMissingProperty), default = false)
 
-        /** `allowsMissing()` lets the clicks marked `@missing` be only reported. */
+        /** `allowsMissing()` lets the clicks whose screen isn't drawn yet be only reported. */
         public fun allowsMissing(value: Boolean = true) {
             allowsMissing.set(value)
         }
@@ -340,7 +326,7 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
          * resources of Compose, and no longer parameters: `penpotGenerate` generates them in the
          * default language, the one of the design, and they are translated in the files of the
          * other languages, as `values-es/strings.xml`, which the plugin only reads. The data stays
-         * as parameters. The marks `@data` and `@string` say what a text is where the rules can't.
+         * as parameters. Penpot Blueprint says what a text is where the rules can't.
          *
          * It needs the Compose plugin, `org.jetbrains.compose`, which generates the accessors.
          */

@@ -10,10 +10,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * The calendars drawn in several sizes, as a month of a page, of a phone and of a date picker. The
  * composable of a calendar draws one design, with the sizes of its days, so each variant is a
  * calendar of its own: `Dates / month` is the one of the variant `default`, or the first one, and
- * `Dates / month phone` the one of `size=phone`. The smaller drawing of `@scaled` is one of all of
- * them, and its copies are the calendar that their screen has in its other widths.
+ * `Dates / month phone` the one of `size=phone`. The smaller drawing of its `responsive` is one of
+ * all of them, and its copies are the calendar that their screen has in its other widths.
  */
-internal class PenpotCalendarSizes(componentsJson: String, customMarks: Set<String>) {
+internal class PenpotCalendarSizes(componentsJson: String) {
 
     /** A calendar with several sizes. */
     private class Calendar(
@@ -34,11 +34,10 @@ internal class PenpotCalendarSizes(componentsJson: String, customMarks: Set<Stri
             .orEmpty()
             .mapNotNull { (name, variants) ->
                 val all: List<JsonObject> = variants.variants()
-                val marks: PenpotMarks =
-                    all.firstNotNullOfOrNull { it.string("annotation") }
-                        ?.let { PenpotMarks(it, customMarks) } ?: return@mapNotNull null
-                if (marks.calendar == null) return@mapNotNull null
-                val scaled: PenpotStateVariant? = marks.scaled
+                val facts: PenpotFacts =
+                    all.map { it.facts }.firstOrNull { !it.isEmpty } ?: return@mapNotNull null
+                if (facts.calendar == null) return@mapNotNull null
+                val scaled: PenpotStateVariant? = facts.scaled
                 val drawn: List<Map<String, String>> =
                     all.map { it.child("properties").values() }
                         .filterNot { scaled != null && it[scaled.property] == scaled.drawn }

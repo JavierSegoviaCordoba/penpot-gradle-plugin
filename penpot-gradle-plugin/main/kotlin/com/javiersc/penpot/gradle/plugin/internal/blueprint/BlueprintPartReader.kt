@@ -8,6 +8,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 import com.javiersc.penpot.gradle.plugin.internal.PenpotPictureHover
+import com.javiersc.penpot.gradle.plugin.internal.PenpotSystemBar
 
 /**
  * Reads each part of a layer with the format of Penpot Blueprint:
@@ -49,7 +50,8 @@ internal object BlueprintPartReader {
                 value.option(listOf("underConstruction")) { it }
                 BlueprintNotice
             }
-            BlueprintKey.SystemBar -> value.option(BlueprintSystemBar.entries) { it.value }
+            BlueprintKey.SystemBar ->
+                BlueprintSystemBar(value.option(PenpotSystemBar.entries) { it.value })
             BlueprintKey.Responsive ->
                 value.fields().run { only(BlueprintResponsive(get("variant").string())) }
             BlueprintKey.AccessibleName -> {

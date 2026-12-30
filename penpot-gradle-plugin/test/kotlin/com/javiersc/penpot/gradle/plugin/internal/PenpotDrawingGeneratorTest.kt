@@ -12,7 +12,6 @@ internal class PenpotDrawingGeneratorTest {
     private fun icon(name: String, vararg colors: String?): PenpotDrawing =
         PenpotDrawing(
             variants = listOf(mapOf("name" to name)),
-            annotation = null,
             width = 24.0,
             height = 24.0,
             layers =
@@ -63,7 +62,6 @@ internal class PenpotDrawingGeneratorTest {
             PenpotPaint(color = "#000000", gradient = null, opacity = 1.0, token = token)
         return PenpotDrawing(
             variants = listOf(mapOf("size" to size)),
-            annotation = null,
             width = 24.0,
             height = 24.0,
             layers =
@@ -155,7 +153,6 @@ internal class PenpotDrawingGeneratorTest {
         val drawing =
             PenpotDrawing(
                 variants = listOf(mapOf("place" to "big city", "ratio" to "2:1")),
-                annotation = null,
                 width = 80.0,
                 height = 40.0,
                 layers =

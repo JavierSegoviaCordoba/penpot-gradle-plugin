@@ -65,11 +65,9 @@ internal object PenpotStyledValues {
         return JsonObject(root + changed)
     }
 
-    /**
-     * If the [annotation] of a main says that it is a field whose text is drawn as it is written.
-     */
-    fun isField(annotation: String?, customMarks: Set<String> = emptySet()): Boolean =
-        when (PenpotMarks(annotation, customMarks).textField) {
+    /** If a component with these [facts] is a field whose text is drawn as it is written. */
+    fun isField(facts: PenpotFacts): Boolean =
+        when (facts.textField) {
             null,
             PenpotTextField.Password,
             PenpotTextField.Code -> false
@@ -84,10 +82,8 @@ internal object PenpotStyledValues {
         }
 
     private fun inCopies(layer: JsonObject): JsonObject {
-        val annotation: String? = layer.child("copy")?.string("annotation")
-        val field: JsonObject =
-            if (annotation != null && "@" in annotation && isField(annotation)) joined(layer)
-            else layer
+        val isField: Boolean = layer.child("copy")?.facts?.let(::isField) == true
+        val field: JsonObject = if (isField) joined(layer) else layer
         val children: List<JsonObject> = field.objects("children")
         return field.withChildren(children, children.map(::inCopies))
     }

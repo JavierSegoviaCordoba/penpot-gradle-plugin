@@ -58,7 +58,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
     /** If a screen that breaks a rule fails the build. */
     @get:Input public abstract val strictScreens: Property<Boolean>
 
-    /** If a click marked `@missing` is only reported, and not a fault. */
+    /** If a click whose screen isn't drawn yet is only reported, and not a fault. */
     @get:Input public abstract val allowsMissing: Property<Boolean>
 
     /** If the fixed texts of the screens are strings of the resources. */

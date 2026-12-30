@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.ComponentPicturesFixture.saying
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
@@ -21,7 +22,7 @@ class PenpotPictureHoverTest {
     }
 
     @Test
-    fun `a copy with its own mark reacts inside its corners 2`() {
+    fun `a copy that says it reacts inside its corners 2`() {
         val json =
             """
             {
@@ -91,12 +92,12 @@ class PenpotPictureHoverTest {
         """
         {
           "properties": { "state": "$state" },
-          "annotation": "@clickable: button",
+          ${says(PenpotFact.Click())},
           "root": {
             "name": "root", "type": "frame", "width": 64, "height": 64,
             "fills": [{ "fillColor": "#000000", "fillOpacity": 1 }],
             "appliedTokens": { "width": "size.md", "height": "size.md", "fill": "$fill" },
-            "children": [${ComponentPicturesFixture.picture("photo @picture-hover: shine, zoom")}]
+            "children": [${ComponentPicturesFixture.picture("photo").saying(PenpotFact.Hover(listOf(PenpotPictureHover.Shine, PenpotPictureHover.Zoom)))}]
           }
         }
         """
@@ -110,9 +111,9 @@ class PenpotPictureHoverTest {
               "appliedTokens": { "width": "size.md", "height": "size.md", "fill": "color.ink" } }
             """
 
-        const val Copy: String =
+        val Copy: String =
             """
-            { "name": "cover @picture-hover: shine, zoom", "type": "frame", "width": 64,
+            { "name": "cover", ${says(PenpotFact.Hover(listOf(PenpotPictureHover.Shine, PenpotPictureHover.Zoom)))}, "type": "frame", "width": 64,
               "height": 64, "component": "Media / thumb", "componentKind": "component",
               "appliedTokens": { "width": "size.md", "height": "size.md" } }
             """

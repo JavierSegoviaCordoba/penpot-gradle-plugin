@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-/** The boards marked with `@under-construction`, with only their navigation and the notice. */
+/** The boards under construction, with only their navigation and the notice. */
 internal class PenpotUnderConstructionTest {
 
     private fun json(json: String): JsonObject = Json.parseToJsonElement(json) as JsonObject
@@ -29,9 +29,9 @@ internal class PenpotUnderConstructionTest {
     private fun layer(name: String, size: Int = 10, more: String = ""): String =
         """{"name": "$name", "type": "frame", $more "width": $size, "height": $size}"""
 
-    /** A copy marked as navigation in its own name. */
+    /** A copy that says that it is navigation. */
     private fun navigation(name: String, more: String = ""): String =
-        """{"name": "$name", "type": "frame", $more "marks": ["@navigation"],
+        """{"name": "$name", "type": "frame", $more ${says(PenpotFact.Navigation)},
             "width": 10, "height": 10, "copy": {"component": "Navigation / $name"}}"""
 
     private fun goes(screen: String): String =
@@ -309,22 +309,22 @@ internal class PenpotUnderConstructionTest {
 
     @Test
     fun `the system bars are navigation, and a board without a layout is a column with them 1`() {
-        fun bar(mark: String, top: Int): String =
-            """{"name": "$mark", "type": "frame", "marks": ["@$mark"], "offsets": {"top": $top},
+        fun bar(bar: PenpotSystemBar, top: Int): String =
+            """{"name": "${bar.value}", "type": "frame", ${says(PenpotFact.SystemBar(bar))}, "offsets": {"top": $top},
                 "copy": {"component": "System / bar"}}"""
         val root: JsonObject =
             board(
                     frame(
                         "Trips",
                         null,
-                        bar("navigation-bar", 800),
+                        bar(PenpotSystemBar.Navigation, 800),
                         layer("list", size = 90, more = """"offsets": {"top": 40},"""),
-                        bar("status-bar", 0),
+                        bar(PenpotSystemBar.Status, 0),
                     )
                 )
                 .root
         root.string("layoutFlexDir").shouldBe("column")
-        root.layers().shouldContainExactly("status-bar", "under construction", "navigation-bar")
+        root.layers().shouldContainExactly("status", "under construction", "navigation")
     }
 
     @Test

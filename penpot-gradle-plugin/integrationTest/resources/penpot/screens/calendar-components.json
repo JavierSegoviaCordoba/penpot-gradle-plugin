@@ -86,7 +86,8 @@
     ],
     "Calendar / month": [
       {
-        "annotation": "@calendar: month",
+        "annotation": "",
+        "facts": [{ "type": "calendar", "view": "Month" }],
         "properties": {},
         "root": {
           "name": "month",
@@ -860,7 +861,8 @@
     ],
     "Calendar / week": [
       {
-        "annotation": "@calendar: week",
+        "annotation": "",
+        "facts": [{ "type": "calendar", "view": "Week" }],
         "properties": {},
         "root": {
           "name": "week",
@@ -1015,7 +1017,8 @@
     ],
     "Calendar / year": [
       {
-        "annotation": "@calendar: months",
+        "annotation": "",
+        "facts": [{ "type": "calendar", "view": "Months" }],
         "properties": {},
         "root": {
           "name": "year",

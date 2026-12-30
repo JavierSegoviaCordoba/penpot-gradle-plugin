@@ -2,7 +2,8 @@
   "components": {
     "Inputs / field": [
       {
-        "annotation": "@text-field",
+        "annotation": "",
+        "facts": [{ "type": "field", "field": "Plain" }],
         "properties": {},
         "root": {
           "name": "field",

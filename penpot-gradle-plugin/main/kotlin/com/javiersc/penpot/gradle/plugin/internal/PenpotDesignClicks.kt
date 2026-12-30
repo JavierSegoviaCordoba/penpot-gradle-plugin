@@ -100,7 +100,7 @@ internal fun PenpotComponentGenerator.variantOf(
 
 /** [component] is clicked whole, and not by its days. */
 internal fun PenpotComponentGenerator.isClicked(component: PenpotComponent): Boolean =
-    component.marks.clickable != null && component.marks.calendar == null
+    component.facts.clickable != null && component.facts.calendar == null
 
 /** [shape], or a layer inside it, may be clicked, as what a slot or a list has. */
 internal fun PenpotComponentGenerator.mayHaveClicks(shape: PenpotShape): Boolean =
@@ -115,8 +115,8 @@ internal fun PenpotComponentGenerator.hasClicks(shape: PenpotShape): Boolean =
         componentsByName[shape.component]?.let(::hasClicks) == true
 
 internal fun PenpotComponentGenerator.hasClicks(component: PenpotComponent): Boolean =
-    component.marks.clickable != null ||
-        component.marks.calendar != null ||
+    component.facts.clickable != null ||
+        component.facts.calendar != null ||
         component.variants.any { variant -> hasClicks(variant.root) }
 
 /**
@@ -143,5 +143,5 @@ internal fun PenpotComponentGenerator.isMeasuredLate(component: PenpotComponent)
         shape.name.trim().equals(ProgressFillName, ignoreCase = true) ||
             shape.children.any(::isLate) ||
             componentsByName[shape.component]?.let(::isMeasuredLate) == true
-    return component.marks.calendar != null || component.variants.any { isLate(it.root) }
+    return component.facts.calendar != null || component.variants.any { isLate(it.root) }
 }

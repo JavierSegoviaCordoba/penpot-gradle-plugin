@@ -2,7 +2,12 @@
   "components": {
     "Inputs / field": [
       {
-        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "annotation": "A line of text.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"}, "duration": "motion.fast" },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "default"
         },
@@ -91,7 +96,12 @@
         }
       },
       {
-        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "annotation": "A line of text.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"}, "duration": "motion.fast" },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "focused"
         },
@@ -180,7 +190,12 @@
         }
       },
       {
-        "annotation": "A line of text.\n@text-field\n@focused: motion.fast\n@error: message",
+        "annotation": "A line of text.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"}, "duration": "motion.fast" },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "error"
         },
@@ -270,7 +285,12 @@
     ],
     "Inputs / password": [
       {
-        "annotation": "@text-field: password\n@focused\n@error: message",
+        "annotation": "",
+        "facts": [
+          { "type": "field", "field": "Password" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"} },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "default"
         },
@@ -333,7 +353,12 @@
         }
       },
       {
-        "annotation": "@text-field: password\n@focused\n@error: message",
+        "annotation": "",
+        "facts": [
+          { "type": "field", "field": "Password" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"} },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "focused"
         },
@@ -396,7 +421,12 @@
         }
       },
       {
-        "annotation": "@text-field: password\n@focused\n@error: message",
+        "annotation": "",
+        "facts": [
+          { "type": "field", "field": "Password" },
+          { "type": "focused", "variant": {"property": "state", "drawn": "focused"} },
+          { "type": "error", "text": "message", "variant": {"property": "state", "drawn": "error"} }
+        ],
         "properties": {
           "state": "error"
         },

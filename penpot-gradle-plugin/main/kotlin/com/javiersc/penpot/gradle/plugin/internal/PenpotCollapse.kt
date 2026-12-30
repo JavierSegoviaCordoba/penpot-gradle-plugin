@@ -3,16 +3,13 @@ package com.javiersc.penpot.gradle.plugin.internal
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-/**
- * The text [layer] of [component] that a copy hides where its row has no room for it, as `new
- * booking @collapse: label`.
- */
+/** The text [layer] of [component] that a copy hides where its row has no room for it. */
 internal data class PenpotCollapsedText(val component: String, val layer: String)
 
 /**
- * A button that is only its icon where its row has no room for its text too, from its mark
- * `@collapse: label`. The row says if its layers fit in one line, each one with its texts whole,
- * and the text of the button takes its space, and the one between it and the icon, or none.
+ * A button that is only its icon where its row has no room for its text too. The row says if its
+ * layers fit in one line, each one with its texts whole, and the text of the button takes its
+ * space, and the one between it and the icon, or none.
  */
 internal object PenpotCollapse {
 
@@ -28,19 +25,19 @@ internal object PenpotCollapse {
     /** The one of a layer of a row that wraps, which starts a line with a smaller width. */
     fun width(prefix: String): String = "${prefix.decapitalized()}CollapseWidth"
 
-    /** The texts that the copies of the screens hide, by the marks in their names. */
+    /** The texts that the copies of the screens hide, by what their `room` says. */
     fun inScreens(screensJson: String): List<PenpotCollapsedText> {
         val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
         fun collapsed(layer: JsonObject): List<PenpotCollapsedText> =
-            listOfNotNull(of(layer.child("copy")?.string("component"), layer.strings("marks"))) +
+            listOfNotNull(of(layer.child("copy")?.string("component"), layer.facts)) +
                 layer.objects("children").flatMap(::collapsed)
         return root.objects("screens").mapNotNull { it.child("root") }.flatMap(::collapsed)
     }
 
-    /** The text of [component] that the [marks] in the name of a copy of it hide. */
-    fun of(component: String?, marks: List<String>): PenpotCollapsedText? {
-        if (component == null || marks.isEmpty()) return null
-        return PenpotMarks.ofCopy(marks).collapse?.let { PenpotCollapsedText(component, it) }
+    /** The text of [component] that a copy of it hides, by its [facts]. */
+    fun of(component: String?, facts: PenpotFacts): PenpotCollapsedText? {
+        if (component == null) return null
+        return facts.collapses?.let { PenpotCollapsedText(component, it) }
     }
 
     fun file(prefix: String, packageName: String): PenpotGeneratedFile {

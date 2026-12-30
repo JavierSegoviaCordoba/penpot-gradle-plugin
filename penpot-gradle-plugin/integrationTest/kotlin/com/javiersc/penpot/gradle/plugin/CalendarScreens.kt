@@ -1,22 +1,26 @@
 package com.javiersc.penpot.gradle.plugin
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenFact
 import java.time.LocalDate
 import java.time.YearMonth
 
 /**
  * The screens with the calendars of `screens/calendar-components.json`: `Calendar`, with the 12
- * months of 2026 in a board marked as `@calendar: year`, and `Pick a day`, with one month. The 3rd
+ * months of 2026 in a board that says that it is a year, and `Pick a day`, with one month. The 3rd
  * day of each month is closed.
  */
 internal object CalendarScreens {
 
     /**
-     * The JSON of the screens, with [years] as the marks of the board of the months, whose copies
-     * have the variants of [narrowSize] and [wideSize] of
+     * The JSON of the screens, with [years] as the calendar of the board of the months, whose
+     * copies have the variants of [narrowSize] and [wideSize] of
      * `screens/scaled-calendar-components.json`, and [pickSize] the only month of `Pick a day`.
      */
     fun json(
-        years: String = "@calendar: year",
+        years: PenpotCalendarView = PenpotCalendarView.Year,
         narrowSize: String? = null,
         wideSize: String? = null,
         pickSize: String? = null,
@@ -28,7 +32,12 @@ internal object CalendarScreens {
         ${pickADay("wide", 1440, pickSize)}
         ]}"""
 
-    private fun calendar(board: String, width: Int, years: String, size: String?): String {
+    private fun calendar(
+        board: String,
+        width: Int,
+        years: PenpotCalendarView,
+        size: String?,
+    ): String {
         val months: String =
             row(
                 "months",
@@ -38,7 +47,7 @@ internal object CalendarScreens {
             )
         val children: List<String> =
             listOf(text("year", "2026"), months, text("legend", "The closed days are red"))
-        val year: String = column("years", children, """, "marks": ["$years"]""")
+        val year: String = column("years", children, ", ${facts(PenpotFact.Calendar(years))}")
         return screen("Calendar", board, width, listOf(text("heading", "Calendar"), year))
     }
 
@@ -51,9 +60,12 @@ internal object CalendarScreens {
         )
 
     private fun screen(name: String, board: String, width: Int, children: List<String>): String =
-        """{"file": "Sample screens", "screen": "$name", "width": "$board", "marks": ["@entry"], "root": """ +
+        """{"file": "Sample screens", "screen": "$name", "width": "$board", ${facts(PenpotScreenFact.OpenedFromOutside())}, "root": """ +
             column("$name [$board]", children, """, "width": $width""", sizing = "fix") +
             "}"
+
+    private fun facts(fact: PenpotFact): String =
+        "\"${PenpotFacts.Key}\": ${PenpotFacts(fact).json()}"
 
     private fun month(month: Int, layer: String, size: String? = null): String {
         val first: LocalDate = LocalDate.of(2026, month, 1)

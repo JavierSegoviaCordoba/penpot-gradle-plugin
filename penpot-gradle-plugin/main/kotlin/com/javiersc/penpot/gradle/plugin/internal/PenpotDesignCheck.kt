@@ -48,7 +48,7 @@ internal class PenpotCheckedDesign(
     val boards: List<PenpotCheckedBoard>,
     /** The names of the components, the ones without faults too, as `Inputs / box`. */
     val components: List<String>,
-    /** The boards marked with `@under-construction`, which are checked whole too. */
+    /** The boards under construction, which are checked whole too. */
     val unfinished: Set<String>,
     /** The boards that aren't screens, as they have no suffix of a width. */
     val ignored: List<PenpotCheckedBoard>,
@@ -232,10 +232,7 @@ internal object PenpotDesignCheck {
             components,
             boards = boards,
             unfinished =
-                screenBoards
-                    .filter { PenpotUnderConstruction.isMarked(it.strings("marks")) }
-                    .map { it.name() }
-                    .toSet(),
+                screenBoards.filter { it.facts.isUnderConstruction }.map { it.name() }.toSet(),
             ignored =
                 root.objects(PenpotScreensExtractor.IgnoredKey).map {
                     board(

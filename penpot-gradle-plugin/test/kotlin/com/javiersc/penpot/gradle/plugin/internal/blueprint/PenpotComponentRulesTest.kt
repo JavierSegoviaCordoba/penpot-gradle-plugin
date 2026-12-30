@@ -237,7 +237,7 @@ internal class PenpotComponentRulesTest {
                 )
             )
             .shouldContain(
-                "Forms / days: it is `calendar.view: month` and `click`: keep `calendar.view: " +
+                "Forms / days: it is `calendar.view: month` and `click.as: button`: keep `calendar.view: " +
                     "month`, as its days are clicked, not it"
             )
     }

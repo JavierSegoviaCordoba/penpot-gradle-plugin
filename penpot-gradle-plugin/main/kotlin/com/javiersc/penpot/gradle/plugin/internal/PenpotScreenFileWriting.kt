@@ -3,7 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectedCalls
 
 internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): String {
-    // The keys of the `@key` marks run with the helper `onKey`
+    // The keys of the fields run with the helper `onKey`
     val usesKeys: Boolean = variants.any { (_, code) -> "onKey(" in code }
     if (usesKeys) imports += PenpotKeyboard.OnKeyImports
     val parameters: String =

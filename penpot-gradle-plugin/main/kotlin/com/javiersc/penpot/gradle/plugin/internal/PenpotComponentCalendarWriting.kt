@@ -1,8 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * A component marked with `@calendar`: the card of its design, with the days, or the months, that
- * its dates give, and the composables that take them.
+ * A component that is a calendar: the card of its design, with the days, or the months, that its
+ * dates give, and the composables that take them.
  */
 internal fun PenpotComponentWriter.calendar(
     view: PenpotCalendarView,
@@ -13,7 +13,7 @@ internal fun PenpotComponentWriter.calendar(
     val build: PenpotVariantWriter = builds.single()
     val layers: PenpotCalendarLayers = requireNotNull(build.calendarLayers)
     val style: PenpotCalendarStyle = requireNotNull(build.calendarStyle)
-    val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
+    val written: String = PenpotFact.Calendar(view).said
     val item: PenpotComponentApi =
         calendarItems[layers.component]
             ?: run {
@@ -27,7 +27,7 @@ internal fun PenpotComponentWriter.calendar(
     if (item.typeParameters.isNotEmpty()) {
         violation(
             PenpotComponentRule.Lists,
-            "it is `$mark`, but `${layers.component}` has a list, which a date can't " +
+            "it is `$written`, but `${layers.component}` has a list, which a date can't " +
                 "give: draw its layers without `[]`",
         )
         return null
@@ -39,8 +39,8 @@ internal fun PenpotComponentWriter.calendar(
         texts.groupBy { it.name }.entries.firstOrNull { (_, same) -> same.any { it.isValue } }?.key
     if (number == null && view != PenpotCalendarView.Months) {
         violation(
-            PenpotComponentRule.Annotations,
-            "it is `$mark`, but `${layers.component}` has no text with the number of " +
+            PenpotComponentRule.Blueprint,
+            "it is `$written`, but `${layers.component}` has no text with the number of " +
                 "the day, as `24`: write one in its main",
         )
         return null
@@ -51,7 +51,7 @@ internal fun PenpotComponentWriter.calendar(
             violation(
                 PenpotComponentRule.Names,
                 if (param.list != null)
-                    "it is `$mark`, and it has the list `${param.list}` out of its days: " +
+                    "it is `$written`, and it has the list `${param.list}` out of its days: " +
                         "move it to another component"
                 else
                     "a layer is named `${param.name}`, as a parameter of a calendar: " +

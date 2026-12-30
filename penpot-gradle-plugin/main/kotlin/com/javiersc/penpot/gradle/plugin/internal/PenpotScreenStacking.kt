@@ -211,17 +211,12 @@ internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, ind
 }
 
 /**
- * The most lines of a text before its ellipsis: the ones of the `@lines` mark in its name, or one
- * if it is as long as its text, without line breaks; null for one that wraps in all the lines it
- * needs.
+ * The most lines of a text before its ellipsis: the ones that its `room` says, or one if it is as
+ * long as its text, without line breaks; null for one that wraps in all the lines it needs.
  */
 internal fun PenpotScreenWriter.maxLines(node: JsonObject): Int? {
-    val marks: PenpotMarks = PenpotMarks.ofText(node.strings("marks"))
-    marks.errors.forEach {
-        problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
-    }
     val isOneLine: Boolean = node.string("growType") == "auto-width" && PenpotTextLines.Key !in node
-    val lines: Int? = marks.maxLines.firstOrNull()?.count ?: if (isOneLine) 1 else null
+    val lines: Int? = node.facts.lines.firstOrNull()?.count ?: if (isOneLine) 1 else null
     return lines.takeIf { it != PenpotLines.All }
 }
 

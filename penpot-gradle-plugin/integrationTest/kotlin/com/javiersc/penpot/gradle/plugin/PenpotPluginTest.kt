@@ -181,7 +181,6 @@ internal class PenpotPluginTest : GradleProjectTest() {
                     components.include("Inputs / tag")
                     components.exclude("Cards / draft")
                     components.iconsGroup("Pictograms")
-                    components.customMarks("heatmap")
                     components.strict(false)
                 }
             }
@@ -192,7 +191,6 @@ internal class PenpotPluginTest : GradleProjectTest() {
             generate.excludes.get().shouldBe(listOf("Cards / draft"))
             generate.iconsGroup.get().shouldBe("Pictograms")
             generate.imagesGroup.get().shouldBe("Images")
-            generate.customMarks.get().shouldBe(listOf("heatmap"))
             generate.strictComponents.get().shouldBe(false)
             generate.strictScreens.get().shouldBe(true)
         }

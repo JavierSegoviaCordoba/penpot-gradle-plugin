@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 internal fun PenpotVariantWriter.checkHiddenLayers(copies: List<PenpotShape>): Boolean {
     val required: List<String> =
         copies
-            .filter { customMark(it) == null }
+            .filter { customOf(it) == null }
             .flatMap { copy ->
                 copy.layers
                     .filter { it.isHidden }

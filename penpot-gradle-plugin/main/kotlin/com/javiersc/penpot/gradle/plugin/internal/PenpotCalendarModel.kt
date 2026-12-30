@@ -1,8 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * The layers of the main of a component marked with `@calendar`, which its composable doesn't draw
- * as they are: the calendar gives its days, or its months, from real dates.
+ * The layers of the main of a component that is a calendar, which its composable doesn't draw as
+ * they are: the calendar gives its days, or its months, from real dates.
  */
 internal class PenpotCalendarLayers(
     /** The board whose place the calendar takes: the weeks, the row of a week, or the months. */
@@ -63,8 +63,9 @@ internal class PenpotCalendarLayers(
                     children.all { it.component != null } &&
                     children.map { it.component }.distinct().size == 1
             val boards: List<PenpotShape> = boards(root)
-            val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
-            fun wrong(what: String): Result = Result.Wrong("it is `$mark`, but $what, or remove it")
+            val written: String = PenpotFact.Calendar(view).said
+            fun wrong(what: String): Result =
+                Result.Wrong("it is `$written`, but $what, or remove it")
             fun parentOf(rows: List<PenpotShape>): PenpotShape? = boards.singleOrNull { board ->
                 board !== root && board.children.isNotEmpty() && board.children == rows
             }
@@ -130,7 +131,7 @@ internal class PenpotCalendarLayers(
                                 "`months[]` for each row"
                         )
                 }
-                // It is a board of a screen: see [PenpotMarks]
+                // It is a board of a screen: see [PenpotScreenWriter]
                 PenpotCalendarView.Year -> wrong("a year is a board of a screen")
             }
         }
@@ -151,7 +152,7 @@ internal class PenpotCalendarStyle(
     val itemMinWidth: String?,
     /** The minimum width of the main, the one of each month of a year. */
     val minWidth: String?,
-    /** The minimum width of the smaller drawing of the main, as `@scaled` says, or null. */
+    /** The minimum width of the smaller drawing of the main, or null. */
     val scaledWidth: String?,
     /** The most months in a row, the ones of the design. */
     val columns: Int,

@@ -46,33 +46,29 @@ internal enum class PenpotComponentKind(val key: String) {
 internal data class PenpotComponent(val name: String, val variants: List<PenpotVariant>) {
 
     /**
-     * The marks of its annotation, which are the same in every variant, but `@clickable`: the ones
-     * of the first variant that has it, as the others can be left without a click.
+     * What it says, which is the same in every variant, but its click: what the first variant that
+     * has one says, as the others can be left without a click.
      */
-    val marks: PenpotMarks =
-        (variants.firstOrNull { it.marks.clickable != null } ?: variants.firstOrNull())?.marks
-            ?: PenpotMarks(null)
+    val facts: PenpotFacts =
+        (variants.firstOrNull { it.facts.clickable != null } ?: variants.firstOrNull())?.facts
+            ?: PenpotFacts.None
 }
 
 /**
- * A variant, as `tone=accent`, its main shape, and the annotation of its Penpot component; a
- * component without variants has one.
+ * A variant, as `tone=accent`, its main shape, and what its component says; a component without
+ * variants has one.
  */
 internal data class PenpotVariant(
     val properties: Map<String, String>,
     val root: PenpotShape,
-    val annotation: String? = null,
-    /** The marks that the build declares, besides the ones of [PenpotMarks]. */
-    val customMarks: Set<String> = emptySet(),
+    /** What Penpot Blueprint says of its component, as that it is clicked. */
+    val facts: PenpotFacts = PenpotFacts.None,
     /**
      * In a code, the texts that the design puts in its cells without a character, by their state,
      * as `|` for `active`: empty ones are there too, so different ones are seen.
      */
     val cellTexts: Map<String, List<String>> = emptyMap(),
 ) {
-    /** What its annotation says with a mark, as `@codegen: skip` or `@clickable: button`. */
-    val marks: PenpotMarks = PenpotMarks(annotation, customMarks)
-
     /** Its properties, as `tone=accent`, for a message. */
     fun label(): String =
         properties.entries.joinToString(prefix = "`", postfix = "`") { "${it.key}=${it.value}" }
@@ -88,9 +84,7 @@ internal data class PenpotVariant(
  * component can take as parameters.
  */
 internal class PenpotLayerOverride(json: JsonObject) {
-    val name: String =
-        PenpotCopyMarks(PenpotTextMarks(PenpotLinkMarks(json.string("name").orEmpty()).name).name)
-            .name
+    val name: String = json.string("name").orEmpty().trim()
     val color: String? = json.string("color")
     val mainColor: String? = json.string("mainColor")
     val touched: List<String> = json.strings("touched")

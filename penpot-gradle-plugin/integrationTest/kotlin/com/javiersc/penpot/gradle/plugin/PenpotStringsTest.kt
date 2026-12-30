@@ -2,7 +2,6 @@ package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.MergePenpotResources
-import com.javiersc.penpot.gradle.plugin.internal.PenpotComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
@@ -132,16 +131,9 @@ internal class PenpotStringsTest : GradleProjectTest() {
             }
             beforeEvaluate()
             evaluate()
-            val library: String = UnderConstructionFiles.library()
-            tokensFile.writeText(UnderConstructionFiles.tokens)
-            componentsFile.writeText(PenpotComponents.extract(library))
-            screensFile.writeText(
-                PenpotScreensExtractor.extract(
-                    screenFiles =
-                        listOf(PenpotScreensExtractor.Source(UnderConstructionFiles.screens())),
-                    libraryFile = library,
-                    image = { id -> id.encodeToByteArray() },
-                )
+            writeUnderConstruction(
+                UnderConstructionFiles.library(),
+                listOf(PenpotScreensExtractor.Source(UnderConstructionFiles.screens())),
             )
             test(generateTask())
         }

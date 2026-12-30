@@ -2,7 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal.rules
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentApi
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotUnderConstruction
@@ -10,14 +10,12 @@ import com.javiersc.penpot.gradle.plugin.internal.child
 import com.javiersc.penpot.gradle.plugin.internal.findLayer
 import com.javiersc.penpot.gradle.plugin.internal.hasClick
 import com.javiersc.penpot.gradle.plugin.internal.objects
-import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The notice of the screens under construction can be drawn: the only component marked with
- * `@under-construction`, with a list of buttons, `destinations[]`. What is wrong is said once and
- * not in each screen.
+ * The notice of the screens under construction can be drawn: the only component that is the notice,
+ * with a list of buttons, `destinations[]`. What is wrong is said once and not in each screen.
  */
 internal object UnderConstructionNoticeRule :
     PenpotRule<PenpotNoticeSubject, PenpotScreenViolation> {
@@ -26,14 +24,14 @@ internal object UnderConstructionNoticeRule :
 
     override fun check(subject: PenpotNoticeSubject): List<PenpotScreenViolation> {
         val notices: List<String> = subject.notices
-        val mark: String = PenpotMarks.said(PenpotMarks.UnderConstruction)
+        val written: String = "screen.underConstruction"
         val list: String = PenpotUnderConstruction.DestinationsList
-        val button: String = PenpotMarks.said(PenpotMarks.Clickable, PenpotClickable.Button.value)
+        val button: String = PenpotFact.Click(PenpotClickable.Button).said
         fun wrong(message: String, cause: String? = null): List<PenpotScreenViolation> =
             listOf(
                 PenpotScreenViolation(
                     PenpotScreenViolation.Everywhere,
-                    PenpotScreenRule.Marks,
+                    PenpotScreenRule.Blueprint,
                     message,
                     cause = cause,
                 )
@@ -50,7 +48,7 @@ internal object UnderConstructionNoticeRule :
                 else ->
                     notices.singleOrNull()
                         ?: return wrong(
-                            "there are screens with `$mark`, and no component is their " +
+                            "there are screens with `$written`, and no component is their " +
                                 "notice: say `notice: underConstruction` in one, with " +
                                 "the board `$list` for its buttons, and run " +
                                 "`updatePenpotScreens` and `updatePenpotComponents`"

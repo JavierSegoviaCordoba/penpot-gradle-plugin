@@ -2,7 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /** If this component is a field to choose from: nothing is written in it. */
 internal val PenpotVariantWriter.isChoice: Boolean
-    get() = writing.marks.textField == PenpotTextField.Choice
+    get() = writing.facts.textField == PenpotTextField.Choice
 
 /**
  * The modifier of the box of a field to choose from, or of its [isText] text, which opens its list

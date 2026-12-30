@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawingGroups
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringEntry
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
@@ -11,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * The Penpot files of a design with what Penpot Blueprint says of them, which the plugin of Penpot
  * saves in their layers: https://github.com/JavierSegoviaCordoba/penpot-blueprint. The generation
- * reads the [files] as if they had the marks that say the same.
+ * reads the [files], whose layers and components have it as their [PenpotFacts].
  */
 internal class BlueprintDesign
 private constructor(
@@ -40,12 +41,11 @@ private constructor(
         val Empty: BlueprintDesign = BlueprintDesign(emptyMap(), emptyList(), null)
 
         /**
-         * Reads the [files] by id, with the [customMarks] of the build and the [tokens] of the
-         * design. If some data can't be read, it fails with all that is wrong.
+         * Reads the [files] by id, with the [tokens] of the design. If some data can't be read, it
+         * fails with all that is wrong.
          */
         fun read(
             files: Map<String, JsonObject>,
-            customMarks: Set<String> = emptySet(),
             drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
             tokens: () -> String = { "{}" },
         ): BlueprintDesign {
@@ -54,10 +54,6 @@ private constructor(
             val reader = BlueprintReader(all, problems)
             val places: Map<BlueprintFile, List<BlueprintPlace>> = all.associateWith { file ->
                 BlueprintPlaces(file, reader).all()
-            }
-            val oldMarks = BlueprintOldMarks(customMarks)
-            places.forEach { (file, all) ->
-                oldMarks.errors(file, all, reader).forEach(problems::oldMark)
             }
             val rooms = BlueprintRooms(reader, drawings, problems)
             places.forEach(rooms::check)
@@ -69,12 +65,11 @@ private constructor(
                 BlueprintLowering(
                     reader = reader,
                     edits = edits,
-                    texts = BlueprintTextMarks(reader, strings, translations, problems),
-                    clicks = BlueprintClickMarks(reader, screens, problems),
-                    parts = BlueprintPartMarks(customMarks, problems),
-                    rooms = BlueprintRoomMarks(edits, problems) { smallestTypography(tokens()) },
-                    focus = BlueprintFocusMarks(edits, problems),
-                    customMarks = customMarks,
+                    texts = BlueprintTextFacts(reader, strings, translations, problems),
+                    clicks = BlueprintClickFacts(reader, screens, problems),
+                    parts = BlueprintPartFacts(problems),
+                    rooms = BlueprintRoomFacts(edits, problems) { smallestTypography(tokens()) },
+                    focus = BlueprintFocusFacts(edits, problems),
                     problems = problems,
                 )
             all.forEach { file ->

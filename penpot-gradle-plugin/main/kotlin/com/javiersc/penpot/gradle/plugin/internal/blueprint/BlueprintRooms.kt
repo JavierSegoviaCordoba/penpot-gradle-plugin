@@ -26,7 +26,7 @@ internal class BlueprintRooms(
             if (main in drawnByHand || main != null && isDrawing(main)) continue
             // What is written in a field scrolls in it
             val isWritten: Boolean =
-                main in fields && place.layer.plainName.trim().lowercase() == FieldValue
+                main in fields && place.layer.name.trim().lowercase() == FieldValue
             if (isWritten) continue
             val room: BlueprintRoom? = reader.see(place.layer).find<BlueprintRoom>()
             when {

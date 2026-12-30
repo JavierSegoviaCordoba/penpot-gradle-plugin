@@ -43,7 +43,7 @@ internal fun PenpotScreenWriter.icon(
         strokes.singleOrNull()?.let {
             token(it, "the stroke of the icon `$name`")
         }
-    val spins: Boolean = PenpotMarks.ofCopy(node.strings("marks")).spins
+    val spins: Boolean = node.facts.spins
     val arguments: List<String> =
         listOfNotNull("imageVector = $vector", "tint = $tint") +
             drawingModifier(
@@ -70,20 +70,17 @@ internal fun PenpotScreenWriter.image(node: JsonObject, parent: ScreenParent, in
     if (shape != null) imports += "androidx.compose.ui.draw.clip"
     imports += "androidx.compose.foundation.Image"
     val mask: PenpotMask? = generator.masks[node.child("copy")?.string("component")]
-    val marks: PenpotMarks = PenpotMarks.ofCopy(node.strings("marks"))
-    marks.errors.forEach {
-        problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
-    }
+    val glow: PenpotGlow? = node.facts.glow
     val shadow: String? =
         when {
-            marks.glow != null && mask != null -> {
+            glow != null && mask != null -> {
                 problem(
-                    PenpotScreenRule.Marks,
-                    "`${node.string("name")}` is `${written(PenpotMarks.Glow, marks.glow.value)}`, and its image is a mask, which the theme paints with one color: remove it, and apply a shadow token to it",
+                    PenpotScreenRule.Blueprint,
+                    "`${node.string("name")}` is `${PenpotFact.Glow(glow).said}`, and its image is a mask, which the theme paints with one color: remove it, and apply a shadow token to it",
                 )
                 null
             }
-            marks.glow != null -> glow(node, marks.glow, painter, shape, crops = false)
+            glow != null -> glow(node, glow, painter, shape, crops = false)
             (node.double("shadows") ?: 0.0) > 0 -> shadow(node, shape)
             else -> null
         }
@@ -195,7 +192,7 @@ internal fun PenpotScreenWriter.itemIcon(
         return ""
     }
     val vector: String = drawing(node, "`$name`") ?: return ""
-    val spins: Boolean = PenpotMarks.ofCopy(node.strings("marks")).spins
+    val spins: Boolean = node.facts.spins
     val modifiers: List<String> =
         margins(node) + size(node, parent) + listOfNotNull(if (spins) spin() else null)
     val arguments: List<String> =
@@ -214,8 +211,9 @@ internal fun PenpotScreenWriter.itemIcon(
         "$pad)\n"
 }
 
-internal fun PenpotScreenWriter.marks(layer: JsonObject): Set<String> =
-    PenpotScreenReferences.marks(layer)
+/** What the copy [layer] is, for its component and for itself. */
+internal fun PenpotScreenWriter.factsOf(layer: JsonObject): PenpotFacts =
+    PenpotScreenReferences.facts(layer)
 
 /**
  * The call of the composable of a copy: its variant, and its texts and callbacks as parameters of
@@ -232,15 +230,15 @@ internal fun PenpotScreenWriter.call(
     val copy: JsonObject = node.child("copy")!!
     val component: String = copy.string("component").orEmpty()
     val where: String = "`${path.joinToString(" › ")}`"
-    val own: PenpotMarks = PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks)
-    own.errors.forEach { problem(PenpotScreenRule.Marks, "$where: $it") }
-    if (own.glow != null) {
+    val own: PenpotFacts = node.facts
+    own.copyErrors().forEach { problem(PenpotScreenRule.Blueprint, "$where: $it") }
+    own.glow?.let { glow ->
         problem(
-            PenpotScreenRule.Marks,
-            "$where is `${written(PenpotMarks.Glow, own.glow.value)}`, but its component, `$component`, draws its picture: say it there, in the picture, or remove it",
+            PenpotScreenRule.Blueprint,
+            "$where is `${PenpotFact.Glow(glow).said}`, but its component, `$component`, draws its picture: say it there, in the picture, or remove it",
         )
     }
-    // A slot that the copy around it marks as `@not-focusable`
+    // A slot that the focus skips, as the copy around it says
     val skipped: Boolean = slotNotFocusable
     slotNotFocusable = false
     val modifier: String? =
@@ -249,9 +247,9 @@ internal fun PenpotScreenWriter.call(
             imports += PenpotKeyboard.FocusPropertiesImport
             (modifier ?: "Modifier") + chain(listOf(PenpotKeyboard.NotFocusable), indent + 1)
         }
-    // A copy marked in its name with a mark of the project is written by hand
+    // The copy itself is written by hand
     if (own.custom != null) return handWrittenCall(node, component, modifier)
-    // A copy of one marked in its main, in a slot of another copy
+    // A copy of a component written by hand, in a slot of another copy
     if (component in generator.handWritten) {
         return handWrittenCall(node, component, modifier, path.dropLast(1))
     }
@@ -282,20 +280,20 @@ internal fun PenpotScreenWriter.call(
     val pad: String = "    ".repeat(indent)
     val inherited: PenpotEnter? = slotEnter
     slotEnter = null
-    val marks: ScreenCopyBehavior = copyMarks(node, api, where, path, passed, inherited)
+    val behavior: ScreenCopyBehavior = copyBehavior(node, api, where, path, passed, inherited)
     val arguments: MutableList<String> = mutableListOf()
     val values: MutableMap<String, String> = mutableMapOf()
-    slotEnter = marks.slotEnter
+    slotEnter = behavior.slotEnter
     // The copies in its slots scroll with it
     val outerScroll: String? = scrollingRow
     val outerParameters: MutableList<Pair<PenpotComponentParameter, String>> = drawnParameters
     drawnParameters = mutableListOf()
-    if (marks.scrolls) scrollingRow = where
+    if (behavior.scrolls) scrollingRow = where
     for (parameter: PenpotComponentParameter in api.parameters) {
-        val marked: String? = marks.arguments[parameter.name]
-        if (marked != null) {
-            arguments += "${parameter.argument} = $marked"
-            values[parameter.name] = marked
+        val changed: String? = behavior.arguments[parameter.name]
+        if (changed != null) {
+            arguments += "${parameter.argument} = $changed"
+            values[parameter.name] = changed
             continue
         }
         if (parameter.name in passed) {
@@ -338,14 +336,15 @@ internal fun PenpotScreenWriter.call(
         }
         slotNotFocusable =
             parameter.content == PenpotComponentParameter.Content.Slot &&
-                parameter.layer in marks.notFocusableSlots
+                parameter.layer in behavior.notFocusableSlots
         argument(node, copy, api, parameter, path, indent + 1)?.let {
             arguments += "${parameter.argument} = $it"
             values[parameter.name] = it
             drawnParameters += parameter to it
-            // A button of the board, which Enter clicks in a field marked to submit
-            if (marks.isButton && parameter.name == ClickCallback && literal == 0) {
-                submitButtons += ScreenSubmitButton(where, it, parameter.isNullable, marks.submits)
+            // A button of the board, which Enter clicks in a field that submits
+            if (behavior.isButton && parameter.name == ClickCallback && literal == 0) {
+                submitButtons +=
+                    ScreenSubmitButton(where, it, parameter.isNullable, behavior.submits)
             }
         }
     }
@@ -358,11 +357,11 @@ internal fun PenpotScreenWriter.call(
         clickActions(node, api, path, isClickedWhole)
     }
     drawnParameters = outerParameters
-    val keys: List<String> = keyModifiers(marks, values, path, where)
+    val keys: List<String> = keyModifiers(behavior, values, path, where)
     val modifiers: String? =
         when {
-            marks.modifiers.isEmpty() && keys.isEmpty() -> modifier
-            else -> (modifier ?: "Modifier") + chain(marks.modifiers + keys, indent + 1)
+            behavior.modifiers.isEmpty() && keys.isEmpty() -> modifier
+            else -> (modifier ?: "Modifier") + chain(behavior.modifiers + keys, indent + 1)
         }
     modifiers?.let { arguments += "modifier = $it" }
     return "${api.function}(\n" + arguments.joinToString("") { "$pad    $it,\n" } + "$pad)"

@@ -44,13 +44,12 @@
                   {
                     "name": "new booking",
                     "type": "frame",
-                    "marks": [
-                      "@collapse: label"
-                    ],
+                    "facts": [{ "type": "collapses", "layer": "label" }],
                     "copy": {
                       "component": "Inputs / button",
                       "group": "Inputs",
-                      "annotation": "@clickable: button"
+                      "annotation": "",
+                      "facts": [{ "type": "click" }]
                     },
                     "layoutItemHSizing": "auto",
                     "layoutItemVSizing": "auto",

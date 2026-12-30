@@ -59,7 +59,7 @@ class PenpotClickedCornersTest {
         """
         {
           "properties": { "$property": "$value" },
-          "annotation": "@clickable: button",
+          ${says(PenpotFact.Click())},
           "root": {
             "name": "root", "type": "frame", "width": 64, "height": 64, $decoration
             "appliedTokens": { "width": "size.md", "height": "size.md" $tokens }

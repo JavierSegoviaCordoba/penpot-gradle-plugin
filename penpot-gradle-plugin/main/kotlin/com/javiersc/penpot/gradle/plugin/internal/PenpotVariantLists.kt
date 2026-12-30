@@ -47,8 +47,8 @@ internal fun PenpotVariantWriter.sizedItems(
 
 /**
  * The [layers] of a [board], and the one that leaves with its space, as the message of an error, or
- * the text of a button marked with `@collapse`: it is in a [flow] of its own with the one next to
- * it, without a gap, as the gap goes with it.
+ * the text of a button that its row hides: it is in a [flow] of its own with the one next to it,
+ * without a gap, as the gap goes with it.
  */
 internal fun PenpotVariantWriter.withoutGap(
     board: PenpotShape,

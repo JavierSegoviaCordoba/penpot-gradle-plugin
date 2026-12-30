@@ -2,7 +2,14 @@
   "components": {
     "Inputs / quantity": [
       {
-        "annotation": "A number that the arrows step.\n@text-field\n@select-on-focus\n@not-focusable: minus\n@key: arrow-up = increment\n@key: arrow-down = decrement",
+        "annotation": "A number that the arrows step.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "selectsAll" },
+          { "type": "focusSkips", "layer": "minus" },
+          { "type": "key", "binding": {"key": "ArrowUp", "action": "Increment"} },
+          { "type": "key", "binding": {"key": "ArrowDown", "action": "Decrement"} }
+        ],
         "properties": {},
         "root": {
           "name": "quantity",

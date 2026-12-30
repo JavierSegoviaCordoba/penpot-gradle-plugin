@@ -1,7 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * A text field, the `value` or the `placeholder` text of a component marked as `@text-field`: a
+ * A text field, the `value` or the `placeholder` text of a component that is a field: a
  * `BasicTextField` with the style of the text, which shows the placeholder in its own style while
  * the value is empty. It has one line, unless it is `multiline`, and takes the parameters of
  * Compose's one.
@@ -47,10 +47,9 @@ internal fun PenpotVariantWriter.textField(
         ) ?: return null
     }
     val behavior: List<Arg> = textFieldBehavior(shape) ?: return null
-    // A copy marked in its name as `@text-field: multiline` wraps its text, and one
-    // marked as `@text-field` keeps it on one line
+    // A copy that is `multiline` wraps its text, and another one keeps it on one line
     val singleLine: Arg =
-        when (writing.marks.textField) {
+        when (writing.facts.textField) {
             PenpotTextField.Password -> Arg("singleLine", "true")
             else -> {
                 val name: String =
@@ -58,7 +57,7 @@ internal fun PenpotVariantWriter.textField(
                         shape,
                         name = "singleLine",
                         type = "Boolean",
-                        default = "${writing.marks.textField != PenpotTextField.Multiline}",
+                        default = "${writing.facts.textField != PenpotTextField.Multiline}",
                         doc =
                             "if its text is on one line; false wraps it in as many " +
                                 "lines as it needs.",
@@ -85,13 +84,13 @@ internal fun PenpotVariantWriter.textField(
             PenpotFieldStates.Source.also {
                 clickSources[it] = "$source ?: "
             }
-    // A copy marked in its name as `@select-on-focus` selects its text on focus
+    // A copy can select its text on focus, although its component doesn't
     val selectOnFocus: String =
         behavior(
             shape,
             name = "selectOnFocus",
             type = "Boolean",
-            default = "${writing.marks.selectOnFocus && !isChoice}",
+            default = "${writing.facts.selectsAll && !isChoice}",
             doc =
                 "if it selects all of its text when it gets the focus, so typing " + "replaces it.",
         ) ?: return null

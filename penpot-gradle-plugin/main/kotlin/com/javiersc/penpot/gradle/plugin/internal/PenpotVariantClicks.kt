@@ -2,15 +2,15 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /**
  * A click, with the effects of [PenpotClickEffects] in the corners of [shapeExpression]. A
- * component marked as `@clickable` calls a nullable lambda, and it isn't clickable without it:
+ * component that is clicked calls a nullable lambda, and it isn't clickable without it:
  * `combinedClickable`, `selectable` for one of several, as a tab, or `toggleable` for one that is
- * on or off, with the role of the mark for accessibility and the parameters of Compose. A layer
- * inside with a click interaction in Penpot is `clickable`. It goes before the decoration of the
- * layer, whose clip would cut the effects.
+ * on or off, with its role for accessibility and the parameters of Compose. A layer inside with a
+ * click interaction in Penpot is `clickable`. It goes before the decoration of the layer, whose
+ * clip would cut the effects.
  */
 internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: String?): List<Call> {
     if (shape !== variant.root) return layerClick(shape, shapeExpression)
-    val clickable: PenpotClickable = variant.marks.clickable ?: return emptyList()
+    val clickable: PenpotClickable = variant.facts.clickable ?: return emptyList()
     val (name: String, type: String) = callback(clickable)
     val lambda: String =
         param(
@@ -98,8 +98,8 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
 }
 
 /**
- * A layer of a component with a click interaction in Penpot, a button, or with `@clickable` in its
- * name, as `minus @clickable: button`.
+ * A layer of a component with a click interaction in Penpot, a button, or that says what its click
+ * is.
  */
 internal fun PenpotVariantWriter.layerClick(
     shape: PenpotShape,
@@ -166,7 +166,7 @@ internal fun PenpotVariantWriter.accessibleName(shape: PenpotShape): Call? {
             writing.component.variants
                 .flatMap { layers(it.root) }
                 .filter { it.component == null && it.name == shape.name }
-    val isMarked: Boolean = isRoot && writing.marks.accessibleName != null
+    val isMarked: Boolean = isRoot && writing.facts.accessibleName != null
     if (!isMarked && same.all(generator::drawsWords)) return null
     val name: String =
         behavior(
@@ -325,7 +325,7 @@ internal fun PenpotVariantWriter.counterparts(shape: PenpotShape): List<PenpotSh
  */
 internal fun PenpotVariantWriter.clickedCorners(shape: PenpotShape = variant.root): PenpotShape {
     val isClicked: Boolean =
-        if (shape === variant.root) variant.marks.clickable != null else shape.clicked != null
+        if (shape === variant.root) variant.facts.clickable != null else shape.clicked != null
     val isOwn: Boolean = hasCorners(shape) || shape.fills.isNotEmpty() || shape.strokes.isNotEmpty()
     if (!isClicked || isOwn) return shape
     return generator

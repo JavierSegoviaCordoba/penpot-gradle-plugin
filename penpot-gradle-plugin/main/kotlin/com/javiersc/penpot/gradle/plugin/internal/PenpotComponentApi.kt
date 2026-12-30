@@ -8,17 +8,11 @@ internal data class PenpotComponentApi(
     /** The Penpot name of the component, as `Inputs / tag`. */
     val penpotName: String,
     val function: String,
-    /**
-     * The marks of the annotation of its main, which the marks in the name of a copy say over, as
-     * `@text-field: multiline`.
-     */
-    val marks: PenpotMarks = PenpotMarks(null),
-    /**
-     * The most lines of the texts of each variant that the marks in their names say, by layer, as
-     * `title`.
-     */
+    /** What it says, which a copy can say over, as a field of several lines. */
+    val facts: PenpotFacts = PenpotFacts.None,
+    /** The most lines that the texts of each variant say, by layer, as `title`. */
     val lines: Map<Map<String, String>, Map<String, Int>> = emptyMap(),
-    /** What its clicked layers are for who can't see them, by layer, as `minus`: see [marks]. */
+    /** What its clicked layers are for who can't see them, by layer, as `minus`. */
     val accessibleNames: Map<String, String> = emptyMap(),
     /** The type parameters of its lists, as `T`. */
     val typeParameters: List<String>,
@@ -61,9 +55,9 @@ internal data class PenpotComponentApi(
     val hasClicks: Boolean = false,
     /** A layer of it fills its width, which is its caller's: a copy that hugs it says its own. */
     val fillsWidth: Boolean = false,
-    /** The composables of a component marked with `@calendar`, which take dates. */
+    /** The composables of a component that is a calendar, which take dates. */
     val calendar: PenpotCalendarApi? = null,
-    /** The variants that a copy can have and the composable doesn't, as the ones of `@error`. */
+    /** The variants that a copy can have and the composable doesn't, as the one of an error. */
     val states: PenpotComponentStates? = null,
 )
 
@@ -183,11 +177,11 @@ internal data class PenpotComponentParameter(
         ),
         /** The fraction of a progress track that its fill fills, as the design draws it. */
         Fraction(Regex("""^the fraction of (?:the track|`([^`]+)`) that `[^`]+` fills""")),
-        /** The most lines of a text, which a copy says with `@lines`. */
+        /** The most lines of a text, which a copy says. */
         MaxLines(Regex("""^the most lines of `([^`]+)`""")),
         /** The characters of a code, whose design has them in its cells. */
         Code(Regex("""^the characters of the code""")),
-        /** The message of the error of a field, which the variant of `@error` has. */
+        /** The message of the error of a field, which the variant with the error has. */
         Error(Regex("""^the message of the error that `([^`]+)` shows""")),
         /** If a password is shown, which its design says with bullets or with its text. */
         PasswordShown(Regex("""^if the text of the password is shown""")),

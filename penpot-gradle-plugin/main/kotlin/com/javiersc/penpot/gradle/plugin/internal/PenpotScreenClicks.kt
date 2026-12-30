@@ -50,25 +50,23 @@ internal fun PenpotScreenWriter.ownClick(
 }
 
 /**
- * The click of a copy whose component isn't clicked: the `@clickable` in its name, or a link of the
- * prototype that starts at it. Null without one.
+ * The click of a copy whose component isn't clicked: the one that it says, or a link that starts at
+ * it. Null without one.
  */
 internal fun PenpotScreenWriter.ownClickable(
     node: JsonObject,
     api: PenpotComponentApi,
 ): PenpotClickable? {
-    val own: PenpotMarks = PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks)
-    own.clickable?.let {
+    node.facts.clickable?.let {
         return it
     }
     val isClicked: Boolean =
-        api.marks.clickable != null || api.parameters.any { it.name == ClickCallback }
+        api.facts.clickable != null || api.parameters.any { it.name == ClickCallback }
     return PenpotClickable.Plain.takeIf { !isClicked && hasLink(node) }
 }
 
-/** If the name of the copy [node] says that it isn't clicked, with `@not-clickable`. */
-internal fun PenpotScreenWriter.isNotClickable(node: JsonObject): Boolean =
-    PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks).isNotClickable
+/** If the copy [node] says that it isn't clicked, although its component is. */
+internal fun PenpotScreenWriter.isNotClicked(node: JsonObject): Boolean = node.facts.isNotClicked
 
 internal fun PenpotScreenWriter.hasLink(layer: JsonObject): Boolean =
     layer.objects("interactions").any {

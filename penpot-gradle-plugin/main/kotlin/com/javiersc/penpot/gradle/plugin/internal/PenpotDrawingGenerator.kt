@@ -13,7 +13,7 @@ internal data class PenpotGeneratedDrawings(
     val icons: List<String>,
     /** How the code reads each image from the theme, as `image.illustration.city.ratio2_1`. */
     val images: List<String>,
-    /** The Penpot names of the ones whose annotation has the line `@codegen: skip`. */
+    /** The Penpot names of the ones that are `custom`, which nobody generates. */
     val skipped: List<String>,
     val violations: List<PenpotComponentViolation>,
 )
@@ -97,7 +97,7 @@ internal class PenpotDrawingGenerator(
         config.generates(it.name)
     }
         .filter { component ->
-            val isSkipped: Boolean = component.drawings.all { it.marks.skipsCodegen }
+            val isSkipped: Boolean = component.drawings.all { it.facts.isCustom }
             if (isSkipped) skipped += component.name
             else violations += PenpotRules.drawings.check(component)
             !isSkipped

@@ -159,9 +159,9 @@ internal fun PenpotVariantWriter.calendarContent(
     parent: Parent,
     parentShape: PenpotShape?,
 ): Call? {
-    val view: PenpotCalendarView = writing.marks.calendar ?: return null
+    val view: PenpotCalendarView = writing.facts.calendar ?: return null
     val isMonths: Boolean = view == PenpotCalendarView.Months
-    val mark: String = PenpotMarks.said(PenpotMarks.Calendar, view.value)
+    val written: String = PenpotFact.Calendar(view).said
     fun gap(shape: PenpotShape, key: String): String? {
         val value: Double = shape.gap[key] ?: 0.0
         if (!shape.isSet(key, value)) return null
@@ -178,7 +178,7 @@ internal fun PenpotVariantWriter.calendarContent(
             .forEach {
                 problem(
                     PenpotComponentRule.Layout,
-                    "${it.what()} is a week of `$mark`, whose 7 days have equal " +
+                    "${it.what()} is a week of `$written`, whose 7 days have equal " +
                         "columns: remove its gap, and spread its days",
                 )
             }
@@ -193,7 +193,7 @@ internal fun PenpotVariantWriter.calendarContent(
     if (isMonths && minWidth == null) {
         problem(
             PenpotComponentRule.Sizes,
-            "it is `$mark`, but a month has no minimum width, which says how many " +
+            "it is `$written`, but a month has no minimum width, which says how many " +
                 "fit in a row: apply a sizing token to the minimum width of the main " +
                 "of `${layers.component}`",
         )

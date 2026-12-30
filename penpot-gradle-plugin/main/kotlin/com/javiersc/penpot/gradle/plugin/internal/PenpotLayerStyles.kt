@@ -82,10 +82,7 @@ internal object PenpotLayerStyles {
             val owner: String? = own ?: component
             val isMonth: Boolean =
                 if (own == null) isInMonth
-                else {
-                    val annotation: String? = layer.child("copy")?.string("annotation")
-                    PenpotMarks(annotation).calendar == PenpotCalendarView.Month
-                }
+                else layer.child("copy")?.facts?.calendar == PenpotCalendarView.Month
             if (owner != null) {
                 val name: String = if (own != null) "" else layer.string("name").orEmpty().trim()
                 val main: JsonObject? =

@@ -1,13 +1,12 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotOverlayKind
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenLinks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStates
 import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.facts
 import com.javiersc.penpot.gradle.plugin.internal.objects
 import com.javiersc.penpot.gradle.plugin.internal.string
-import com.javiersc.penpot.gradle.plugin.internal.strings
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -27,19 +26,15 @@ internal class PenpotNavigationGraph(root: JsonObject) {
     val states: Map<String, PenpotStates.State> =
         boards
             .mapNotNull { (key, ofScreen) ->
-                ofScreen
-                    .firstNotNullOfOrNull {
-                        PenpotStates.of(it.string("screen").orEmpty(), it.strings("marks"))
-                    }
-                    ?.let { key to it }
+                ofScreen.firstNotNullOfOrNull(PenpotStates::of)?.let { key to it }
             }
             .toMap()
 
-    /** The ones that the app opens from outside, with `@entry`. */
+    /** The ones that the app opens from outside. */
     val entries: Set<String> =
         boards
             .filterValues { ofScreen ->
-                ofScreen.any { PenpotMarks.ofScreen(it.strings("marks")).isEntry }
+                ofScreen.any { it.facts.opener != null }
             }
             .keys
 

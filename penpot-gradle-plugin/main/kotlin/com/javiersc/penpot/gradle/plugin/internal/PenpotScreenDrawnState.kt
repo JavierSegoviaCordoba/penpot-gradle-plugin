@@ -11,7 +11,7 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
     private val clicksBefore: Set<String> = LinkedHashSet(writer.variantClicks)
     private val itemLinksBefore: Map<String, List<PenpotClickLink>> =
         LinkedHashMap(writer.variantItemLinks)
-    private val marksBefore: Map<String, PenpotClickMark?> = LinkedHashMap(writer.variantMarks)
+    private val marksBefore: Map<String, PenpotClickAnswer?> = LinkedHashMap(writer.variantAnswers)
     private val itemsBefore: Set<PenpotItemClick> = LinkedHashSet(writer.variantItems)
     private val submitButtonsBefore: Int = writer.submitButtons.size
     private val submitFieldsBefore: Int = writer.submitFields.size
@@ -35,8 +35,8 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
         writer.variantClicks.addAll(clicksBefore)
         writer.variantItemLinks.clear()
         writer.variantItemLinks.putAll(itemLinksBefore)
-        writer.variantMarks.clear()
-        writer.variantMarks.putAll(marksBefore)
+        writer.variantAnswers.clear()
+        writer.variantAnswers.putAll(marksBefore)
         writer.variantItems.clear()
         writer.variantItems.addAll(itemsBefore)
         // A button in the box is still the one that Enter clicks, which does nothing

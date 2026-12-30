@@ -1,12 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** The `@glow` of [shape], in the annotation of the main or in its name. */
+/** The glow of [shape], or the one of the component for its root. */
 internal fun PenpotVariantWriter.glowOf(shape: PenpotShape): PenpotGlow? =
-    when {
-        shape === variant.root -> writing.marks.glow
-        shape.component != null -> PenpotMarks.ofCopy(shape.copyMarks).glow
-        else -> PenpotMarks.ofLayer(shape.layerMarks).glow
-    }
+    if (shape === variant.root) writing.facts.glow else shape.facts.glow
 
 /** The drop shadows of a picture, [shape], or its [glowOf], with the corners of its copy. */
 internal fun PenpotVariantWriter.pictureShadows(
@@ -39,13 +35,13 @@ internal fun PenpotVariantWriter.pictureGlow(
     outline: String,
     crops: Boolean,
 ): Call? {
-    val mark: String = PenpotMarks.said(PenpotMarks.Glow, glow.value)
-    val what = "${shape.what()} is `$mark`"
+    val written: String = PenpotFact.Glow(glow).said
+    val what = "${shape.what()} is `$written`"
     val drop: List<PenpotShadow> = shape.shadows.filterNot { it.isInner }
     val takesShadows: Boolean = shape === variant.root && writing.style.shadows
     if (!takesShadows && drop.isEmpty() && !generator.hasTokenShadow(shape, inner = false)) {
         problem(
-            PenpotComponentRule.Annotations,
+            PenpotComponentRule.Blueprint,
             "$what, and it has no drop shadow, which gives the glow its offset, blur " +
                 "and opacity: add one to it, or remove it",
         )
@@ -65,7 +61,7 @@ internal fun PenpotVariantWriter.pictureGlow(
             if (pictures.isEmpty()) "it has no picture"
             else "it has the pictures " + pictures.joinToString(" and ") { "`${it.name}`" }
         problem(
-            PenpotComponentRule.Annotations,
+            PenpotComponentRule.Blueprint,
             "$what, and $found: say it in the picture that glows, " +
                 "with its shadow, or remove it",
         )

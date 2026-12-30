@@ -1,6 +1,10 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
+import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
+import com.javiersc.penpot.gradle.plugin.internal.PenpotStateVariant
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -65,8 +69,8 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a component with a custom mark is a slot written by hand 1`() {
-        componentsProject("custom-marks", components = { customMarks("heatmap") }) { generate ->
+    fun `a component that is custom is a slot written by hand 1`() {
+        componentsProject("custom") { generate ->
             generate.generateFiles()
             generate.generatedFiles().shouldBe(listOf("SampleBaseText.kt", "StatsCard.kt"))
             with(generate.generated("StatsCard")) {
@@ -81,7 +85,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             with(generate.report()) {
                 shouldContain(
                     "Written by hand, by the name of their `custom`: 1\n- Charts / heatmap: " +
-                        "`custom: heatmap`\n"
+                        "`heatmap`\n"
                 )
                 shouldContain("Violations by rule: 0")
             }
@@ -89,28 +93,32 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `an image with a custom mark in its name is a slot 1`() {
-        fun Project.mark(marks: String) {
+    fun `an image that is written by hand in a copy is a slot 1`() {
+        fun Project.say(vararg facts: PenpotFact) {
             componentsFile.writeText(
                 componentsFile
                     .readText()
                     .replace(
-                        Regex(""""name": "heatmap[^"]*",(\s+)"type": "frame",(\s+)"component""""),
-                        "\"name\": \"heatmap $marks\",$1\"type\": \"frame\",$2\"component\"",
+                        "\"component\": \"Charts / heatmap\",",
+                        "\"component\": \"Charts / heatmap\", " +
+                            "\"facts\": ${PenpotFacts(*facts).json()},",
                     )
                     .replace("\"componentKind\": \"component\"", "\"componentKind\": \"image\"")
             )
         }
-        componentsProject("custom-marks", components = { customMarks("qr-code") }) { generate ->
-            mark("@qr-code")
+        val code = PenpotFact.Custom("qr-code")
+        componentsProject("custom") { generate ->
+            say(code)
             generate.generateFiles()
             with(generate.generated("StatsCard")) {
                 shouldContain("    heatmap: @Composable () -> Unit,\n")
                 shouldContain(".height(SampleTheme.size.md)")
                 shouldNotContain("Painter")
             }
-            // The app draws it whole, so nothing else of the design is said of it
-            mark("@qr-code @glow")
+        }
+        // The app draws it whole, so nothing else of the design is said of it
+        componentsProject("custom") { generate ->
+            say(code, PenpotFact.Glow(PenpotGlow.Reflection))
             generate.generateFiles()
             generate
                 .report()
@@ -122,38 +130,39 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `the marks in the name of a copy inside a component aren't its name 1`() {
-        val copy = Regex(""""name": "heatmap",(\s+)"type": "frame",(\s+)"component"""")
-        fun Project.rename(name: String) {
+    fun `a slot says what its screen does with it, and not how a field is drawn 1`() {
+        fun Project.say(fact: PenpotFact) {
             componentsFile.writeText(
-                componentsFile.readText().replace(copy) {
-                    "\"name\": \"$name\",${it.groupValues[1]}\"type\": \"frame\"," +
-                        "${it.groupValues[2]}\"component\""
-                }
+                componentsFile
+                    .readText()
+                    .replace(
+                        "\"component\": \"Charts / heatmap\",",
+                        "\"component\": \"Charts / heatmap\", " +
+                            "\"facts\": ${PenpotFacts(fact).json()},",
+                    )
             )
         }
-        componentsProject("custom-marks", components = { customMarks("heatmap") }) { generate ->
-            // The screen that draws the slot does what they say
-            rename("chart @focus: start")
+        componentsProject("custom") { generate ->
+            // The screen that draws the slot does it
+            say(PenpotFact.StartsFocus)
             generate.generateFiles()
-            with(generate.generated("StatsCard")) {
-                shouldContain("    chart: @Composable () -> Unit,\n")
-                shouldNotContain("@focus")
-            }
+            generate.generated("StatsCard").shouldContain("    heatmap: @Composable () -> Unit,\n")
             generate.report().shouldContain("Violations by rule: 0")
-            // A mark of a main says how a component is generated, so a copy can't have it
-            componentsFile.writeText(
-                componentsFile.readText().replace("chart @focus: start", "chart @codegen: skip")
-            )
+        }
+        componentsProject("custom") { generate ->
+            say(PenpotFact.Focused(PenpotStateVariant("state", "focused")))
             generate.generateFiles()
             generate
                 .report()
-                .shouldContain("the copy `chart`: the copy has `custom`, which it can't be")
+                .shouldContain(
+                    "the copy `heatmap`: the copy has `field.focusedVariant: state = focused`, " +
+                        "which it can't be"
+                )
         }
     }
 
     @Test
-    fun `the keys of a field step its number, and the focus skips the layers marked 1`() {
+    fun `the keys of a field step its number, and the focus skips the layers that it says 1`() {
         componentsProject("keys") { generate ->
             generate.generateFiles()
             with(generate.generated("Quantity")) {
@@ -186,42 +195,37 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 shouldContain(
                     "`keyboard.keys: enter = submit` and `keyboard.enter: next`: " + "keep one"
                 )
-                shouldContain("the key `arrow-up` does one thing, so keep one")
-                shouldContain("`keyboard.keys: space = next`, whose value isn't valid")
             }
         }
     }
 
     @Test
-    fun `a layer inside a main with the mark clickable in its name has a callback 1`() {
-        componentsProject("layer-marks") { generate ->
+    fun `a layer inside a main that is clicked has a callback 1`() {
+        componentsProject("layer-facts") { generate ->
             generate.generateFiles()
             with(generate.generated("Stepper")) {
                 shouldContain("    onMinusClick: () -> Unit,\n")
                 shouldContain("    onPlusClick: () -> Unit,\n")
                 shouldContain(clickable("onMinusClick", role = "Button"))
-                shouldContain(clickable("onPlusClick"))
+                shouldContain(clickable("onPlusClick", role = "Button"))
                 shouldContain(".notFocusable()\n")
-                shouldNotContain("@clickable")
                 shouldNotContain("onTabClick")
             }
             generate.report().run {
-                shouldContain("the layer `dot`: the layer has `field`, which it can't be")
                 shouldContain(
                     "the layer `tab`: the layer has `click.as: tab`, but a layer inside a " +
                         "component has no selected state"
                 )
                 shouldContain(
-                    "the rect `shape` is `click`, and only a board is clicked: put it in a " +
+                    "the rect `shape` is `click.as: button`, and only a board is clicked: put it in a " +
                         "board that says it"
                 )
-                shouldNotContain("`hint`")
             }
         }
     }
 
     @Test
-    fun `a row marked to scroll in its annotation or in its name scrolls its layers 1`() {
+    fun `a component or a layer that says that it scrolls scrolls its layers 1`() {
         componentsProject("scroll") { generate ->
             generate.generateFiles()
             with(generate.generated("ChipRow")) {
@@ -231,7 +235,6 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             with(generate.generated("Filters")) {
                 shouldContain("    chipsScrollState: ScrollState = rememberScrollState(),\n")
                 shouldContain(".scrollIfWider(chipsScrollState)")
-                shouldNotContain("@scroll")
             }
             generate.report().run {
                 shouldContain(
@@ -250,9 +253,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     fun `a component that shows the end of its row starts there 1`() {
         componentsProject("scroll") { generate ->
             componentsFile.writeText(
-                Regex(""""name": "(chip-row|chips @scroll: horizontal)",""").replace(
-                    componentsFile.readText()
-                ) {
+                Regex(""""name": "(chip-row|chips)",""").replace(componentsFile.readText()) {
                     it.value + """ "layoutJustifyContent": "end","""
                 }
             )
@@ -262,16 +263,6 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             generate
                 .generated("Filters")
                 .shouldContain("    chipsScrollState: ScrollState = $atEnd")
-        }
-    }
-
-    @Test
-    fun `a custom mark that isn't declared is a violation 1`() {
-        componentsProject("custom-marks", components = { strict() }) { generate ->
-            shouldThrow<GradleException> { generate.generateFiles() }
-                .message
-                .orEmpty()
-                .shouldContain("customMarks(\"heatmap\")")
         }
     }
 
@@ -549,7 +540,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
 
     @Test
     fun `the clicks share their effects, which follow what is clicked 1`() {
-        componentsProject("layer-marks") { generate ->
+        componentsProject("layer-facts") { generate ->
             generate.generateFiles()
             with(generate.generated("SampleClickEffects")) {
                 shouldContain("internal enum class SampleClickKind {\n")
@@ -665,49 +656,32 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a field can say which variants have its focus and its error 1`() {
+    fun `a field says which variants have its focus and its error 1`() {
         fun code(change: (String) -> String): Map<String, String> {
             val code: MutableMap<String, String> = mutableMapOf()
             componentsProject("states", tokens = "states-tokens") { generate ->
-                componentsFile.writeText(
-                    change(componentsFile.readText().replace("@focused: motion.fast", "@focused"))
-                )
+                componentsFile.writeText(change(componentsFile.readText()))
                 generate.generateFiles()
                 generate.report().shouldContain("Violations by rule: 0")
                 listOf("Field", "Password").associateWithTo(code, generate::generated)
             }
             return code
         }
-        val expected: Map<String, String> = code { it }
-        code {
-                it.replace("@focused", "@focused: state = focused")
-                    .replace("@error: message", "@error: message | state = error")
+        val typing = PenpotStateVariant("state", "typing")
+        val wrong = PenpotStateVariant("state", "wrong")
+        code { components ->
+                components
+                    .changingFacts {
+                        when (it) {
+                            is PenpotFact.Focused -> listOf(it.copy(variant = typing))
+                            is PenpotFact.Error -> listOf(it.copy(variant = wrong))
+                            else -> listOf(it)
+                        }
+                    }
+                    .replace("\"state\":\"focused\"", "\"state\":\"typing\"")
+                    .replace("\"state\":\"error\"", "\"state\":\"wrong\"")
             }
-            .shouldBe(expected)
-        code {
-                it.replace("@focused", "@focused: state = typing")
-                    .replace("@error: message", "@error: message | state = wrong")
-                    .replace("\"state\": \"focused\"", "\"state\": \"typing\"")
-                    .replace("\"state\": \"error\"", "\"state\": \"wrong\"")
-            }
-            .shouldBe(expected)
-    }
-
-    @Test
-    fun `a field says the variant of its focus and the time of the change together 1`() {
-        fun code(mark: String): Map<String, String> {
-            val code: MutableMap<String, String> = mutableMapOf()
-            componentsProject("states", tokens = "states-tokens") { generate ->
-                componentsFile.writeText(
-                    componentsFile.readText().replace("@focused: motion.fast", mark)
-                )
-                generate.generateFiles()
-                generate.report().shouldContain("Violations by rule: 0")
-                listOf("Field", "Password").associateWithTo(code, generate::generated)
-            }
-            return code
-        }
-        code("@focused: state = focused | motion.fast").shouldBe(code("@focused: motion.fast"))
+            .shouldBe(code { it })
     }
 
     @Test
@@ -852,7 +826,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a text marked to shrink gets smaller to fit, down to the size of its token 1`() {
+    fun `a text that says that it shrinks gets smaller to fit, down to the size of its token 1`() {
         componentsProject("look", tokens = "look-tokens") { generate ->
             generate.generateFiles()
             generate.generated("Total").run {
@@ -863,7 +837,10 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             val components: String = componentsFile.readText()
             fun report(token: String): String {
                 componentsFile.writeText(
-                    components.replace("@shrink: type.title", "@shrink: $token")
+                    components.replacingFact(
+                        PenpotFact.Shrinks("type.title"),
+                        PenpotFact.Shrinks(token),
+                    )
                 )
                 generate.generateFiles()
                 return generate.report()
@@ -882,7 +859,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a layer marked to spin turns, and one that looks the same is a violation 1`() {
+    fun `a layer that spins turns, and one that looks the same is a violation 1`() {
         componentsProject("look", tokens = "look-tokens") { generate ->
             generate.generateFiles()
             generate.generated("Loading").run {
@@ -896,7 +873,10 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             componentsFile.writeText(
                 componentsFile
                     .readText()
-                    .replace("\"name\": \"dot\"", "\"name\": \"dot @spin\"")
+                    .replace(
+                        "\"name\": \"dot\"",
+                        "\"name\": \"dot\", \"facts\": ${PenpotFacts(PenpotFact.Spins).json()}",
+                    )
                     .replace("\"type\": \"rect\"", "\"type\": \"circle\"")
             )
             generate.generateFiles()

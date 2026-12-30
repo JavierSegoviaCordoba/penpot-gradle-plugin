@@ -21,8 +21,8 @@ internal data class PenpotComponentsConfig(
     /** The group of the images, the first part of their Penpot names. */
     val imagesGroup: String = PenpotComponents.DefaultImagesGroup,
     /**
-     * The theme of Material 3, as `Material` of `Style`: the components with the mark `@material`
-     * are the official ones in it, and the design in the others.
+     * The theme of Material 3, as `Material` of `Style`: the native components are the official
+     * ones in it, and the design in the others.
      */
     val material3Theme: PenpotThemeSelection? = null,
     /** The class of the resources of Compose with the images, null if they are in the code. */
@@ -49,8 +49,8 @@ internal data class PenpotComponentsConfig(
         material3Theme?.takeIf {
             components.any { component ->
                 generates(component.name) &&
-                    component.marks.material != null &&
-                    component.variants.none { it.marks.isSkipped }
+                    component.facts.material != null &&
+                    component.variants.none { it.facts.isCustom }
             }
         }
 
@@ -72,7 +72,7 @@ internal enum class PenpotComponentRule(val description: String) {
     Sizes("fixed sizes must be fill, hug or a sizing token"),
     Tokens("values must be bound to tokens"),
     Variants("variants are visual; pressed and hover are Compose behaviour"),
-    Annotations(
+    Blueprint(
         "what Penpot Blueprint says of a component can be done, and is the same in every variant"
     ),
     Overrides("copies can't override the style of their component"),
@@ -112,14 +112,11 @@ internal data class PenpotGeneratedComponents(
     /** The Penpot names of the excluded components, which are not generated nor reported. */
     val excluded: List<String> = emptyList(),
     /**
-     * The Penpot names of the components whose annotation, in every variant, has the line
-     * `@codegen: skip`: they are not generated nor reported as violations.
+     * The Penpot names of the icons and the images that say, in every variant, that they are
+     * `custom`: they are not generated nor reported as violations.
      */
     val skipped: List<String> = emptyList(),
-    /**
-     * The Penpot names of the components written by hand, with the mark of the project in their
-     * annotation, as `heatmap` for `@heatmap`.
-     */
+    /** The Penpot names of the components written by hand, with what each one is, as `heatmap`. */
     val custom: Map<String, String> = emptyMap(),
     val violations: List<PenpotComponentViolation>,
     val warnings: List<String>,

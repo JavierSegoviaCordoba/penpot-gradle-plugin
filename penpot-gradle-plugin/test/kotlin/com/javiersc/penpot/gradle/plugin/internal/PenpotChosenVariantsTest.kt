@@ -52,18 +52,18 @@ internal class PenpotChosenVariantsTest {
         }
         """
 
-    /** The main of a chip, whose label has [marks]. */
-    private fun main(marks: String): String =
+    /** The main of a chip, whose label [says] what it is. */
+    private fun main(says: PenpotFact): String =
         """[{ "name": "chip", "type": "frame", "children": [
-          { "name": "label", "type": "text", "text": "Paid", "marks": [$marks] }
+          { "name": "label", "type": "text", "text": "Paid", ${says(says)} }
         ] }]"""
 
-    private fun generate(marks: String, vararg boards: String): PenpotGeneratedScreens =
+    private fun generate(says: PenpotFact, vararg boards: String): PenpotGeneratedScreens =
         PenpotScreensGenerator(
                 screensJson =
                     """{ "screens": [${boards.joinToString()}], "images": {}, "components": {
-                      "Status / chip": ${main(marks)}, "Status / tag": ${main(marks)},
-                      "Buttons / button": ${main(marks)}
+                      "Status / chip": ${main(says)}, "Status / tag": ${main(says)},
+                      "Buttons / button": ${main(says)}
                     } }""",
                 tokensJson = ScreenFixture.Tokens,
                 apis =
@@ -78,7 +78,7 @@ internal class PenpotChosenVariantsTest {
             )
             .generate()
 
-    private val chosen = """"@data", "@string""""
+    private val chosen: PenpotFact = TextFacts.Chosen
 
     @Test
     fun `the app can change the variant of a copy whose text it chooses 1`() {
@@ -143,9 +143,9 @@ internal class PenpotChosenVariantsTest {
 
     @Test
     fun `the variant is the one of the design when the text is fixed or data 1`() {
-        for (marks: String in listOf("\"@string\"", "\"@data\"")) {
+        for (says: PenpotFact in listOf(TextFacts.Fixed, TextFacts.Data)) {
             generate(
-                    marks,
+                    says,
                     ScreenFixture.screens("Order", copy("state", "Status / chip", "bad", "Paid")),
                 )
                 .files

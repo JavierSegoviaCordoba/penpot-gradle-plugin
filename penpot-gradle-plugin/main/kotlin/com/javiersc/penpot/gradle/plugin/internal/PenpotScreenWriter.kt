@@ -79,11 +79,11 @@ internal class PenpotScreenWriter(
         overridden(board)
         generator.changedByHand += generator.handChanges.changes(board).map { label to it }
         outdated(board)
-        val marked: JsonObject? =
-            generator.stringRules?.marked(board) {
-                problem(PenpotScreenRule.Marks, it)
+        val ruled: JsonObject? =
+            generator.stringRules?.ruled(board) {
+                problem(PenpotScreenRule.Blueprint, it)
             }
-        return draw(width, marked ?: board)
+        return draw(width, ruled ?: board)
     }
 
     internal fun draw(width: String, board: JsonObject): String? {
@@ -97,7 +97,7 @@ internal class PenpotScreenWriter(
         variantLinks.clear()
         variantClicks.clear()
         variantItemLinks.clear()
-        variantMarks.clear()
+        variantAnswers.clear()
         variantItems.clear()
         kept = PenpotUnderConstruction.kept(board).takeIf { width in unchecked }
         variantSamples.clear()
@@ -150,11 +150,11 @@ internal class PenpotScreenWriter(
                 itemLinksByWidth.getOrPut(key, ::linkedMapOf)[width] = links
             }
         variantClicks.forEach { key -> clicksByWidth.getOrPut(key, ::linkedSetOf) += width }
-        variantMarks.forEach { (key, marker) ->
-            marksByWidth.getOrPut(key, ::linkedMapOf)[width] = marker
+        variantAnswers.forEach { (key, answer) ->
+            answersByWidth.getOrPut(key, ::linkedMapOf)[width] = answer
             // What the callback does, as the design says it
             val leaf: ScreenLeaf? = leaves[key]
-            if (marker != null && leaf != null) leaves[key] = leaf.withDoc(marker.doc())
+            if (answer != null && leaf != null) leaves[key] = leaf.withDoc(answer.doc())
         }
         itemClicks += variantItems
         return code
@@ -206,19 +206,19 @@ internal class PenpotScreenWriter(
     internal val resolvedWidths: MutableMap<String, List<String>> = linkedMapOf()
 
     /** What the last click that [link] read is. */
-    internal var lastClick: ScreenClickInfo = ScreenClickInfo(marked = false, marker = null)
+    internal var lastClick: ScreenClickInfo = ScreenClickInfo(saysSomething = false, answer = null)
 
     /** The layers that a screen under construction draws, if only these are checked. */
     internal var kept: Set<JsonObject>? = null
 
-    /** The marks of each click of the board that is drawing, by leaf; null if it has none. */
-    internal val variantMarks: MutableMap<String, PenpotClickMark?> = linkedMapOf()
+    /** What each click of the board that is drawing does instead of a link, by leaf, or null. */
+    internal val variantAnswers: MutableMap<String, PenpotClickAnswer?> = linkedMapOf()
 
     /** The clicks of the items of the lists of the board that is drawing. */
     internal val variantItems: MutableSet<PenpotItemClick> = linkedSetOf()
 
-    /** The marks of the clicks of the screen, by leaf and width. */
-    internal val marksByWidth: MutableMap<String, MutableMap<String, PenpotClickMark?>> =
+    /** What the clicks of the screen do instead of a link, by leaf and width. */
+    internal val answersByWidth: MutableMap<String, MutableMap<String, PenpotClickAnswer?>> =
         linkedMapOf()
 
     /** The clicks of the items of the lists of all the boards, each one once. */
@@ -320,7 +320,7 @@ internal class PenpotScreenWriter(
             linkCall(mark.groupValues[1].ifEmpty { null })?.let { "{ $it }" } ?: "{}"
         }
 
-    /** The copies marked with `@bar-inset` at the start and at the end of the content. */
+    /** The copies with the space of the bars at the start and at the end of the content. */
     internal val insets: MutableMap<JsonObject, Boolean> =
         java.util.IdentityHashMap<JsonObject, Boolean>()
 
@@ -388,8 +388,8 @@ internal class PenpotScreenWriter(
     internal val startFocus: MutableList<String> = mutableListOf()
 
     /**
-     * The `@enter` of a copy of a password whose own field is a copy in its slot: the field drawn
-     * in it takes it.
+     * What Enter does in a copy of a password whose own field is a copy in its slot: the field
+     * drawn in it takes it.
      */
     internal var slotEnter: PenpotEnter? = null
 

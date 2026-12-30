@@ -39,7 +39,7 @@ class PenpotCodeSelectionTest {
                 "Inputs / code": [
                   {
                     "properties": {},
-                    "annotation": "@text-field: code",
+                    ${says(PenpotFact.Field(PenpotTextField.Code))},
                     "root": {
                       "name": "root", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
                       "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",

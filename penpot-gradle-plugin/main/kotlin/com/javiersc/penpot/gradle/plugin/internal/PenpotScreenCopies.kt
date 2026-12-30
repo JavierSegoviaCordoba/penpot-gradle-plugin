@@ -10,22 +10,22 @@ internal fun PenpotScreenWriter.copyCode(
 ): String {
     val pad: String = "    ".repeat(indent)
     val component: String = copy.string("component").orEmpty()
-    val marks: Set<String> = marks(node)
-    when {
-        StatusBarMark in marks -> {
+    val facts: PenpotFacts = factsOf(node)
+    when (facts.systemBar) {
+        PenpotSystemBar.Status -> {
             imports += "androidx.compose.foundation.layout.Spacer"
             imports += "androidx.compose.foundation.layout.WindowInsets"
             imports += "androidx.compose.foundation.layout.statusBars"
             imports += "androidx.compose.foundation.layout.windowInsetsTopHeight"
             return "${pad}Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))\n"
         }
-        BarInsetMark in marks -> {
+        PenpotSystemBar.Pinned -> {
             val top: Boolean =
                 insets[node]
                     ?: run {
                         // The content has the space of the bar as its padding instead
                         boardProblem(
-                            PenpotScreenRule.Marks,
+                            PenpotScreenRule.Blueprint,
                             "`${node.string("name")}` is a bar inset away from the start and the end of the content of a screen with bars pinned over it: put it first or last in the content, under or over its bars",
                         )
                         return ""
@@ -35,13 +35,14 @@ internal fun PenpotScreenWriter.copyCode(
             val padding: String = if (top) "Top" else "Bottom"
             return "${pad}Spacer(modifier = Modifier.height(bars.calculate${padding}Padding()))\n"
         }
-        NavigationBarMark in marks -> {
+        PenpotSystemBar.Navigation -> {
             imports += "androidx.compose.foundation.layout.Spacer"
             imports += "androidx.compose.foundation.layout.WindowInsets"
             imports += "androidx.compose.foundation.layout.navigationBars"
             imports += "androidx.compose.foundation.layout.windowInsetsBottomHeight"
             return "${pad}Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))\n"
         }
+        null -> Unit
     }
     val icons: ScreenItemIcons? = itemIcons
     if (icons != null && copy.string("group") == IconsGroup) {
@@ -50,7 +51,7 @@ internal fun PenpotScreenWriter.copyCode(
     when (copy.string("group")) {
         IconsGroup -> return icon(node, copy, parent, indent)
         ImagesGroup ->
-            if (PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks).custom == null) {
+            if (node.facts.custom == null) {
                 return image(node, parent, indent)
             }
     }
@@ -58,14 +59,10 @@ internal fun PenpotScreenWriter.copyCode(
         margins(node) + size(node, parent) + listOfNotNull(clickSpaces[node])
     val modifier: String? =
         if (modifiers.isEmpty()) null else "Modifier${chain(modifiers, indent + 1)}"
-    if (copy.string("group") == ImagesGroup) {
-        PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks).errors.forEach {
-            problem(PenpotScreenRule.Marks, "`${node.string("name")}`: $it")
-        }
+    if (copy.string("group") == ImagesGroup || component in generator.handWritten) {
         return handWritten(node, component, modifier, indent)
     }
-    if (component in generator.handWritten) return handWritten(node, component, modifier, indent)
-    if (isBoardUnfinished && PenpotMarks.UnderConstruction in marks) {
+    if (isBoardUnfinished && facts.isNotice) {
         return pad + noticeCall(node, modifier, indent) + "\n"
     }
     return pad + call(node, listOf(placedName(node)), modifier, emptyList(), indent) + "\n"
@@ -73,7 +70,7 @@ internal fun PenpotScreenWriter.copyCode(
 
 /**
  * The call of the notice of a board under construction, whose texts are the ones of its main, and
- * not parameters of the screen, as it leaves with the mark.
+ * not parameters of the screen, as it leaves when the screen is finished.
  */
 internal fun PenpotScreenWriter.noticeCall(
     node: JsonObject,
@@ -88,7 +85,7 @@ internal fun PenpotScreenWriter.noticeCall(
     if (NoSample in code) {
         val component: String? = node.child("copy")?.string("component")
         problem(
-            PenpotScreenRule.Marks,
+            PenpotScreenRule.Blueprint,
             "`$component`, the notice of the screens under construction, has a layer whose content the design doesn't give, as a component written by hand: remove it",
         )
     }
@@ -299,7 +296,7 @@ internal fun PenpotScreenWriter.handWrittenCall(
 }
 
 /**
- * The call of a copy of an image with a mark of the project in its name, as `qr @qr-code`: its
+ * The call of a copy of an image that says that it is `custom`, as the one of a QR code: its
  * picture is data, so it is a parameter of the screen that draws it. Its sample is the picture of
  * the design, so the samples and the previews of the screen show it.
  */

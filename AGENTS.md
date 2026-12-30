@@ -36,7 +36,7 @@ In `penpot-gradle-plugin/main/kotlin/com/javiersc/penpot/gradle/plugin`:
 | `internal/register*.kt`, `internal/configure*.kt` | How the tasks and Kotlin are joined |
 | `internal/Penpot*.kt` | The reading of the design and the code that comes out, with a file for each thing that they do |
 | `internal/rules/` | The checks of a design, one in each file, and the list of them |
-| `internal/blueprint/` | What Penpot Blueprint says, as the marks that the rest reads |
+| `internal/blueprint/` | What Penpot Blueprint says, as the typed facts (`PenpotFact`) that the rest reads |
 | `internal/inspector/` | The inspector of the design that `-Ppenpot.inspector=true` adds to the app: its code, one piece in each file, and its links |
 
 The versions are in `gradle/libs.versions.toml`, and the build is configured with [Hubdle](https://github.com/JavierSegoviaCordoba/hubdle).

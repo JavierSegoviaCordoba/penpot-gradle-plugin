@@ -52,7 +52,7 @@ internal class PenpotChoiceFieldTest {
                     PenpotComponents.parse(
                         """
                         { "components": { "Inputs / select": [{
-                          "properties": {}, "annotation": "@text-field: choice",
+                          "properties": {}, ${says(PenpotFact.Field(PenpotTextField.Choice))},
                           "root": {
                             "name": "select", "type": "frame", "width": 200, "height": 48,
                             "layout": "flex", "layoutFlexDir": "row",

@@ -22,21 +22,21 @@ internal fun functionArity(type: String): Int {
 internal fun String.screenShortName(): String = substringAfterLast("/").trim()
 
 /**
- * What the marks of a copy do: the [arguments] that it passes instead of the defaults of its
- * component, and the [modifiers] that the screen adds to it.
+ * What a copy does: the [arguments] that it passes instead of the defaults of its component, and
+ * the [modifiers] that the screen adds to it.
  */
 internal class ScreenCopyBehavior(
     val arguments: Map<String, String>,
     val modifiers: List<String>,
-    /** It scrolls horizontally in its place, with `@scroll: horizontal` in its name. */
+    /** It scrolls horizontally in its place. */
     val scrolls: Boolean,
-    /** It is a `@clickable: button`, which Enter can click. */
+    /** It is a button, which Enter can click. */
     val isButton: Boolean,
-    /** It is the button that Enter clicks, with `@enter: submit`. */
+    /** It is the button that Enter clicks. */
     val submits: Boolean,
-    /** The `@enter` that the field in its slot takes, as the one of a password. */
+    /** What Enter does in the field in its slot, as the one of a password. */
     val slotEnter: PenpotEnter?,
-    /** What the keys of the marks in its name do, before the ones of its component. */
+    /** What its own keys do, before the ones of its component. */
     val keys: List<PenpotKeyBinding>,
     /** The slots of its component whose content the focus skips. */
     val notFocusableSlots: Set<String>,

@@ -56,11 +56,6 @@ internal class BlueprintProblems {
         written += "Penpot Blueprint: `$key` of $owner can't be read: $why"
     }
 
-    /** A mark with `@` that is still in the design, as the [message] says. */
-    fun oldMark(message: String) {
-        written += message
-    }
-
     fun fault(place: BlueprintPlace, message: String): Unit = note(place, message, isFault = true)
 
     fun warning(place: BlueprintPlace, message: String): Unit =

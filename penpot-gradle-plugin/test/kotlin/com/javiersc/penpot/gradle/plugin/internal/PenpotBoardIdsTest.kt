@@ -19,7 +19,7 @@ internal class PenpotBoardIdsTest {
                   "$root": { "shapes": ["a", "b", "c"] },
                   "a": { "name": "Home [wide]" },
                   "b": { "name": "Share (sheet) [narrow]" },
-                  "c": { "name": "Share (dialog) [wide] @title: Share" }
+                  "c": { "name": "Share (dialog) [wide]", ${says(PenpotScreenFact.Title("Share"))} }
                 } } } } }
                 """
             ) as JsonObject

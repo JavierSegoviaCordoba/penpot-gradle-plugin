@@ -6,24 +6,6 @@ package com.javiersc.penpot.gradle.plugin
  */
 internal object UnderConstructionFiles {
 
-    /** A layer of a file, by its [id], with its [properties] in JSON and its [layers]. */
-    private class Layer(
-        val id: String,
-        val name: String,
-        val type: String,
-        val properties: String,
-        val layers: List<Layer> = emptyList(),
-    ) {
-        /** This layer and the ones inside it, as the objects of a page. */
-        fun objects(): List<String> {
-            val shapes: String = layers.reversed().joinToString { "\"${it.id}\"" }
-            val own =
-                """"$id": {"id": "$id", "name": "$name", "type": "$type", "shapes": [$shapes]""" +
-                    "${if (properties.isBlank()) "" else ", $properties"}}"
-            return listOf(own) + layers.flatMap(Layer::objects)
-        }
-    }
-
     // region layers
 
     private fun board(
@@ -32,14 +14,15 @@ internal object UnderConstructionFiles {
         direction: String?,
         width: Int,
         height: Int,
-        vararg layers: Layer,
+        vararg layers: SampleLayer,
         sizing: String = "fill auto",
         more: String = "",
-    ): Layer {
+        says: Map<String, String> = emptyMap(),
+    ): SampleLayer {
         val (horizontal: String, vertical: String) = sizing.split(" ")
         val layout: String =
             if (direction == null) "" else """"layout": "flex", "layoutFlexDir": "$direction", """
-        return Layer(
+        return SampleLayer(
             id = id,
             name = name,
             type = "frame",
@@ -47,6 +30,7 @@ internal object UnderConstructionFiles {
                 """$layout"layoutItemHSizing": "$horizontal", "layoutItemVSizing": "$vertical",
                 "x": 0, "y": 0, "width": $width, "height": $height${more.ifBlank { null }?.let { ", $it" }.orEmpty()}""",
             layers = layers.toList(),
+            says = says,
         )
     }
 
@@ -56,9 +40,9 @@ internal object UnderConstructionFiles {
         name: String = id.substringAfterLast("-"),
         grow: String = "auto-width",
         token: String = "type.body",
-    ): Layer {
+    ): SampleLayer {
         val sizing: String = if (grow == "auto-width") "auto" else "fill"
-        return Layer(
+        return SampleLayer(
             id = id,
             name = name,
             type = "text",
@@ -74,12 +58,13 @@ internal object UnderConstructionFiles {
     private fun copy(
         id: String,
         name: String,
-        main: Layer,
+        main: SampleLayer,
         texts: Map<String, String> = emptyMap(),
         links: Map<String, String> = emptyMap(),
         properties: String = "",
-    ): Layer {
-        fun of(layer: Layer, path: String, isRoot: Boolean): Layer {
+        says: Map<String, String> = emptyMap(),
+    ): SampleLayer {
+        fun of(layer: SampleLayer, path: String, isRoot: Boolean): SampleLayer {
             var own: String = layer.properties
             texts[layer.name]?.let { text ->
                 own = own.replace(Regex("\"text\": \"[^\"]*\""), "\"text\": \"$text\"")
@@ -87,12 +72,14 @@ internal object UnderConstructionFiles {
             links[layer.name]?.let { own += ", ${link(it)}" }
             if (isRoot) own += ", \"componentId\": \"c-${main.id}\""
             if (isRoot && properties.isNotEmpty()) own += ", $properties"
-            return Layer(
+            return SampleLayer(
                 id = path,
                 name = if (isRoot) name else layer.name,
                 type = layer.type,
                 properties = "$own, \"shapeRef\": \"${layer.id}\"",
                 layers = layer.layers.map { of(it, "$path-${it.id}", isRoot = false) },
+                // Penpot copies the data of the main too
+                says = layer.says + if (isRoot) says else emptyMap(),
             )
         }
         return of(main, id, isRoot = true)
@@ -111,7 +98,7 @@ internal object UnderConstructionFiles {
     }
 
     private fun boardId(name: String): String =
-        name.substringBefore(" @").lowercase().replace(Regex("[^a-z]+"), "-").trim('-')
+        name.lowercase().replace(Regex("[^a-z]+"), "-").trim('-')
 
     private fun gap(token: String): String =
         """"layoutGap": {"rowGap": 16, "columnGap": 16},
@@ -121,20 +108,20 @@ internal object UnderConstructionFiles {
 
     // region design system
 
-    private val picture: Layer =
+    private val picture: SampleLayer =
         board(
             "picture",
             "picture",
             null,
             640,
             400,
-            Layer(
+            SampleLayer(
                 "tower",
                 "tower",
                 "rect",
                 """"x": 280, "y": 80, "width": 80, "height": 280, "fills": [{"fillColor": "#c8323c", "fillOpacity": 1}]""",
             ),
-            Layer(
+            SampleLayer(
                 "sky",
                 "sky",
                 "rect",
@@ -143,14 +130,14 @@ internal object UnderConstructionFiles {
             sizing = "fix fix",
         )
 
-    private val chevron: Layer =
+    private val chevron: SampleLayer =
         board(
             "chevron",
             "chevron",
             null,
             24,
             24,
-            Layer(
+            SampleLayer(
                 "chevron-path",
                 "path",
                 "path",
@@ -161,10 +148,10 @@ internal object UnderConstructionFiles {
             sizing = "fix fix",
         )
 
-    private val link: Layer =
+    private val link: SampleLayer =
         board("link", "link", "row", 120, 40, text("link-label", "Label"), sizing = "auto auto")
 
-    private val sidebar: Layer =
+    private val sidebar: SampleLayer =
         board(
             "sidebar",
             "sidebar",
@@ -184,10 +171,10 @@ internal object UnderConstructionFiles {
             more = """"appliedTokens": {"width": "size.sidebar"}""",
         )
 
-    private val header: Layer =
+    private val header: SampleLayer =
         board("header", "header", "row", 390, 48, copy("header-back", "back", link))
 
-    private fun notice(variant: String, isRow: Boolean, limit: String?): Layer {
+    private fun notice(variant: String, isRow: Boolean, limit: String?): SampleLayer {
         val id = "notice-$variant"
         val art: String =
             """"proportionLock": true""" +
@@ -274,7 +261,7 @@ internal object UnderConstructionFiles {
         )
     }
 
-    private val button: Layer =
+    private val button: SampleLayer =
         board(
             "button",
             "button",
@@ -290,45 +277,56 @@ internal object UnderConstructionFiles {
                 {"fill": "color.surface", "p1": "space.sm", "p2": "space.md", "p3": "space.sm", "p4": "space.md"}""",
         )
 
-    /** A component of the design system: its main, group, annotation and variant. */
-    private fun component(
-        main: Layer,
-        group: String,
-        annotation: String,
-        variant: String?,
-    ): String {
+    /** A component of the design system: its main, group and variant. */
+    private fun component(main: SampleLayer, group: String, variant: String? = null): String {
         val properties: String =
             if (variant == null) ""
             else """, "variantProperties": [{"name": "board", "value": "$variant"}]"""
         return """"c-${main.id}": {"id": "c-${main.id}", "name": "${main.name}", "path": "$group",
             "mainInstanceId": "${main.id}", "mainInstancePage": "page",
-            "annotation": "$annotation"$properties}"""
+            "annotation": ""$properties}"""
     }
 
-    /** The design system, whose notice has [noticeMark] in its annotation. */
-    fun library(noticeMark: String = "@under-construction"): String {
-        val notices: Map<String, Layer> =
+    /** What the components of the design system say, by their names. */
+    val librarySays: Map<String, Map<String, String>> =
+        mapOf(
+            "link" to mapOf("click" to """{"kind": "undecided"}"""),
+            "sidebar" to mapOf("navigation" to "true"),
+            "button" to mapOf("click" to """{"kind": "undecided"}"""),
+            "notice" to mapOf("notice" to "\"underConstruction\""),
+        )
+
+    /** The design system, whose components say [says], by their names. */
+    fun library(says: Map<String, Map<String, String>> = librarySays): String {
+        val notices: Map<String, SampleLayer> =
             mapOf(
                 "wide" to notice("wide", isRow = true, limit = "size.art.page"),
                 "dialog" to notice("dialog", isRow = true, limit = "size.art.dialog"),
                 "narrow" to notice("narrow", isRow = false, limit = null),
             )
-        val mains: List<Layer> =
+        val mains: List<SampleLayer> =
             listOf(picture, chevron, link, sidebar, header, button) + notices.values
         val components: List<String> =
             listOf(
-                component(picture, "Images", "", null),
-                component(chevron, "Icons", "", null),
-                component(link, "Navigation", "@clickable: button", null),
-                component(sidebar, "Navigation", "@navigation", null),
-                component(header, "Navigation", "", null),
-                component(button, "Actions", "@clickable: button", null),
-            ) + notices.map { (variant, main) -> component(main, "Feedback", noticeMark, variant) }
+                component(picture, "Images"),
+                component(chevron, "Icons"),
+                component(link, "Navigation"),
+                component(sidebar, "Navigation", null),
+                component(header, "Navigation"),
+                component(button, "Actions"),
+            ) + notices.map { (variant, main) -> component(main, "Feedback", variant) }
         // A main is the first copy of its component
-        val instances: List<Layer> = mains.map { main ->
+        val instances: List<SampleLayer> = mains.map { main ->
             val properties =
                 """${main.properties}, "componentId": "c-${main.id}", "mainInstance": true"""
-            Layer(main.id, main.name, main.type, properties, main.layers)
+            SampleLayer(
+                main.id,
+                main.name,
+                main.type,
+                properties,
+                main.layers,
+                says[main.name].orEmpty(),
+            )
         }
         return file("Library", instances, components)
     }
@@ -337,38 +335,69 @@ internal object UnderConstructionFiles {
 
     // region screens
 
-    /** The screens, whose boards have [mark] after their width. */
-    fun screens(mark: String = " @under-construction @entry"): String =
-        file("Screens", boards(mark), emptyList())
+    /** What a [board] says of its screen: only the detail of a trip is finished. */
+    fun screenOf(board: String): SampleScreen =
+        if (board.startsWith("Trip - Detail")) SampleScreen()
+        else SampleScreen(isUnderConstruction = true, isOpenedFromOutside = true)
 
     /**
-     * The file [name], with only the boards that it [isIn], whose links are in the names of the
-     * layers, as `card @navigate: Trip - Detail`, and not in the prototype.
+     * The screens, whose boards say what [screen] has by their names. The one that opens over the
+     * others is a panel if it [isPanel], and if not a dialog or a sheet. Its header [isNavigation].
      */
-    fun linked(name: String, isIn: (board: String) -> Boolean): String {
-        fun linked(layer: Layer): Layer {
+    fun screens(
+        isPanel: Boolean = false,
+        isNavigation: Boolean = true,
+        screen: (board: String) -> SampleScreen = ::screenOf,
+    ): String = file("Screens", boards(isPanel, isNavigation, screen), emptyList())
+
+    /**
+     * The file [name], with only the boards that it [isIn], whose links are in what the layers say,
+     * and not in the prototype.
+     */
+    fun linked(
+        name: String,
+        screen: (board: String) -> SampleScreen = ::screenOf,
+        isIn: (board: String) -> Boolean = { true },
+    ): String {
+        fun linked(layer: SampleLayer): SampleLayer {
             val destination: String? = Destination.find(layer.properties)?.groupValues?.get(1)
             val target: String? =
-                boards().firstOrNull { it.id == destination }?.name?.substringBefore(" [")
-            return Layer(
+                boards()
+                    .firstOrNull { it.id == destination }
+                    ?.let { """{"kind": "screen", "id": "${it.id}", "name": "${it.name}"}""" }
+            return SampleLayer(
                 id = layer.id,
-                name = if (target == null) layer.name else "${layer.name} @navigate: $target",
+                name = layer.name,
                 type = layer.type,
                 properties =
                     if (target == null) layer.properties
                     else layer.properties.replace(Destination, "\"interactions\": []"),
                 layers = layer.layers.map(::linked),
+                says = if (target == null) layer.says else layer.says + ("click" to target),
             )
         }
-        return file(name, boards().filter { isIn(it.name) }.map(::linked), emptyList())
+        return file(
+            name,
+            boards(screen = screen).filter { isIn(it.name) }.map(::linked),
+            emptyList(),
+        )
     }
 
     private val Destination: Regex =
         Regex(""""interactions": \[\{"eventType": "click", [^}]*"destination": "([^"]+)"}]""")
 
-    private fun boards(mark: String = " @under-construction @entry"): List<Layer> {
-        fun messy(id: String, destination: String): Layer =
-            Layer(
+    private fun boards(
+        isPanel: Boolean = false,
+        isNavigation: Boolean = true,
+        screen: (board: String) -> SampleScreen = ::screenOf,
+    ): List<SampleLayer> {
+        fun says(board: String): Map<String, String> = mapOf("screen" to screen(board).json(board))
+        val ofHeader: Map<String, String> =
+            if (isNavigation) mapOf("navigation" to "true") else emptyMap()
+        val dialog: String = if (isPanel) "panel" else "dialog"
+        val sheet: String = if (isPanel) "panel" else "sheet"
+        fun messy(id: String, destination: String): SampleLayer =
+            SampleLayer(
                 id = id,
                 name = "card",
                 type = "frame",
@@ -376,7 +405,7 @@ internal object UnderConstructionFiles {
                     """"componentId": "c-gone", "shapeRef": "gone", "width": 400, "height": 500,
                     ${link(destination)}""",
             )
-        fun content(id: String, width: String, share: String): Layer =
+        fun content(id: String, width: String, share: String): SampleLayer =
             board(
                 "$id-content",
                 "content",
@@ -384,17 +413,17 @@ internal object UnderConstructionFiles {
                 800,
                 900,
                 // Without tokens, a layout or its main: nothing of it is checked
-                Layer("$id-shape", "shape", "circle", """"width": 10, "height": 10"""),
+                SampleLayer("$id-shape", "shape", "circle", """"width": 10, "height": 10"""),
                 messy("$id-card", "Trip - Detail [$width]"),
                 messy("$id-other", share),
                 sizing = "fix fix",
                 more = """"layoutPadding": {"p1": 7}, "fills": [{"fillColor": "#123456"}]""",
             )
         val pages: Map<String, String> = mapOf("link" to "Trips", "label" to "Trips")
-        val wide: Layer =
+        val wide: SampleLayer =
             board(
                 "trips-wide",
-                "Trips [wide]$mark",
+                "Trips [wide]",
                 "column",
                 1440,
                 1024,
@@ -411,30 +440,33 @@ internal object UnderConstructionFiles {
                         texts = pages,
                         links = mapOf("link" to "Trips [wide]"),
                     ),
-                    content("trips-wide", "wide", "Share (dialog) [wide]"),
+                    content("trips-wide", "wide", "Share ($dialog) [wide]"),
                 ),
                 sizing = "fix auto",
+                says = says("Trips [wide]"),
             )
-        fun narrowHeader(id: String): Layer =
+        fun narrowHeader(id: String): SampleLayer =
             copy(
                 id,
-                "header @navigation",
+                "header",
                 header,
                 texts = mapOf("label" to "Back"),
                 links = mapOf("back" to ""),
+                says = ofHeader,
             )
-        val narrow: Layer =
+        val narrow: SampleLayer =
             board(
                 "trips-narrow",
-                "Trips [narrow]$mark",
+                "Trips [narrow]",
                 "column",
                 390,
                 844,
                 narrowHeader("trips-header"),
-                content("trips-narrow", "narrow", "Share (sheet) [narrow]"),
+                content("trips-narrow", "narrow", "Share ($sheet) [narrow]"),
                 sizing = "fix auto",
+                says = says("Trips [narrow]"),
             )
-        fun detail(width: String, size: Int): Layer =
+        fun detail(width: String, size: Int): SampleLayer =
             board(
                 "trip-detail-$width",
                 "Trip - Detail [$width]",
@@ -443,67 +475,53 @@ internal object UnderConstructionFiles {
                 844,
                 narrowHeader("detail-$width-header"),
                 sizing = "fix fix",
+                says = says("Trip - Detail [$width]"),
             )
-        fun share(kind: String, width: String, size: Int): Layer =
+        fun share(kind: String, width: String, size: Int): SampleLayer =
             board(
                 "share-$kind-$width",
-                "Share ($kind) [$width]$mark",
+                "Share ($kind) [$width]",
                 "column",
                 size,
                 500,
                 copy(
                     "share-$width-header",
-                    "header @navigation",
+                    "header",
                     header,
                     texts = mapOf("label" to "Close"),
                     links = mapOf("back" to ""),
+                    says = ofHeader,
                 ),
-                Layer(
+                SampleLayer(
                     "share-$width-form",
                     "form",
                     "path",
                     """"width": 300, "height": 300""",
                 ),
                 sizing = "fix auto",
+                more =
+                    """"appliedTokens": {"width": "size.panel"}"""
+                        .takeIf { isPanel && width == "wide" }
+                        .orEmpty(),
+                says = says("Share ($kind) [$width]"),
             )
         return listOf(
             wide,
             narrow,
             detail("wide", 1440),
             detail("narrow", 390),
-            share("dialog", "wide", 560),
-            share("sheet", "narrow", 390),
+            share(dialog, "wide", 560),
+            share(sheet, "narrow", 390),
         )
     }
 
     // endregion
 
-    private fun file(name: String, layers: List<Layer>, components: List<String>): String {
+    private fun file(name: String, layers: List<SampleLayer>, components: List<String>): String {
         val root = "00000000-0000-0000-0000-000000000000"
         val shapes: String = layers.joinToString { "\"${it.id}\"" }
         return """{"name": "$name", "data": {"components": {${components.joinToString()}},
             "pagesIndex": {"page": {"objects": {"$root": {"shapes": [$shapes]},
-            ${layers.flatMap(Layer::objects).joinToString()}}}}}}"""
-    }
-
-    /** The tokens of the design system. */
-    val tokens: String = run {
-        fun token(name: String, type: String, value: String): String =
-            """"$name": {"${'$'}type": "$type", "${'$'}value": $value}"""
-        fun typography(size: String): String =
-            """{"fontFamilies": ["Roboto"], "fontSizes": "$size", "fontWeights": "500",
-            "lineHeights": "1.2"}"""
-        """{"base": {
-            "color": {${token("ink", "color", "\"#1c2b33\"")}, ${token("surface", "color", "\"#ffffff\"")}},
-            "radius": {${token("lg", "borderRadius", "\"24\"")}},
-            "opacity": {${token("glow", "opacity", "\"0.5\"")}},
-            "size": {${token("sidebar", "sizing", "\"240\"")}, ${token("panel", "sizing", "\"400\"")},
-            "art": {${token("page", "sizing", "\"560\"")}, ${token("dialog", "sizing", "\"440\"")}}},
-            "space": {${token("sm", "spacing", "\"12\"")}, ${token("md", "spacing", "\"16\"")}},
-            "type": {${token("body", "typography", typography("16"))},
-            ${token("title", "typography", typography("32"))}},
-            "breakpoint": {${token("wide", "sizing", "\"840\"")}}
-            }, "${'$'}themes": [{"name": "Light", "group": "Mode", "selectedTokenSets": {"base": "enabled"}}],
-            "${'$'}metadata": {"tokenSetOrder": ["base"]}}"""
+            ${layers.flatMap(SampleLayer::objects).joinToString()}}}}}}"""
     }
 }

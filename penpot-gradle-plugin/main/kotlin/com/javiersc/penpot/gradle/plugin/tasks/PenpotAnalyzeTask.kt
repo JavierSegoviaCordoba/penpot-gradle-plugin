@@ -55,7 +55,7 @@ constructor(private val execOperations: ExecOperations) :
     /** If what a copy changes by hand of its component, as the color of a layer, isn't a fault. */
     @get:Input public abstract val allowsHandChanges: Property<Boolean>
 
-    /** If a click marked `@missing` is only reported, and not a fault. */
+    /** If a click whose screen isn't drawn yet is only reported, and not a fault. */
     @get:Input public abstract val allowsMissing: Property<Boolean>
 
     /** The translations, as `values-es/strings.xml`. */

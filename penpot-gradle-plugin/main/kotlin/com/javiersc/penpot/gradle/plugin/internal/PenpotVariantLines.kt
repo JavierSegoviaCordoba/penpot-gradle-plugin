@@ -154,18 +154,12 @@ internal fun PenpotVariantWriter.mostLines(shape: PenpotShape): PenpotWrappedTex
     return (copies + main).maxBy { it.lines }
 }
 
-/**
- * The most lines of [shape] before its ellipsis that a mark says, as `@lines: 2` in its name, or in
- * the annotation, with the name of the text if it has several ones; null without a mark.
- */
-internal fun PenpotVariantWriter.markedLines(shape: PenpotShape): Int? =
-    shape.maxLines
-        ?: writing.marks.maxLines.firstOrNull { it.layer == shape.name.trim() }?.count
-        ?: writing.marks.maxLines.firstOrNull { it.layer == null }?.count
+/** The most lines of [shape] before its ellipsis that its `room` says, or null without it. */
+internal fun PenpotVariantWriter.saidLines(shape: PenpotShape): Int? = shape.maxLines
 
 /**
- * A copy says the most lines of [shape] with `@lines` in its name, by its name or as the only text
- * of the component, so they are a parameter.
+ * A copy says the most lines of [shape] with its `room`, by its name or as the only text of the
+ * component, so they are a parameter.
  */
 internal fun PenpotVariantWriter.isLimitedByCopies(shape: PenpotShape): Boolean {
     val layers: Set<String?> = generator.limitedTexts[writing.component.name].orEmpty()
@@ -175,7 +169,7 @@ internal fun PenpotVariantWriter.isLimitedByCopies(shape: PenpotShape): Boolean 
 
 /**
  * How a text takes its lines, so none is cut in silence, and what `maxLines` is:
- * - The lines of an `@lines` mark, with an ellipsis: see [markedLines].
+ * - The lines that its `room` says, with an ellipsis: see [saidLines].
  * - One of auto width is one line, with an ellipsis where it doesn't fit, unless a maximum width,
  *   its line breaks or a copy that draws it on several lines wrap it, as a label in a narrow
  *   screen: see [oneLineReason].
@@ -190,17 +184,17 @@ internal fun PenpotVariantWriter.lineArguments(
     parent: Parent,
     board: PenpotShape?,
 ): List<Arg> {
-    val marked: Int? =
+    val said: Int? =
         when {
-            shape.shrink == null -> markedLines(shape)
-            // One that gets smaller to fit is on one line, unless its mark says more
-            shrinkOf(shape) != null -> markedLines(shape) ?: 1
+            shape.shrink == null -> saidLines(shape)
+            // One that gets smaller to fit is on one line, unless its `room` says more
+            shrinkOf(shape) != null -> saidLines(shape) ?: 1
             // Its size is the smallest one already, so it takes the lines that it needs
             else -> PenpotLines.All
         }
     val isLimited: Boolean = isLimitedByCopies(shape)
     val lines: Int? =
-        (marked ?: designLines(shape, parent, board, checks = !isLimited)).takeIf {
+        (said ?: designLines(shape, parent, board, checks = !isLimited)).takeIf {
             it != PenpotLines.All
         }
     val maxLines: String =
@@ -263,7 +257,7 @@ internal fun PenpotVariantWriter.designLines(
                         "its main has a fixed height, which cuts it with an " +
                             "ellipsis: set the main to auto height, the copy to " +
                             "the height of the main, or say `" +
-                            PenpotMarks.saidLines(most, shape.name.trim()) +
+                            PenpotFact.Lines(most, shape.name.trim()).said +
                             "` in that text of the copy",
                     )
             }

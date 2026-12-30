@@ -1,0 +1,324 @@
+{
+  "components": {
+    "Inputs / field": [
+      {
+        "annotation": "",
+        "facts": [{ "type": "field", "field": "Plain" }],
+        "properties": {},
+        "root": {
+          "name": "field",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / search": [
+      {
+        "annotation": "",
+        "facts": [
+          { "type": "field", "field": "Search" },
+          { "type": "enter", "enter": "Submit" }
+        ],
+        "properties": {},
+        "root": {
+          "name": "search",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / note": [
+      {
+        "annotation": "A note of several lines.",
+        "facts": [{ "type": "field", "field": "Multiline" }],
+        "properties": {},
+        "root": {
+          "name": "note",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Actions / button": [
+      {
+        "annotation": "",
+        "facts": [{ "type": "click" }],
+        "properties": {},
+        "root": {
+          "name": "button",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 16,
+            "p3": 12,
+            "p4": 16
+          },
+          "r1": 10,
+          "r2": 10,
+          "r3": 10,
+          "r4": 10,
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.md",
+            "p3": "space.sm",
+            "p4": "space.md",
+            "r1": "radius.md",
+            "r2": "radius.md",
+            "r3": "radius.md",
+            "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / banner": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "banner",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 16,
+            "p3": 12,
+            "p4": 16
+          },
+          "r1": 10,
+          "r2": 10,
+          "r3": 10,
+          "r4": 10,
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.md",
+            "p3": "space.sm",
+            "p4": "space.md",
+            "r1": "radius.md",
+            "r2": "radius.md",
+            "r3": "radius.md",
+            "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Inputs / quantity": [
+      {
+        "annotation": "A number that the keys step.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "selectsAll" },
+          { "type": "focusSkips", "layer": "minus" },
+          { "type": "key", "binding": {"key": "ArrowUp", "action": "Increment"} },
+          { "type": "key", "binding": {"key": "ArrowDown", "action": "Decrement"} },
+          { "type": "key", "binding": {"key": "Tab", "action": "Next"} },
+          { "type": "key", "binding": {"key": "ShiftTab", "action": "Previous"} },
+          { "type": "key", "binding": {"key": "Enter", "action": "Submit"} },
+          { "type": "key", "binding": {"key": "Escape", "action": "Dismiss"} }
+        ],
+        "properties": {},
+        "root": {
+          "name": "quantity",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "minus",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "interactions": [
+                "click"
+              ],
+              "children": [
+                {
+                  "name": "sign",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / row": [
+      {
+        "annotation": "",
+        "properties": {},
+        "root": {
+          "name": "row",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "layoutPadding": {
+            "p1": 12,
+            "p2": 16,
+            "p3": 12,
+            "p4": 16
+          },
+          "r1": 10,
+          "r2": 10,
+          "r3": 10,
+          "r4": 10,
+          "fills": [
+            {
+              "color": "#C8323C",
+              "opacity": 1
+            }
+          ],
+          "appliedTokens": {
+            "fill": "color.danger",
+            "p1": "space.sm",
+            "p2": "space.md",
+            "p3": "space.sm",
+            "p4": "space.md",
+            "r1": "radius.md",
+            "r2": "radius.md",
+            "r3": "radius.md",
+            "r4": "radius.md"
+          },
+          "children": [
+            {
+              "name": "label",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "action",
+              "type": "frame",
+              "component": "Actions / button",
+              "componentKind": "component",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

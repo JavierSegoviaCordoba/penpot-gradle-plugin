@@ -135,7 +135,7 @@ internal fun PenpotScreenWriter.stateArgument(
     return "state = ${placeholder(leaf)}"
 }
 
-/** The call of a copy of a component marked with `@calendar`. */
+/** The call of a copy of a component that is a calendar. */
 internal fun PenpotScreenWriter.calendarCall(
     node: JsonObject,
     api: PenpotComponentApi,
@@ -227,9 +227,9 @@ internal fun PenpotScreenWriter.calendarCall(
 }
 
 /**
- * A board marked as `@calendar: year`: the months of every year, whose copies are in a board that
- * wraps them, or in the marked one. The layers before them are over the months of each year, as its
- * number, and the ones after them under them.
+ * A board that is a year of a calendar: the months of every year, whose copies are in a board that
+ * wraps them, or in the board itself. The layers before them are over the months of each year, as
+ * its number, and the ones after them under them.
  */
 internal fun PenpotScreenWriter.yearsCode(
     node: JsonObject,
@@ -237,10 +237,10 @@ internal fun PenpotScreenWriter.yearsCode(
     indent: Int,
 ): String {
     val name: String = node.string("name").orEmpty()
-    val mark: String = written(PenpotMarks.Calendar, PenpotCalendarView.Year.value)
-    val month: String = written(PenpotMarks.Calendar, PenpotCalendarView.Month.value)
+    val written: String = PenpotFact.Calendar(PenpotCalendarView.Year).said
+    val month: String = PenpotFact.Calendar(PenpotCalendarView.Month).said
     fun wrong(what: String): String {
-        problem(PenpotScreenRule.Marks, "`$name` is `$mark`, but $what")
+        problem(PenpotScreenRule.Blueprint, "`$name` is `$written`, but $what")
         return ""
     }
     fun JsonObject.isGrid(): Boolean =
@@ -358,8 +358,8 @@ internal class ScreenSubmitButton(
     val where: String,
     val reference: String,
     val isNullable: Boolean,
-    /** It is marked as the button that Enter clicks, with `@enter: submit`. */
-    val isMarked: Boolean,
+    /** It says that it is the button that Enter clicks. */
+    val isSaid: Boolean,
     /** A box with a fault takes its place, so it isn't clicked. */
     val isInBox: Boolean = false,
 ) {
@@ -371,5 +371,5 @@ internal class ScreenSubmitButton(
         }
 
     fun inBox(): ScreenSubmitButton =
-        ScreenSubmitButton(where, reference, isNullable, isMarked, isInBox = true)
+        ScreenSubmitButton(where, reference, isNullable, isSaid, isInBox = true)
 }

@@ -60,26 +60,21 @@ internal object PenpotTestStates {
             }
 
     /**
-     * Of the [states], the ones that are only a smaller drawing of their component, as its mark
-     * `@scaled` says: no code chooses them, as the component scales itself.
+     * Of the [states], the ones that are only a smaller drawing of their component, as its
+     * `responsive` says: no code chooses them, as the component scales itself.
      */
-    fun scaled(
-        components: String,
-        states: List<PenpotTestState>,
-        customMarks: Set<String>,
-    ): Set<PenpotTestState> {
-        val marks: Map<String, PenpotStateVariant> =
+    fun scaled(components: String, states: List<PenpotTestState>): Set<PenpotTestState> {
+        val smaller: Map<String, PenpotStateVariant> =
             mains(components)
                 .mapNotNull { (name, variants) ->
                     variants
-                        .firstNotNullOfOrNull { it.child("copy")?.string("annotation") }
-                        ?.let { PenpotMarks(it, customMarks).scaled }
+                        .firstNotNullOfOrNull { it.child("copy")?.facts?.scaled }
                         ?.let { name to it }
                 }
                 .toMap()
         return states
             .filter { state ->
-                marks[state.component]?.let { state.properties[it.property] == it.drawn } ?: false
+                smaller[state.component]?.let { state.properties[it.property] == it.drawn } ?: false
             }
             .toSet()
     }

@@ -257,7 +257,7 @@ internal class PenpotRawValuesTest {
         """
         ${board("tabs")},
         "tabs": {
-          "id": "tabs", "name": "tabs${if (scrolls) " @scroll: horizontal" else ""}", "type": "frame",
+          "id": "tabs", "name": "tabs"${if (scrolls) ", ${says(PenpotFact.Scrolls)}" else ""}, "type": "frame",
           "layout": "flex", "layoutFlexDir": "row", "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
           "width": 300, "height": 40, "shapes": ["row"]
         },
@@ -335,7 +335,13 @@ internal class PenpotRawValuesTest {
                     "picture, say `effects.glow: reflection` in the picture"
             )
         // The color of a glow is the one of its picture
-        said(cover(size = 80).replace("\"name\": \"photo\"", "\"name\": \"photo @glow: color\""))
+        said(
+                cover(size = 80)
+                    .replace(
+                        "\"name\": \"photo\"",
+                        "\"name\": \"photo\", ${says(PenpotFact.Glow(PenpotGlow.Color))}",
+                    )
+            )
             .shouldBeEmpty()
         said(
                 cover(size = 80)
@@ -353,38 +359,39 @@ internal class PenpotRawValuesTest {
             """
             "main": { "id": "main", "name": "Images / place", "type": "frame", $shadow, "shapes": [] }
             """
-        fun photo(name: String): String =
+        fun photo(vararg says: PenpotFact): String =
             """
             ${placed("photo")},
             "photo": {
-              "id": "photo", "parentId": "root", "name": "$name", "type": "frame", $auto,
+              "id": "photo", "parentId": "root", "name": "photo", ${says(*says)}, "type": "frame", $auto,
               "componentId": "place", "shapeRef": "main", "x": 0, "y": 0, "width": 64, "height": 64,
               $shadow, "shapes": []
             }
             """
-        said(photo("photo"), mains = "{ $drawing }", isImage = true)
+        said(photo(), mains = "{ $drawing }", isImage = true)
             .told()
             .shouldContainExactly("photo: its shadow color is #b3402a")
-        said(photo("photo @glow: reflection"), mains = "{ $drawing }", isImage = true)
+        said(photo(PenpotFact.Glow(PenpotGlow.Reflection)), mains = "{ $drawing }", isImage = true)
             .shouldBeEmpty()
     }
 
     @Test
     fun `a copy that swaps the picture of a glow changes nothing of its shadow 1`() {
-        fun layer(name: String, color: String, blur: Int = 28): JsonObject =
+        fun layer(color: String, blur: Int = 28, says: PenpotFacts = PenpotFacts.None): JsonObject =
             json(
                 """
                 {
-                  "name": "$name", "type": "frame",
+                  "name": "photo", ${says(says)}, "type": "frame",
                   ${shadow.replace("#b3402a", color).replace("28", "$blur")}
                 }
                 """
             )
-        val main: JsonObject = layer("photo @glow: reflection", "#b3402a")
-        PenpotComponents.changedStyles(layer("photo", "#2a6fb3"), main).shouldBeEmpty()
-        PenpotComponents.changedStyles(layer("photo", "#2a6fb3", blur = 40), main)
+        val main: JsonObject =
+            layer("#b3402a", says = PenpotFacts(PenpotFact.Glow(PenpotGlow.Reflection)))
+        PenpotComponents.changedStyles(layer("#2a6fb3"), main).shouldBeEmpty()
+        PenpotComponents.changedStyles(layer("#2a6fb3", blur = 40), main)
             .shouldContainExactly("shadow-group")
-        PenpotComponents.changedStyles(layer("photo", "#2a6fb3"), layer("photo", "#b3402a"))
+        PenpotComponents.changedStyles(layer("#2a6fb3"), layer("#b3402a"))
             .shouldContainExactly("shadow-group")
     }
 

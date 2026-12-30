@@ -2,7 +2,8 @@
   "components": {
     "Inputs / chip-row": [
       {
-        "annotation": "A row of chips that scrolls them when they don't fit.\n@scroll: horizontal",
+        "annotation": "A row of chips that scrolls them when they don't fit.",
+        "facts": [{ "type": "scrolls" }],
         "properties": {},
         "root": {
           "name": "chip-row",
@@ -85,7 +86,8 @@
               }
             },
             {
-              "name": "chips @scroll: horizontal",
+              "name": "chips",
+              "facts": [{ "type": "scrolls" }],
               "type": "frame",
               "layout": "flex",
               "layoutFlexDir": "row",
@@ -141,7 +143,8 @@
     ],
     "Cards / stack": [
       {
-        "annotation": "A column marked to scroll, a violation.\n@scroll: horizontal",
+        "annotation": "A column that says that it scrolls, a violation.",
+        "facts": [{ "type": "scrolls" }],
         "properties": {},
         "root": {
           "name": "stack",
@@ -211,7 +214,8 @@
           "height": 16,
           "children": [
             {
-              "name": "chips @scroll: horizontal",
+              "name": "chips",
+              "facts": [{ "type": "scrolls" }],
               "type": "frame",
               "layout": "flex",
               "layoutFlexDir": "row",

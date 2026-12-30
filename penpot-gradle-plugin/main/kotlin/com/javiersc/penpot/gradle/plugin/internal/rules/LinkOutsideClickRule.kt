@@ -1,11 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenLinks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
 import com.javiersc.penpot.gradle.plugin.internal.objects
-import com.javiersc.penpot.gradle.plugin.internal.said
 import com.javiersc.penpot.gradle.plugin.internal.string
 import kotlinx.serialization.json.JsonObject
 
@@ -36,9 +34,8 @@ internal object LinkOutsideClickRule : PenpotRule<PenpotBoardLinksSubject, Penpo
             when {
                 interaction.string("event") != null ->
                     "a `${interaction.string("event")}` interaction"
-                interaction.string(PenpotScreenLinks.MarkKey) != null &&
-                    interaction.string("action") in PenpotScreenLinks.Markers ->
-                    "`${PenpotScreenLinks.markOf(interaction)?.let(PenpotMarks::said)}`"
+                interaction.string("action") in PenpotScreenLinks.Answers ->
+                    "`${PenpotScreenLinks.destination(interaction)?.said}`"
                 else -> "a link to ${interaction.string("screen")?.let { "`$it`" } ?: "back"}"
             }
         return PenpotScreenViolation(

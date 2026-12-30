@@ -17,15 +17,13 @@ internal class PenpotStringRulesTest {
 
     private fun json(json: String): JsonObject = Json.parseToJsonElement(json) as JsonObject
 
-    private fun marks(marks: List<String>): String = marks.joinToString { "\"$it\"" }
-
     private fun text(
         name: String,
-        vararg marks: String,
-        mainMarks: List<String> = emptyList(),
+        says: PenpotFact? = null,
+        mainSays: PenpotFact? = null,
     ): String =
-        """{"name": "$name", "type": "text", "marks": [${marks(marks.toList())}],
-            "mainMarks": [${marks(mainMarks)}]}"""
+        """{"name": "$name", "type": "text", ${says(*listOfNotNull(says).toTypedArray())},
+            ${mainSays(*listOfNotNull(mainSays).toTypedArray())}}"""
 
     private fun board(name: String, vararg layers: String): String =
         """{"name": "$name", "type": "frame",
@@ -43,12 +41,12 @@ internal class PenpotStringRulesTest {
     ): Map<String, PenpotTextRule> {
         val rules = PenpotStringRules()
         val found: MutableList<String> = mutableListOf()
-        val marked: JsonObject = rules.marked(json(board("Trips [wide]", *layers)), found::add)
+        val ruled: JsonObject = rules.ruled(json(board("Trips [wide]", *layers)), found::add)
         if (problems == null) found.shouldBeEmpty() else problems += found
         fun texts(layer: JsonObject): List<JsonObject> =
             if (layer.string("type") == "text") listOf(layer)
             else layer.objects("children").flatMap(::texts)
-        return texts(marked).associate { it.string("name").orEmpty() to rules.rule(it) }
+        return texts(ruled).associate { it.string("name").orEmpty() to rules.rule(it) }
     }
 
     private fun problems(vararg layers: String): List<String> =
@@ -127,14 +125,14 @@ internal class PenpotStringRulesTest {
 
     @Test
     fun `what is said of a text corrects it both ways 1`() {
-        rules(text("title", "@data"))["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
+        rules(text("title", TextFacts.Data))["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
         val inList: Map<String, PenpotTextRule> =
-            rules(board("rows[]", text("title", "@string"), text("meta")))
+            rules(board("rows[]", text("title", TextFacts.Fixed), text("meta")))
         inList["title"].of("Language").shouldBe(PenpotTextSource.Fixed)
         // It is said of that text, so its number doesn't matter
         inList["title"].of("Top 10 trips").shouldBe(PenpotTextSource.Fixed)
         inList["meta"].of("English").shouldBe(PenpotTextSource.Data)
-        rules(text("status", "@data", "@string"))["status"]
+        rules(text("status", TextFacts.Chosen))["status"]
             .of("Paid")
             .shouldBe(PenpotTextSource.Option)
     }
@@ -142,37 +140,38 @@ internal class PenpotStringRulesTest {
     @Test
     fun `what a main says of a text is also of its copies 1`() {
         val all: Map<String, PenpotTextRule> =
-            rules(trip(text("title", mainMarks = listOf("@data")), text("meta")))
+            rules(trip(text("title", mainSays = TextFacts.Data), text("meta")))
         all["title"].of("Lisbon").shouldBe(PenpotTextSource.Data)
-        all["title"]?.markedMain.shouldBe("Cards / trip")
+        all["title"]?.sayingMain.shouldBe("Cards / trip")
         all["meta"].of("Leaves soon").shouldBe(PenpotTextSource.Fixed)
-        all["meta"]?.isMarked.shouldBe(false)
+        all["meta"]?.isSaid.shouldBe(false)
     }
 
     @Test
     fun `what a copy says goes before what its main says 1`() {
         val title: PenpotTextRule? =
-            rules(trip(text("title", "@string", mainMarks = listOf("@data"))))["title"]
+            rules(trip(text("title", TextFacts.Fixed, mainSays = TextFacts.Data)))["title"]
         title.of("Your trips").shouldBe(PenpotTextSource.Fixed)
-        title?.markedMain.shouldBeNull()
+        title?.sayingMain.shouldBeNull()
     }
 
     @Test
     fun `a text has its key or its data 1`() {
-        rules(text("title", "@string: payments.record"))["title"]?.key.shouldBe("payments_record")
-        rules(text("title", "@string: {city} soon"))["title"]
+        rules(text("title", TextFacts.key("payments_record")))["title"]
+            ?.key
+            .shouldBe("payments_record")
+        rules(text("title", TextFacts.form("{city} soon")))["title"]
             ?.form
             .shouldBe(PenpotStringForm(null, "{city} soon"))
-        rules(text("seats", "@plural: {count} seat | {count} seats"))["seats"]
+        rules(text("seats", TextFacts.form("{count} seats", one = "{count} seat")))["seats"]
             ?.form
             .shouldBe(PenpotStringForm("{count} seat", "{count} seats"))
     }
 
     @Test
-    fun `a key or data that isn't valid is a problem 1`() {
-        problems(text("title", "@string: Payments record")).single().shouldContain("isn't a key")
-        problems(text("title", "@string: {a}{b}")).single().shouldContain("isn't valid")
-        problems(text("title", "@plural: a seat | many seats"))
+    fun `data that isn't valid is a problem 1`() {
+        problems(text("title", TextFacts.form("{a}{b}"))).single().shouldContain("isn't valid")
+        problems(text("title", TextFacts.form("many seats", one = "a seat")))
             .single()
             .shouldContain("whose quantity isn't valid: name it, as `{count} seat | {count} seats`")
     }
@@ -183,25 +182,23 @@ internal class PenpotStringRulesTest {
 
     @Test
     fun `the data of a text comes from the design 1`() {
-        val form: PenpotStringForm =
-            PenpotStringForm.of("{taken} of {total} seats").shouldNotBeNull()
+        val form: PenpotStringForm = PenpotStringForm(one = null, "{taken} of {total} seats")
         form.values("12 of 48 seats").shouldBe(mapOf("taken" to "12", "total" to "48"))
         form.values("Full").shouldBeNull()
         form.formatted(numbers = setOf("taken", "total")).shouldBe(null to "%1\$d of %2\$d seats")
         form.formatted(numbers = setOf("total")).second.shouldBe("%1\$s of %2\$d seats")
         // The signs of the text aren't the ones of a regular expression
-        PenpotStringForm.of("Paid (by {who})?")
-            ?.values("Paid (by Jane)?")
+        PenpotStringForm(one = null, "Paid (by {who})?")
+            .values("Paid (by Jane)?")
             .shouldBe(mapOf("who" to "Jane"))
         // The same data twice is one
-        PenpotStringForm.of("{city}, all of {city}")?.names.shouldBe(listOf("city"))
+        PenpotStringForm(one = null, "{city}, all of {city}").names.shouldBe(listOf("city"))
     }
 
     @Test
     fun `a plural reads its data from any of its texts 1`() {
         val form: PenpotStringForm =
-            PenpotStringForm.ofPlural("One seat in {bus} | {count} seats in {bus}")
-                .shouldNotBeNull()
+            PenpotStringForm(one = "One seat in {bus}", other = "{count} seats in {bus}")
         form.names.shouldContainExactly("count", "bus")
         form.quantity.shouldBe("count")
         form.values("3 seats in Blue").shouldBe(mapOf("count" to "3", "bus" to "Blue"))
@@ -212,11 +209,10 @@ internal class PenpotStringRulesTest {
     @Test
     fun `the data of a text needs a name and a text between 1`() {
         listOf("{} seats", "{1st} seat", "{a}{b}", "{a} {b}", "seats").forEach {
-            PenpotStringForm.of(it).shouldBeNull()
+            PenpotStringForm(one = null, it).isValid.shouldBe(false)
         }
-        listOf("{count} seats", "a | b", "{a} | {b} | {c}").forEach {
-            PenpotStringForm.ofPlural(it).shouldBeNull()
-        }
+        PenpotStringForm(one = "a", other = "b").isValid.shouldBe(false)
+        PenpotStringForm(one = null, "{count} seats").isValid.shouldBe(true)
     }
 
     // endregion

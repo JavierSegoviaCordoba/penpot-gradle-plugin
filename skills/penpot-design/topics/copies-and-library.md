@@ -19,6 +19,7 @@
 17. After saving a change in a component, generate it and compare its picture at once, before the next change. A save without faults in the file is not proof that the component is still generated.
 18. If a script stops, first look at what is saved at that moment and say it. A stop is not the same as nothing written.
 19. A component that has copies of others inside must take their changes too. A copy inside a main that is behind its component gives the old look to every screen that uses it. After changing a small piece, look at the mains that have it inside.
+20. Renaming a layer breaks what names it: the rules of `penpot-cli` (`PENPOT_CLI_RULES`), the scripts and the code. Look for the old name in all of them before, and count the screens and the components that are generated before and after.
 
 ## Check
 

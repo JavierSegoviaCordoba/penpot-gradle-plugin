@@ -28,19 +28,19 @@ internal fun PenpotVariantWriter.background(shape: PenpotShape, shapeExpression:
                 }
             // The glow of a photo is a layer, as a default can't read its color
             fill.containsKey("gradient") &&
-                writing.marks.shadowFromImage &&
+                writing.facts.hasShadowOfPicture &&
                 shape === variant.root -> {
                 problem(
-                    PenpotComponentRule.Annotations,
+                    PenpotComponentRule.Blueprint,
                     "the root board: the component has " +
-                        "`${PenpotMarks.said(PenpotMarks.ShadowFromImage)}`, and its " +
+                        "`effects.glow: shadow`, and its " +
                         "fill is a gradient, which the color of the photo can't " +
                         "change: put the glow in a layer under the photo",
                 )
                 return null
             }
             fill.containsKey("gradient") ->
-                gradient(shape, shape, fill, inImageColor = writing.marks.shadowFromImage)?.let {
+                gradient(shape, shape, fill, inImageColor = writing.facts.hasShadowOfPicture)?.let {
                     "brush" to it
                 }
             else -> {
