@@ -2,9 +2,9 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /**
  * The start of the file of the click effects: how long they take, their values and the modifiers
- * that the generated code calls.
+ * that the generated code calls. The [values] are the properties of `DesignClickValues`.
  */
-internal val PenpotClickEffectsApiCode: String =
+internal fun clickEffectsApiCode(values: String): String =
     """
     |/** How long the effects of the clicks take, in milliseconds: they are never instantaneous. */
     |public object DesignClickMotion {
@@ -24,7 +24,7 @@ internal val PenpotClickEffectsApiCode: String =
     |
     |/** The values of the effects of the clicks: the ones of the design, if it has their tokens. */
     |private object DesignClickValues {
-    |//VALUES
+    |$values
     |}
     |
     |/** The least contrast of a hovered layer with the same one without the hover. */

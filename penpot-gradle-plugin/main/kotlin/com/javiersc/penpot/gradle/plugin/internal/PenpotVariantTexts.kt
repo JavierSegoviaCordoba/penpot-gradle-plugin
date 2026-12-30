@@ -20,6 +20,7 @@ internal fun PenpotVariantWriter.text(
             shape,
             type = "String",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.Text(layerPath(shape)),
             doc = "the text of `${layerPath(shape)}`.",
             name = ownName(shape, "text"),
         ) ?: return null
@@ -52,6 +53,7 @@ internal fun PenpotVariantWriter.text(
             )
             ?.map { (name, value) -> Arg(name, value) }
     if (line != null) writing.imports += PenpotTextDecoration.Import
+    writing.sharedFiles += PenpotSharedFile.BaseText
     val drawn =
         Call(
             function = PenpotBaseText.function(generator.themePrefix),
@@ -132,7 +134,7 @@ internal fun PenpotVariantWriter.baseline(shape: PenpotShape, isCentered: Boolea
                 generator.config.fonts,
                 shape.tokens["typography"],
             )
-            .map { (name, value) -> Arg(name, value) } +
+            .map { (name, value) -> Arg(name, value.code) } +
             listOfNotNull(Arg("isCentered", "true").takeIf { isCentered }),
     )
 }

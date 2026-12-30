@@ -149,7 +149,7 @@ internal fun PenpotScreenWriter.clickActions(
                 code != "null" && (layers[click]?.has() ?: layers.values.none { it.has() })
             }
         val texts: List<PenpotComponentParameter> =
-            clicked.map { it.first }.filter { it.content == PenpotComponentParameter.Content.Text }
+            clicked.map { it.first }.filter { it.content is PenpotParameterContent.Text }
         variantActions.getOrPut((path + click).joinToString("/"), ::mutableListOf) +=
             ScreenClickAction(
                 layers = around.map { it.string("name").orEmpty() } + path.first(),
@@ -164,7 +164,7 @@ internal fun PenpotScreenWriter.clickActions(
                 icons =
                     clicked
                         .filter {
-                            it.first.content == PenpotComponentParameter.Content.Icon
+                            it.first.content is PenpotParameterContent.Icon
                         }
                         .associate { (parameter, code) -> parameter.name to code },
                 link =
@@ -327,7 +327,7 @@ internal fun PenpotScreenWriter.customImageCall(
 /** The icons of the component whose item of a list is drawing, by layer. */
 internal class ScreenItemIcons(
     val api: PenpotComponentApi,
-    val values: Map<String, Map<String, String?>>,
+    val values: Map<String, Map<String, PenpotCode?>>,
     /** The item that is drawing, which is the layer `""` if it is an icon itself. */
     val item: JsonObject,
 )

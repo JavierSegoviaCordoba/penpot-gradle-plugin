@@ -78,11 +78,16 @@ internal fun PenpotVariantWriter.pictureGlow(
     glowPictures += picture
     if (isOptionalPicture(picture)) nullableLayers += picture
     val painter: String = painterParam(picture, ::pictureDoc) ?: return null
-    val design: String = shadowList(shape, drop, inner = false, ofPicture = true)
-    if (takesShadows) styleDefault("shadows") { design }
+    val design: PenpotCode = writing.written {
+        shadowList(shape, drop, inner = false, ofPicture = true)
+    }
+    if (takesShadows) {
+        styleDefault("shadows") { design.code.also { writing.imports += design.imports } }
+    }
     writing.imports += PenpotPictureGlow.Imports
     writing.helpers += PenpotPictureGlow.RememberImageColor
     writing.helpers += PenpotPictureGlow.helper("private", generator.themePrefix)
+    writing.sharedFiles += PenpotSharedFile.PictureGlow
     return Call(
         PenpotPictureGlow.Function,
         listOf(
@@ -90,7 +95,7 @@ internal fun PenpotVariantWriter.pictureGlow(
             Arg("shape", outline),
             Arg(
                 "shadows",
-                if (takesShadows) "shadows" else styled(shape, PenpotLayerStyle.Glow, design),
+                if (takesShadows) "shadows" else styled(shape, PenpotLayerStyle.Glow, design.code),
             ),
             Arg("reflects", "${glow == PenpotGlow.Reflection}"),
             Arg("crops", "$crops"),

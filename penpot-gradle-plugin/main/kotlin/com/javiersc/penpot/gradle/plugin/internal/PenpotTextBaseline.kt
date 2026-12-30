@@ -41,20 +41,22 @@ internal object PenpotTextBaseline {
         themes: PenpotThemes,
         fonts: PenpotFonts,
         typography: String?,
-    ): List<Pair<String, String>> {
+    ): List<Pair<String, PenpotCode>> {
         val line: PenpotTextLine? = typography?.let(themes::textLine)
         val font: PenpotFontHeight? = line?.family?.let(fonts::height)
         if (line != null && font != null) {
             return listOf(
-                "size" to "${line.size.short()}.sp",
-                "line" to "${line.height.short()}.sp",
-                "ascent" to "${font.ascent.short()}f",
-                "descent" to "${font.descent.short()}f",
+                "size" to PenpotCode("${line.size.short()}.sp", SpImport),
+                "line" to PenpotCode("${line.height.short()}.sp", SpImport),
+                "ascent" to PenpotCode("${font.ascent.short()}f"),
+                "descent" to PenpotCode("${font.descent.short()}f"),
             )
         }
         val rounding: Double = typography?.let(themes::lineRounding) ?: 0.0
-        return listOf("rounding" to if (rounding == 0.0) "0f" else "${rounding}f")
+        return listOf("rounding" to PenpotCode(if (rounding == 0.0) "0f" else "${rounding}f"))
     }
+
+    private val SpImport: Set<String> = setOf("androidx.compose.ui.unit.sp")
 
     /** Without the noise of the products, as `16.799999999999997`, nor a zero decimal. */
     private fun Double.short(): String =

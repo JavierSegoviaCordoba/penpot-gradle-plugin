@@ -14,8 +14,7 @@ internal fun PenpotScreenWriter.listArgument(
 ): String? {
     val list: String = parameter.layer!!
     val type: String = "T" + list.removeSuffix("[]").toPascalName()
-    val isItems: Boolean = parameter.doc.startsWith("the items of")
-    val isItem: Boolean = parameter.doc.startsWith("an item of")
+    val isItems: Boolean = parameter.content is PenpotParameterContent.ListItems
     val container: JsonObject? = findLayer(node, list)
     return when {
         parameter.hasDefault -> null
@@ -39,9 +38,7 @@ internal fun PenpotScreenWriter.listArgument(
             val itemParameter: String? =
                 api.parameters
                     .firstOrNull {
-                        it.content == PenpotComponentParameter.Content.List &&
-                            it.layer == list &&
-                            it.doc.startsWith("an item of")
+                        it.content is PenpotParameterContent.ListItem && it.layer == list
                     }
                     ?.name
             // The items that the copy hides aren't drawn, as in the design
@@ -65,7 +62,7 @@ internal fun PenpotScreenWriter.listArgument(
                             "{\n$code$pad    }"
                         } else {
                             val component: String? = item.child("copy")?.string("component")
-                            val values: Map<String, PenpotItemArgument> =
+                            val values: Map<String, PenpotCode> =
                                 api.itemCopies[itemParameter]?.get(component).orEmpty()
                             "{\n$pad        " +
                                 call(
@@ -94,7 +91,7 @@ internal fun PenpotScreenWriter.listArgument(
             }
             placeholder(leaf)
         }
-        isItem -> {
+        else -> {
             if (literal == 0) typeParameters += type
             placeholder(
                 ScreenLeaf(
@@ -105,6 +102,5 @@ internal fun PenpotScreenWriter.listArgument(
                 )
             )
         }
-        else -> null
     }
 }

@@ -172,7 +172,7 @@ internal fun PenpotScreenWriter.itemIcon(
 ): String {
     val pad: String = "    ".repeat(indent)
     val name: String = node.string("name").orEmpty()
-    val values: Map<String, String?> =
+    val values: Map<String, PenpotCode?> =
         (if (node === icons.item) icons.values[""] else icons.values[name])
             ?: run {
                 problem(
@@ -183,7 +183,9 @@ internal fun PenpotScreenWriter.itemIcon(
             }
     // The design can paint each item, as the stars that a review doesn't have
     val color: String? = PenpotScreenDrawings.colors(node).singleOrNull()
-    val tint: String? = color?.let { token(it, "the color of the icon `$name`") } ?: values["tint"]
+    val tint: String? =
+        color?.let { token(it, "the color of the icon `$name`") }
+            ?: values["tint"]?.also { imports += it.imports }?.code
     if (tint == null) {
         problem(
             PenpotScreenRule.Tokens,
@@ -202,10 +204,8 @@ internal fun PenpotScreenWriter.itemIcon(
             modifiers
                 .takeIf { it.isNotEmpty() }
                 ?.let { "modifier = Modifier${chain(it, indent + 1)}" },
-            values["stroke"]?.let { "stroke = $it" },
+            values["stroke"]?.also { imports += it.imports }?.let { "stroke = ${it.code}" },
         )
-    if (arguments.any { Regex("""\.dp\b""").containsMatchIn(it) })
-        imports += "androidx.compose.ui.unit.dp"
     return "$pad${icons.api.iconFunction}(\n" +
         arguments.joinToString("") { "$pad    $it,\n" } +
         "$pad)\n"
@@ -225,7 +225,7 @@ internal fun PenpotScreenWriter.call(
     modifier: String?,
     passed: List<String>,
     indent: Int,
-    itemValues: Map<String, PenpotItemArgument> = emptyMap(),
+    itemValues: Map<String, PenpotCode> = emptyMap(),
 ): String {
     val copy: JsonObject = node.child("copy")!!
     val component: String = copy.string("component").orEmpty()
@@ -302,7 +302,7 @@ internal fun PenpotScreenWriter.call(
             continue
         }
         // As the component draws its items, as the color of the links of a footer
-        val itemValue: PenpotItemArgument? = itemValues[parameter.name]
+        val itemValue: PenpotCode? = itemValues[parameter.name]
         if (itemValue != null && parameter.hasDefault) {
             arguments += "${parameter.argument} = ${itemValue.code}"
             imports += itemValue.imports
@@ -335,7 +335,7 @@ internal fun PenpotScreenWriter.call(
             }
         }
         slotNotFocusable =
-            parameter.content == PenpotComponentParameter.Content.Slot &&
+            parameter.content is PenpotParameterContent.Slot &&
                 parameter.layer in behavior.notFocusableSlots
         argument(node, copy, api, parameter, path, indent + 1)?.let {
             arguments += "${parameter.argument} = $it"

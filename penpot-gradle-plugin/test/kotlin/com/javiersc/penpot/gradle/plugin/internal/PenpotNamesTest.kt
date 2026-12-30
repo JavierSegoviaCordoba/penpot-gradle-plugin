@@ -27,7 +27,11 @@ internal class PenpotNamesTest {
                 ScreenFixture.screens("Home", tag("2026"), tag("when")),
                 ScreenFixture.api(
                     "Inputs / tag",
-                    ScreenFixture.parameter("label", "String", "the text of `label`."),
+                    ScreenFixture.parameter(
+                        "label",
+                        "String",
+                        PenpotParameterContent.Text("label"),
+                    ),
                 ),
             )
         generated.drawingViolations.shouldBeEmpty()
@@ -47,7 +51,7 @@ internal class PenpotNamesTest {
                 ),
                 ScreenFixture.api(
                     "Lists / row",
-                    ScreenFixture.parameter("when", "String", "the text of `when`."),
+                    ScreenFixture.parameter("when", "String", PenpotParameterContent.Text("when")),
                 ),
             )
         generated.drawingViolations.shouldBeEmpty()

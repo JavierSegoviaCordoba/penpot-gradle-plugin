@@ -77,11 +77,19 @@ internal fun PenpotVariantWriter.itemCopies(
         PenpotComponentKind.Icon -> {
             val stroke: String = iconStroke(item, crop = false) ?: return null
             val tint: String? = item.colors.singleOrNull { !it.startsWith("#") }
-            val values: Map<String, String?> = buildMap {
+            val values: Map<String, PenpotCode?> = buildMap {
                 if (tint != null && item.colors.size == 1) {
-                    put("tint", described { colorReference(item, tint) })
+                    put("tint", describedArgument { colorReference(item, tint) })
                 }
-                if (stroke.isNotEmpty()) put("stroke", stroke)
+                if (stroke.isNotEmpty()) {
+                    // Without a token it is a number of the design
+                    val hasToken: Boolean = item.iconStroke?.token != null
+                    put(
+                        "stroke",
+                        if (hasToken) PenpotCode(stroke)
+                        else PenpotCode(stroke, setOf(PenpotComponentImports.Dp)),
+                    )
+                }
             }
             if (values.isNotEmpty()) writing.hasIcon = true
             listOf(ItemCopy(layer, component, isIcon = true, values, hidden = ""))
@@ -92,7 +100,7 @@ internal fun PenpotVariantWriter.itemCopies(
                 generator.componentsByName[component]?.let(generator::rootStyle) ?: RootStyle()
             val touched: List<String> =
                 if (item.overrides == null) emptyList() else generator.touched(item)
-            val arguments: Map<String, PenpotItemArgument?> = buildMap {
+            val arguments: Map<String, PenpotCode?> = buildMap {
                 style.params
                     .filter { it.group != null && it.group in touched }
                     .forEach { param ->
@@ -122,9 +130,8 @@ internal fun PenpotVariantWriter.itemCopies(
                     layer = layer,
                     component = component,
                     isIcon = false,
-                    values = arguments.mapValues { it.value?.code },
+                    values = arguments,
                     hidden = hiddenNames(item),
-                    imports = arguments.mapValues { it.value?.imports.orEmpty() },
                 )
             )
         }
@@ -151,7 +158,7 @@ internal fun PenpotVariantWriter.described(value: () -> String?): String? =
  * code needs, even the ones that this component imports too; null if it has none. As [described],
  * it isn't a problem, and this component doesn't import them.
  */
-internal fun PenpotVariantWriter.describedArgument(value: () -> String?): PenpotItemArgument? {
+internal fun PenpotVariantWriter.describedArgument(value: () -> String?): PenpotCode? {
     val reported: Int = problems.size
     val usedImports: Set<String> = writing.imports.toSet()
     val usedHelpers: List<String> = writing.helpers.toList()
@@ -162,7 +169,7 @@ internal fun PenpotVariantWriter.describedArgument(value: () -> String?): Penpot
     writing.imports.clear()
     writing.imports += usedImports
     writing.helpers.retainAll(usedHelpers)
-    return code?.let { PenpotItemArgument(it, needed) }
+    return code?.let { PenpotCode(it, needed) }
 }
 
 /**
@@ -217,6 +224,7 @@ internal fun PenpotVariantWriter.errorText(
 ): Call? {
     val drawn: PenpotShape = pathOf(shape)?.let { errorState?.layers(it) }?.second ?: return null
     val textStyle: TextStyleCall = textStyle(drawn) ?: return null
+    writing.sharedFiles += PenpotSharedFile.BaseText
     val text =
         Call(
             function = PenpotBaseText.function(generator.themePrefix),

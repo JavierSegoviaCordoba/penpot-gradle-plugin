@@ -107,10 +107,11 @@ internal fun PenpotScreenWriter.isParameter(
     if (!takes) return false
     if (component == null) return true
     return generator.apis[component]?.let(::allParameters).orEmpty().any {
-        when (it.content) {
-            PenpotComponentParameter.Content.List -> it.layer == node.string("name")
-            PenpotComponentParameter.Content.Slot ->
-                it.layer == copy.string("name") && parameter !in it.lambdaParameters
+        when (val content: PenpotParameterContent = it.content) {
+            is PenpotParameterContent.ListItems,
+            is PenpotParameterContent.ListItem -> it.layer == node.string("name")
+            is PenpotParameterContent.Slot ->
+                it.layer == copy.string("name") && parameter !in content.takes
             else -> false
         }
     }
@@ -124,8 +125,7 @@ internal fun PenpotScreenWriter.overridden(node: JsonObject, component: String? 
     // The component takes the widths of these items, as the cells of a row of a table
     val hasSizedItems: Boolean =
         generator.apis[component]?.parameters.orEmpty().any {
-            it.content == PenpotComponentParameter.Content.ItemModifier &&
-                it.layer == node.string("name")
+            it.content is PenpotParameterContent.ItemModifier && it.layer == node.string("name")
         } && PenpotItemSizes.Fixed !in PenpotItemSizes.widths(node)
     // The colors of a month are the ones of its date
     fun isMonth(component: String?): Boolean =
@@ -263,7 +263,7 @@ internal fun PenpotScreenWriter.sameNames(copy: JsonObject, component: String) {
         val same: List<JsonObject> = repeated[name] ?: continue
         // The ones of the component can differ: only what the copy changes counts
         val values: List<String?> = same.map { layer ->
-            layerStyle(layer, api, parameter).takeIf {
+            layerStyle(layer, api, style).takeIf {
                 style.group in layer.strings(PenpotScreensExtractor.ChangedKey)
             }
         }

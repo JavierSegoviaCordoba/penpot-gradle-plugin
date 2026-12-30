@@ -32,7 +32,7 @@ internal fun PenpotVariantWriter.border(shape: PenpotShape, shapeExpression: Str
         }
         if (stroke != null && stroke.isInnerDashes) {
             writing.imports += dashesImports(stroke) + PenpotComponentImports.BorderStroke
-            writing.helpers += dashes(stroke).ofBorder()
+            writing.helpers += dashes(stroke, DashesStroke.Border)
             return listOf(
                 Call(
                     "${stroke.strokeStyle}Border",
@@ -61,8 +61,8 @@ internal fun PenpotVariantWriter.border(shape: PenpotShape, shapeExpression: Str
         val (width: String, color: String) =
             strokeTokens(shape, stroke, shape.tokens, shape.strokeWidthToken) ?: return emptyList()
         writing.imports += dashesImports(stroke)
-        val helper: String = dashes(stroke)
-        val helperOrNone: String = helper.orNoneAtZero()
+        val helper: String = dashes(stroke, DashesStroke.Tokens)
+        val helperOrNone: String = dashes(stroke, DashesStroke.TokensOrNone)
         if (canBeHairline(shape.strokeWidthToken)) {
             writing.helpers -= helper
             writing.helpers += helperOrNone

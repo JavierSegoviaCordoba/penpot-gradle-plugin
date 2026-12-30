@@ -9,6 +9,7 @@ internal data class Generated(
     val hasIcon: Boolean,
     /** It uses the effects of [PenpotClickEffects]. */
     val hasClick: Boolean,
+    val sharedFiles: Set<PenpotSharedFile>,
     val official: PenpotOfficialComponent?,
 )
 
@@ -62,15 +63,19 @@ internal enum class ParamKind {
 
 /**
  * A parameter of the composable; [list] is the list it belongs to, for its type parameter, and
- * [default] its default value, as the design's style for a [ParamKind.Style].
+ * [default] its default value, as the design's style for a [ParamKind.Style]. The [content] says
+ * what it is to the rest of the generator, and the [doc] to people.
  */
 internal data class Param(
     val name: String,
     val type: String,
     val kind: ParamKind,
+    val content: PenpotParameterContent,
     val doc: String,
     val list: String? = null,
     val default: String? = null,
+    /** The [default] of a style that all the variants share, null if it changes with them. */
+    val sharedDefault: PenpotCode? = null,
 )
 
 /**
@@ -118,7 +123,15 @@ internal data class StyleParam(
     val type: String,
     val group: String?,
     val layer: String? = null,
-)
+) {
+    /** What it gives to the component: the style of its [layer], if it is of one. */
+    val content: PenpotParameterContent =
+        when {
+            layer == null -> PenpotParameterContent.Other
+            type == "Color" -> PenpotParameterContent.LayerStyle(layer, PenpotLayerStyle.Color)
+            else -> PenpotParameterContent.LayerStyle(layer, PenpotLayerStyle.Padding)
+        }
+}
 
 internal fun Call.sameShape(other: Call): Boolean =
     function == other.function &&

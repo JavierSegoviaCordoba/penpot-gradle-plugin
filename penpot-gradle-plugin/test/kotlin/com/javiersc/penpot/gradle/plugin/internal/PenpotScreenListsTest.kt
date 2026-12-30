@@ -14,7 +14,7 @@ internal class PenpotScreenListsTest {
     private val tag: Pair<String, PenpotComponentApi> =
         ScreenFixture.api(
             "Inputs / tag",
-            ScreenFixture.parameter("label", "String", "the text of `label`."),
+            ScreenFixture.parameter("label", "String", PenpotParameterContent.Text("label")),
         )
 
     private fun tag(text: String, more: String = ""): String =

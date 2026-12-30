@@ -26,6 +26,7 @@ internal object ScreensGeneratorFixture {
                                 name = "value",
                                 type = "String",
                                 kind = PenpotComponentParameter.Kind.Value,
+                                content = PenpotParameterContent.Code,
                                 doc = "the characters of the code that are written.",
                                 hasDefault = false,
                             ),
@@ -33,6 +34,11 @@ internal object ScreensGeneratorFixture {
                                 name = "cell",
                                 type = "@Composable (state: CellState, digit: String) -> Unit",
                                 kind = PenpotComponentParameter.Kind.Slot,
+                                content =
+                                    PenpotParameterContent.Cell(
+                                        "Inputs / cell",
+                                        takes = listOf("state", "digit"),
+                                    ),
                                 doc = "a cell, a copy of `Inputs / cell`, with its state.",
                                 hasDefault = false,
                             ),
@@ -52,6 +58,7 @@ internal object ScreensGeneratorFixture {
                                 name = "state",
                                 type = "CellState",
                                 kind = PenpotComponentParameter.Kind.Variant,
+                                content = PenpotParameterContent.Variant("state"),
                                 doc = "the `state` variant.",
                                 hasDefault = false,
                             ),
@@ -59,6 +66,7 @@ internal object ScreensGeneratorFixture {
                                 name = "digit",
                                 type = "String",
                                 kind = PenpotComponentParameter.Kind.Value,
+                                content = PenpotParameterContent.Text("digit"),
                                 doc = "the text of `digit`.",
                                 hasDefault = false,
                             ),
@@ -130,6 +138,7 @@ internal object ScreensGeneratorFixture {
                                 name = "label",
                                 type = "String",
                                 kind = PenpotComponentParameter.Kind.Value,
+                                content = PenpotParameterContent.Text("label"),
                                 doc = "the text of `label`.",
                                 hasDefault = false,
                             ),
@@ -137,6 +146,7 @@ internal object ScreensGeneratorFixture {
                                 name = "onClick",
                                 type = "() -> Unit",
                                 kind = PenpotComponentParameter.Kind.Click,
+                                content = PenpotParameterContent.Callback,
                                 doc = "called on a click.",
                                 hasDefault = false,
                             ),
@@ -194,12 +204,13 @@ internal object ScreensGeneratorFixture {
         }
         """
 
-    fun click(name: String, doc: String): PenpotComponentParameter =
+    fun click(name: String, content: PenpotParameterContent): PenpotComponentParameter =
         PenpotComponentParameter(
             name = name,
             type = "() -> Unit",
             kind = PenpotComponentParameter.Kind.Click,
-            doc = doc,
+            content = content,
+            doc = ScreenFixture.Doc,
             hasDefault = false,
         )
 

@@ -136,6 +136,7 @@ internal fun PenpotComponentWriter.calendar(
         uses = uses,
         hasIcon = hasIcon,
         hasClick = hasClick,
+        sharedFiles = sharedFiles,
         official = null,
     )
 }

@@ -133,11 +133,11 @@ internal class PenpotLayerStylesTest {
         val (name: String, api: PenpotComponentApi) =
             ScreenFixture.api(
                 "Cards / total",
-                ScreenFixture.parameter("amount", "String", "the text of `amount`."),
+                ScreenFixture.parameter("amount", "String", PenpotParameterContent.Text("amount")),
                 ScreenFixture.parameter(
                     name = "amountTextStyle",
                     type = "TextStyle?",
-                    doc = PenpotLayerStyle.Text.doc("amount"),
+                    content = PenpotParameterContent.LayerStyle("amount", PenpotLayerStyle.Text),
                     hasDefault = true,
                     kind = PenpotComponentParameter.Kind.Style,
                 ),

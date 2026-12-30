@@ -24,7 +24,7 @@ internal class PenpotVariantWriter(
     val drawnIcons: MutableMap<String, DrawnIcon> = mutableMapOf()
 
     /** The design's value of each style parameter of the root in this variant. */
-    val styleDefaults: MutableMap<String, String> = mutableMapOf()
+    val styleDefaults: MutableMap<String, PenpotCode> = mutableMapOf()
 
     /**
      * The design's value of the parameters that have one in this variant, as the `fr` of
@@ -178,6 +178,7 @@ internal class PenpotVariantWriter(
                 name = PenpotFieldStates.Error,
                 type = "String?",
                 default = "null",
+                content = PenpotParameterContent.Error(requireNotNull(writing.facts.error).text),
                 doc =
                     "the message of the error that `${writing.facts.error?.text}` shows, or null without " +
                         "one. The field is drawn with an error until it is null: when to " +

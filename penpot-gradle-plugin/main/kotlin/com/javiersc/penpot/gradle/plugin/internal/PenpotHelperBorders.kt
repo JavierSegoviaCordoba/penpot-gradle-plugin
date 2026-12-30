@@ -2,25 +2,55 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlinx.serialization.json.JsonObject
 
+/** How the helpers of the dashes take their stroke, in each place of their code that reads it. */
+internal enum class DashesStroke(
+    val parameters: String,
+    /** When they draw nothing. */
+    val guard: String,
+    val width: String,
+    val paint: String,
+) {
+    Tokens(
+        parameters = "width: Dp, color: Color",
+        guard = "",
+        width = "width",
+        paint = "color = color",
+    ),
+    /** For a width that is 0 in some theme, which would be a hairline. */
+    TokensOrNone(
+        parameters = "width: Dp, color: Color",
+        guard = "if (width == 0.dp) this else ",
+        width = "width",
+        paint = "color = color",
+    ),
+    /** The `border` that a root takes. */
+    Border(
+        parameters = "border: BorderStroke?",
+        guard = "if (border == null) this else ",
+        width = "border.width",
+        paint = "brush = border.brush",
+    ),
+}
+
 /**
  * A dashed inner stroke, which `border` can't draw, inside the outline of the shape, with dashes
  * and gaps of 10 more than the stroke, as Penpot draws them. A layer smaller than the stroke, as
  * one measured at zero before it has content, has no inside for it, so it draws none.
  */
-internal val DashedBorder: String =
+internal fun dashedBorder(stroke: DashesStroke): String =
     """
     |/** Draws a dashed inner stroke, which `border` can't. */
-    |private fun Modifier.dashedBorder(width: Dp, color: Color, shape: Shape): Modifier =
-    |    drawWithContent {
+    |private fun Modifier.dashedBorder(${stroke.parameters}, shape: Shape): Modifier =
+    |    ${stroke.guard}drawWithContent {
     |        drawContent()
-    |        val stroke: Float = width.toPx()
+    |        val stroke: Float = ${stroke.width}.toPx()
     |        // Nothing is inside a layer smaller than its stroke
     |        if (size.width < stroke || size.height < stroke) return@drawWithContent
     |        val dash: Float = stroke + 10.dp.toPx()
     |        inset(stroke / 2) {
     |            drawOutline(
     |                outline = shape.createOutline(size, layoutDirection, this),
-    |                color = color,
+    |                ${stroke.paint},
     |                style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
     |            )
     |        }
@@ -29,22 +59,16 @@ internal val DashedBorder: String =
         .trimMargin()
 
 /**
- * [DashedBorder] or [DottedBorder] for a width that is 0 in some theme, which would be a hairline.
- */
-internal fun String.orNoneAtZero(): String =
-    replace("    drawWithContent {", "    if (width == 0.dp) this else drawWithContent {")
-
-/**
  * A dotted inner stroke, as Penpot draws it: round dots as wide as twice the stroke, at the width
  * and 5 more from one to the next, of which only the half inside the outline is seen.
  */
-internal val DottedBorder: String =
+internal fun dottedBorder(stroke: DashesStroke): String =
     """
     |/** Draws a dotted inner stroke, which `border` can't. */
-    |private fun Modifier.dottedBorder(width: Dp, color: Color, shape: Shape): Modifier =
-    |    drawWithContent {
+    |private fun Modifier.dottedBorder(${stroke.parameters}, shape: Shape): Modifier =
+    |    ${stroke.guard}drawWithContent {
     |        drawContent()
-    |        val stroke: Float = width.toPx()
+    |        val stroke: Float = ${stroke.width}.toPx()
     |        // Nothing is inside a layer smaller than its stroke
     |        if (size.width < stroke || size.height < stroke) return@drawWithContent
     |        val outline: Outline = shape.createOutline(size, layoutDirection, this)
@@ -52,7 +76,7 @@ internal val DottedBorder: String =
     |        clipPath(Path().apply { addOutline(outline) }) {
     |            drawOutline(
     |                outline = outline,
-    |                color = color,
+    |                ${stroke.paint},
     |                style = Stroke(width = stroke * 2, cap = StrokeCap.Round, pathEffect = dots),
     |            )
     |        }
@@ -69,19 +93,12 @@ internal val JsonObject.strokeStyle: String
 internal val JsonObject.isInnerDashes: Boolean
     get() = strokeStyle in DashStyles && text("alignment").ifEmpty { "inner" } == "inner"
 
-/** The helper that draws the dashes of a [stroke]. */
-internal fun dashes(stroke: JsonObject): String =
-    if (stroke.strokeStyle == "dotted") DottedBorder else DashedBorder
+/** The helper that draws the dashes of a [stroke], which it takes as [taken] says. */
+internal fun dashes(stroke: JsonObject, taken: DashesStroke): String =
+    if (stroke.strokeStyle == "dotted") dottedBorder(taken) else dashedBorder(taken)
 
 internal fun dashesImports(stroke: JsonObject): List<String> =
     if (stroke.strokeStyle == "dotted") DottedBorderImports else DashedBorderImports
-
-/** [DashedBorder] or [DottedBorder] with the `border` that a root takes. */
-internal fun String.ofBorder(): String =
-    replace("(width: Dp, color: Color, shape: Shape)", "(border: BorderStroke?, shape: Shape)")
-        .replace("    drawWithContent {", "    if (border == null) this else drawWithContent {")
-        .replace("width.toPx()", "border.width.toPx()")
-        .replace("color = color", "brush = border.brush")
 
 internal val DottedBorderImports: List<String> =
     listOf(

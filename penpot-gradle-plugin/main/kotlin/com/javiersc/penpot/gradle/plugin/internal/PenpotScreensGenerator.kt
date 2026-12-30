@@ -48,10 +48,8 @@ internal class PenpotScreensGenerator(
      * they are the ones of [PenpotUnderConstruction.reduced].
      */
     internal val readsUnfinished: Boolean = false,
-    /** A component has a picture that glows, and so the file of [PenpotPictureGlow.designFile]. */
-    internal val componentsGlow: Boolean = false,
-    /** A component has a text, and so the file of [PenpotBaseText]. */
-    internal val componentsText: Boolean = false,
+    /** The files that the components have, which the screens don't write again. */
+    internal val componentFiles: Set<PenpotSharedFile> = emptySet(),
     /** The colors that the theme paints the images that are masks with, by their component. */
     internal val masks: Map<String, PenpotMask> = emptyMap(),
     /** The fonts of the project, which say where the letters rest. */
@@ -160,12 +158,12 @@ internal class PenpotScreensGenerator(
             mains = mains,
             takesItemWidths = { component, list ->
                 apis[component]?.parameters.orEmpty().any {
-                    it.content == PenpotComponentParameter.Content.ItemModifier && it.layer == list
+                    it.content is PenpotParameterContent.ItemModifier && it.layer == list
                 }
             },
             scrolls = { component ->
                 apis[component]?.parameters.orEmpty().any {
-                    it.content == PenpotComponentParameter.Content.Scroll
+                    it.content is PenpotParameterContent.Scroll
                 }
             },
         )
@@ -205,6 +203,7 @@ internal class PenpotScreensGenerator(
                 PenpotOverlayKind.screen(it.string("screen").orEmpty())
             }
         val files: MutableMap<String, String> = sortedMapOf()
+        val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
         val generated: MutableMap<String, List<String>> = sortedMapOf()
         val samples: MutableList<ScreenSample> = mutableListOf()
         val built: MutableList<Pair<PenpotScreenWriter, List<String>>> = mutableListOf()
@@ -328,7 +327,11 @@ internal class PenpotScreensGenerator(
                     "${boardNames.getValue(width)}: it has no `[$width]` board generated, so it draws the other one at every width"
             }
             files["${screen.function}.kt"] = screen.file(drawn)
-            if (screen.faulty.isNotEmpty()) files[FaultFile] = faultFile()
+            sharedFiles += screen.sharedFiles
+            if (screen.faulty.isNotEmpty()) {
+                files[FaultFile] = faultFile()
+                sharedFiles += PenpotSharedFile.BaseText
+            }
             faulty += screen.faulty
             if (screen.usesBars) files[BarsFile] = barsFile()
             if (screen.usesSideBorder) files[SideBorderFile] = sideBorderFile()
@@ -389,14 +392,10 @@ internal class PenpotScreensGenerator(
             graph += links
         }
         if (samples.isNotEmpty()) {
-            val hasGlow: Boolean =
-                componentsGlow || files.values.any { ".${PenpotPictureGlow.Function}(" in it }
+            val hasGlow: Boolean = PenpotSharedFile.PictureGlow in componentFiles + sharedFiles
             files["PenpotScreenSamples.kt"] = samplesFile(samples, hasGlow)
         }
-        if (
-            samples.isNotEmpty() ||
-                files.values.any { ".${PenpotScreenNavigationCode.PartFunction}(" in it }
-        ) {
+        if (samples.isNotEmpty() || PenpotSharedFile.ScreenParts in sharedFiles) {
             files[PenpotScreenNavigationCode.FileName] =
                 PenpotScreenNavigationCode.file(
                     packageName = packageName,
@@ -409,20 +408,20 @@ internal class PenpotScreensGenerator(
             files["${sample.function}Sample.kt"] =
                 sampleFile(sample, graph.filter { it.from == sample.function })
         }
-        if (files.values.any { ".${PenpotTextBaseline.ScreensFunction}(" in it }) {
+        if (PenpotSharedFile.TextBaseline in sharedFiles) {
             files[PenpotTextBaseline.ScreensFile] = PenpotTextBaseline.screensFile(packageName)
         }
-        if (!componentsText && PenpotBaseText.isIn(files.values, prefix)) {
+        if (PenpotSharedFile.BaseText in sharedFiles - componentFiles) {
             val text: PenpotGeneratedFile = PenpotBaseText.file(prefix, packageName)
             files[text.fileName] = text.content
         }
-        if (files.values.any { ".${PenpotTextWidth.ScreensFunction}(" in it }) {
+        if (PenpotSharedFile.TextWidth in sharedFiles) {
             files[PenpotTextWidth.ScreensFile] = PenpotTextWidth.screensFile(packageName)
         }
-        if (files.values.any { ".${PenpotPictureGlow.Function}(" in it }) {
+        if (PenpotSharedFile.PictureGlow in sharedFiles) {
             files[PenpotPictureGlow.ScreensFile] =
                 PenpotPictureGlow.screensFile(packageName, prefix)
-            if (!componentsGlow) {
+            if (PenpotSharedFile.PictureGlow !in componentFiles) {
                 val design: PenpotGeneratedFile = PenpotPictureGlow.designFile(prefix, packageName)
                 files[design.fileName] = design.content
             }

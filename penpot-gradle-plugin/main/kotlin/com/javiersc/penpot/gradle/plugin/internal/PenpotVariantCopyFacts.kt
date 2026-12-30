@@ -79,6 +79,7 @@ internal fun PenpotVariantWriter.customSlot(
             copy,
             type = "@Composable () -> Unit",
             kind = ParamKind.Slot,
+            content = PenpotParameterContent.Slot(copy.name, takes = emptyList()),
             doc =
                 "the content of `${copy.name}`, a copy of `${copy.component}`, which is " +
                     "written by hand, as `${PenpotFact.Custom(custom).said}`.",

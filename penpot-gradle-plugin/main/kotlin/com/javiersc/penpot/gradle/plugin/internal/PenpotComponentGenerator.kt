@@ -381,13 +381,18 @@ internal class PenpotComponentGenerator(
         ) {
             files += PenpotClickEffects.file(themePrefix, config.packageName, ::clickToken)
         }
-        if (files.any { ".${PenpotPictureGlow.Function}(" in it.content }) {
+        val sharedFiles: Set<PenpotSharedFile> =
+            results
+                .filter { (component, _) -> component.name in generated }
+                .flatMap { (_, it) -> it.sharedFiles }
+                .toSet()
+        if (PenpotSharedFile.PictureGlow in sharedFiles) {
             files += PenpotPictureGlow.designFile(themePrefix, config.packageName)
         }
-        if (PenpotHoverAreas.isIn(files.map { it.content }, themePrefix)) {
+        if (PenpotSharedFile.HoverAreas in sharedFiles) {
             files += PenpotHoverAreas.designFile(themePrefix, config.packageName)
         }
-        if (PenpotBaseText.isIn(files.map { it.content }, themePrefix)) {
+        if (PenpotSharedFile.BaseText in sharedFiles) {
             files += PenpotBaseText.file(themePrefix, config.packageName)
         }
         if (overlaidFields.isNotEmpty()) {
@@ -401,6 +406,7 @@ internal class PenpotComponentGenerator(
         return PenpotGeneratedComponents(
             files = (files + drawn.files).sortedBy { it.fileName },
             drawables = drawn.drawables,
+            sharedFiles = sharedFiles,
             generated = generated,
             excluded = excluded.map { it.name },
             skipped = drawn.skipped,

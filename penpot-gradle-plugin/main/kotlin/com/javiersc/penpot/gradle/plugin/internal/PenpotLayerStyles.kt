@@ -36,12 +36,6 @@ internal enum class PenpotLayerStyle(
     /** What the parameter of [layer] is. */
     fun doc(layer: String): String =
         "the $description of `$layer`, or null for the one of the design."
-
-    companion object {
-        fun ofDoc(doc: String): PenpotLayerStyle? = entries.firstOrNull {
-            doc.startsWith("the ${it.description} of `")
-        }
-    }
 }
 
 /**

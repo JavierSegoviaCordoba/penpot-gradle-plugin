@@ -69,7 +69,7 @@ internal fun PenpotScreenWriter.textArgument(
             if (parameter.hasDefault) null else "null"
         // A field that hides its value is empty, and draws its placeholder, as one
         // whose value is only spaces: Penpot has no empty texts
-        parameter.content == PenpotComponentParameter.Content.FieldText &&
+        parameter.content is PenpotParameterContent.FieldText &&
             (layer?.flag("hidden") == true || text.isBlank()) ->
             placeholder(
                 ScreenLeaf(
@@ -101,8 +101,7 @@ internal fun PenpotScreenWriter.textArgument(
                 text,
                 layer?.takeIf { "text" in it } ?: main(api, parameter.layer!!),
                 api.penpotName,
-                if (parameter.content == PenpotComponentParameter.Content.FieldText)
-                    PenpotTextRole.Field
+                if (parameter.content is PenpotParameterContent.FieldText) PenpotTextRole.Field
                 else PenpotTextRole.Text,
             )
     }
@@ -111,16 +110,16 @@ internal fun PenpotScreenWriter.textArgument(
 /** The words of a value in the style of the ones with that name. */
 internal fun PenpotScreenWriter.styledTextsArgument(
     parameter: PenpotComponentParameter,
+    content: PenpotParameterContent.StyledTexts,
     path: List<String>,
     layer: JsonObject?,
 ): String? {
     // The words of the value in the style of the ones with that name
-    val part: String? = PenpotStyledValues.PartDoc.find(parameter.doc)?.groupValues?.get(1)
     val words: List<String> =
         layer
             ?.objects(PenpotStyledValues.Parts)
             .orEmpty()
-            .filter { it.string("name")?.trim() == part }
+            .filter { it.string("name")?.trim() == content.part }
             .mapNotNull { it.string("text")?.trim() }
             .filter(String::isNotEmpty)
             .distinct()
@@ -149,7 +148,9 @@ internal fun PenpotScreenWriter.codeArgument(
 ): String? {
     // The characters of the filled cells of the design, out of the cursor
     val cell: String? =
-        api.parameters.firstOrNull { it.content == PenpotComponentParameter.Content.Cell }?.layer
+        api.parameters.firstNotNullOfOrNull {
+            (it.content as? PenpotParameterContent.Cell)?.component
+        }
     val digits: String? =
         cell
             ?.let { cells(node, it) }

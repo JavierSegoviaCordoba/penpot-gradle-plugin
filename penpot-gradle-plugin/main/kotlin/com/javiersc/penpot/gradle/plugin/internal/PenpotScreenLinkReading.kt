@@ -94,7 +94,7 @@ internal fun PenpotScreenWriter.clickedLayers(
 ): Map<String, JsonObject> {
     return allParameters(api)
         .mapNotNull { parameter ->
-            val layer: String? = LayerClick.find(parameter.doc)?.groupValues?.get(1)
+            val layer: String? = (parameter.content as? PenpotParameterContent.LayerClick)?.clicked
             layer?.let { findLayer(node, it) }?.let { parameter.name to it }
         }
         .toMap()

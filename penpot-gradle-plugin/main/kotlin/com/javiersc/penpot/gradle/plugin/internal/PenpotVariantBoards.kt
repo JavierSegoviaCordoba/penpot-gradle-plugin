@@ -51,6 +51,11 @@ internal fun PenpotVariantWriter.board(
                 shape = shape,
                 type = "Float",
                 kind = ParamKind.Style,
+                content =
+                    PenpotParameterContent.Fraction(
+                        shape.name.takeIf { shape !== variant.root },
+                        fill.name.trim(),
+                    ),
                 doc =
                     "the fraction of $track that `${fill.name.trim()}` fills, the " +
                         "design's by default.",
@@ -213,6 +218,7 @@ internal fun PenpotVariantWriter.board(
                 shape = shape,
                 type = "List<$TypeParameter>",
                 kind = ParamKind.Value,
+                content = PenpotParameterContent.ListItems(shape.name),
                 doc = "the items of $what.",
                 name = name,
                 list = name,
@@ -224,6 +230,7 @@ internal fun PenpotVariantWriter.board(
                 shape = shape,
                 type = "@Composable ($TypeParameter) -> Unit",
                 kind = ParamKind.Slot,
+                content = PenpotParameterContent.ListItem(shape.name),
                 doc = "an item of $what.",
                 name = singular(name),
                 list = name,

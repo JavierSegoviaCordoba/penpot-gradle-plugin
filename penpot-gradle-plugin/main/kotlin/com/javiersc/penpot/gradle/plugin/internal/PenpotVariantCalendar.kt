@@ -9,6 +9,7 @@ internal fun PenpotVariantWriter.calendarWeekdays(
     val weekday: String = PenpotCalendarParameter.Weekday
     fun label(text: PenpotShape): Call? {
         val textStyle: TextStyleCall = textStyle(text) ?: return null
+        writing.sharedFiles += PenpotSharedFile.BaseText
         return Call(
             function = PenpotBaseText.function(generator.themePrefix),
             arguments =
@@ -242,7 +243,7 @@ internal fun PenpotVariantWriter.calendarContent(
 }
 
 internal fun PenpotVariantWriter.styleDefault(name: String, value: () -> String) {
-    if (name !in styleDefaults) styleDefaults[name] = value()
+    if (name !in styleDefaults) styleDefaults[name] = writing.written(value)
 }
 
 /** Something is drawn while the field has the focus. */

@@ -24,13 +24,13 @@ internal data class PenpotComponentApi(
      * with the arguments that the design gives them, as `tint`, null if it has no token. An item
      * that is an icon itself is the layer `""`.
      */
-    val itemIcons: Map<String, Map<String, Map<String, String?>>>,
+    val itemIcons: Map<String, Map<String, Map<String, PenpotCode?>>>,
     /**
      * The arguments that the design gives the copies that are the items of a list, which the caller
      * draws, by the item parameter and by component, as `contentColor` of a link in a footer. Only
      * the ones that every copy of that component has with the same value.
      */
-    val itemCopies: Map<String, Map<String, Map<String, PenpotItemArgument>>> = emptyMap(),
+    val itemCopies: Map<String, Map<String, Map<String, PenpotCode>>> = emptyMap(),
     /**
      * The colors that the slots of a variant don't give, as only the copies of others override
      * them, by its properties and by slot: its lambda takes them as `Color.Unspecified`.
@@ -60,12 +60,6 @@ internal data class PenpotComponentApi(
     /** The variants that a copy can have and the composable doesn't, as the one of an error. */
     val states: PenpotComponentStates? = null,
 )
-
-/**
- * The [code] of an argument that the design gives a copy drawn by the caller, as `listOf(Shadow(…,
- * offset = DpOffset(…)))`, and the [imports] that it needs.
- */
-internal data class PenpotItemArgument(val code: String, val imports: Set<String> = emptySet())
 
 /** The variant [property] of a checkbox or a switch, with its values if it is [on] and [off]. */
 internal data class PenpotComponentToggle(val property: String, val on: String, val off: String)
@@ -99,45 +93,29 @@ internal data class PenpotComponentParameter(
     val name: String,
     val type: String,
     val kind: Kind,
-    /** What it is, as the documentation of the composable says, as "the text of `title`.". */
+    /** What it gives to the composable, as the text of `title`. */
+    val content: PenpotParameterContent,
+    /** What the documentation of the composable says that it is, as "the text of `title`.". */
     val doc: String,
     val hasDefault: Boolean,
     /** The imports of [type], as `androidx.compose.ui.graphics.painter.Painter`. */
     val imports: Set<String> = emptySet(),
     /** Its default value, as `false`, or null without one. */
     val default: String? = null,
+    /** The [default] of a style that all the variants share, null if it changes with them. */
+    val sharedDefault: PenpotCode? = null,
 ) {
 
-    /** What the parameter gives to the composable, from its [kind] and its documentation. */
-    val content: Content = Content.of(kind, doc, type)
-
-    /** The layer or property of the component that it is, as `title` for "the text of `title`". */
-    val layer: String? = content.regex?.find(doc)?.groupValues?.getOrNull(1)
+    /** The layer or property of the component that it is, as `title` for the text of `title`. */
+    val layer: String? = content.layer
 
     /** The style of its [layer] that it changes. */
-    val layerStyle: PenpotLayerStyle? =
-        if (content == Content.LayerStyle) PenpotLayerStyle.ofDoc(doc) else null
+    val layerStyle: PenpotLayerStyle? = (content as? PenpotParameterContent.LayerStyle)?.style
 
     /** Its name as the caller writes it, in backticks if it is a word of Kotlin, as `when`. */
     val argument: String = name.escapedKeyword()
 
     val isNullable: Boolean = type.trim().endsWith("?")
-
-    /**
-     * The parameters of a composable lambda, as `shape` of `@Composable (shape: Shape) -> Unit`,
-     * also of an optional one, as `(@Composable (shape: Shape) -> Unit)?`.
-     */
-    val lambdaParameters: List<String> =
-        if (!type.removePrefix("(").startsWith("@Composable")) emptyList()
-        else
-            type.substringAfter("@Composable (").substringBefore(") ->").split(",").mapNotNull {
-                it.substringBefore(":").trim().takeIf(String::isNotEmpty)
-            }
-
-    /** A lambda for it that does nothing, as `{ _, _ -> }`. */
-    val emptyLambda: String =
-        if (lambdaParameters.size < 2) "{}"
-        else lambdaParameters.joinToString(prefix = "{ ", postfix = " -> }") { "_" }
 
     /** The kinds of the generator: required ones, before `modifier`, and optional ones after it. */
     enum class Kind {
@@ -149,56 +127,6 @@ internal data class PenpotComponentParameter(
         Behavior,
         Style,
         OptionalSlot,
-    }
-
-    enum class Content(val regex: Regex?) {
-        Variant(Regex("""^the `([^`]+)` variant""")),
-        FieldText(Regex("""^the text of the field `([^`]+)`""")),
-        /** The example of a field, which it only draws while it is empty. */
-        Placeholder(Regex("""^the text of `([^`]+)`, shown while the field is empty""")),
-        Text(Regex("""^the text of `([^`]+)`""")),
-        Slot(Regex("""^the content of `([^`]+)`, a copy of""")),
-        Icon(Regex("""^the icon of `([^`]+)`""")),
-        Image(Regex("""^the image of `([^`]+)`""")),
-        Shown(Regex("""^if `([^`]+)` is drawn""")),
-        Cell(Regex("""^a cell, a copy of `([^`]+)`""")),
-        /** The state of the scroll of a row, which its copies can show at its end. */
-        Scroll(Regex("""^the scroll of (?:the )?`([^`]+)`""")),
-        List(Regex("""^(?:the items of|an item of) the `([^`]+)` list""")),
-        /** The modifier of each item of a list, whose copies give them other widths. */
-        ItemModifier(Regex("""^the modifier of each item of the `([^`]+)` list""")),
-        /** The words of the value of a field in another style: see [PenpotStyledValues]. */
-        StyledTexts(Regex("""^the words of `([^`]+)` in the style of""")),
-        /** A style of a layer that its copies change for another token: see [layerStyle]. */
-        LayerStyle(
-            Regex(
-                """^the [a-z ]+ of `([^`]+)`, (?:or null for the one of the design|the design's by default)"""
-            )
-        ),
-        /** The fraction of a progress track that its fill fills, as the design draws it. */
-        Fraction(Regex("""^the fraction of (?:the track|`([^`]+)`) that `[^`]+` fills""")),
-        /** The most lines of a text, which a copy says. */
-        MaxLines(Regex("""^the most lines of `([^`]+)`""")),
-        /** The characters of a code, whose design has them in its cells. */
-        Code(Regex("""^the characters of the code""")),
-        /** The message of the error of a field, which the variant with the error has. */
-        Error(Regex("""^the message of the error that `([^`]+)` shows""")),
-        /** If a password is shown, which its design says with bullets or with its text. */
-        PasswordShown(Regex("""^if the text of the password is shown""")),
-        /** What a clicked layer without words is for who can't see it, or the whole component. */
-        AccessibleName(Regex("""^what (?:it|`([^`]+)`) is for who can't see it""")),
-        Callback(null),
-        Other(null);
-
-        companion object {
-            fun of(kind: Kind, doc: String, type: String): Content =
-                entries.firstOrNull { it.regex?.containsMatchIn(doc) == true }
-                    ?: when {
-                        kind == Kind.Click -> Callback
-                        "->" in type && !type.startsWith("@Composable") -> Callback
-                        else -> Other
-                    }
-        }
     }
 }
 

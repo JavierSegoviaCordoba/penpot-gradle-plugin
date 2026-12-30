@@ -22,6 +22,7 @@ internal fun PenpotVariantWriter.textField(
             shape,
             type = "String",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.FieldText(shape.name),
             doc = "the text of the field `${shape.name}`.",
             name = FieldValue,
             checkLayerName = false,
@@ -31,6 +32,7 @@ internal fun PenpotVariantWriter.textField(
             shape,
             type = "(String) -> Unit",
             kind = ParamKind.Click,
+            content = PenpotParameterContent.Callback,
             doc = "called with the new text when the field `${shape.name}` is edited.",
             name = "on value change",
             checkLayerName = false,
@@ -42,6 +44,7 @@ internal fun PenpotVariantWriter.textField(
             layer,
             type = "String",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.Placeholder(layer.name),
             doc = "the text of `${layer.name}`, shown while the field is empty.",
             name = FieldPlaceholder,
         ) ?: return null
@@ -58,6 +61,7 @@ internal fun PenpotVariantWriter.textField(
                         name = "singleLine",
                         type = "Boolean",
                         default = "${writing.facts.textField != PenpotTextField.Multiline}",
+                        content = PenpotParameterContent.Other,
                         doc =
                             "if its text is on one line; false wraps it in as many " +
                                 "lines as it needs.",
@@ -73,6 +77,7 @@ internal fun PenpotVariantWriter.textField(
                 name = "visualTransformation",
                 type = "VisualTransformation",
                 default = "VisualTransformation.None",
+                content = PenpotParameterContent.Other,
                 doc = "how the text is shown, as a date with its separators.",
             ) ?: return null
     val shown: Arg = styledParts(shape, transformation) ?: return null
@@ -91,6 +96,7 @@ internal fun PenpotVariantWriter.textField(
             name = "selectOnFocus",
             type = "Boolean",
             default = "${writing.facts.selectsAll && !isChoice}",
+            content = PenpotParameterContent.Other,
             doc =
                 "if it selects all of its text when it gets the focus, so typing " + "replaces it.",
         ) ?: return null
@@ -120,6 +126,7 @@ internal fun PenpotVariantWriter.textField(
         val isOneLine: Arg = if (lines == 1) singleLine else Arg("singleLine", "false")
         writing.imports += PlaceholderDecorationImports
         writing.helpers += placeholderDecoration(generator.themePrefix)
+        writing.sharedFiles += PenpotSharedFile.BaseText
         arguments +=
             Arg(
                 "decorationBox",
@@ -241,6 +248,8 @@ internal fun PenpotVariantWriter.styledParts(value: PenpotShape, transformation:
                         name = name,
                         type = "List<String>",
                         default = "emptyList()",
+                        content =
+                            PenpotParameterContent.StyledTexts(PenpotStyledValues.Value, name),
                         doc = PenpotStyledValues.doc(name),
                     ) ?: return null
                 Arg(

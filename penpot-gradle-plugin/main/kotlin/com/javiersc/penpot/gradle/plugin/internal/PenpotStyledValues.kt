@@ -22,11 +22,8 @@ internal object PenpotStyledValues {
     /** The documentation of the parameter of the words with a style of their own. */
     fun doc(part: String): String = "the words of `$Value` in the style of `$part`."
 
-    /** The name of the words that the [doc] of a parameter says. */
-    val PartDoc: Regex = Regex("""^the words of `[^`]+` in the style of `([^`]+)`""")
-
     /** The name of the text that a field edits. */
-    private const val Value: String = "value"
+    const val Value: String = "value"
 
     /**
      * The layer [root] of a text field, a main or a copy, with its value as one text. [typography]

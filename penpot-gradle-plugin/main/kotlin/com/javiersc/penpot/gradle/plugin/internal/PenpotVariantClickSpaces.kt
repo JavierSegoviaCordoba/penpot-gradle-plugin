@@ -46,7 +46,7 @@ internal fun PenpotVariantWriter.markClickSpaces(board: PenpotShape) {
             flow.getOrNull(at)?.let {
                 PenpotClickEffects.Neighbor(generator.hasClicks(it), margin(it)[side])
             }
-        val spaces: List<Pair<String, String>> =
+        val spaces: List<Pair<String, PenpotCode>> =
             PenpotClickEffects.spaces(
                 PenpotClickEffects.Clicked(kind, layer.width, layer.height),
                 PenpotClickEffects.Place(
@@ -67,11 +67,11 @@ internal fun PenpotVariantWriter.markClickSpaces(board: PenpotShape) {
                 ),
             )
         if (spaces.isEmpty()) return@forEachIndexed
-        if (spaces.any { it.second == "0.dp" }) writing.imports += PenpotComponentImports.Dp
+        spaces.forEach { (_, space) -> writing.imports += space.imports }
         clickSpaces[layer] =
             Call(
                 PenpotClickEffects.space(generator.themePrefix),
-                spaces.map { (side, code) -> Arg(side, code) },
+                spaces.map { (side, code) -> Arg(side, code.code) },
             )
     }
 }

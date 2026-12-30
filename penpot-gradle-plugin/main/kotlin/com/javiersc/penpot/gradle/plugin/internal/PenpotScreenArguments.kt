@@ -15,7 +15,7 @@ internal fun PenpotScreenWriter.argument(
     val where: String = "`${path.joinToString(" › ")}`"
     if (
         layer?.string("text") != null &&
-            parameter.content == PenpotComponentParameter.Content.Text &&
+            parameter.content is PenpotParameterContent.Text &&
             isHiddenByCopy(node, copy, layer)
     ) {
         generator.notes.getOrPut(PenpotScreenNotes.HiddenTexts, ::linkedSetOf) +=
@@ -26,57 +26,61 @@ internal fun PenpotScreenWriter.argument(
             return it.code
         }
     }
-    return when (parameter.content) {
-        PenpotComponentParameter.Content.Variant ->
+    return when (val content: PenpotParameterContent = parameter.content) {
+        is PenpotParameterContent.Variant ->
             variantArgument(node, copy, api, parameter, path, indent, where)
-        PenpotComponentParameter.Content.Placeholder ->
+        is PenpotParameterContent.Placeholder ->
             placeholderArgument(api, parameter, path, layer, where)
-        PenpotComponentParameter.Content.Text,
-        PenpotComponentParameter.Content.FieldText ->
+        is PenpotParameterContent.Text,
+        is PenpotParameterContent.FieldText ->
             textArgument(copy, api, parameter, path, layer, where)
-        PenpotComponentParameter.Content.StyledTexts -> styledTextsArgument(parameter, path, layer)
-        PenpotComponentParameter.Content.Slot ->
-            slotArgument(node, copy, api, parameter, path, indent, layer, where)
-        PenpotComponentParameter.Content.Icon -> iconArgument(api, parameter, layer, where)
-        PenpotComponentParameter.Content.Image -> imageArgument(api, parameter, path, layer, where)
-        PenpotComponentParameter.Content.Cell -> cellArgument(node, parameter, path, indent, where)
-        PenpotComponentParameter.Content.Code -> codeArgument(node, api, parameter, path, where)
-        PenpotComponentParameter.Content.PasswordShown ->
+        is PenpotParameterContent.StyledTexts ->
+            styledTextsArgument(parameter, content, path, layer)
+        is PenpotParameterContent.Slot ->
+            slotArgument(node, copy, api, parameter, content, path, indent, layer, where)
+        is PenpotParameterContent.Icon -> iconArgument(api, parameter, layer, where)
+        is PenpotParameterContent.Image -> imageArgument(api, parameter, path, layer, where)
+        is PenpotParameterContent.Cell ->
+            cellArgument(node, parameter, content, path, indent, where)
+        PenpotParameterContent.Code -> codeArgument(node, api, parameter, path, where)
+        PenpotParameterContent.PasswordShown ->
             passwordShownArgument(node, api, parameter, path, where)
-        PenpotComponentParameter.Content.ItemModifier ->
+        is PenpotParameterContent.ItemModifier ->
             itemModifier(
-                list = findLayer(node, parameter.layer!!),
+                list = findLayer(node, content.layer),
                 parameter = parameter,
-                main = mainOf(copy)?.let { findLayer(it, parameter.layer) },
+                main = mainOf(copy)?.let { findLayer(it, content.layer) },
             )
-        PenpotComponentParameter.Content.LayerStyle -> layerStyle(layer, api, parameter)
-        PenpotComponentParameter.Content.Fraction ->
+        is PenpotParameterContent.LayerStyle -> layerStyle(layer, api, content.style)
+        is PenpotParameterContent.Fraction ->
             // The progress is data of the screen, with the one of the design as sample
-            fraction(node, parameter)?.let {
+            fraction(node, content)?.let {
                 placeholder(ScreenLeaf(path, parameter.name, parameter.type, it, parameter.imports))
             }
-        PenpotComponentParameter.Content.Shown -> {
+        is PenpotParameterContent.Shown -> {
             // Drawn unless the copy hides it, as a layer hidden in its main that it shows
             val shown: String = "${layer != null && layer.flag("hidden") != true}"
             if (layer == null || shown == parameter.default) null else shown
         }
-        PenpotComponentParameter.Content.Scroll -> {
+        is PenpotParameterContent.Scroll -> {
             // The component starts it as its main draws it, and the copy can show its end
             val isAtEnd: Boolean = PenpotScrolledRow.isAtEnd(node, parameter)
             val main: JsonObject? = mainOf(copy)
             if (main == null || isAtEnd == PenpotScrolledRow.isAtEnd(main, parameter)) null
             else scrollState(isAtEnd)
         }
-        PenpotComponentParameter.Content.List ->
+        is PenpotParameterContent.ListItems,
+        is PenpotParameterContent.ListItem ->
             listArgument(node, copy, api, parameter, path, indent, where)
-        PenpotComponentParameter.Content.Callback ->
-            callbackArgument(node, copy, api, parameter, path, where)
-        PenpotComponentParameter.Content.Error -> errorArgument(copy, api, parameter, path, layer)
+        is PenpotParameterContent.LayerClick,
+        PenpotParameterContent.Callback -> callbackArgument(node, copy, api, parameter, path, where)
+        is PenpotParameterContent.Error -> errorArgument(copy, api, parameter, path, layer)
         // Only a copy with its `room` says others than its component
-        PenpotComponentParameter.Content.MaxLines -> null
-        PenpotComponentParameter.Content.AccessibleName ->
-            accessibleName(node, copy, api, parameter, path)
-        PenpotComponentParameter.Content.Other ->
+        is PenpotParameterContent.MaxLines -> null
+        // The one of the design, which is its default
+        is PenpotParameterContent.DesignedSlot -> null
+        is PenpotParameterContent.AccessibleName -> accessibleName(node, copy, api, parameter, path)
+        PenpotParameterContent.Other ->
             if (parameter.hasDefault) null
             else {
                 // The design doesn't give it, so it is a parameter of the screen without

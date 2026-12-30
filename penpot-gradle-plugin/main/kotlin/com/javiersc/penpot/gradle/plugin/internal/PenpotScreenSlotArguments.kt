@@ -8,6 +8,7 @@ internal fun PenpotScreenWriter.slotArgument(
     copy: JsonObject,
     api: PenpotComponentApi,
     parameter: PenpotComponentParameter,
+    content: PenpotParameterContent.Slot,
     path: List<String>,
     indent: Int,
     layer: JsonObject?,
@@ -17,17 +18,17 @@ internal fun PenpotScreenWriter.slotArgument(
     return when {
         slot == null && parameter.hasDefault -> null
         // The variant of the copy doesn't draw it, so it draws nothing
-        slot == null && !variantHas(api, copy, parameter.layer!!) -> parameter.emptyLambda
+        slot == null && !variantHas(api, copy, content.layer) -> content.emptyLambda
         slot == null -> {
             problem(
                 PenpotScreenRule.Copies,
-                "$where has no copy `${parameter.layer}`",
+                "$where has no copy `${content.layer}`",
             )
             null
         }
         slot.flag("hidden") == true && parameter.isNullable -> "null"
         else -> {
-            val lambda: List<String> = parameter.lambdaParameters
+            val lambda: List<String> = content.takes
             // The colors that only other variants give stay as the slot has them
             val given: List<String> =
                 lambda - unspecified(api, copy, parameter.name) - ownClickOf(slot, node, api)
@@ -39,14 +40,14 @@ internal fun PenpotScreenWriter.slotArgument(
                     }
             val pad: String = "    ".repeat(indent)
             val toggled: ScreenToggled? = toggled(copy, api, path)
-            val other: JsonObject? = toggled?.otherSlot(slot, copy, parameter.layer!!)
+            val other: JsonObject? = toggled?.otherSlot(slot, copy, content.layer)
             if (toggled == null || other == null) {
-                val inner: String = call(slot, path + parameter.layer!!, null, given, indent + 1)
+                val inner: String = call(slot, path + content.layer, null, given, indent + 1)
                 "$head\n$pad    $inner\n$pad}"
             } else {
                 // Its content changes with it, as the box of a checkbox
-                fun drawn(content: JsonObject): String =
-                    call(content, path + parameter.layer!!, null, given, indent + 2)
+                fun drawn(copy: JsonObject): String =
+                    call(copy, path + content.layer, null, given, indent + 2)
                 val drawn: String = drawn(slot)
                 val changed: String = drawn(other)
                 val on: String = if (toggled.isDrawnOn) drawn else changed
@@ -123,19 +124,20 @@ internal fun PenpotScreenWriter.imageArgument(
 internal fun PenpotScreenWriter.cellArgument(
     node: JsonObject,
     parameter: PenpotComponentParameter,
+    content: PenpotParameterContent.Cell,
     path: List<String>,
     indent: Int,
     where: String,
 ): String? {
-    val cell: JsonObject? = cells(node, parameter.layer!!).firstOrNull()
+    val cell: JsonObject? = cells(node, content.component).firstOrNull()
     return if (cell == null) {
         problem(
             PenpotScreenRule.Copies,
-            "$where has no copy of `${parameter.layer}`",
+            "$where has no copy of `${content.component}`",
         )
         null
     } else {
-        val lambda: List<String> = parameter.lambdaParameters
+        val lambda: List<String> = content.takes
         val pad: String = "    ".repeat(indent)
         val inner: String = call(cell, path + parameter.name, null, lambda, indent + 1)
         "{ ${lambda.joinToString()} ->\n$pad    $inner\n$pad}"

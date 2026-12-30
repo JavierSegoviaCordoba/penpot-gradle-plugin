@@ -16,7 +16,15 @@ internal fun PenpotVariantWriter.keyCalls(
         PenpotKeyAction.Increment in actions || PenpotKeyAction.Decrement in actions
     fun bound(name: String, default: String, doc: String): String? =
         if (!steps) name
-        else behavior(shape, name = name, type = "Int", default = default, doc = doc)
+        else
+            behavior(
+                shape,
+                name = name,
+                type = "Int",
+                default = default,
+                content = PenpotParameterContent.Other,
+                doc = doc,
+            )
     fun callback(name: String, action: PenpotKeyAction, doc: String): String? =
         if (action !in actions) name
         else
@@ -24,6 +32,7 @@ internal fun PenpotVariantWriter.keyCalls(
                 shape,
                 type = "() -> Unit",
                 kind = ParamKind.Click,
+                content = PenpotParameterContent.Callback,
                 doc = doc,
                 name = name,
                 checkLayerName = false,
@@ -81,30 +90,35 @@ internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg
                 name = "enabled",
                 type = "Boolean",
                 default = "true",
+                content = PenpotParameterContent.Other,
                 doc = "if it can be focused and edited.",
             ),
             ComposeOption(
                 name = "readOnly",
                 type = "Boolean",
                 default = "$isChoice",
+                content = PenpotParameterContent.Other,
                 doc = "if its text can be selected but not edited.",
             ),
             ComposeOption(
                 name = "keyboardOptions",
                 type = "KeyboardOptions",
                 default = keyboard,
+                content = PenpotParameterContent.Other,
                 doc = "the keyboard, as the one for numbers, and its action key.",
             ),
             ComposeOption(
                 name = "keyboardActions",
                 type = "KeyboardActions",
                 default = "KeyboardActions.Default",
+                content = PenpotParameterContent.Other,
                 doc = "what the action key of the keyboard does.",
             ),
         )
     return options.map { option ->
         val name: String =
-            behavior(shape, option.name, option.type, option.default, option.doc) ?: return null
+            behavior(shape, option.name, option.type, option.default, option.content, option.doc)
+                ?: return null
         Arg(name, name)
     }
 }
@@ -137,6 +151,7 @@ internal fun PenpotVariantWriter.visibilityToggle(shape: PenpotShape, call: Call
             shape,
             type = "Boolean",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.PasswordShown,
             doc = "if the text of the password is shown.",
             name = IsTextVisible,
             checkLayerName = false,
@@ -146,6 +161,7 @@ internal fun PenpotVariantWriter.visibilityToggle(shape: PenpotShape, call: Call
             shape,
             type = "(Boolean) -> Unit",
             kind = ParamKind.Click,
+            content = PenpotParameterContent.Callback,
             doc = "called when a click on `${shape.name}` shows or hides the text.",
             name = "onTextVisibleChange",
             checkLayerName = false,
@@ -318,6 +334,7 @@ internal fun PenpotVariantWriter.codeField(
             board,
             type = "String",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.Code,
             doc = "the characters of the code that are written.",
             name = FieldValue,
             checkLayerName = false,
@@ -327,6 +344,7 @@ internal fun PenpotVariantWriter.codeField(
             board,
             type = "(String) -> Unit",
             kind = ParamKind.Click,
+            content = PenpotParameterContent.Callback,
             doc = "called with the new code, of up to ${copies.size} characters.",
             name = "onValueChange",
             checkLayerName = false,
@@ -338,6 +356,11 @@ internal fun PenpotVariantWriter.codeField(
                 "@Composable (${cells.property}: ${cells.enum}, " +
                     "${cells.character}: String) -> Unit",
             kind = ParamKind.Slot,
+            content =
+                PenpotParameterContent.Cell(
+                    cells.component,
+                    listOf(cells.property, cells.character),
+                ),
             doc =
                 "a cell, a copy of `${cells.component}`, with its state and its " +
                     "${codeCellsDoc(cells)}.",
@@ -347,10 +370,10 @@ internal fun PenpotVariantWriter.codeField(
     val behavior: List<Arg> = textFieldBehavior(board) ?: return null
     val interactionSource: String = interactionSource(board) ?: return null
     writing.imports += CodeFieldImports
-    val field: String = if (cells.hasCursor) CodeFieldWithCursor else CodeField
     val selected: String? = cells.selected
     if (selected != null) writing.imports += CodeSelectionImports
-    writing.helpers += if (selected == null) field else codeFieldWithSelection(field)
+    writing.helpers +=
+        codeField(cells.hasCursor, if (selected == null) WrittenCodeCells else ChosenCodeCells)
     // A chosen filled cell leaves the next empty one as such
     val isChosen: String = if (selected == null) "" else " && position == index"
     val isActive = "isFocused && index == $value.length$isChosen"

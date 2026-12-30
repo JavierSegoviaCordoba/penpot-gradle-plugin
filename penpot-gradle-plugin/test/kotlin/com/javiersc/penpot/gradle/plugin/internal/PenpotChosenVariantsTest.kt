@@ -13,6 +13,7 @@ internal class PenpotChosenVariantsTest {
             name = property,
             type = "Chip${size}Kind",
             kind = PenpotComponentParameter.Kind.Variant,
+            content = PenpotParameterContent.Variant(property),
             doc = "the `$property` variant.",
             hasDefault = false,
         )
@@ -21,7 +22,7 @@ internal class PenpotChosenVariantsTest {
         ScreenFixture.api(
                 name,
                 chip(size, property),
-                ScreenFixture.parameter("label", "String", "the text of `label`."),
+                ScreenFixture.parameter("label", "String", PenpotParameterContent.Text("label")),
             )
             .second
             .copy(

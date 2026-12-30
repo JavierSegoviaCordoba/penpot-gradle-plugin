@@ -44,6 +44,7 @@ internal fun PenpotScreenWriter.keyModifiers(
     return behavior.keys.map { binding ->
         val action: PenpotKeyboard.Code = PenpotKeyboard.action(binding.action, field)
         imports += action.imports
+        usesKeys = true
         val shift: String = if (binding.key.shift) ", shift = true" else ""
         "onKey(${binding.key.code}$shift) { ${action.code} }"
     }
@@ -253,7 +254,7 @@ internal fun PenpotScreenWriter.copyBehavior(
         val written: String = lines.said
         val parameter: PenpotComponentParameter? =
             api.parameters
-                .filter { it.content == PenpotComponentParameter.Content.MaxLines }
+                .filter { it.content is PenpotParameterContent.MaxLines }
                 .let { limits ->
                     if (lines.layer == null) limits.singleOrNull()
                     else limits.firstOrNull { it.layer == lines.layer }
@@ -277,7 +278,7 @@ internal fun PenpotScreenWriter.copyBehavior(
         .forEach { layer ->
             val isSlot: Boolean =
                 api.parameters.any {
-                    it.content == PenpotComponentParameter.Content.Slot && it.layer == layer
+                    it.content is PenpotParameterContent.Slot && it.layer == layer
                 }
             if (isSlot) notFocusableSlots += layer
             else

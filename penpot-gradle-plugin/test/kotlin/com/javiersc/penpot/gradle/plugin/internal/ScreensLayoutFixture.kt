@@ -57,6 +57,7 @@ internal object ScreensLayoutFixture {
                                 name = "purpose",
                                 type = "DayPurpose",
                                 kind = PenpotComponentParameter.Kind.Variant,
+                                content = PenpotParameterContent.Variant("purpose"),
                                 doc = "the `purpose` variant, with what only its variants have.",
                                 hasDefault = false,
                             ),
@@ -64,6 +65,7 @@ internal object ScreensLayoutFixture {
                                 name = "day",
                                 type = "String",
                                 kind = PenpotComponentParameter.Kind.Value,
+                                content = PenpotParameterContent.Text("day"),
                                 doc = "the text of `day`.",
                                 hasDefault = false,
                             ),
@@ -89,6 +91,10 @@ internal object ScreensLayoutFixture {
                                                                 kind =
                                                                     PenpotComponentParameter.Kind
                                                                         .Value,
+                                                                content =
+                                                                    PenpotParameterContent.Text(
+                                                                        "dot"
+                                                                    ),
                                                                 doc = "the text of `dot`.",
                                                                 hasDefault = false,
                                                             )
@@ -106,6 +112,10 @@ internal object ScreensLayoutFixture {
                                                                 kind =
                                                                     PenpotComponentParameter.Kind
                                                                         .Variant,
+                                                                content =
+                                                                    PenpotParameterContent.Variant(
+                                                                        "state"
+                                                                    ),
                                                                 doc = "the `state` variant.",
                                                                 hasDefault = false,
                                                             )

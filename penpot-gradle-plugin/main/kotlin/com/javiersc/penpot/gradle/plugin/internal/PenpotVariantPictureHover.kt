@@ -8,6 +8,7 @@ internal fun PenpotVariantWriter.pictureHover(shape: PenpotShape): Call? {
     val hover: List<PenpotPictureHover> =
         if (shape === variant.root) writing.facts.pictureHover else shape.facts.pictureHover
     if (hover.isEmpty()) return null
+    writing.sharedFiles += PenpotSharedFile.HoverAreas
     return Call(
         function = PenpotHoverAreas.picture(generator.themePrefix),
         arguments =
@@ -37,6 +38,7 @@ internal fun PenpotVariantWriter.hoverArea(root: Call): Call {
     if (hoverState == null) return root
     val source: String =
         "clickSource".takeIf { it in clickSources } ?: "hoverSource".also { clickSources[it] = "" }
+    writing.sharedFiles += PenpotSharedFile.HoverAreas
     val area =
         Call(
             function = PenpotHoverAreas.area(generator.themePrefix),
@@ -76,6 +78,7 @@ internal fun PenpotVariantWriter.lifted(shape: PenpotShape, call: Call): Call {
     val down: Double = drawn.height - default.height - up
     val source: String = if (writing.facts.clickable != null) "clickSource" else "hoverSource"
     writing.imports += "androidx.compose.ui.unit.dp"
+    writing.sharedFiles += PenpotSharedFile.HoverAreas
     val lift =
         Call(
             function = PenpotHoverAreas.lift(generator.themePrefix),

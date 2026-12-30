@@ -27,10 +27,6 @@ internal object PenpotHoverAreas {
 
     fun lift(prefix: String): String = "${prefix.replaceFirstChar(Char::lowercase)}HoverLift"
 
-    fun isIn(contents: List<String>, prefix: String): Boolean = contents.any {
-        ".${area(prefix)}(" in it || ".${picture(prefix)}(" in it || ".${lift(prefix)}(" in it
-    }
-
     fun designFile(prefix: String, packageName: String): PenpotGeneratedFile {
         val content: String = buildString {
             appendLine(

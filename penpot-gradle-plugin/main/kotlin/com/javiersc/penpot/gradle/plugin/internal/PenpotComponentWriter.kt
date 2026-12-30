@@ -35,6 +35,9 @@ internal class PenpotComponentWriter(
     /** It has a click, whose effects are in the file of [PenpotClickEffects]. */
     internal var hasClick: Boolean = component.facts.calendar != null
 
+    /** The files that it uses with other composables. */
+    internal val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
+
     internal val propertyNames: List<String> =
         component.variants.flatMap { it.properties.keys }.distinct()
 
@@ -346,6 +349,7 @@ internal class PenpotComponentWriter(
             uses = uses,
             hasIcon = hasIcon,
             hasClick = hasClick,
+            sharedFiles = sharedFiles,
             official = component?.let { officialComponent(it, builds) },
         )
     }
@@ -374,7 +378,7 @@ internal class PenpotComponentWriter(
 
     /** The style of a layer that a copy changes: see [styledLayers]. */
     internal val Param.isLayerStyle: Boolean
-        get() = kind == ParamKind.Style && PenpotLayerStyle.ofDoc(doc) != null
+        get() = content is PenpotParameterContent.LayerStyle
 
     /** The style of a text whose color is an argument of the official component. */
     internal fun TextStyleCall.withoutColor(): String {

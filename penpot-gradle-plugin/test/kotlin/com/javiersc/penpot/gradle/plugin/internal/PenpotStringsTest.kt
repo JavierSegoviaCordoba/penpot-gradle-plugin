@@ -401,6 +401,7 @@ internal class PenpotStringsTest {
                     name = "onMoreClick",
                     type = "() -> Unit",
                     kind = PenpotComponentParameter.Kind.Click,
+                    content = PenpotParameterContent.LayerClick("more"),
                     doc = "called on a click on `more`.",
                     hasDefault = false,
                 )
@@ -428,16 +429,17 @@ internal class PenpotStringsTest {
                 function = "SampleList",
                 parameters =
                     listOf(
-                            "items" to "the items of the `items[]` list.",
-                            "item" to "an item of the `items[]` list.",
+                            "items" to PenpotParameterContent.ListItems("items[]"),
+                            "item" to PenpotParameterContent.ListItem("items[]"),
                         )
-                        .map { (name, doc) ->
+                        .map { (name, content) ->
                             PenpotComponentParameter(
                                 name = name,
                                 type =
                                     if (name == "items") "List<T>" else "@Composable (T) -> Unit",
                                 kind = PenpotComponentParameter.Kind.Slot,
-                                doc = doc,
+                                content = content,
+                                doc = ScreenFixture.Doc,
                                 hasDefault = false,
                             )
                         },

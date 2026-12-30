@@ -22,12 +22,19 @@ internal class PenpotScreensCopyFactsTest {
         name: String,
         type: String,
         kind: PenpotComponentParameter.Kind,
-        doc: String,
+        content: PenpotParameterContent,
         hasDefault: Boolean = false,
-    ): PenpotComponentParameter = PenpotComponentParameter(name, type, kind, doc, hasDefault)
+    ): PenpotComponentParameter =
+        PenpotComponentParameter(name, type, kind, content, ScreenFixture.Doc, hasDefault)
 
     private fun behavior(name: String, type: String): PenpotComponentParameter =
-        parameter(name, type, PenpotComponentParameter.Kind.Behavior, "the $name.", true)
+        parameter(
+            name,
+            type,
+            PenpotComponentParameter.Kind.Behavior,
+            PenpotParameterContent.Other,
+            true,
+        )
 
     private fun api(
         name: String,
@@ -61,13 +68,13 @@ internal class PenpotScreensCopyFactsTest {
                             "value",
                             "String",
                             PenpotComponentParameter.Kind.Value,
-                            "the text of the field `value`.",
+                            PenpotParameterContent.FieldText("value"),
                         ),
                         parameter(
                             "onValueChange",
                             "(String) -> Unit",
                             PenpotComponentParameter.Kind.Click,
-                            "called with the new text when the field `value` is edited.",
+                            PenpotParameterContent.Callback,
                         ),
                         behavior("keyboardOptions", "KeyboardOptions"),
                         behavior("keyboardActions", "KeyboardActions"),
@@ -85,8 +92,10 @@ internal class PenpotScreensCopyFactsTest {
                             "@Composable (visualTransformation: VisualTransformation, " +
                                 "keyboardOptions: KeyboardOptions) -> Unit",
                             PenpotComponentParameter.Kind.Slot,
-                            "the content of `field`, a copy of `Inputs / field`, which takes " +
-                                "the `visualTransformation`, `keyboardOptions` of a password.",
+                            PenpotParameterContent.Slot(
+                                "field",
+                                takes = listOf("visualTransformation", "keyboardOptions"),
+                            ),
                         )
                     ),
                 ),
@@ -99,7 +108,7 @@ internal class PenpotScreensCopyFactsTest {
                             "onClick",
                             "(() -> Unit)?",
                             PenpotComponentParameter.Kind.Click,
-                            "called on a click, or null if it isn't clickable.",
+                            PenpotParameterContent.Callback,
                         )
                     ),
                 ),

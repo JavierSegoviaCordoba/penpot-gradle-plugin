@@ -20,7 +20,11 @@ internal class PenpotPaintedLayersTest {
         val api =
             ScreenFixture.api(
                 "Lists / record",
-                ScreenFixture.parameter("title", "String", "the text of `texts › title`."),
+                ScreenFixture.parameter(
+                    "title",
+                    "String",
+                    PenpotParameterContent.Text("texts › title"),
+                ),
             )
         // The one inside another board of the same board comes first
         val texts: String =
@@ -106,14 +110,15 @@ internal class PenpotPaintedLayersTest {
                 ScreenFixture.parameter(
                     "stars",
                     "List<TStars>",
-                    "the items of the `stars[]` list.",
+                    PenpotParameterContent.ListItems("stars[]"),
                 ),
                 ScreenFixture.parameter(
                     "star",
                     "@Composable (TStars) -> Unit",
-                    "an item of the `stars[]` list.",
+                    PenpotParameterContent.ListItem("stars[]"),
                 ),
             )
+        val stroke = PenpotCode("1.5.dp", setOf(PenpotComponentImports.Dp))
         ScreenFixture.generate(
                 ScreenFixture.screens(
                     "Home",
@@ -127,7 +132,17 @@ internal class PenpotPaintedLayersTest {
                         ),
                     ),
                 ),
-                name to api.copy(itemIcons = mapOf("star" to mapOf("" to mapOf("tint" to "Main")))),
+                name to
+                    api.copy(
+                        itemIcons =
+                            mapOf(
+                                "star" to
+                                    mapOf(
+                                        "" to
+                                            mapOf("tint" to PenpotCode("Main"), "stroke" to stroke)
+                                    )
+                            )
+                    ),
             )
             .also { it.home() }
             .samples()
@@ -135,6 +150,8 @@ internal class PenpotPaintedLayersTest {
                 shouldContain("tint = SampleTheme.size.md")
                 shouldContain("tint = SampleTheme.breakpoint.wide")
                 shouldNotContain("tint = Main")
+                shouldContain("stroke = 1.5.dp")
+                shouldContain("import ${PenpotComponentImports.Dp}\n")
             }
     }
 

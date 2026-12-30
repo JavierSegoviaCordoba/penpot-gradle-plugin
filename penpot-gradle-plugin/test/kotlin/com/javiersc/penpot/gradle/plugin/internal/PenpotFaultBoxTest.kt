@@ -15,17 +15,17 @@ internal class PenpotFaultBoxTest {
     private val tag: Pair<String, PenpotComponentApi> =
         ScreenFixture.api(
             "Inputs / tag",
-            ScreenFixture.parameter("label", "String", "the text of `label`."),
+            ScreenFixture.parameter("label", "String", PenpotParameterContent.Text("label")),
         )
 
     private val card: Pair<String, PenpotComponentApi> =
         ScreenFixture.api(
             "Lists / card",
-            ScreenFixture.parameter("title", "String", "the text of `title`."),
+            ScreenFixture.parameter("title", "String", PenpotParameterContent.Text("title")),
             ScreenFixture.parameter(
                 name = "action",
                 type = "@Composable () -> Unit",
-                doc = "the content of `action`, a copy of `Inputs / button`.",
+                content = PenpotParameterContent.Slot("action", takes = emptyList()),
                 kind = PenpotComponentParameter.Kind.Slot,
             ),
         )

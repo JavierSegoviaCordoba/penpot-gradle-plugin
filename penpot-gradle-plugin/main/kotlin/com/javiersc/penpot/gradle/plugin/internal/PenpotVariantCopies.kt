@@ -110,6 +110,8 @@ internal fun PenpotVariantWriter.copy(
                     shape,
                     type = type,
                     kind = ParamKind.Slot,
+                    content =
+                        PenpotParameterContent.Slot(layerPath(shape), arguments.map { it.name }),
                     doc =
                         "the content of `${layerPath(shape)}`, a copy of " +
                             "`$component`$without$takes.",
