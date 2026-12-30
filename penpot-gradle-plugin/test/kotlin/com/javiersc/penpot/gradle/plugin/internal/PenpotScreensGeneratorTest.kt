@@ -175,13 +175,13 @@ internal class PenpotScreensGeneratorTest {
                     ScreenFixture.parameter(
                         "supporting",
                         "String?",
-                        "the text of `supporting`, or null without it.",
+                        PenpotParameterContent.Text("supporting"),
                         hasDefault = true,
                     ),
                     ScreenFixture.parameter(
                         "error",
                         "String?",
-                        "the message of the error that `supporting` shows, or null without one.",
+                        PenpotParameterContent.Error("supporting"),
                         hasDefault = true,
                     ),
                 )
@@ -219,7 +219,9 @@ internal class PenpotScreensGeneratorTest {
                                 parameters =
                                     api.parameters.map {
                                         if (it.name == "label")
-                                            it.copy(doc = "the text of the field `label`.")
+                                            it.copy(
+                                                content = PenpotParameterContent.FieldText("label")
+                                            )
                                         else it
                                     }
                             )
@@ -353,6 +355,7 @@ internal class PenpotScreensGeneratorTest {
                 name = "type",
                 type = "BarType",
                 kind = PenpotComponentParameter.Kind.Variant,
+                content = PenpotParameterContent.Variant("type"),
                 doc = "the `type` variant, with what only its variants have.",
                 hasDefault = false,
             )
@@ -365,7 +368,12 @@ internal class PenpotScreensGeneratorTest {
                             PenpotComponentSealedValue(
                                 type = "BarType.Child",
                                 parameters =
-                                    listOf(click("onBackClick", "called on a click on `back`.")),
+                                    listOf(
+                                        click(
+                                            "onBackClick",
+                                            PenpotParameterContent.LayerClick("back"),
+                                        )
+                                    ),
                                 variants = emptyMap(),
                             ),
                         "root" to
@@ -395,8 +403,8 @@ internal class PenpotScreensGeneratorTest {
         val api: PenpotComponentApi =
             barApi(
                 listOf(
-                    click("onClick", "called on a click."),
-                    click("onBackClick", "called on a click on `back`."),
+                    click("onClick", PenpotParameterContent.Callback),
+                    click("onBackClick", PenpotParameterContent.LayerClick("back")),
                 )
             )
         fun layers(title: String, back: String): String =
@@ -414,7 +422,7 @@ internal class PenpotScreensGeneratorTest {
         }
         // A link of a layer that isn't clicked still goes nowhere
         bars(
-                barApi(listOf(click("onBackClick", "called on a click on `back`."))),
+                barApi(listOf(click("onBackClick", PenpotParameterContent.LayerClick("back")))),
                 layers(navigate("Settings"), ""),
             )
             .mismatches
@@ -1270,6 +1278,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "ticket",
                             type = "@Composable () -> Unit",
                             kind = PenpotComponentParameter.Kind.Slot,
+                            content = PenpotParameterContent.Slot("ticket", takes = emptyList()),
                             doc = "the content of `ticket`, a copy of `Images / qr code`.",
                             hasDefault = false,
                         )
@@ -1943,6 +1952,7 @@ internal class PenpotScreensGeneratorTest {
                                     name = "state",
                                     type = "StepState",
                                     kind = PenpotComponentParameter.Kind.Variant,
+                                    content = PenpotParameterContent.Variant("state"),
                                     doc = "the `state` variant.",
                                     hasDefault = false,
                                 ),
@@ -1950,6 +1960,8 @@ internal class PenpotScreensGeneratorTest {
                                     name = "live",
                                     type = "@Composable () -> Unit",
                                     kind = PenpotComponentParameter.Kind.Slot,
+                                    content =
+                                        PenpotParameterContent.Slot("live", takes = emptyList()),
                                     doc = "the content of `live`, a copy of `Inputs / chip`.",
                                     hasDefault = false,
                                 ),
@@ -2072,6 +2084,11 @@ internal class PenpotScreensGeneratorTest {
                                                 name = "map",
                                                 type = "@Composable () -> Unit",
                                                 kind = PenpotComponentParameter.Kind.Slot,
+                                                content =
+                                                    PenpotParameterContent.Slot(
+                                                        "map",
+                                                        takes = emptyList(),
+                                                    ),
                                                 doc =
                                                     "the content of `map`, a copy of `Maps / route-map`.",
                                                 hasDefault = false,
@@ -2304,6 +2321,7 @@ internal class PenpotScreensGeneratorTest {
                                     name = "shape",
                                     type = "Shape",
                                     kind = PenpotComponentParameter.Kind.Style,
+                                    content = PenpotParameterContent.Other,
                                     doc = "the shape of its corners.",
                                     hasDefault = true,
                                 )
@@ -2360,6 +2378,7 @@ internal class PenpotScreensGeneratorTest {
                                     name = "containerColor",
                                     type = "Color",
                                     kind = PenpotComponentParameter.Kind.Style,
+                                    content = PenpotParameterContent.Other,
                                     doc = "the color of the background.",
                                     hasDefault = true,
                                 )
@@ -2444,6 +2463,7 @@ internal class PenpotScreensGeneratorTest {
                 name = "status",
                 type = "(@Composable (containerColor: Color) -> Unit)?",
                 kind = PenpotComponentParameter.Kind.OptionalSlot,
+                content = PenpotParameterContent.Slot("status", takes = listOf("containerColor")),
                 doc = "the content of `status`, a copy of `Cards / chip`.",
                 hasDefault = true,
                 default = "null",
@@ -2453,15 +2473,16 @@ internal class PenpotScreensGeneratorTest {
                 name = "tone",
                 type = "RowTone",
                 kind = PenpotComponentParameter.Kind.Variant,
+                content = PenpotParameterContent.Variant("tone"),
                 doc = "the `tone` variant.",
                 hasDefault = false,
             )
-        status.lambdaParameters.shouldBe(listOf("containerColor"))
         val color =
             PenpotComponentParameter(
                 name = "containerColor",
                 type = "Color",
                 kind = PenpotComponentParameter.Kind.Style,
+                content = PenpotParameterContent.Other,
                 doc = "the color of the background.",
                 hasDefault = true,
             )
@@ -2523,6 +2544,7 @@ internal class PenpotScreensGeneratorTest {
                             name = list,
                             type = "List<$type>",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.ListItems("$list[]"),
                             doc = "the items of the `$list[]` list.",
                             hasDefault = false,
                         ),
@@ -2530,6 +2552,7 @@ internal class PenpotScreensGeneratorTest {
                             name = item,
                             type = "@Composable ($type) -> Unit",
                             kind = PenpotComponentParameter.Kind.Slot,
+                            content = PenpotParameterContent.ListItem("$list[]"),
                             doc = "an item of the `$list[]` list.",
                             hasDefault = false,
                         ),
@@ -2597,6 +2620,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "label",
                             type = "String",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.Text("label"),
                             doc = "the text of `label`.",
                             hasDefault = false,
                         ),
@@ -2604,6 +2628,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "contentColor",
                             type = "Color",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.Other,
                             doc = "the color of the texts and icons, the design's by default.",
                             hasDefault = true,
                         ),
@@ -2623,6 +2648,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "links",
                             type = "List<TLinks>",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.ListItems("links[]"),
                             doc = "the items of the `links[]` list.",
                             hasDefault = false,
                         ),
@@ -2630,6 +2656,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "link",
                             type = "@Composable (TLinks) -> Unit",
                             kind = PenpotComponentParameter.Kind.Slot,
+                            content = PenpotParameterContent.ListItem("links[]"),
                             doc = "an item of the `links[]` list.",
                             hasDefault = false,
                         ),
@@ -2719,10 +2746,11 @@ internal class PenpotScreensGeneratorTest {
                             name = "label",
                             type = "String",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.Text("label"),
                             doc = "the text of `label`.",
                             hasDefault = false,
                         ),
-                        click("onClick", "called on a click."),
+                        click("onClick", PenpotParameterContent.Callback),
                     ),
                 iconFunction = "SampleIcon",
                 itemIcons = emptyMap(),
@@ -2741,6 +2769,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "links",
                             type = "List<TLinks>",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.ListItems("links[]"),
                             doc = "the items of the `links[]` list.",
                             hasDefault = false,
                         ),
@@ -2748,6 +2777,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "link",
                             type = "@Composable (TLinks) -> Unit",
                             kind = PenpotComponentParameter.Kind.Slot,
+                            content = PenpotParameterContent.ListItem("links[]"),
                             doc = "an item of the `links[]` list.",
                             hasDefault = false,
                         ),
@@ -2835,6 +2865,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "shadows",
                             type = "List<Shadow>",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.Other,
                             doc = "the drop shadows, the top one first, the design's by default.",
                             hasDefault = true,
                             imports = setOf("androidx.compose.ui.graphics.shadow.Shadow"),
@@ -2855,6 +2886,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "photos",
                             type = "List<TPhotos>",
                             kind = PenpotComponentParameter.Kind.Value,
+                            content = PenpotParameterContent.ListItems("photos[]"),
                             doc = "the items of the `photos[]` list.",
                             hasDefault = false,
                         ),
@@ -2862,6 +2894,7 @@ internal class PenpotScreensGeneratorTest {
                             name = "photo",
                             type = "@Composable (TPhotos) -> Unit",
                             kind = PenpotComponentParameter.Kind.Slot,
+                            content = PenpotParameterContent.ListItem("photos[]"),
                             doc = "an item of the `photos[]` list.",
                             hasDefault = false,
                         ),

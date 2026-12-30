@@ -18,6 +18,7 @@ internal fun PenpotVariantWriter.sizedItems(
             shape = list,
             type = if (isOptional) "($ItemModifierType)?" else ItemModifierType,
             kind = ParamKind.Style,
+            content = PenpotParameterContent.ItemModifier(list.name),
             doc =
                 "the modifier of each item of the `${list.name}` list, by its index, " +
                     "as its width: `Modifier.weight(1f)` shares the rest of the row." +

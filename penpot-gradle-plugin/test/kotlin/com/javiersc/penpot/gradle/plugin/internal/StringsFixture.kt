@@ -16,12 +16,16 @@ internal object StringsFixture {
         }
         """
 
-    fun parameter(name: String, doc: String = "the text of `$name`.") =
+    fun parameter(
+        name: String,
+        content: PenpotParameterContent = PenpotParameterContent.Text(name),
+    ) =
         PenpotComponentParameter(
             name = name,
             type = "String",
             kind = PenpotComponentParameter.Kind.Value,
-            doc = doc,
+            content = content,
+            doc = ScreenFixture.Doc,
             hasDefault = false,
         )
 
@@ -130,6 +134,7 @@ internal object StringsFixture {
                         name = "icon",
                         type = "SampleIconVector?",
                         kind = PenpotComponentParameter.Kind.OptionalLayer,
+                        content = PenpotParameterContent.Icon("icon"),
                         doc = "the icon of `icon`, or null without it.",
                         hasDefault = true,
                     ),
@@ -137,6 +142,7 @@ internal object StringsFixture {
                         name = "onClick",
                         type = "() -> Unit",
                         kind = PenpotComponentParameter.Kind.Click,
+                        content = PenpotParameterContent.Callback,
                         doc = "called on a click.",
                         hasDefault = false,
                     ),
@@ -155,6 +161,7 @@ internal object StringsFixture {
                         name = "action",
                         type = "(@Composable () -> Unit)?",
                         kind = PenpotComponentParameter.Kind.OptionalSlot,
+                        content = PenpotParameterContent.Slot("action", takes = emptyList()),
                         doc = "the content of `action`, a copy of `Actions / button`.",
                         hasDefault = true,
                     ),

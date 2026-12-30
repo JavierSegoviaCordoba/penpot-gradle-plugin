@@ -79,19 +79,19 @@ internal fun PenpotScreenWriter.isHiddenByCopy(
 internal fun PenpotScreenWriter.undrawnArgument(
     parameter: PenpotComponentParameter
 ): ScreenUndrawn? =
-    when (parameter.content) {
-        PenpotComponentParameter.Content.Text,
-        PenpotComponentParameter.Content.Placeholder,
-        PenpotComponentParameter.Content.Slot,
-        PenpotComponentParameter.Content.Icon,
-        PenpotComponentParameter.Content.Image,
-        PenpotComponentParameter.Content.Callback ->
+    when (val content: PenpotParameterContent = parameter.content) {
+        is PenpotParameterContent.Text,
+        is PenpotParameterContent.Placeholder,
+        is PenpotParameterContent.Slot,
+        is PenpotParameterContent.Icon,
+        is PenpotParameterContent.Image,
+        is PenpotParameterContent.LayerClick,
+        PenpotParameterContent.Callback ->
             when {
                 parameter.hasDefault -> ScreenUndrawn(null)
                 parameter.isNullable -> ScreenUndrawn("null")
                 parameter.type == "String" -> ScreenUndrawn("\"\"")
-                parameter.content == PenpotComponentParameter.Content.Slot ->
-                    ScreenUndrawn(parameter.emptyLambda)
+                content is PenpotParameterContent.Slot -> ScreenUndrawn(content.emptyLambda)
                 parameter.type == "() -> Unit" -> ScreenUndrawn("{}")
                 else -> null
             }
@@ -183,11 +183,10 @@ internal fun PenpotScreenWriter.cells(node: JsonObject, component: String): List
  */
 internal fun PenpotScreenWriter.fraction(
     node: JsonObject,
-    parameter: PenpotComponentParameter,
+    content: PenpotParameterContent.Fraction,
 ): String? {
-    val track: JsonObject = parameter.layer?.let { findLayer(node, it) } ?: node
-    val fillName: String = FillName.find(parameter.doc)?.groupValues?.get(1) ?: return null
-    val fill: JsonObject = findLayer(track, fillName) ?: return null
+    val track: JsonObject = content.layer?.let { findLayer(node, it) } ?: node
+    val fill: JsonObject = findLayer(track, content.fill) ?: return null
     // As the component: along the flow of the track, or its width without a flow
     val hasFlow: Boolean = track.string("layout") == "flex"
     val horizontal: Boolean = !hasFlow || track.string("layoutFlexDir") == "row"

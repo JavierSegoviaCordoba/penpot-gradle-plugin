@@ -11,18 +11,18 @@ import kotlin.test.Test
 internal class PenpotScreenClicksTest {
 
     private val label: PenpotComponentParameter =
-        ScreenFixture.parameter("label", "String", "the text of `label`.")
+        ScreenFixture.parameter("label", "String", PenpotParameterContent.Text("label"))
 
     private val tag: Pair<String, PenpotComponentApi> = ScreenFixture.api("Inputs / tag", label)
 
     private val field: Pair<String, PenpotComponentApi> =
         ScreenFixture.api(
             "Inputs / search",
-            ScreenFixture.parameter("value", "String", "the text of the field `value`."),
+            ScreenFixture.parameter("value", "String", PenpotParameterContent.FieldText("value")),
             ScreenFixture.parameter(
                 name = "onValueChange",
                 type = "(String) -> Unit",
-                doc = "called with the new text when the field `value` is edited.",
+                content = PenpotParameterContent.Callback,
                 kind = PenpotComponentParameter.Kind.Click,
             ),
             annotation = "@text-field: search",
@@ -73,7 +73,7 @@ internal class PenpotScreenClicksTest {
                 ScreenFixture.parameter(
                     name = "onClick",
                     type = "(() -> Unit)?",
-                    doc = "called when the component is clicked.",
+                    content = PenpotParameterContent.Callback,
                     kind = PenpotComponentParameter.Kind.Click,
                 ),
                 annotation = "@clickable: button",
@@ -190,7 +190,7 @@ internal class PenpotScreenClicksTest {
                     ScreenFixture.parameter(
                         name = "lineColor",
                         type = "Color?",
-                        doc = PenpotLayerStyle.Color.doc("line"),
+                        content = PenpotParameterContent.LayerStyle("line", PenpotLayerStyle.Color),
                         hasDefault = true,
                         kind = PenpotComponentParameter.Kind.Style,
                     ),
@@ -239,19 +239,19 @@ internal class PenpotScreenClicksTest {
         val row: Pair<String, PenpotComponentApi> =
             ScreenFixture.api(
                 "Lists / row",
-                ScreenFixture.parameter("title", "String", "the text of `title`."),
-                ScreenFixture.parameter("from", "String", "the text of `from`."),
-                ScreenFixture.parameter("note", "String?", "the text of `note`."),
+                ScreenFixture.parameter("title", "String", PenpotParameterContent.Text("title")),
+                ScreenFixture.parameter("from", "String", PenpotParameterContent.Text("from")),
+                ScreenFixture.parameter("note", "String?", PenpotParameterContent.Text("note")),
                 ScreenFixture.parameter(
                     name = "chip",
                     type = "@Composable (color: Color, shape: Shape) -> Unit",
-                    doc = "the content of `chip`, a copy of `Inputs / tag`.",
+                    content = PenpotParameterContent.Slot("chip", takes = listOf("color", "shape")),
                     kind = PenpotComponentParameter.Kind.Slot,
                 ),
                 ScreenFixture.parameter(
                     name = "showFlow",
                     type = "Boolean",
-                    doc = "if `flow` is drawn.",
+                    content = PenpotParameterContent.Shown("flow"),
                     hasDefault = true,
                     kind = PenpotComponentParameter.Kind.OptionalLayer,
                 ),

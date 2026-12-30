@@ -178,6 +178,7 @@ internal class PenpotVariantWriter(
                 name = PenpotFieldStates.Error,
                 type = "String?",
                 default = "null",
+                content = PenpotParameterContent.Error(requireNotNull(writing.marks.error)),
                 doc =
                     "the message of the error that `${writing.marks.error}` shows, or null without " +
                         "one. The field is drawn with an error until it is null: when to " +

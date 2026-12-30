@@ -374,7 +374,7 @@ internal class PenpotComponentWriter(
 
     /** The style of a layer that a copy changes: see [styledLayers]. */
     internal val Param.isLayerStyle: Boolean
-        get() = kind == ParamKind.Style && PenpotLayerStyle.ofDoc(doc) != null
+        get() = content is PenpotParameterContent.LayerStyle
 
     /** The style of a text whose color is an argument of the official component. */
     internal fun TextStyleCall.withoutColor(): String {

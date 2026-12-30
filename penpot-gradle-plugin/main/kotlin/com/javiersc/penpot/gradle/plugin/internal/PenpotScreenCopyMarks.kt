@@ -256,7 +256,7 @@ internal fun PenpotScreenWriter.copyMarks(
         val mark: String = PenpotMarks.saidLines(lines.count, lines.layer)
         val parameter: PenpotComponentParameter? =
             api.parameters
-                .filter { it.content == PenpotComponentParameter.Content.MaxLines }
+                .filter { it.content is PenpotParameterContent.MaxLines }
                 .let { limits ->
                     if (lines.layer == null) limits.singleOrNull()
                     else limits.firstOrNull { it.layer == lines.layer }
@@ -280,7 +280,7 @@ internal fun PenpotScreenWriter.copyMarks(
         .forEach { layer ->
             val isSlot: Boolean =
                 api.parameters.any {
-                    it.content == PenpotComponentParameter.Content.Slot && it.layer == layer
+                    it.content is PenpotParameterContent.Slot && it.layer == layer
                 }
             if (isSlot) notFocusableSlots += layer
             else

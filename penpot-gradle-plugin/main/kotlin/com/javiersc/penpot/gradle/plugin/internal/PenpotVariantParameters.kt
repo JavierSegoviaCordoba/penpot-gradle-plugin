@@ -9,6 +9,7 @@ internal fun PenpotVariantWriter.param(
     shape: PenpotShape,
     type: String,
     kind: ParamKind,
+    content: PenpotParameterContent,
     doc: String,
     name: String = shape.name,
     list: String? = null,
@@ -54,6 +55,7 @@ internal fun PenpotVariantWriter.param(
                 name = parameter,
                 type = if (kind == ParamKind.Slot) "($type)?" else "$type?",
                 kind = ParamKind.OptionalLayer,
+                content = content,
                 doc = "${doc.removeSuffix(".")}, or null without it.",
                 default = "null",
             )
@@ -64,6 +66,7 @@ internal fun PenpotVariantWriter.param(
             name = parameter,
             type = type,
             kind = kind,
+            content = content,
             doc = doc,
             list = list,
             default = default,
@@ -77,12 +80,14 @@ internal fun PenpotVariantWriter.behavior(
     name: String,
     type: String,
     default: String,
+    content: PenpotParameterContent,
     doc: String,
 ): String? =
     param(
         shape,
         type = type,
         kind = ParamKind.Behavior,
+        content = content,
         doc = doc,
         name = name,
         checkLayerName = false,
@@ -106,6 +111,7 @@ internal fun PenpotVariantWriter.painterParam(
                 picture,
                 type = "Painter",
                 kind = ParamKind.Value,
+                content = PenpotParameterContent.Image(picture.name),
                 doc = doc(picture),
                 name = ownName(picture, "image"),
             )

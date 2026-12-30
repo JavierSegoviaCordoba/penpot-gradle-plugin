@@ -337,7 +337,7 @@ internal fun PenpotScreenWriter.call(
             }
         }
         slotNotFocusable =
-            parameter.content == PenpotComponentParameter.Content.Slot &&
+            parameter.content is PenpotParameterContent.Slot &&
                 parameter.layer in marks.notFocusableSlots
         argument(node, copy, api, parameter, path, indent + 1)?.let {
             arguments += "${parameter.argument} = $it"

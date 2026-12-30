@@ -4,16 +4,15 @@ import java.time.Month
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The style that a copy gives to a [layer] of the component of [api], as its color, null if it is
+ * The [style] that a copy gives to a [layer] of the component of [api], as its color, null if it is
  * the one of the component: one without a token is reported in [overridden].
  */
 internal fun PenpotScreenWriter.layerStyle(
     layer: JsonObject?,
     api: PenpotComponentApi,
-    parameter: PenpotComponentParameter,
+    style: PenpotLayerStyle,
 ): String? {
     if (layer == null || layer.flag("hidden") == true) return null
-    val style: PenpotLayerStyle = parameter.layerStyle ?: return null
     if (style == PenpotLayerStyle.Color && isIcon(layer)) return iconColor(layer, api)
     val main: JsonObject? = mainLayer(api, layer.string("name").orEmpty())
     val isMonth: Boolean = api.calendar?.view == PenpotCalendarView.Month
@@ -183,5 +182,5 @@ internal fun PenpotScreenWriter.isErrorText(
 ): Boolean =
     hasError(api, copy) &&
         api.parameters.any {
-            it.content == PenpotComponentParameter.Content.Error && it.layer == parameter.layer
+            it.content is PenpotParameterContent.Error && it.layer == parameter.layer
         }

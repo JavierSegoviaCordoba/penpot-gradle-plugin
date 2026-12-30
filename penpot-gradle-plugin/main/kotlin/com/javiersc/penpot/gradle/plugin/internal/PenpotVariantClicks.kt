@@ -17,6 +17,7 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
             shape,
             type = type,
             kind = ParamKind.Click,
+            content = PenpotParameterContent.Callback,
             doc =
                 if (clickable.isToggleable) {
                     "called with the new state on a click, or null if it isn't clickable."
@@ -32,9 +33,17 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
             Arg("role", "Role.$it")
         }
     val enabled: String =
-        behavior(shape, "enabled", "Boolean", "true", "if a click does something.")?.let {
-            if (isDisabled) "false" else it
-        } ?: return emptyList()
+        behavior(
+                shape,
+                "enabled",
+                "Boolean",
+                "true",
+                PenpotParameterContent.Other,
+                "if a click does something.",
+            )
+            ?.let {
+                if (isDisabled) "false" else it
+            } ?: return emptyList()
     val hasOptions: Boolean = !clickable.isSelectable && !clickable.isToggleable
     val options: List<Arg> =
         ClickOptions.filter { hasOptions }
@@ -45,6 +54,7 @@ internal fun PenpotVariantWriter.click(shape: PenpotShape, shapeExpression: Stri
                         option.name,
                         option.type,
                         option.default,
+                        option.content,
                         option.doc,
                     ) ?: return emptyList()
                 Arg(option.name, parameter)
@@ -111,6 +121,7 @@ internal fun PenpotVariantWriter.layerClick(
             shape,
             type = "() -> Unit",
             kind = ParamKind.Click,
+            content = PenpotParameterContent.LayerClick(shape.name),
             doc = "called on a click on `${shape.name}`.",
             name = "on ${shape.name} click",
         ) ?: return emptyList()
@@ -174,6 +185,7 @@ internal fun PenpotVariantWriter.accessibleName(shape: PenpotShape): Call? {
             name = PenpotAccessibleNames.parameter(shape.name.takeIf { !isRoot }),
             type = "String?",
             default = "null",
+            content = PenpotParameterContent.AccessibleName(shape.name.trim().takeIf { !isRoot }),
             doc = PenpotAccessibleNames.doc(shape.name.takeIf { !isRoot }),
         ) ?: return null
     writing.helpers += PenpotAccessibleNames.Helper
@@ -409,5 +421,6 @@ internal fun PenpotVariantWriter.interactionSource(shape: PenpotShape): String? 
         name = "interactionSource",
         type = "MutableInteractionSource?",
         default = "null",
+        content = PenpotParameterContent.Other,
         doc = "the presses, the focus and the other interactions, to react to them.",
     )

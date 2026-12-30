@@ -266,6 +266,7 @@ internal fun PenpotVariantWriter.icon(
             shape,
             type = "ImageVector",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.Icon(layerPath(shape)),
             doc = "the icon of `${layerPath(shape)}`, a copy of `${shape.component}`" + "$what.",
             name = ownName(shape, "icon"),
         ) ?: return null

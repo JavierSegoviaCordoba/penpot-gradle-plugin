@@ -107,6 +107,7 @@ internal fun PenpotVariantWriter.styleParameter(
             shape = shape,
             type = style.type,
             kind = ParamKind.Style,
+            content = PenpotParameterContent.LayerStyle(layer, style),
             doc = style.doc(layer),
             name = style.parameter(layer),
             checkLayerName = false,

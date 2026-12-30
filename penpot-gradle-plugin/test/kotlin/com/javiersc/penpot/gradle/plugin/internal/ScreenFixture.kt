@@ -20,10 +20,13 @@ internal object ScreenFixture {
         }
         """
 
+    /** The documentation of the parameters, which says nothing to the generator. */
+    const val Doc: String = "what it is, which only people read."
+
     fun parameter(
         name: String,
         type: String,
-        doc: String,
+        content: PenpotParameterContent,
         hasDefault: Boolean = false,
         kind: PenpotComponentParameter.Kind = PenpotComponentParameter.Kind.Value,
     ): PenpotComponentParameter =
@@ -31,7 +34,8 @@ internal object ScreenFixture {
             name = name,
             type = type,
             kind = kind,
-            doc = doc,
+            content = content,
+            doc = Doc,
             hasDefault = hasDefault,
         )
 

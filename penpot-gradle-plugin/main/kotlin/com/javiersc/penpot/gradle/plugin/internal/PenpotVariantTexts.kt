@@ -20,6 +20,7 @@ internal fun PenpotVariantWriter.text(
             shape,
             type = "String",
             kind = ParamKind.Value,
+            content = PenpotParameterContent.Text(layerPath(shape)),
             doc = "the text of `${layerPath(shape)}`.",
             name = ownName(shape, "text"),
         ) ?: return null

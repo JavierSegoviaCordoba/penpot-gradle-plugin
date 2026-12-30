@@ -164,12 +164,12 @@ internal class PenpotScreensGenerator(
             mains = mains,
             takesItemWidths = { component, list ->
                 apis[component]?.parameters.orEmpty().any {
-                    it.content == PenpotComponentParameter.Content.ItemModifier && it.layer == list
+                    it.content is PenpotParameterContent.ItemModifier && it.layer == list
                 }
             },
             scrolls = { component ->
                 apis[component]?.parameters.orEmpty().any {
-                    it.content == PenpotComponentParameter.Content.Scroll
+                    it.content is PenpotParameterContent.Scroll
                 }
             },
         )

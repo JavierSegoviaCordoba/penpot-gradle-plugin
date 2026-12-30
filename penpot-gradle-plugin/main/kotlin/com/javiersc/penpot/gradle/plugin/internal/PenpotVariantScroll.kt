@@ -122,6 +122,7 @@ internal fun PenpotVariantWriter.listScroll(
             name = if (list === variant.root) "scroll state" else "$name scroll state",
             type = "ScrollState",
             default = initial,
+            content = PenpotParameterContent.Scroll(list.name),
             doc =
                 if (list.name.trim().endsWith(ListMark)) {
                     "the scroll of the `${list.name}` list, which only scrolls if its " +

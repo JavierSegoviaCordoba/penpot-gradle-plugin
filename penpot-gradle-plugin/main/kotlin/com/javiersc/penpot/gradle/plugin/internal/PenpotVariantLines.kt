@@ -211,6 +211,7 @@ internal fun PenpotVariantWriter.lineArguments(
                     shape,
                     type = "Int",
                     kind = ParamKind.Style,
+                    content = PenpotParameterContent.MaxLines(shape.name.trim()),
                     doc =
                         "the most lines of `${shape.name.trim()}`, which ends with an " +
                             "ellipsis if it has more, the design's by default.",

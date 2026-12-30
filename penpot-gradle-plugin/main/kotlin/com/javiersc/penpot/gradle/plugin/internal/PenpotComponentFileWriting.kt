@@ -21,6 +21,7 @@ internal fun PenpotComponentWriter.api(
                     param.type.replace(TypeParameter, typeParameters.getValue(it))
                 } ?: param.type,
             kind = PenpotComponentParameter.Kind.valueOf(param.kind.name),
+            content = param.content,
             doc = param.doc,
             hasDefault = param.default != null,
             default = param.default,

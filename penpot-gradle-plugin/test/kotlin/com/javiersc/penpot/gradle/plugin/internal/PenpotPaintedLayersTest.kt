@@ -20,7 +20,11 @@ internal class PenpotPaintedLayersTest {
         val api =
             ScreenFixture.api(
                 "Lists / record",
-                ScreenFixture.parameter("title", "String", "the text of `texts › title`."),
+                ScreenFixture.parameter(
+                    "title",
+                    "String",
+                    PenpotParameterContent.Text("texts › title"),
+                ),
             )
         // The one inside another board of the same board comes first
         val texts: String =
@@ -106,12 +110,12 @@ internal class PenpotPaintedLayersTest {
                 ScreenFixture.parameter(
                     "stars",
                     "List<TStars>",
-                    "the items of the `stars[]` list.",
+                    PenpotParameterContent.ListItems("stars[]"),
                 ),
                 ScreenFixture.parameter(
                     "star",
                     "@Composable (TStars) -> Unit",
-                    "an item of the `stars[]` list.",
+                    PenpotParameterContent.ListItem("stars[]"),
                 ),
             )
         ScreenFixture.generate(

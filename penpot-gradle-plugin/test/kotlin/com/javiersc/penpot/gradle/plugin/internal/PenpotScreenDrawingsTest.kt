@@ -235,7 +235,7 @@ internal class PenpotScreenDrawingsTest {
                 ScreenFixture.parameter(
                     name = "more",
                     type = "@Composable (onClick: (() -> Unit)?) -> Unit",
-                    doc = "the content of `more`, a copy of `Buttons / button`.",
+                    content = PenpotParameterContent.Slot("more", takes = listOf("onClick")),
                     kind = PenpotComponentParameter.Kind.Slot,
                 ),
             )
@@ -245,7 +245,7 @@ internal class PenpotScreenDrawingsTest {
                 ScreenFixture.parameter(
                     name = "onClick",
                     type = "(() -> Unit)?",
-                    doc = "called when it is clicked.",
+                    content = PenpotParameterContent.Callback,
                     kind = PenpotComponentParameter.Kind.Click,
                 ),
             )

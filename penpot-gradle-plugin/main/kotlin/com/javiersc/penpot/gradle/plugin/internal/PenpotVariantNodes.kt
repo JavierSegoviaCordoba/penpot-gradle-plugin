@@ -72,6 +72,7 @@ internal fun PenpotVariantWriter.checkOptional(shape: PenpotShape) {
                     shape,
                     type = "Boolean",
                     kind = ParamKind.OptionalLayer,
+                    content = PenpotParameterContent.Shown(name),
                     doc =
                         if (isHidden) "if `$name` is drawn, hidden in the design by default."
                         else "if `$name` is drawn, as in the design by default.",
@@ -117,6 +118,7 @@ internal fun PenpotVariantWriter.markedSlot(
             shape,
             type = "@Composable () -> Unit",
             kind = ParamKind.OptionalSlot,
+            content = PenpotParameterContent.DesignedSlot(name),
             doc = "the content of `$name`, the design's by default.",
             name = name,
         ) ?: return null

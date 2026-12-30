@@ -152,7 +152,7 @@ internal fun PenpotScreenWriter.clickActions(
                 code != "null" && (layers[click]?.has() ?: layers.values.none { it.has() })
             }
         val texts: List<PenpotComponentParameter> =
-            clicked.map { it.first }.filter { it.content == PenpotComponentParameter.Content.Text }
+            clicked.map { it.first }.filter { it.content is PenpotParameterContent.Text }
         variantActions.getOrPut((path + click).joinToString("/"), ::mutableListOf) +=
             ScreenClickAction(
                 layers = around.map { it.string("name").orEmpty() } + path.first(),
@@ -167,7 +167,7 @@ internal fun PenpotScreenWriter.clickActions(
                 icons =
                     clicked
                         .filter {
-                            it.first.content == PenpotComponentParameter.Content.Icon
+                            it.first.content is PenpotParameterContent.Icon
                         }
                         .associate { (parameter, code) -> parameter.name to code },
                 link =

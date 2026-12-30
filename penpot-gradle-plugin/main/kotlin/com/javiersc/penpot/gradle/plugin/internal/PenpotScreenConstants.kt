@@ -24,16 +24,12 @@ internal const val IconName: String = "name"
 /** The type of the items of a list, as `TRows` for `List<TRows>`. */
 internal val ListType: Regex = Regex("""List<(T\w+)>\??""")
 
-/** The fill of a progress track in the documentation of its fraction. */
-internal val FillName: Regex = Regex("""that `([^`]+)` fills""")
 internal const val CursorText: String = "|"
 
 /** The callbacks of a click on a component whole. */
 /** The state of a checkbox or a switch of a screen, next to its `onCheckedChange`. */
 internal const val CheckedParameter: String = "checked"
 internal val RootClicks: Set<String> = setOf(ClickCallback, "onCheckedChange")
-/** The layer of a component that is clicked, in the documentation of its callback. */
-internal val LayerClick: Regex = Regex("""^called on a click on `([^`]+)`""")
 /** The start of the code of a parameter of the screen. */
 internal const val LeafMark: String = "\u0001"
 

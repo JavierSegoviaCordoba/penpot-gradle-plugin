@@ -292,6 +292,7 @@ internal fun PenpotVariantWriter.gridFlow(shape: PenpotShape): List<PenpotShape>
             shape = shape,
             type = "List<Float>",
             kind = ParamKind.Style,
+            content = PenpotParameterContent.Other,
             doc =
                 "the weights of the columns of `${shape.name}`, the `fr` of the " +
                     "design by default.",

@@ -40,7 +40,7 @@ class PenpotAccessibleNamesTest {
         val api: PenpotComponentApi = stepper.apis.getValue("Inputs / stepper")
         api.accessibleNames.shouldBe(mapOf("minus" to "One less"))
         api.parameters
-            .filter { it.content == PenpotComponentParameter.Content.AccessibleName }
+            .filter { it.content is PenpotParameterContent.AccessibleName }
             .map { it.layer }
             .shouldContainExactly("minus", "plus")
     }

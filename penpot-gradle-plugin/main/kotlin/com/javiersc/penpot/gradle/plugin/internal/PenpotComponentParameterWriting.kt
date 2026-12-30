@@ -244,6 +244,7 @@ internal fun PenpotComponentWriter.members(
                 name = parameterName(property),
                 type = sealedValue.enums.getValue(property),
                 kind = ParamKind.Variant,
+                content = PenpotParameterContent.Variant(property),
                 doc = "the `$property` variant.",
             )
         } +
@@ -278,6 +279,7 @@ internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>
             name = parameterName(property),
             type = enumName(property),
             kind = ParamKind.Variant,
+            content = PenpotParameterContent.Variant(property),
             doc = "the `$property` variant.",
         )
     }
@@ -357,6 +359,7 @@ internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>
                 name = param.name,
                 type = param.type,
                 kind = ParamKind.Style,
+                content = param.content,
                 doc =
                     param.layer?.let { layer ->
                         val what: String = if (param.type == "Color") "color" else "padding"
