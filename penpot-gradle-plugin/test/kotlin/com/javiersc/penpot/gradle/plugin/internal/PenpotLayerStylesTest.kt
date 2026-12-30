@@ -91,12 +91,10 @@ internal class PenpotLayerStylesTest {
               }
             } } } } }
             """
-        return json(
-            PenpotScreensExtractor.extract(
-                screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
-                libraryFile = library,
-                image = { id -> id.encodeToByteArray() },
-            )
+        return PenpotScreensExtractor.extract(
+            screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
+            libraryFile = library,
+            image = { id -> id.encodeToByteArray() },
         )
     }
 
@@ -144,7 +142,7 @@ internal class PenpotLayerStylesTest {
             )
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson = json.toString(),
+                    screens = parsed(json.toString()),
                     tokensJson = tokens,
                     apis = mapOf(name to api),
                     packageName = "com.example.design",

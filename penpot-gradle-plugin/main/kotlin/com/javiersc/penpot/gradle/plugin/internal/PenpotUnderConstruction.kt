@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -34,14 +33,13 @@ internal object PenpotUnderConstruction {
     const val OmitsBackKey: String = "omitsBack"
 
     /**
-     * The screens file [screensJson] as the generation draws it: its boards under construction with
-     * only their navigation and the notice, and only the components that the screens then have.
+     * The screens file [whole] as the generation draws it: its boards under construction with only
+     * their navigation and the notice, and only the components that the screens then have.
      */
-    fun reduced(screensJson: String): String {
-        val root: JsonObject =
-            PenpotScreenLinks.resolved(Json.parseToJsonElement(screensJson) as JsonObject)
+    fun reduced(whole: JsonObject): JsonObject {
+        if (whole.objects("screens").none { it.facts.isUnderConstruction }) return whole
+        val root: JsonObject = PenpotScreenLinks.resolved(whole)
         val screens: List<JsonObject> = root.objects("screens")
-        if (screens.none { it.facts.isUnderConstruction }) return screensJson
         val components: JsonObject = root.child("components") ?: JsonObject(emptyMap())
         val notices: List<JsonObject> =
             root.strings(NoticesKey).singleOrNull()?.let(components::objects).orEmpty()
@@ -53,7 +51,7 @@ internal object PenpotUnderConstruction {
                     "screens" to JsonArray(drawn),
                     "components" to JsonObject(components.filterKeys { it in used }),
                 )
-        return JsonObject(out).toString()
+        return JsonObject(out)
     }
 
     internal fun reduced(
@@ -123,8 +121,22 @@ internal object PenpotUnderConstruction {
         screens: Map<String, String>,
         notices: List<JsonObject>,
     ): Board =
-        PenpotUnderConstructionBoard(rooted(board), name, screens, notice(name, width, notices))
+        PenpotUnderConstructionBoard(
+                root = rooted(board),
+                name = name,
+                screens = screens,
+                notice = notice(name, width, notices)?.let(::ofOneBoard),
+            )
             .board()
+
+    /** The same [layer], with layers that no other board has: the generation tells them apart. */
+    private fun ofOneBoard(layer: JsonObject): JsonObject =
+        JsonObject(
+            layer.mapValues { (key, value) ->
+                if (key != "children" || value !is JsonArray) value
+                else JsonArray(value.map { if (it is JsonObject) ofOneBoard(it) else it })
+            }
+        )
 
     /**
      * The variant of the notice for a board: the one with a value named after its kind, as

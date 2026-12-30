@@ -185,8 +185,10 @@ internal object ScreensGeneratorFixture {
 
     fun generateWith(tokensJson: String, vararg boards: String): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${boards.joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = tokensJson,
                 apis = buttonApis,
                 packageName = "com.example.design",

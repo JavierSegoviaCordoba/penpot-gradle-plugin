@@ -64,7 +64,7 @@ class PenpotInspectorAddressesTest {
         PenpotInspectorAddresses(
             server = "https://penpot.example.com/",
             files =
-                mapOf(
+                places(
                     "library" to
                         json(
                             """
@@ -90,6 +90,11 @@ class PenpotInspectorAddressesTest {
             library = "library",
             screens = listOf("shop", "till"),
         )
+
+    private fun places(vararg files: Pair<String, JsonObject>): Map<String, PenpotFilePlaces> =
+        files.associate { (id, file) ->
+            id to PenpotFilePlaces.of(id, file)
+        }
 
     /** A file with [pages], whose boards have a name by id. */
     private fun file(team: String, vararg pages: Pair<String, Map<String, String>>): JsonObject {

@@ -176,8 +176,10 @@ internal class PenpotStyledValuesTest {
             """
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
-                    screensJson =
-                        """{ "screens": [${screen("narrow")}, ${screen("wide")}], "components": {}, "images": {} }""",
+                    screens =
+                        parsed(
+                            """{ "screens": [${screen("narrow")}, ${screen("wide")}], "components": {}, "images": {} }"""
+                        ),
                     tokensJson = tokens,
                     apis = components().apis,
                     packageName = "com.example.design",

@@ -34,7 +34,7 @@ internal class PenpotScreensExtractorTest {
     @Test
     fun `the icons are the ones of the group of the settings 1`() {
         fun groups(library: String, drawings: PenpotDrawingGroups): List<String?> {
-            val json: String =
+            val json: JsonObject =
                 PenpotScreensExtractor.extract(
                     screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                     libraryFile = library,
@@ -44,7 +44,7 @@ internal class PenpotScreensExtractorTest {
             fun groups(layer: JsonObject): List<String?> =
                 listOfNotNull(layer.child("copy")).map { it.string("group") } +
                     layer.objects("children").flatMap(::groups)
-            return (Json.parseToJsonElement(json) as JsonObject).objects("screens").flatMap {
+            return json.objects("screens").flatMap {
                 groups(it.child("root")!!)
             }
         }
@@ -59,13 +59,13 @@ internal class PenpotScreensExtractorTest {
     @Test
     fun `what a text of a copy says is of itself or of its main 1`() {
         fun label(library: String, screens: String): JsonObject {
-            val json: String =
+            val json: JsonObject =
                 PenpotScreensExtractor.extract(
                     screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                     libraryFile = library,
                     image = { id -> id.encodeToByteArray() },
                 )
-            return (Json.parseToJsonElement(json) as JsonObject)
+            return json
                 .objects("screens")
                 .first()
                 .child("root")!!
@@ -117,14 +117,13 @@ internal class PenpotScreensExtractorTest {
                 "\"name\": \"Support @ Acme\", ${says(PenpotFact.Field(PenpotTextField.Multiline))}, " +
                     "\"type\": \"frame\", \"componentId\"",
             )
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(saying)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val copy: JsonObject = narrow.objects("children").single()
         // A name is only a name, whatever it has
         copy.string("name").shouldBe("Support @ Acme")
@@ -140,14 +139,13 @@ internal class PenpotScreensExtractorTest {
                 "\"name\": \"icon\", ${says(PenpotFact.StartsFocus)}, \"type\": \"frame\", " +
                     "\"hidden\": true",
             )
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                 libraryFile = saying,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val icon: JsonObject =
             narrow.objects("children").single().objects("children").first {
                 it.child("copy") != null
@@ -159,7 +157,7 @@ internal class PenpotScreensExtractorTest {
     @Test
     fun `what a copy inside another one says goes before what its main says of the same 1`() {
         fun facts(main: PenpotFacts, own: PenpotFacts): List<PenpotFact> {
-            val json: String =
+            val json: JsonObject =
                 PenpotScreensExtractor.extract(
                     screenFiles =
                         listOf(
@@ -177,7 +175,7 @@ internal class PenpotScreensExtractorTest {
                         ),
                     image = { id -> "bytes of $id".encodeToByteArray() },
                 )
-            return (Json.parseToJsonElement(json) as JsonObject)
+            return json
                 .objects("screens")
                 .first()
                 .child("root")!!
@@ -215,14 +213,13 @@ internal class PenpotScreensExtractorTest {
                 "\"name\": \"renamed\", \"type\": \"text\"",
                 "\"name\": \"renamed\", \"type\": \"frame\"",
             )
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(board)),
                 libraryFile = saying,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val label: JsonObject =
             narrow.objects("children").single().objects("children").first {
                 it.child("copy") == null
@@ -378,14 +375,13 @@ internal class PenpotScreensExtractorTest {
               }
             }
             """
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(menuScreen)),
                 libraryFile = nested,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val item: JsonObject = narrow.objects("children").single().objects("children").single()
         val icon: JsonObject = item.objects("children").single()
         // The icon of the item is the `icon` of `tag`, which its component draws
@@ -416,14 +412,13 @@ internal class PenpotScreensExtractorTest {
             )
         val screen: String =
             screens.replace("\"shapeRef\": \"m-label\"", "\"shapeRef\": \"m-menu-label\"")
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screen)),
                 libraryFile = renamed,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val copy: JsonObject = narrow.objects("children").single()
         copy
             .objects("children")
@@ -460,14 +455,13 @@ internal class PenpotScreensExtractorTest {
               }
             }
             """
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screen)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val texts: Map<String?, String?> =
             narrow.objects("children").associate { it.string("name") to it.string("textAlign") }
         texts.shouldBe(mapOf("title" to "center", "body" to null))
@@ -506,14 +500,13 @@ internal class PenpotScreensExtractorTest {
               }
             }
             """
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screen)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         val (title: JsonObject, copy: JsonObject) = narrow.objects("children")
         title.double("lines").shouldBe(null)
         copy.objects("children").single().double("lines").shouldBe(2.0)
@@ -547,14 +540,13 @@ internal class PenpotScreensExtractorTest {
               }
             }
             """
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screen)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        val narrow: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
+        val narrow: JsonObject = json.objects("screens").first().child("root")!!
         narrow.string("name").shouldBe("Home [narrow]")
         // Penpot lists the layers from the bottom one
         val (note: JsonObject, tags: JsonObject, chips: JsonObject) = narrow.objects("children")
@@ -601,17 +593,16 @@ internal class PenpotScreensExtractorTest {
                   } } } }
                 }
                 """
-            val json: String =
+            val json: JsonObject =
                 PenpotScreensExtractor.extract(
                     screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                     libraryFile = library,
                     image = { id -> id.encodeToByteArray() },
                 )
-            val home: JsonObject =
-                (Json.parseToJsonElement(json) as JsonObject).objects("screens").single()
+            val home: JsonObject = json.objects("screens").single()
             val notes: List<String> =
                 PenpotScreenNotes.of(home.child("root")!!, "Home").values.flatten()
-            return Regex(""""interactions"""").findAll(json).count() to notes
+            return Regex(""""interactions"""").findAll(json.toString()).count() to notes
         }
         links(hidden = "").shouldBe(2 to emptyList())
         // What the screen leaves out is said
@@ -621,17 +612,14 @@ internal class PenpotScreensExtractorTest {
 
     @Test
     fun `the links of the prototype are kept in the layers that they click 1`() {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(prototype)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
         val home: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject)
-                .objects("screens")
-                .first { it.string("screen") == "Home" }
-                .child("root")!!
+            json.objects("screens").first { it.string("screen") == "Home" }.child("root")!!
         // The hotspot links the layer under it
         val title: JsonObject = home.objects("children").first { it.string("name") == "title" }
         title
@@ -646,14 +634,13 @@ internal class PenpotScreensExtractorTest {
 
     @Test
     fun `the overlays are kept with the links that open and close them 1`() {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(overlays)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
-        val screens: List<JsonObject> =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens")
+        val screens: List<JsonObject> = json.objects("screens")
         val bar: JsonObject =
             screens
                 .first { it.string("screen") == "Home" }
@@ -678,14 +665,14 @@ internal class PenpotScreensExtractorTest {
 
     @Test
     fun `a layer with an absolute position keeps its constraints and its distances 1`() {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(overlays)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
         val bar: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject)
+            json
                 .objects("screens")
                 .first { it.string("screen") == "Home" }
                 .child("root")!!
@@ -699,17 +686,13 @@ internal class PenpotScreensExtractorTest {
 
     @Test
     fun `a hotspot over a pinned layer links the pinned layer 1`() {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(pinnedHotspot)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
-        val home: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject)
-                .objects("screens")
-                .single()
-                .child("root")!!
+        val home: JsonObject = json.objects("screens").single().child("root")!!
         val bar: JsonObject = home.objects("children").first { it.string("name") == "bar" }
         bar.objects("interactions").single().toString().shouldBe("""{"action":"back"}""")
         home.toString().shouldNotContain("card\",\"interactions")
@@ -717,17 +700,14 @@ internal class PenpotScreensExtractorTest {
 
     @Test
     fun `the layers of a board without a flex layout keep their distances 1`() {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(stacked)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
         val home: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject)
-                .objects("screens")
-                .single { it.string("screen") == "Home" }
-                .child("root")!!
+            json.objects("screens").single { it.string("screen") == "Home" }.child("root")!!
         val card: JsonObject = home.objects("children").single()
         card.child("offsets").shouldBe(null)
         val label: JsonObject = card.objects("children").first { it.string("name") == "label" }

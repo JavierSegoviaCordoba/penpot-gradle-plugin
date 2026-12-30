@@ -1034,7 +1034,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
     fun `a screen under construction draws its navigation and the notice 1`() {
         underConstructionProject(strict = true) { generate ->
             // The file has all of it, and the screen nothing of what it omits, whatever it is
-            screensFile.readText().shouldContain("\"name\": \"shape\"")
+            screensFile.readText().shouldContain("\"name\":\"shape\"")
             generateTask().generateFiles()
             generate.generateFiles()
             with(generate.generated("TripsScreen")) {

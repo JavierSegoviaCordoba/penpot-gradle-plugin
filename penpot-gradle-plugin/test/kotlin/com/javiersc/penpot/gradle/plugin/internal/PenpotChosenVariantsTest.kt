@@ -61,11 +61,13 @@ internal class PenpotChosenVariantsTest {
 
     private fun generate(says: PenpotFact, vararg boards: String): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${boards.joinToString()}], "images": {}, "components": {
+                screens =
+                    parsed(
+                        """{ "screens": [${boards.joinToString()}], "images": {}, "components": {
                       "Status / chip": ${main(says)}, "Status / tag": ${main(says)},
                       "Buttons / button": ${main(says)}
-                    } }""",
+                    } }"""
+                    ),
                 tokensJson = ScreenFixture.Tokens,
                 apis =
                     mapOf(

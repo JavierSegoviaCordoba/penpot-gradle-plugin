@@ -286,7 +286,9 @@
   its layer and its property. Before, it was by the words of the fault and the names of the layers. It needs a
   penpot-cli whose `fixes --json` has `kind`
 - the files of a design are read one by one, without what the plugin never uses of them, as the points of the
-  drawings. Before, the whole text of all of them was in memory at once
+  drawings, and are left once their components and their screens are extracted. What is extracted goes as data
+  from one step to the next, and not as a text that each one reads again. Before, the whole text of all of them
+  was in memory at once. A design of 1 GB that needed more than 8 GB is generated with 2 GB, in less time
 - the generated code is in the `generatedKotlin` of `commonMain`, so the tools know that nobody wrote it
 - `material3 { dark(group = "Mode", theme = "Night") }` says which theme takes the dark colors of Material in
   the slots that the design doesn't have, and `withoutDark()` that there is none. A design with several themes

@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The [list] of a [component] whose items have other widths in a copy, as the cells of a row. */
@@ -15,10 +14,9 @@ internal object PenpotItemSizes {
 
     /** The lists of the [components] whose items have other widths in a copy of the screens. */
     fun inScreens(
-        screensJson: String,
+        screens: JsonObject,
         components: List<PenpotComponent>,
     ): Set<PenpotSizedList> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
         val mains: Map<String, List<PenpotShape>> = components.associate { component ->
             component.name to component.variants.map { it.root }
         }
@@ -41,7 +39,9 @@ internal object PenpotItemSizes {
             }
             layer.objects("children").forEach { visit(it, own ?: component) }
         }
-        root.objects("screens").forEach { screen -> screen.child("root")?.let { visit(it, null) } }
+        screens.objects("screens").forEach { screen ->
+            screen.child("root")?.let { visit(it, null) }
+        }
         return found
     }
 

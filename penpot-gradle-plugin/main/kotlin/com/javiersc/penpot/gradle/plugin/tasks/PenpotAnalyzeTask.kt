@@ -23,6 +23,7 @@ import com.javiersc.penpot.gradle.plugin.internal.cli.withPictures
 import com.javiersc.penpot.gradle.plugin.internal.textReport
 import java.io.File
 import javax.inject.Inject
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
@@ -179,8 +180,8 @@ constructor(private val execOperations: ExecOperations) :
 
     /** What the translations lack of the strings that the screens have now. */
     private fun translations(source: PenpotDesignSource): List<PenpotFault> {
-        val components: String = source.components ?: return emptyList()
-        val screens: String = source.drawnScreens ?: return emptyList()
+        val components: JsonObject = source.components ?: return emptyList()
+        val screens: JsonObject = source.drawnScreens ?: return emptyList()
         if (!hasStrings.get()) return emptyList()
         val design: PenpotDesign = design(source.tokens, components, screens)
         val entries: List<PenpotStringEntry> =

@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The text [layer] of [component] that a copy hides where its row has no room for it. */
@@ -26,12 +25,11 @@ internal object PenpotCollapse {
     fun width(prefix: String): String = "${prefix.decapitalized()}CollapseWidth"
 
     /** The texts that the copies of the screens hide, by what their `room` says. */
-    fun inScreens(screensJson: String): List<PenpotCollapsedText> {
-        val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
+    fun inScreens(screens: JsonObject): List<PenpotCollapsedText> {
         fun collapsed(layer: JsonObject): List<PenpotCollapsedText> =
             listOfNotNull(of(layer.child("copy")?.string("component"), layer.facts)) +
                 layer.objects("children").flatMap(::collapsed)
-        return root.objects("screens").mapNotNull { it.child("root") }.flatMap(::collapsed)
+        return screens.objects("screens").mapNotNull { it.child("root") }.flatMap(::collapsed)
     }
 
     /** The text of [component] that a copy of it hides, by its [facts]. */

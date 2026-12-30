@@ -19,6 +19,7 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonObject
 
 /** What each rule of the components says, whole, in a small design that breaks it. */
 internal class PenpotComponentRulesTest {
@@ -30,8 +31,8 @@ internal class PenpotComponentRulesTest {
         config: PenpotComponentsConfig = this.config,
     ): PenpotGeneratedComponents {
         val library = file("Library", emptyList(), components.toList())
-        val read: String = design("library" to library).files.getValue("library").toString()
-        val extracted: String = PenpotComponents.extract(read)
+        val read: JsonObject = design("library" to library).files.getValue("library")
+        val extracted: JsonObject = PenpotComponents.extract(read)
         return PenpotComponentGenerator(
                 sources = PenpotComponents.parse(extracted),
                 drawings = PenpotComponents.parseDrawings(extracted),

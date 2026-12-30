@@ -372,13 +372,16 @@ internal class PenpotTestTokens(
     companion object {
 
         /** The screens of the [boards], as [PenpotTestStates.screens] of the components. */
-        fun screens(boards: Collection<PenpotTokenBoard>): String =
-            PenpotScreensExtractor.whole(
-                screens = boards.map { PenpotTestStates.screen(it.state, it.root) },
+        fun screens(boards: Collection<PenpotTokenBoard>): JsonObject {
+            val values = PenpotSortedValues()
+            return PenpotScreensExtractor.whole(
+                screens = boards.map { values.layer(PenpotTestStates.screen(it.state, it.root)) },
                 ignored = emptyList(),
                 images = emptyMap(),
                 mains = emptyMap(),
+                values = values,
             )
+        }
 
         private val Capital: Regex = Regex("[A-Z]")
 

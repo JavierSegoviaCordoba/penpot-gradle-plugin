@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -67,7 +66,7 @@ internal object PenpotClickEffects {
         maxOf(width, height) <= minOf(minOf(width, height) * IconRatio, IconSize)
 
     /** If something in the [screens] has a click, of its component, of its own or with a link. */
-    fun isInScreens(screens: String): Boolean {
+    fun isInScreens(screens: JsonObject): Boolean {
         fun isClicked(element: JsonElement): Boolean =
             when (element) {
                 is JsonObject ->
@@ -77,7 +76,7 @@ internal object PenpotClickEffects {
                 is JsonArray -> element.any(::isClicked)
                 is JsonPrimitive -> false
             }
-        return isClicked(Json.parseToJsonElement(screens))
+        return isClicked(screens)
     }
 
     /** The name of the function that makes a layer clickable, for the theme [prefix]. */

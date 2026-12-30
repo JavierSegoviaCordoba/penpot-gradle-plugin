@@ -1,19 +1,18 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The icons and the images that are straight in a screen, out of any component. */
 internal object PenpotScreenDrawings {
 
     /** If a board of the [screens] has an icon out of its components, which draws it itself. */
-    fun hasIcons(screens: String): Boolean {
+    fun hasIcons(screens: JsonObject): Boolean {
         fun isIn(layer: JsonObject): Boolean {
             val copy: JsonObject =
                 layer.child("copy") ?: return layer.objects("children").any(::isIn)
             return copy.string("group") == PenpotComponents.DefaultIconsGroup
         }
-        return (Json.parseToJsonElement(screens) as JsonObject).objects("screens").any { board ->
+        return screens.objects("screens").any { board ->
             board.child("root")?.let(::isIn) == true
         }
     }

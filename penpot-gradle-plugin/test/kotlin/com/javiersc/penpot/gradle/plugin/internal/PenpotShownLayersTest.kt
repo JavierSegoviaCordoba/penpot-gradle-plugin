@@ -80,8 +80,10 @@ class PenpotShownLayersTest {
         val mains: List<String> =
             listOf("no", "yes").map { row("Lists / row", it, it == "yes", """"width": 300""") }
         return PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${screens.joinToString()}], "components": { "Lists / row": [${mains.joinToString()}] }, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${screens.joinToString()}], "components": { "Lists / row": [${mains.joinToString()}] }, "images": {} }"""
+                    ),
                 tokensJson = Tokens,
                 apis = components.apis,
                 packageName = "com.example.design",

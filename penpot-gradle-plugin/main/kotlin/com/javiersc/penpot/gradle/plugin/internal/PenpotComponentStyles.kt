@@ -1,8 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.math.abs
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -265,13 +263,4 @@ internal fun PenpotComponents.textStyles(content: JsonObject): List<JsonObject> 
         .entries
         .sortedByDescending { (_, lengths) -> lengths.sum() }
         .map { it.key }
-}
-
-@OptIn(ExperimentalSerializationApi::class)
-internal fun PenpotComponents.print(element: JsonElement): String {
-    val printer = Json {
-        prettyPrint = true
-        prettyPrintIndent = "  "
-    }
-    return printer.encodeToString(JsonElement.serializer(), element) + "\n"
 }

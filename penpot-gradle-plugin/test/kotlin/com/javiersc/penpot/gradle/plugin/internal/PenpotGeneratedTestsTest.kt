@@ -4,12 +4,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonObject
 
 /** Which components of a design have a test, and why the rest have none. */
 internal class PenpotGeneratedTestsTest {
 
     private fun tests(tokens: String): PenpotGeneratedTests {
-        val components: String = PenpotComponents.extract(ClickedDesignFixture.library())
+        val components: JsonObject = PenpotComponents.extract(ClickedDesignFixture.library())
         return PenpotGeneratedTests.of(
             design =
                 PenpotDesign(

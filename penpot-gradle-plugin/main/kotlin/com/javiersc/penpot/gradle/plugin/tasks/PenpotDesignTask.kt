@@ -16,6 +16,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Dark
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeSelection
 import com.javiersc.penpot.gradle.plugin.internal.penpotFail
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.GradleException
 import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
@@ -142,8 +143,8 @@ internal fun PenpotDesignTask.config(): PenpotComponentsConfig =
  */
 internal fun PenpotDesignTask.design(
     tokens: String,
-    components: String,
-    screens: String?,
+    components: JsonObject,
+    screens: JsonObject?,
     resources: PenpotResources? = null,
     isInspected: Boolean = false,
 ): PenpotDesign =

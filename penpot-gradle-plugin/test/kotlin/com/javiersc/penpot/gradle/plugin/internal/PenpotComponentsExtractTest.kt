@@ -2,7 +2,6 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,7 +41,7 @@ internal class PenpotComponentsExtractTest {
         """
 
     private val components: JsonObject by lazy {
-        val extracted = Json.parseToJsonElement(PenpotComponents.extract(file)) as JsonObject
+        val extracted = PenpotComponents.extract(file)
         extracted["components"] as JsonObject
     }
 
@@ -307,7 +306,7 @@ internal class PenpotComponentsExtractTest {
               }
             }
             """
-        val json: String = PenpotComponents.extract(file)
+        val json: JsonObject = PenpotComponents.extract(file)
         val card: PenpotComponent =
             PenpotComponents.parse(json).single { it.name == "Cards / card" }
         val copies: List<PenpotShape> = card.variants.single().root.children
@@ -363,7 +362,7 @@ internal class PenpotComponentsExtractTest {
               }
             }
             """
-        val extracted = Json.parseToJsonElement(PenpotComponents.extract(file)) as JsonObject
+        val extracted = PenpotComponents.extract(file)
         val line: JsonObject =
             ((extracted["components"] as JsonObject)["Cards / line"] as JsonArray).single()
                 as JsonObject

@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The files of Penpot of [PenpotScreensExtractorTest]. */
@@ -76,13 +75,13 @@ internal object ScreensExtractorFixture {
         """
 
     val extracted: JsonObject by lazy {
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
-        Json.parseToJsonElement(json) as JsonObject
+        json
     }
 
     /** A frame with a color and a border of 1 with tokens, and its values, which a theme gives. */
@@ -165,14 +164,13 @@ internal object ScreensExtractorFixture {
               }
             }
             """
-        val json: String =
+        val json: JsonObject =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
                 libraryFile = library,
                 image = { ByteArray(0) },
             )
-        val board: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject).objects("screens").single()
+        val board: JsonObject = json.objects("screens").single()
         return board.child("root")!!.objects("children").single().objects("children").single()
     }
 

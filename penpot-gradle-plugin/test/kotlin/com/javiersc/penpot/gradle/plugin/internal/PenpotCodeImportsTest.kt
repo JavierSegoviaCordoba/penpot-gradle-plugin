@@ -49,8 +49,10 @@ internal class PenpotCodeImportsTest {
         componentFiles: Set<PenpotSharedFile> = emptySet(),
     ): PenpotScreensGenerator =
         PenpotScreensGenerator(
-            screensJson =
-                """{ "screens": [${ScreenFixture.screens("Home", layer)}], "components": {}, "images": {} }""",
+            screens =
+                parsed(
+                    """{ "screens": [${ScreenFixture.screens("Home", layer)}], "components": {}, "images": {} }"""
+                ),
             tokensJson = layoutTokens,
             apis = emptyMap(),
             packageName = "com.example.design",

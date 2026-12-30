@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import kotlin.math.ceil
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -47,7 +46,7 @@ internal data class PenpotTestState(
 internal object PenpotTestStates {
 
     /** The states of the components of [names] of the [components], in their order. */
-    fun of(components: String, names: Set<String>): List<PenpotTestState> =
+    fun of(components: JsonObject, names: Set<String>): List<PenpotTestState> =
         mains(components)
             .filterKeys(names::contains)
             .toSortedMap()
@@ -63,7 +62,7 @@ internal object PenpotTestStates {
      * Of the [states], the ones that are only a smaller drawing of their component, as its
      * `responsive` says: no code chooses them, as the component scales itself.
      */
-    fun scaled(components: String, states: List<PenpotTestState>): Set<PenpotTestState> {
+    fun scaled(components: JsonObject, states: List<PenpotTestState>): Set<PenpotTestState> {
         val smaller: Map<String, PenpotStateVariant> =
             mains(components)
                 .mapNotNull { (name, variants) ->
@@ -98,13 +97,14 @@ internal object PenpotTestStates {
      * the place where they are and not of the drawing.
      */
     fun screens(
-        components: String,
+        components: JsonObject,
         states: List<PenpotTestState>,
         photos: Map<String, JsonElement> = emptyMap(),
         drawings: Boolean = false,
-    ): String {
+    ): JsonObject {
         val mains: Map<String, List<JsonObject>> = mains(components)
         val differences = PenpotCopyDifferences(PenpotComponentFiles.finder(mains))
+        val values = PenpotSortedValues()
         return PenpotScreensExtractor.whole(
             screens =
                 states.map { state ->
@@ -112,11 +112,12 @@ internal object PenpotTestStates {
                         mains.getValue(state.component).first {
                             properties(it) == state.properties
                         }
-                    screen(state, differences.restore(board(state, main, drawings)))
+                    values.layer(screen(state, differences.restore(board(state, main, drawings))))
                 },
             ignored = emptyList(),
             images = photos,
             mains = mains,
+            values = values,
         )
     }
 
@@ -172,10 +173,10 @@ internal object PenpotTestStates {
     }
 
     /** The components that have a main to copy. */
-    fun names(components: String): Set<String> = mains(components).keys
+    fun names(components: JsonObject): Set<String> = mains(components).keys
 
-    private fun mains(components: String): Map<String, List<JsonObject>> =
-        PenpotComponentFiles.mains(Json.parseToJsonElement(components) as JsonObject)
+    private fun mains(components: JsonObject): Map<String, List<JsonObject>> =
+        PenpotComponentFiles.mains(components)
 
     private fun properties(main: JsonObject): Map<String, String> {
         val properties: JsonObject = main.child("copy")?.child("properties") ?: return emptyMap()

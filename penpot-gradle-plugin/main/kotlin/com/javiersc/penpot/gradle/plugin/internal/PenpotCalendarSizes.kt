@@ -1,6 +1,5 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -13,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * `Dates / month phone` the one of `size=phone`. The smaller drawing of its `responsive` is one of
  * all of them, and its copies are the calendar that their screen has in its other widths.
  */
-internal class PenpotCalendarSizes(componentsJson: String) {
+internal class PenpotCalendarSizes(design: JsonObject) {
 
     /** A calendar with several sizes. */
     private class Calendar(
@@ -26,10 +25,8 @@ internal class PenpotCalendarSizes(componentsJson: String) {
             scaled != null && properties[scaled.property] == scaled.drawn
     }
 
-    private val components: JsonObject = Json.parseToJsonElement(componentsJson) as JsonObject
-
     private val calendars: Map<String, Calendar> =
-        components
+        design
             .child(Components)
             .orEmpty()
             .mapNotNull { (name, variants) ->
@@ -59,29 +56,28 @@ internal class PenpotCalendarSizes(componentsJson: String) {
             .flatMap { calendar -> calendar.names.values.map { it to calendar.name } }
             .toMap()
 
-    /** The components with a component for each size. */
-    val componentsJson: String =
-        if (calendars.isEmpty()) componentsJson
-        else {
-            val parted: JsonObject = parted(components, variants = Components)
-            named(parted) { calendar, properties -> calendar.names[properties] ?: calendar.name }
-                .toString()
-        }
+    /** The components of the design with a component for each size. */
+    val components: JsonObject =
+        if (calendars.isEmpty()) design
+        else
+            named(parted(design)) { calendar, properties ->
+                calendar.names[properties] ?: calendar.name
+            }
 
-    /** The screens of [json] with the copies of each size as the ones of its component. */
-    fun screens(json: String): String {
-        if (calendars.isEmpty()) return json
-        val root: JsonObject = parted(Json.parseToJsonElement(json) as JsonObject, Components)
+    /** The screens of [file] with the copies of each size as the ones of its component. */
+    fun screens(file: JsonObject): JsonObject {
+        if (calendars.isEmpty()) return file
+        val root: JsonObject = parted(file)
         val screens: List<JsonObject> = root.objects("screens")
         val sizes: Map<String?, Map<String, String>> =
             screens.groupBy { it.string("screen") }.mapValues { (_, boards) -> sizes(boards) }
-        val named: List<JsonElement> = screens.map { screen ->
+        val named: List<JsonObject> = screens.map { screen ->
             val drawn: Map<String, String> = sizes[screen.string("screen")].orEmpty()
             named(screen) { calendar, properties ->
                 calendar.names[properties] ?: drawn[calendar.name] ?: calendar.name
             }
         }
-        return JsonObject(root + ("screens" to JsonArray(named))).toString()
+        return JsonObject(root + ("screens" to JsonArray(named)))
     }
 
     /** The calendar of each component that the [boards] of a screen draw in its own size. */
@@ -96,9 +92,9 @@ internal class PenpotCalendarSizes(componentsJson: String) {
         return found
     }
 
-    /** The [variants] of [json] with the ones of each calendar apart. */
-    private fun parted(json: JsonObject, variants: String): JsonObject {
-        val all: Map<String, JsonElement> = json.child(variants).orEmpty()
+    /** The components of [file] with the ones of each calendar apart. */
+    private fun parted(file: JsonObject): JsonObject {
+        val all: Map<String, JsonElement> = file.child(Components).orEmpty()
         val parted: Map<String, JsonElement> =
             all.flatMap { (name, mains) ->
                     val calendar: Calendar = calendars[name] ?: return@flatMap listOf(name to mains)
@@ -114,30 +110,43 @@ internal class PenpotCalendarSizes(componentsJson: String) {
                     }
                 }
                 .toMap()
-        return JsonObject(json + (variants to JsonObject(parted)))
+        return JsonObject(file + (Components to JsonObject(parted)))
     }
 
-    /** [element] with the copies of the calendars named as [name] says. */
+    /**
+     * [element] with the copies of the calendars named as [name] says, or itself without any: a big
+     * design is not copied.
+     */
     private fun named(
-        element: JsonElement,
+        element: JsonObject,
+        name: (calendar: Calendar, properties: Map<String, String>) -> String,
+    ): JsonObject {
+        val calendar: Calendar? = element.string("component")?.let(calendars::get)
+        val changed: Map<String, JsonElement> = buildMap {
+            if (calendar != null) {
+                val properties: Map<String, String> =
+                    (element.child("properties") ?: element.child("variant")).values()
+                put("component", JsonPrimitive(name(calendar, properties)))
+            }
+            element.forEach { (key, value) ->
+                val named: JsonElement = namedValue(value, name)
+                if (named !== value) put(key, named)
+            }
+        }
+        return if (changed.isEmpty()) element else JsonObject(element + changed)
+    }
+
+    private fun namedValue(
+        value: JsonElement,
         name: (calendar: Calendar, properties: Map<String, String>) -> String,
     ): JsonElement =
-        when (element) {
-            is JsonArray -> JsonArray(element.map { named(it, name) })
-            is JsonObject -> {
-                val calendar: Calendar? = element.string("component")?.let(calendars::get)
-                val own: JsonObject =
-                    if (calendar == null) element
-                    else {
-                        val properties: Map<String, String> =
-                            (element.child("properties") ?: element.child("variant")).values()
-                        JsonObject(
-                            element + ("component" to JsonPrimitive(name(calendar, properties)))
-                        )
-                    }
-                JsonObject(own.mapValues { named(it.value, name) })
+        when (value) {
+            is JsonObject -> named(value, name)
+            is JsonArray -> {
+                val named: List<JsonElement> = value.map { namedValue(it, name) }
+                if (named.zip(value).all { (new, old) -> new === old }) value else JsonArray(named)
             }
-            else -> element
+            is JsonPrimitive -> value
         }
 
     private fun JsonElement.variants(): List<JsonObject> =

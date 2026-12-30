@@ -81,9 +81,9 @@ internal data class PenpotGeneratedTests(
         fun of(
             design: PenpotDesign,
             /** The components of the design. */
-            components: String,
+            components: JsonObject,
             /** The screens as the generation draws them, null without screens. */
-            screens: String?,
+            screens: JsonObject?,
             /** The photos of the components, by Penpot id. */
             photos: Map<String, JsonElement>,
             kinds: PenpotTestKinds,
@@ -112,7 +112,7 @@ internal data class PenpotGeneratedTests(
             fun compare(
                 kind: String,
                 states: List<PenpotTestState>,
-                boards: String,
+                boards: JsonObject,
                 picture: (PenpotTestState) -> JsonObject? = { null },
             ) {
                 val drawn: PenpotGeneratedScreens =
@@ -185,7 +185,7 @@ internal data class PenpotGeneratedTests(
                 val states: List<PenpotTestState> =
                     (all - scaled).let { if (reduce) PenpotTestStates.eachValue(it) else it }
                 if (states.isEmpty()) return
-                val boards: String =
+                val boards: JsonObject =
                     PenpotTestStates.screens(components, states, photos, drawings = reduce)
                 compare(kind, states, boards)
             }

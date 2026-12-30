@@ -5,10 +5,10 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentApi
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
+import com.javiersc.penpot.gradle.plugin.internal.parsed
 import com.javiersc.penpot.gradle.plugin.internal.says
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlin.test.Test
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 class PenpotInspectorPiecesTest {
@@ -18,13 +18,15 @@ class PenpotInspectorPiecesTest {
         val month = says(PenpotFact.Calendar(PenpotCalendarView.Month))
         val sizes =
             PenpotCalendarSizes(
-                componentsJson =
-                    """
+                design =
+                    parsed(
+                        """
                     {"components": {"Dates / month": [
                       {"properties": {"size": "default"}, $month},
                       {"properties": {"size": "phone"}, $month}
                     ]}}
-                    """,
+                    """
+                    ),
             )
         val components =
             PenpotGeneratedComponents(
@@ -41,7 +43,7 @@ class PenpotInspectorPiecesTest {
             )
         PenpotInspectorPieces.of(
                 config = PenpotInspectorConfig(server = "https://penpot.example.com"),
-                files = mapOf("library" to library),
+                files = mapOf("library" to PenpotFilePlaces.of("library", library)),
                 library = "library",
                 screenFiles = emptyList(),
                 components = components,
@@ -53,12 +55,12 @@ class PenpotInspectorPiecesTest {
     }
 
     private val library: JsonObject =
-        Json.parseToJsonElement(
+        parsed(
             """
             {"data": {"components": {"1": {"name": "month", "path": "Dates",
               "variantId": "months", "mainInstanceId": "one", "mainInstancePage": "dates"}}}}
             """
-        ) as JsonObject
+        )
 
     private fun api(name: String, function: String): PenpotComponentApi =
         PenpotComponentApi(

@@ -4,6 +4,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -93,6 +94,16 @@ internal class PenpotUnderConstructionTest {
 
     private fun JsonObject.destinations(): JsonObject =
         layer("destinations").layer("destinations[]")
+
+    @Test
+    fun `each board has layers of its own in its notice 1`() {
+        fun title(): JsonObject =
+            board(frame("Trips", "column", layer("large"))).root.notice().layer("title")
+        val one: JsonObject = title()
+        val other: JsonObject = title()
+        one.shouldBe(other)
+        one.shouldNotBeSameInstanceAs(other)
+    }
 
     @Test
     fun `the notice takes the place of the largest omitted layer 1`() {

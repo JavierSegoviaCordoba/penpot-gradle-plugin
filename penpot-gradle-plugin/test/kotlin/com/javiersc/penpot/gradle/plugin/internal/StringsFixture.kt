@@ -97,8 +97,10 @@ internal object StringsFixture {
         resources: PenpotResources? = this.resources,
     ): PenpotGeneratedScreens =
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${screens.toList().flatten().joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${screens.toList().flatten().joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = tokens,
                 apis = apis,
                 packageName = "com.example.design",
@@ -212,8 +214,10 @@ internal object StringsFixture {
         buttonApi: PenpotComponentApi = clickedButton,
     ): List<String> =
         PenpotScreensGenerator(
-                screensJson =
-                    """{ "screens": [${(screen("Home", *layers) + screen("Trips") + screen("Notes")).joinToString()}], "components": {}, "images": {} }""",
+                screens =
+                    parsed(
+                        """{ "screens": [${(screen("Home", *layers) + screen("Trips") + screen("Notes")).joinToString()}], "components": {}, "images": {} }"""
+                    ),
                 tokensJson = tokens,
                 apis =
                     mapOf(
