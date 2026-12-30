@@ -370,10 +370,10 @@ internal fun PenpotVariantWriter.codeField(
     val behavior: List<Arg> = textFieldBehavior(board) ?: return null
     val interactionSource: String = interactionSource(board) ?: return null
     writing.imports += CodeFieldImports
-    val field: String = if (cells.hasCursor) CodeFieldWithCursor else CodeField
     val selected: String? = cells.selected
     if (selected != null) writing.imports += CodeSelectionImports
-    writing.helpers += if (selected == null) field else codeFieldWithSelection(field)
+    writing.helpers +=
+        codeField(cells.hasCursor, if (selected == null) WrittenCodeCells else ChosenCodeCells)
     // A chosen filled cell leaves the next empty one as such
     val isChosen: String = if (selected == null) "" else " && position == index"
     val isActive = "isFocused && index == $value.length$isChosen"
