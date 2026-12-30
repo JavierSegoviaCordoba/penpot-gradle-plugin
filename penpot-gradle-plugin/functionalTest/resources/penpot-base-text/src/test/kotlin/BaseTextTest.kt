@@ -83,14 +83,22 @@ class BaseTextTest {
         assertEquals("120.00 €", text.shown())
     }
 
-    /** The letters rest in a whole pixel, so a line at the baseline of the font is away from them. */
+    /**
+     * The letters rest in a whole pixel, so a line at the baseline of the font is away from them. Each
+     * system has another font, so a size whose baseline is between two pixels is looked for. If a font
+     * has none, the line has to be there all the same.
+     */
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `the line of a text is where its letters rest`() {
-        val style: TextStyle = Style.copy(fontSize = 17.sp)
         val spaces = "a          a"
-        val baseline: Float = laidOut(spaces, 300, style = style).getLineBaseline(0)
-        assertTrue(baseline != round(baseline), "the font rests in a whole pixel: $baseline")
+        val baselines: Map<TextStyle, Float> =
+            (12..24).associate { size ->
+                val style: TextStyle = Style.copy(fontSize = size.sp)
+                style to laidOut(spaces, 300, style = style).getLineBaseline(0)
+            }
+        val (style: TextStyle, baseline: Float) =
+            baselines.entries.firstOrNull { (_, it) -> it != round(it) } ?: baselines.entries.first()
         runComposeUiTest {
             setContent {
                 SampleBaseText(
