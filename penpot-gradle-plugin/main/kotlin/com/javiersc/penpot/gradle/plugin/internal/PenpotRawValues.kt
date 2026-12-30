@@ -112,6 +112,7 @@ internal object PenpotRawValues {
                 found +=
                     JsonObject(
                         mapOf(
+                            "id" to JsonPrimitive(shape.string("id").orEmpty()),
                             "layer" to JsonArray(names.map(::JsonPrimitive)),
                             Values to JsonObject(values + renamed),
                         )
@@ -127,8 +128,14 @@ internal object PenpotRawValues {
     }
 
     /** The layers that [of] writes in a board or in a main, with their values. */
-    fun read(board: JsonObject): List<Pair<List<String>, JsonObject>> =
-        board.objects(Key).map { it.strings("layer") to it.child(Values).orEmpty() }
+    fun read(board: JsonObject): List<PenpotRawLayer> =
+        board.objects(Key).map {
+            PenpotRawLayer(
+                id = it.string("id").orEmpty(),
+                layer = it.strings("layer"),
+                values = it.child(Values).orEmpty(),
+            )
+        }
 
     /** The visible layers of a board, in order. */
     private fun layers(board: JsonObject, objects: Map<String, JsonElement>): List<JsonObject> =
@@ -260,37 +267,40 @@ internal object PenpotRawValues {
     }
 
     /** What to say of each one of the [values] of a layer, by its key. */
-    fun messages(values: JsonObject, hints: PenpotTokenHints): List<String> =
+    fun faults(values: JsonObject, hints: PenpotTokenHints): List<PenpotRawValueFault> =
         named(values)
             .filter { it.value.flag("scroll") != true }
-            .map { (name, value, kind) ->
-                val number: Double? = value.double("value")
-                val what: String =
-                    when {
-                        kind == PenpotTokenHints.Kind.Typography -> "its $name has no token"
-                        number != null -> "its $name is ${number.penpotFormat()} without a token"
-                        else -> "its $name is ${value.string("value")} without a token"
-                    }
-                val token: String? = value.string("token")
-                val given = "$what, and in its component it is `$token`"
-                val fix: String =
-                    if (name == Kinds.getValue(ShadowKey).second) ShadowFix
-                    else if (kind == PenpotTokenHints.Kind.Color)
-                        hints.applyColor(value.string("value"))
-                    else hints.apply(kind, number)
-                val isGiven: Boolean =
-                    token != null &&
-                        (value["value"] as? JsonPrimitive)?.let { hints.isValue(token, it) } == true
-                when {
-                    token == null -> "$what: $fix"
-                    isGiven -> "$given: apply it here too, or reset the copy"
-                    else -> "$given: reset the copy, or $fix"
-                }
+            .map {
+                PenpotRawValueFault(property = it.property, message = message(it, values, hints))
             }
-            .map { message ->
-                val name: String = values.string(GivenName) ?: return@map message
-                "$message (the layer is called `$name` there)"
+
+    private fun message(named: Named, values: JsonObject, hints: PenpotTokenHints): String {
+        val (name: String, value: JsonObject, kind: PenpotTokenHints.Kind) = named
+        val number: Double? = value.double("value")
+        val what: String =
+            when {
+                kind == PenpotTokenHints.Kind.Typography -> "its $name has no token"
+                number != null -> "its $name is ${number.penpotFormat()} without a token"
+                else -> "its $name is ${value.string("value")} without a token"
             }
+        val token: String? = value.string("token")
+        val given = "$what, and in its component it is `$token`"
+        val fix: String =
+            if (name == Kinds.getValue(ShadowKey).second) ShadowFix
+            else if (kind == PenpotTokenHints.Kind.Color) hints.applyColor(value.string("value"))
+            else hints.apply(kind, number)
+        val isGiven: Boolean =
+            token != null &&
+                (value["value"] as? JsonPrimitive)?.let { hints.isValue(token, it) } == true
+        val message: String =
+            when {
+                token == null -> "$what: $fix"
+                isGiven -> "$given: apply it here too, or reset the copy"
+                else -> "$given: reset the copy, or $fix"
+            }
+        val givenName: String = values.string(GivenName) ?: return message
+        return "$message (the layer is called `$givenName` there)"
+    }
 
     /** The lists that the drawing shows scrolled, which is read as the place where they are. */
     fun scrolled(values: JsonObject): List<String> =
@@ -305,6 +315,7 @@ internal object PenpotRawValues {
         val name: String,
         val value: JsonObject,
         val kind: PenpotTokenHints.Kind,
+        val property: String,
     )
 
     /** The [values] with their names; the four corners with one radius are one value. */
@@ -315,12 +326,25 @@ internal object PenpotRawValues {
             val value: JsonObject = values.child(key) ?: return@mapNotNull null
             val (kind: PenpotTokenHints.Kind, name: String) = Kinds[key] ?: return@mapNotNull null
             when {
-                !isOneRadius || key !in Corners -> Named(name, value, kind)
-                key == Corners.first() -> Named("radius", value, kind)
+                !isOneRadius || key !in Corners -> Named(name, value, kind, property(key))
+                key == Corners.first() -> Named("radius", value, kind, property(key))
                 else -> null
             }
         }
     }
+
+    /** The property of a [key], as `penpot-cli` calls it: see [PenpotLayerProperty]. */
+    private fun property(key: String): String =
+        when (key) {
+            "fill" -> "color"
+            "strokeColor" -> "line-color"
+            "rowGap",
+            "columnGap" -> "gap"
+            in Corners -> "corners"
+            in Paddings -> "padding"
+            in Margins -> "margin"
+            else -> key
+        }
 
     /** The values that a layer has by itself, by the key of their token. */
     private fun drawn(

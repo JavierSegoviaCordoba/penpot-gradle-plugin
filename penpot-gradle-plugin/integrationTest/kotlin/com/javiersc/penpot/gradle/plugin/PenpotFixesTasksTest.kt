@@ -425,6 +425,7 @@ internal class PenpotFixesTasksTest : GradleProjectTest() {
                   { "id": "button-color", "from": "penpot-cli",
                     "file": { "id": "file-a", "name": "Library" }, "page": "Components",
                     "layer": { "id": "layer-a", "path": "Button > label" },
+                    "kind": { "type": "without-token", "property": "color" },
                     "problem": "The color #1C2B33 has no token",
                     "repair": { "type": "proposed", "fix": "Apply the token `color.ink`",
                       "pictures": [

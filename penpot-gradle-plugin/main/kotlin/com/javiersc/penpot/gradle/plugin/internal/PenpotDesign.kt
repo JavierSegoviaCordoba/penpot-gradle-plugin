@@ -28,7 +28,7 @@ internal class PenpotDesign(
      * The layers of each variant of each component with values without a token. A component that is
      * written by hand isn't here: no code reads its values.
      */
-    val rawValues: Map<String, Map<String, List<Pair<List<String>, JsonObject>>>> =
+    val rawValues: Map<String, Map<String, List<PenpotRawLayer>>> =
         variants(components).mapValues { (_, variants) ->
             variants.mapValues { (_, variant) -> PenpotRawValues.read(variant) }
         }

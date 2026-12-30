@@ -25,12 +25,51 @@ internal data class CliFault(
     val id: String,
     val file: CliFile,
     val layer: CliLayerPath,
+    val kind: CliFaultKind,
     val problem: String,
     val repair: CliRepair,
 )
 
 /** A layer, with the names of the ones that it is in, as `Button / Primary > label`. */
 @Serializable internal data class CliLayerPath(val id: String, val path: String)
+
+/** What a fault is. */
+@Serializable
+internal sealed interface CliFaultKind {
+
+    /** A color or a number by hand in a [property], in a design that has tokens for it. */
+    @Serializable
+    @SerialName("without-token")
+    data class WithoutToken(val property: String) : CliFaultKind
+
+    /** The value of a [property] isn't the one of its token. */
+    @Serializable
+    @SerialName("token-value")
+    data class TokenValue(val property: String) : CliFaultKind
+
+    /** A copy lost the token of its component. */
+    @Serializable
+    @SerialName("lost-token")
+    data class LostToken(val property: String) : CliFaultKind
+
+    /** A copy has a value that its component doesn't have. */
+    @Serializable @SerialName("own-value") data class OwnValue(val property: String) : CliFaultKind
+
+    /** The lines of a drawing didn't go with its size. */
+    @Serializable @SerialName("line-width") data object LineWidth : CliFaultKind
+
+    /** A drawing is out of its box. */
+    @Serializable @SerialName("out-of-box") data object OutOfBox : CliFaultKind
+
+    /** The component of a copy doesn't have this piece anymore. */
+    @Serializable @SerialName("lost-piece") data object LostPiece : CliFaultKind
+
+    /** No theme is on, so the values of the tokens weren't looked at. */
+    @Serializable @SerialName("no-theme") data object NoTheme : CliFaultKind
+
+    /** The [rule] of an extension, as Penpot Blueprint. */
+    @Serializable @SerialName("rule") data class Rule(val rule: String) : CliFaultKind
+}
 
 /** What can be done with a fault. */
 @Serializable

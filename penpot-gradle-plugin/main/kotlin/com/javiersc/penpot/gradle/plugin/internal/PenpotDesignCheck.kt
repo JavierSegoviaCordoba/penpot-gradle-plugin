@@ -20,6 +20,8 @@ internal data class PenpotDesignFault(
     val message: String,
     /** The component whose own faults are the cause of this one, null for a real one. */
     val cause: String? = null,
+    /** The properties of the layers whose value has no token, if it is what is wrong. */
+    val withoutToken: Set<PenpotLayerProperty> = emptySet(),
 ) {
     companion object {
         const val Tokens: String = "Tokens"
@@ -111,14 +113,23 @@ internal object PenpotDesignCheck {
         if (design != null && hints != null) {
             design.rawValues.forEach { (component, variants) ->
                 val messages = variants.mapValues { (_, layers) ->
-                    layers.flatMap { (layer, raw) ->
-                        PenpotRawValues.messages(raw, hints).map { layer to it }
+                    layers.flatMap { raw ->
+                        PenpotRawValues.faults(raw.values, hints).map {
+                            VariantFault(
+                                layer = raw.layer,
+                                message = it.message,
+                                withoutToken = PenpotLayerProperty(raw.id, it.property),
+                            )
+                        }
                     }
                 }
                 values += ofVariants(component, messages, PenpotComponentRule.Tokens)
             }
             design.ignoredLimits.forEach { (component, variants) ->
-                limits += ofVariants(component, variants, PenpotComponentRule.Sizes)
+                val faults = variants.mapValues { (_, layers) ->
+                    layers.map { (layer, message) -> VariantFault(layer, message) }
+                }
+                limits += ofVariants(component, faults, PenpotComponentRule.Sizes)
             }
         }
         val components: PenpotGeneratedComponents? = design?.components()
@@ -209,8 +220,9 @@ internal object PenpotDesignCheck {
                         message = "`${layer.lastOrNull() ?: board.name}`: $message",
                     )
             }
-            PenpotRawValues.read(json).forEach { (layer, raw) ->
-                PenpotRawValues.messages(raw, design.hints).forEach { message ->
+            PenpotRawValues.read(json).forEach { raw ->
+                val layer: List<String> = raw.layer
+                PenpotRawValues.faults(raw.values, design.hints).forEach { fault ->
                     values +=
                         PenpotDesignFault(
                             app = board.app,
@@ -218,10 +230,11 @@ internal object PenpotDesignCheck {
                             owner = board.name,
                             layer = layer,
                             rule = PenpotScreenRule.Tokens.name,
-                            message = "`${layer.lastOrNull() ?: board.name}`: $message",
+                            message = "`${layer.lastOrNull() ?: board.name}`: ${fault.message}",
+                            withoutToken = setOf(PenpotLayerProperty(raw.id, fault.property)),
                         )
                 }
-                PenpotRawValues.scrolled(raw).forEach {
+                PenpotRawValues.scrolled(raw.values).forEach {
                     scrolled += "${board.name}: `${layer.joinToString(" › ")}` is $it"
                 }
             }
@@ -264,18 +277,29 @@ internal object PenpotDesignCheck {
         )
     }
 
+    /** What is wrong in a [layer] of a variant. */
+    private class VariantFault(
+        val layer: List<String>,
+        val message: String,
+        val withoutToken: PenpotLayerProperty? = null,
+    )
+
     /** The faults with the messages of the layers of a [component], by its [variants]. */
     private fun ofVariants(
         component: String,
-        variants: Map<String, List<Pair<List<String>, String>>>,
+        variants: Map<String, List<VariantFault>>,
         rule: PenpotComponentRule,
     ): List<PenpotDesignFault> {
-        val inVariants: MutableMap<Pair<List<String>, String>, MutableList<String>> = linkedMapOf()
-        variants.forEach { (label, layers) ->
-            layers.forEach { inVariants.getOrPut(it, ::mutableListOf) += "`$label`" }
+        val found: List<Pair<String, VariantFault>> = variants.flatMap { (label, faults) ->
+            faults.map { "`$label`" to it }
         }
-        return inVariants.map { (value, labels) ->
+        val same: Map<Pair<List<String>, String>, List<Pair<String, VariantFault>>> =
+            found.groupBy { (_, fault) ->
+                fault.layer to fault.message
+            }
+        return same.map { (value, faults) ->
             val (layer: List<String>, message: String) = value
+            val labels: List<String> = faults.map { it.first }
             val where: String =
                 if (labels.size == variants.size) ""
                 else labels.joinToString(prefix = " (", postfix = ")")
@@ -286,6 +310,7 @@ internal object PenpotDesignCheck {
                 layer = layer,
                 rule = rule.name,
                 message = "`${layer.lastOrNull() ?: "the root board"}`: $message$where",
+                withoutToken = faults.mapNotNull { it.second.withoutToken }.toSet(),
             )
         }
     }

@@ -105,8 +105,10 @@ internal class PenpotRawValuesTest {
                 scrolls = { false },
             ) ?: return emptyList()
         val board = JsonObject(mapOf(PenpotRawValues.Key to found))
-        return PenpotRawValues.read(board).flatMap { (path, values) ->
-            PenpotRawValues.messages(values, hints).map { "${path.joinToString(" › ")}: $it" }
+        return PenpotRawValues.read(board).flatMap { raw ->
+            PenpotRawValues.faults(raw.values, hints).map {
+                "${raw.layer.joinToString(" › ")}: ${it.message}"
+            }
         }
     }
 
@@ -281,9 +283,8 @@ internal class PenpotRawValuesTest {
                 scrolls = { false },
             )!!
         PenpotRawValues.read(JsonObject(mapOf(PenpotRawValues.Key to found))).single().let {
-            (path, values) ->
-            path.shouldBe(listOf("tabs", "row"))
-            PenpotRawValues.scrolled(values)
+            it.layer.shouldBe(listOf("tabs", "row"))
+            PenpotRawValues.scrolled(it.values)
                 .shouldContainExactly("drawn scrolled by 195: read as the scroll position")
         }
         // One that fits, one that doesn't scroll, one moved to the end and one at another side

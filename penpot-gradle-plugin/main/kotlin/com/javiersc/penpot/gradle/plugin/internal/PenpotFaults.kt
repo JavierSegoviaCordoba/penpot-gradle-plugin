@@ -73,21 +73,31 @@ internal data class PenpotFault(
     }
 }
 
-/** The faults that the rules of the generator find, whose components are in the file [library]. */
-internal fun PenpotCheckedDesign.asFaults(library: String): List<PenpotFault> =
-    faults.map { fault ->
-        val file: String =
-            boards
-                .firstOrNull { it.name == fault.owner || it.name.startsWith("${fault.owner} [") }
-                ?.file ?: library
-        PenpotFault(
-            id = PenpotFault.id(fault.owner, fault.layer.lastOrNull().orEmpty(), fault.rule),
-            file = file,
-            layer = (listOf(fault.owner) + fault.layer).joinToString(" > "),
-            problem = fault.message,
-            isWarning = isUnfinished(fault.owner),
-        )
-    } +
+/**
+ * The faults that the rules of the generator find, whose components are in the file [library],
+ * without the ones of values without a token that `penpot-cli` [told] too, as it can fix them.
+ */
+internal fun PenpotCheckedDesign.asFaults(
+    library: String,
+    told: Set<PenpotLayerProperty> = emptySet(),
+): List<PenpotFault> =
+    faults
+        .filterNot { it.withoutToken.isNotEmpty() && told.containsAll(it.withoutToken) }
+        .map { fault ->
+            val file: String =
+                boards
+                    .firstOrNull {
+                        it.name == fault.owner || it.name.startsWith("${fault.owner} [")
+                    }
+                    ?.file ?: library
+            PenpotFault(
+                id = PenpotFault.id(fault.owner, fault.layer.lastOrNull().orEmpty(), fault.rule),
+                file = file,
+                layer = (listOf(fault.owner) + fault.layer).joinToString(" > "),
+                problem = fault.message,
+                isWarning = isUnfinished(fault.owner),
+            )
+        } +
         missing.map { screen ->
             val clicks: String = screen.clicks.joinToString("; ")
             PenpotFault(

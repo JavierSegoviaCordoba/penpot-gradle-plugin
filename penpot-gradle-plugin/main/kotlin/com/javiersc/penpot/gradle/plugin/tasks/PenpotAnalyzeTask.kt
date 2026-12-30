@@ -8,8 +8,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignSource
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFault
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFixesPage
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLayerProperty
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
-import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringEntry
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringsXml
@@ -17,8 +17,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotTranslationCheck
 import com.javiersc.penpot.gradle.plugin.internal.asFaults
 import com.javiersc.penpot.gradle.plugin.internal.cli.CliCommand
 import com.javiersc.penpot.gradle.plugin.internal.cli.CliFault
+import com.javiersc.penpot.gradle.plugin.internal.cli.CliFaultKind
 import com.javiersc.penpot.gradle.plugin.internal.cli.CliFaultsOutcome
-import com.javiersc.penpot.gradle.plugin.internal.cli.CliRepair
 import com.javiersc.penpot.gradle.plugin.internal.cli.withPictures
 import com.javiersc.penpot.gradle.plugin.internal.textReport
 import java.io.File
@@ -83,16 +83,24 @@ constructor(private val execOperations: ExecOperations) :
             designFolder.entries().firstOrNull { it.id == fileId.get() }?.name.orEmpty()
         val checked: PenpotCheckedDesign = check(source)
         directory.resolve(ReportFile).writeText(checked.textReport())
-        val known: List<PenpotFault> = ofCli(directory)
-        val withoutToken: Set<Pair<String, String>> =
-            known.filter { WithoutToken in it.problem }.map { it.layer.ends() }.toSet()
-        val own: List<PenpotFault> =
-            checked.asFaults(library).filterNot {
-                // `penpot-cli` says the same of the same layer, and it can have its fix
-                it.id.endsWith(TokensEnd) && it.layer.ends() in withoutToken
-            }
+        val known: List<CliFault> = ofCli(directory)
+        // The same value of the same layer is told once, by `penpot-cli`, which can fix it
+        val withoutToken: Set<PenpotLayerProperty> =
+            known
+                .mapNotNull { fault ->
+                    (fault.kind as? CliFaultKind.WithoutToken)?.let {
+                        PenpotLayerProperty(fault.layer.id, it.property)
+                    }
+                }
+                .toSet()
+        val own: List<PenpotFault> = checked.asFaults(library, told = withoutToken)
         val faults: List<PenpotFault> =
-            PenpotFault.named(known + own + source.blueprint.asFaults() + translations(source))
+            PenpotFault.named(
+                known.map(PenpotFault::of) +
+                    own +
+                    source.blueprint.asFaults() +
+                    translations(source)
+            )
         directory.resolve(FaultsFile).writeText(PenpotFault.write(faults))
         PenpotFixesPage.write(faults, directory, "./gradlew ${PenpotApplyTask.NAME}")
     }
@@ -120,7 +128,7 @@ constructor(private val execOperations: ExecOperations) :
         }
 
     /** The faults that `penpot-cli` finds, with the paths of their pictures from [directory]. */
-    private fun ofCli(directory: File): List<PenpotFault> {
+    private fun ofCli(directory: File): List<CliFault> {
         if (!cli.isPresent) {
             logger.warn(
                 "w: Penpot: without penpot-cli the design is only checked with the rules of the " +
@@ -152,9 +160,8 @@ constructor(private val execOperations: ExecOperations) :
                 is CliFaultsOutcome.Failed ->
                     throw GradleException("The design isn't checked: ${outcome.error.text}")
             }
-        val faults: List<PenpotFault> = found.map { fault ->
-            val moved: CliRepair = fault.repair.withPictures { move(it, out, directory) }
-            PenpotFault.of(fault).copy(repair = moved)
+        val faults: List<CliFault> = found.map { fault ->
+            fault.copy(repair = fault.repair.withPictures { move(it, out, directory) })
         }
         out.deleteRecursively()
         return faults
@@ -210,10 +217,6 @@ constructor(private val execOperations: ExecOperations) :
         }
     }
 
-    /** The first and the last layer of a path, which are the ones that every tool writes. */
-    private fun String.ends(): Pair<String, String> =
-        substringBefore(Separator).trim() to substringAfterLast(Separator).trim()
-
     public companion object {
         public const val NAME: String = "penpotAnalyze"
 
@@ -228,12 +231,5 @@ constructor(private val execOperations: ExecOperations) :
 
         /** What the name of a directory of the texts of a language starts with, as `values-es`. */
         internal const val ValuesPrefix: String = "values-"
-
-        private const val Separator: String = " > "
-
-        private val TokensEnd: String = "-" + PenpotFault.id(PenpotScreenRule.Tokens.name)
-
-        /** What `penpot-cli` says of a value without a token. */
-        private const val WithoutToken: String = "without a token"
     }
 }

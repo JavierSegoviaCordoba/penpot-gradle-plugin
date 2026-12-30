@@ -282,6 +282,9 @@
 
 ### Changed
 
+- the faults of `penpot-cli` say their kind as data, and a value without a token that both find is told once, by
+  its layer and its property. Before, it was by the words of the fault and the names of the layers. It needs a
+  penpot-cli whose `fixes --json` has `kind`
 - the files of a design are read one by one, without what the plugin never uses of them, as the points of the
   drawings. Before, the whole text of all of them was in memory at once
 - the generated code is in the `generatedKotlin` of `commonMain`, so the tools know that nobody wrote it
