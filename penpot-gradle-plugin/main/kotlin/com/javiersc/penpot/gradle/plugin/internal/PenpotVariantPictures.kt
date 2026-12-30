@@ -276,12 +276,14 @@ internal fun PenpotVariantWriter.icon(
         if (copiedStroke == null) designStroke
         else "$copiedStroke ?: ${designStroke.ifEmpty { UnspecifiedDp }}"
     val hasOwnStroke: Boolean = stroke.isNotEmpty()
+    val size: List<Call> = modifiers.filter { it.function in SizeFunctions }
     drawnIcons[icon] =
         DrawnIcon(
             shape = shape,
             color = tint,
-            size = modifiers.filter { it.function in SizeFunctions },
+            size = size,
             stroke = stroke.takeIf { hasOwnStroke },
+            styles = iconStyles(shape, size),
         )
     writing.imports += PenpotComponentImports.ImageVector
     if (!crop) {

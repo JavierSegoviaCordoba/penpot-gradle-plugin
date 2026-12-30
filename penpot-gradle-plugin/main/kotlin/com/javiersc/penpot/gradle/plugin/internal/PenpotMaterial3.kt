@@ -55,6 +55,12 @@ internal sealed interface PenpotMaterial3Call {
     /** The style parameters of the component that it uses, as `containerColor`. */
     val styles: Set<String>
 
+    /** The style parameters of its layers that it uses, as `labelTextStyle`. */
+    val layerStyles: Set<String>
+
+    /** The variant parameters that it reads, as `state`. */
+    val variants: Set<String>
+
     /** The body of the composable, which takes the `modifier`. */
     val body: String
 }
@@ -74,6 +80,10 @@ internal class PenpotNavigationBarCall(
         )
 
     override val styles: Set<String> = setOf(containerColor)
+
+    override val layerStyles: Set<String> = emptySet()
+
+    override val variants: Set<String> = emptySet()
 
     override val body: String =
         """
@@ -113,6 +123,8 @@ internal class PenpotNavigationBarItemCall(
     private val labelArguments: List<String>,
     private val indicatorColor: String,
     override val styles: Set<String>,
+    override val layerStyles: Set<String>,
+    override val variants: Set<String>,
 ) : PenpotMaterial3Call {
 
     override val imports: List<String> =

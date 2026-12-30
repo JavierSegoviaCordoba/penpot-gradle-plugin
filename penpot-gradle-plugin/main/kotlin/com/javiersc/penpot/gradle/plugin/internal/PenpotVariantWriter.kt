@@ -30,7 +30,7 @@ internal class PenpotVariantWriter(
      * The design's value of the parameters that have one in this variant, as the `fr` of
      * `columnWeights`, by parameter.
      */
-    val paramDefaults: MutableMap<String, String> = mutableMapOf()
+    val paramDefaults: MutableMap<String, ParamDefault> = mutableMapOf()
 
     /** The weight of the layer of each `fr` column of a grid, as `columnWeights[0]`. */
     internal val columnWeights: MutableMap<PenpotShape, String> = mutableMapOf()

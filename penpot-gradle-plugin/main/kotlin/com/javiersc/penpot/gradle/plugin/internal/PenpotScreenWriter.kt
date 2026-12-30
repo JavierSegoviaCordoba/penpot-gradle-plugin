@@ -372,6 +372,9 @@ internal class PenpotScreenWriter(
     /** The number of the year that is drawing, which its text shows, as `2026`. */
     internal var drawnYear: String? = null
 
+    /** What is over or under the months draws the number of their year, [drawnYear]. */
+    internal var usesYear: Boolean = false
+
     /** The space over and under the years of the board, which scrolls with them. */
     internal var yearPadding: String? = null
 

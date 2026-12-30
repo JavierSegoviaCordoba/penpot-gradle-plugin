@@ -145,6 +145,8 @@ internal class DrawnText(
     val shape: PenpotShape,
     val style: TextStyleCall,
     val lineArguments: List<Arg>,
+    /** The parameters of its style that the copies change, as `labelTextStyle`. */
+    val styles: Set<String>,
 )
 
 /**
@@ -156,6 +158,8 @@ internal class DrawnIcon(
     val color: String,
     val size: List<Call>,
     val stroke: String?,
+    /** The parameters of its style that the copies change, as `iconStroke`. */
+    val styles: Set<String>,
 )
 
 /**

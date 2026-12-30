@@ -52,4 +52,31 @@ internal class PenpotClickSpacesTest {
     fun `with room at both sides nothing is limited 1`() {
         spaces(gap = 16.0, padding = null).shouldBeEmpty()
     }
+
+    @Test
+    fun `a sum that two clicked layers share is halved whole, and one token alone too 1`() {
+        fun shared(margin: PenpotClickEffects.Distance): PenpotCode? {
+            val none = PenpotClickEffects.Distance(0.0) { null }
+            val place =
+                PenpotClickEffects.Place(
+                    isVertical = false,
+                    before = null,
+                    after = PenpotClickEffects.Neighbor(hasClicks = true, margin = none),
+                    gap = distance(2.0),
+                    lines = null,
+                    padding = null,
+                    margin = listOf(none, margin, none, none),
+                )
+            val clicked =
+                PenpotClickEffects.Clicked(
+                    PenpotClickEffects.Kind.Circle,
+                    width = 20.0,
+                    height = 48.0,
+                )
+            return PenpotClickEffects.spaces(clicked, place).toMap()["end"]
+        }
+        shared(PenpotClickEffects.Distance(0.0) { null }).shouldBe(PenpotCode("space / 2"))
+        shared(PenpotClickEffects.Distance(2.0) { "margin" })
+            .shouldBe(PenpotCode("(space + margin) / 2"))
+    }
 }

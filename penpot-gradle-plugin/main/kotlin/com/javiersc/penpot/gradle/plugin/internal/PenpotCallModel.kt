@@ -17,7 +17,16 @@ internal data class Generated(
  * A Kotlin argument, positional when [name] is null. Its value is a [call] when the variants can
  * share a part of it, as `type.body.copy(color = …)` with a color for each variant.
  */
-internal data class Arg(val name: String?, val value: String = "", val call: Call? = null)
+internal data class Arg(
+    val name: String?,
+    val value: String = "",
+    val call: Call? = null,
+    /** Its [value] is a lambda without parameters, as `{ Modifier }`. */
+    val isLambda: Boolean = false,
+)
+
+/** The value of the design of a parameter, as `{ Modifier }`, which can be a lambda. */
+internal data class ParamDefault(val code: String, val isLambda: Boolean = false)
 
 /**
  * A call in the generated code: a layout with its [children], a text, an image, a slot... The

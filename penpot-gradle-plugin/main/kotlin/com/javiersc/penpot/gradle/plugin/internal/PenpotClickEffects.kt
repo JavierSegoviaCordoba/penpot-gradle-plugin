@@ -114,13 +114,17 @@ internal object PenpotClickEffects {
         val circleY: Double = maxOf(0.0, Size - 2 * Gap - height) / 2
     }
 
-    /** A distance of the design, and the [code] that reads its token, or null if it is 0. */
-    class Distance(val value: Double, val code: () -> String?) {
+    /** A distance of the design, which can be the sum of several ones. */
+    class Distance private constructor(val value: Double, private val codes: List<() -> String?>) {
+
+        /** The one that [code] reads from its token, or null if it is 0. */
+        constructor(value: Double, code: () -> String?) : this(value, listOf(code))
+
+        /** How its tokens are read, in the order of the sum, without the ones that are 0. */
+        fun tokens(): List<String> = codes.mapNotNull { it() }
 
         operator fun plus(other: Distance): Distance =
-            Distance(value + other.value) {
-                listOfNotNull(code(), other.code()).joinToString(" + ").ifEmpty { null }
-            }
+            Distance(value + other.value, codes + other.codes)
     }
 
     /** The layer next to a clicked one, if it [hasClicks] too, and its [margin] at that side. */
@@ -149,9 +153,11 @@ internal object PenpotClickEffects {
         fun Distance.limit(needed: Double, isShared: Boolean): Limit? {
             val room: Double = if (isShared) value / 2 else value
             if (room >= needed) return null
-            val code: String = code() ?: return Limit(room, PenpotCode.NoDp)
+            val tokens: List<String> = tokens()
+            if (tokens.isEmpty()) return Limit(room, PenpotCode.NoDp)
+            val code: String = tokens.joinToString(" + ")
             if (!isShared) return Limit(room, PenpotCode(code))
-            return Limit(room, PenpotCode(if (" + " in code) "($code) / 2" else "$code / 2"))
+            return Limit(room, PenpotCode(if (tokens.size > 1) "($code) / 2" else "$code / 2"))
         }
         fun neighbor(neighbor: Neighbor, side: Int, needed: Double): Limit? =
             when {

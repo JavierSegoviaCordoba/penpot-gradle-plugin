@@ -103,26 +103,29 @@ internal object PenpotCalendarSamples {
      * design doesn't draw.
      */
     fun function(date: String, subject: String, months: List<List<Pair<Int, String>>>): String {
-        fun days(values: List<Pair<Int, String>>): String {
+        /** The code of a month, and if it depends on the day. */
+        fun days(values: List<Pair<Int, String>>): Pair<String, Boolean> {
             val byValue: Map<String, List<Int>> = values.groupBy({ it.second }, { it.first })
             val common: String = byValue.maxBy { it.value.size }.key
-            if (byValue.size == 1) return common
+            if (byValue.size == 1) return common to false
             val branches: List<String> =
                 (byValue - common).map { (value, days) ->
                     "${days.sorted().joinToString()} -> $value"
                 } + "else -> $common"
-            return branches.block("when ($subject)")
+            return branches.block("when ($subject)") to true
         }
-        val codes: List<String> = months.map(::days)
+        val drawn: List<Pair<String, Boolean>> = months.map(::days)
+        val codes: List<String> = drawn.map { it.first }
+        val changesWithMonth: Boolean = codes.distinct().size > 1
         val code: String =
-            if (codes.distinct().size == 1) codes.first()
+            if (!changesWithMonth) codes.first()
             else
                 codes
                     .mapIndexed { index, days ->
                         "${if (index == codes.lastIndex) "else" else "${index + 1}"} -> $days"
                     }
                     .block("when ($date.month.ordinal + 1)")
-        val head: String = if ("($date." in code || "($subject)" in code) "{ $date ->" else "{"
+        val head: String = if (changesWithMonth || drawn.first().second) "{ $date ->" else "{"
         return listOf(code).block(head, open = "").prependIndent("        ").trimStart()
     }
 

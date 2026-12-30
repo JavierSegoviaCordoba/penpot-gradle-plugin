@@ -168,6 +168,9 @@ internal class PenpotComponentWriter(
         selectedValues?.let { (property, values) -> variant.properties[property] in values }
             ?: false
 
+    /** The variant properties that the values written with [value] tell apart. */
+    internal val readVariants: MutableSet<String> = mutableSetOf()
+
     /** The variant property generated as a sealed interface, once the variants are built. */
     internal var sealed: SealedProperty? = null
 
@@ -371,10 +374,6 @@ internal class PenpotComponentWriter(
                 ParamKind.Variant,
                 ParamKind.Behavior -> false
             }
-
-    /** The official component takes the style of a text, and not the corners of its layers. */
-    internal fun PenpotMaterial3Call.uses(param: Param): Boolean =
-        Regex("\\b${Regex.escape(param.name)}\\b").containsMatchIn(body)
 
     /** The style of a layer that a copy changes: see [styledLayers]. */
     internal val Param.isLayerStyle: Boolean

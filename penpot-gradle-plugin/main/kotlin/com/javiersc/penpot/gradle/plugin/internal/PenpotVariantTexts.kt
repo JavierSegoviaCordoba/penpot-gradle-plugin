@@ -25,7 +25,7 @@ internal fun PenpotVariantWriter.text(
             name = ownName(shape, "text"),
         ) ?: return null
     if (textStyle == null) return null
-    drawnTexts[text] = DrawnText(shape, textStyle, lineArguments)
+    drawnTexts[text] = DrawnText(shape, textStyle, lineArguments, textStyles(shape))
     val isMessage: Boolean = isErrorText(shape)
     val arguments: List<Arg> =
         listOf(

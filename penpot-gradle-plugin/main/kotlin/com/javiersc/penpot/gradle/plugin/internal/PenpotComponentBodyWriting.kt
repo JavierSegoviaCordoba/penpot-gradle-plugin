@@ -219,16 +219,21 @@ internal fun PenpotComponentWriter.branch(variant: PenpotVariant, isLast: Boolea
 
 /**
  * One value per variant whose code is written, as a `when` if they differ; with a [sealed]
- * property, a `when` of its value first.
+ * property, a `when` of its value first. With [hasLambdas], some of them is a lambda without
+ * parameters.
  */
-internal fun PenpotComponentWriter.value(values: List<String>): String {
+internal fun PenpotComponentWriter.value(
+    values: List<String>,
+    hasLambdas: Boolean = false,
+): String {
     if (values.distinct().size == 1) return values.first()
     // A lambda without parameters is the block of the branch without parentheses
-    if (values.any(LambdaWithoutParameters::containsMatchIn)) {
+    if (hasLambdas) {
         return value(values.map { "($it)" })
     }
     val plan: SealedProperty? = sealed
     if (plan != null && scope == null) {
+        readVariants += plan.property
         val property: String = parameterName(plan.property)
         val branches: String =
             plan.values.joinToString("; ") { sealedValue ->
@@ -244,6 +249,7 @@ internal fun PenpotComponentWriter.value(values: List<String>): String {
     if (scope != null) scopeVaries = true
     val variants: List<PenpotVariant> = scopeVariants
     return if (scopeProperties.size == 1) {
+        readVariants += scopeProperties
         val entries: List<Pair<String, List<Int>>> =
             variants.indices.groupBy { values[it] }.toList()
         val branches: String =
@@ -260,6 +266,7 @@ internal fun PenpotComponentWriter.value(values: List<String>): String {
     } else if (variants.size > MostListedVariants) {
         nestedValue(variants.indices.toList(), variants, values)
     } else {
+        readVariants += scopeProperties
         val branches: String =
             variants.indices.joinToString("; ") { index ->
                 "${branch(variants[index], index == variants.lastIndex)} -> ${values[index]}"

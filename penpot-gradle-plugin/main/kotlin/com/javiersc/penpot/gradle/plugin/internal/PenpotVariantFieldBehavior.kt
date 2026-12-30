@@ -71,7 +71,7 @@ internal fun PenpotVariantWriter.keyCalls(
             listOfNotNull(
                 Arg(null, binding.key.code),
                 Arg("shift", "true").takeIf { binding.key.shift },
-                Arg("action", "{ ${action.code} }"),
+                Arg("action", "{ ${action.code} }", isLambda = true),
             ),
         )
     }

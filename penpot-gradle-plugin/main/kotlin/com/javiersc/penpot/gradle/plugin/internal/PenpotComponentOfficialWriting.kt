@@ -87,6 +87,8 @@ internal fun PenpotComponentWriter.official(
                 it.drawnTexts.getValue(material.text.orEmpty())
             }
             val indicator: String = indicators.values.filterNotNull().first()
+            readVariants.clear()
+            selectedValues?.let { (property, _) -> readVariants += property }
             PenpotNavigationBarItemCall(
                 selected = selected.orEmpty(),
                 iconFunction = generator.iconFunction,
@@ -115,6 +117,9 @@ internal fun PenpotComponentWriter.official(
                 labelArguments = lineArguments(texts),
                 indicatorColor = value(builds.map { indicators[it] ?: indicator }),
                 styles = setOf("contentColor").filter { style.contentColor }.toSet(),
+                layerStyles = (icons.flatMap { it.styles } + texts.flatMap { it.styles }).toSet(),
+                // The ones that the values written above tell apart
+                variants = readVariants.map(::parameterName).toSet(),
             )
         }
     }

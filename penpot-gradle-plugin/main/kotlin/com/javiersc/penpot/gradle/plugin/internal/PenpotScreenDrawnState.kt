@@ -8,6 +8,7 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
     private val filesBefore: Set<PenpotSharedFile> = writer.sharedFiles.toSet()
     private val helpersBefore: Set<PenpotScreenHelper> = writer.helpers.toSet()
     private val movedFocusBefore: Boolean = writer.usesFocusManager
+    private val usedYearBefore: Boolean = writer.usesYear
     private val typesBefore: Set<String> = writer.typeParameters.toSet()
     private val samplesBefore: Map<String, String?> = LinkedHashMap(writer.variantSamples)
     private val linksBefore: Map<String, PenpotClickLink> = LinkedHashMap(writer.variantLinks)
@@ -32,6 +33,7 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
         writer.sharedFiles.retainAll(filesBefore)
         writer.helpers.retainAll(helpersBefore)
         writer.usesFocusManager = movedFocusBefore
+        writer.usesYear = usedYearBefore
         writer.typeParameters.retainAll(typesBefore)
         writer.variantSamples.clear()
         writer.variantSamples.putAll(samplesBefore)

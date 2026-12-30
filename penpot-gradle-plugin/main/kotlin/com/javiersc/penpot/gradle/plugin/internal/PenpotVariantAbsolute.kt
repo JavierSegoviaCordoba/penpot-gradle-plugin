@@ -300,11 +300,13 @@ internal fun PenpotVariantWriter.gridFlow(shape: PenpotShape): List<PenpotShape>
             checkLayerName = shape !== variant.root,
         ) ?: return null
     paramDefaults[weights] =
-        columns
-            .filter { it.isFraction }
-            .joinToString(prefix = "listOf(", postfix = ")") {
-                "${(it.value ?: 1.0).designNumber()}f"
-            }
+        ParamDefault(
+            columns
+                .filter { it.isFraction }
+                .joinToString(prefix = "listOf(", postfix = ")") {
+                    "${(it.value ?: 1.0).designNumber()}f"
+                }
+        )
     shared.forEachIndexed { index, cell -> columnWeights[cell] = "$weights[$index]" }
     return cells
 }

@@ -212,7 +212,7 @@ internal fun PenpotVariantWriter.lineArguments(
                     name = "${shape.name.trim()} max lines",
                     checkLayerName = false,
                 ) ?: return emptyList()
-            paramDefaults[name] = lines?.toString() ?: "Int.MAX_VALUE"
+            paramDefaults[name] = ParamDefault(lines?.toString() ?: "Int.MAX_VALUE")
             name
         }
     return listOf(Arg("maxLines", maxLines), Arg("overflow", "TextOverflow.Ellipsis"))
