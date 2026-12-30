@@ -23,7 +23,17 @@ internal class PenpotFactsTest {
                 PenpotFact.Key(PenpotKeyBinding(PenpotKey.ShiftTab, PenpotKeyAction.Previous)),
                 PenpotFact.Lines(PenpotLines.All, "title"),
                 PenpotFact.SelectsAll,
-                TextFacts.form("{count} seats", one = "{count} seat", key = "seats"),
+                TextFacts.form(
+                    "{count} seats",
+                    one = "{count} seat",
+                    key = "seats",
+                    numbers = listOf("count"),
+                ),
+                PenpotFact.Progress(isHorizontal = false),
+                PenpotFact.Variants(
+                    selected = PenpotStateVariant("checked", "yes"),
+                    chosenByApp = setOf("tone"),
+                ),
                 PenpotDestination.Screen("Orders", "Paid"),
                 PenpotScreenFact.State("Orders", "Paid"),
             )

@@ -9,10 +9,6 @@ internal const val FieldValue: String = "value"
 /** The layer of a text field with what it shows while it is empty. */
 internal const val FieldPlaceholder: String = "placeholder"
 
-/** The variant values of a selected, checked or active component. */
-internal val SelectedValues: Set<String> =
-    setOf("selected", "active", "checked", "on", "true", "yes")
-
 /** Variant values that are interaction states, which Compose handles. */
 internal val InteractionStates: Set<String> =
     setOf("hover", "hovered", "pressed", "focus", "focused")

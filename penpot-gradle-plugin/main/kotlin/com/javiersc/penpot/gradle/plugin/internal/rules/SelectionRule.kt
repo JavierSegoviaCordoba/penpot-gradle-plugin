@@ -18,9 +18,9 @@ internal object SelectionRule : PenpotComponentCheck {
                 val written: String = PenpotFact.Click(clickable).said
                 violation(
                     PenpotComponentRule.Blueprint,
-                    "it is `$written`, which is selected or not, and no variant says it: add a " +
-                        "variant property with the values `selected=yes` and `selected=no`, or " +
-                        "another value of `click`",
+                    "it is `$written`, which is selected or not, and nothing says which " +
+                        "variant is the selected one: choose it in `variants.selected`, as " +
+                        "`checked = yes`, or another value of `click`",
                 )
             }
         }

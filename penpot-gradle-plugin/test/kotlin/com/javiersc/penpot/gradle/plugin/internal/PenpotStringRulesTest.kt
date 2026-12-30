@@ -182,11 +182,16 @@ internal class PenpotStringRulesTest {
 
     @Test
     fun `the data of a text comes from the design 1`() {
-        val form: PenpotStringForm = PenpotStringForm(one = null, "{taken} of {total} seats")
+        val form: PenpotStringForm =
+            PenpotStringForm(
+                one = null,
+                "{taken} of {total} seats",
+                numbers = listOf("taken", "total"),
+            )
         form.values("12 of 48 seats").shouldBe(mapOf("taken" to "12", "total" to "48"))
         form.values("Full").shouldBeNull()
-        form.formatted(numbers = setOf("taken", "total")).shouldBe(null to "%1\$d of %2\$d seats")
-        form.formatted(numbers = setOf("total")).second.shouldBe("%1\$s of %2\$d seats")
+        form.formatted().shouldBe(null to "%1\$d of %2\$d seats")
+        form.copy(numbers = listOf("total")).formatted().second.shouldBe("%1\$s of %2\$d seats")
         // The signs of the text aren't the ones of a regular expression
         PenpotStringForm(one = null, "Paid (by {who})?")
             .values("Paid (by Jane)?")
@@ -198,12 +203,16 @@ internal class PenpotStringRulesTest {
     @Test
     fun `a plural reads its data from any of its texts 1`() {
         val form: PenpotStringForm =
-            PenpotStringForm(one = "One seat in {bus}", other = "{count} seats in {bus}")
+            PenpotStringForm(
+                one = "One seat in {bus}",
+                other = "{count} seats in {bus}",
+                numbers = listOf("count"),
+            )
         form.names.shouldContainExactly("count", "bus")
         form.quantity.shouldBe("count")
         form.values("3 seats in Blue").shouldBe(mapOf("count" to "3", "bus" to "Blue"))
         form.values("One seat in Blue").shouldBe(mapOf("count" to "1", "bus" to "Blue"))
-        form.formatted(setOf("count")).shouldBe("One seat in %2\$s" to "%1\$d seats in %2\$s")
+        form.formatted().shouldBe("One seat in %2\$s" to "%1\$d seats in %2\$s")
     }
 
     @Test

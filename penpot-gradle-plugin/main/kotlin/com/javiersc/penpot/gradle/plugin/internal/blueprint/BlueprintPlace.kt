@@ -29,7 +29,13 @@ internal class BlueprintPlace(
         Main(
             "a component",
             BlueprintKey.entries.toSet() -
-                setOf(BlueprintKey.Text, BlueprintKey.Room, BlueprintKey.Screen, BlueprintKey.List),
+                setOf(
+                    BlueprintKey.Text,
+                    BlueprintKey.Room,
+                    BlueprintKey.Screen,
+                    BlueprintKey.List,
+                    BlueprintKey.Progress,
+                ),
         ),
         /** The board with the variants of a component. */
         Variants("the board of the variants of a component", emptySet()),
@@ -77,6 +83,7 @@ internal class BlueprintPlace(
                 BlueprintKey.Effects,
                 BlueprintKey.Picture,
                 BlueprintKey.AccessibleName,
+                BlueprintKey.Progress,
             ),
         ),
         /** The whole board of a screen. */

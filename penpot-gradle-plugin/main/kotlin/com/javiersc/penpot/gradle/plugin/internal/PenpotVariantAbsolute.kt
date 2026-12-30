@@ -82,21 +82,21 @@ internal fun PenpotVariantWriter.flowFill(shape: PenpotShape): List<Call> =
     )
 
 /**
- * The layer of a progress track, a rect or a board without layers named `fill`: its size along the
- * track is a fraction of the content of the track, a `Float` parameter with the design's fraction
- * by default, as `progress: Float = 448f / 1344f`. It is the fraction of the width in a row or in a
- * board without layout, `progress`, and of the height in a column, `fraction`. The name is the
- * mark, so one whose size can't be that fraction is a [PenpotComponentRule.Sizes] problem.
+ * The layer of a progress track, a rect or a board without layers, that says that it is its
+ * `progress` in Penpot Blueprint: its size along the track is a fraction of the content of the
+ * track, a `Float` parameter with the design's fraction by default, as `progress: Float = 448f /
+ * 1344f`: `progress` is the fraction of the width, and `fraction` the one of the height. One whose
+ * size can't be that fraction is a [PenpotComponentRule.Sizes] problem.
  */
 internal fun PenpotVariantWriter.progressFill(track: PenpotShape, isList: Boolean): ProgressFill? {
     if (isList || track.layout == "grid") return null
     val fills: List<PenpotShape> = track.children.filter(::isProgressFill)
     val fill: PenpotShape = fills.firstOrNull() ?: return null
-    val horizontal: Boolean = !track.hasFlow || track.flexDirection == "row"
+    val horizontal: Boolean = fill.facts.progress?.isHorizontal == true
     val dimension: String = if (horizontal) "width" else "height"
     val size: Double = if (horizontal) fill.width else fill.height
     val available: Double =
-        if (!track.hasFlow) track.width
+        if (!track.hasFlow) (if (horizontal) track.width else track.height)
         else (if (horizontal) track.width else track.height) - track.padding.along(horizontal)
     val token: String? = fill.tokens[dimension]
     val fraction = "is the progress of ${track.what()}, a fraction of its $dimension"
@@ -112,8 +112,8 @@ internal fun PenpotVariantWriter.progressFill(track: PenpotShape, isList: Boolea
     val error: String? =
         when {
             fills.size > 1 ->
-                "${track.what()} has ${fills.size} layers named `fill`, and it has " +
-                    "one progress: rename the others, or put each one in its own board"
+                "${track.what()} has ${fills.size} layers with `progress`, and it has " +
+                    "one: take it off the others, or put each one in its own board"
             track.wrap == "wrap" ->
                 "${fill.what()} $fraction, and the flex layout of ${track.what()} " +
                     "wraps: turn off its wrap"
@@ -122,10 +122,10 @@ internal fun PenpotVariantWriter.progressFill(track: PenpotShape, isList: Boolea
                     "in the flex layout"
             fillsAxis(fill, horizontal, parent) ->
                 "${fill.what()} $fraction, and it fills all of it: give it the fixed " +
-                    "$dimension of the progress, or rename it if it isn't one"
+                    "$dimension of the progress, or take `progress` off it if it isn't one"
             token != null ->
                 "${fill.what()} $fraction, and its $dimension has the token " +
-                    "`$token`: remove the token, or rename it if it isn't one"
+                    "`$token`: remove the token, or take `progress` off it if it isn't one"
             hugs ->
                 "${fill.what()} $fraction, and ${track.what()} hugs it: make the " +
                     "$dimension of ${track.what()} fixed or fill"
@@ -144,10 +144,9 @@ internal fun PenpotVariantWriter.progressFill(track: PenpotShape, isList: Boolea
     return ProgressFill(fill, horizontal, available, afterLayers)
 }
 
-/** [shape] has the mark of the fill of a progress track: see [progressFill]. */
+/** [shape] says that it is the fill of a progress track: see [progressFill]. */
 internal fun PenpotVariantWriter.isProgressFill(shape: PenpotShape): Boolean {
-    if (shape.component != null) return false
-    if (!shape.name.trim().equals(ProgressFillName, ignoreCase = true)) return false
+    if (shape.component != null || shape.facts.progress == null) return false
     return shape.type == "rect" ||
         (shape.type == "frame" &&
             shape.children.isEmpty() &&

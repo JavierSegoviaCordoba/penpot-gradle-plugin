@@ -30,10 +30,15 @@ internal enum class PenpotTextRole {
 
 /**
  * The text of a string with data inside, as `{taken} of {total} seats`: the names of its data are
- * between braces. With a quantity it has a text for [one] and another one for the [other] ones.
+ * between braces. With a quantity it has a text for [one] and another one for the [other] ones. The
+ * data that is one of the [numbers] is an `Int`, and the first of them is the quantity.
  */
 @Serializable
-internal data class PenpotStringForm(val one: String?, val other: String) {
+internal data class PenpotStringForm(
+    val one: String?,
+    val other: String,
+    val numbers: List<String> = emptyList(),
+) {
 
     /** The names of its data, in order, as `taken` and `total`. */
     val names: List<String> =
@@ -43,7 +48,7 @@ internal data class PenpotStringForm(val one: String?, val other: String) {
 
     /** The number that says which of its texts is drawn, with a quantity. */
     val quantity: String?
-        get() = if (one == null) null else names.firstOrNull()
+        get() = if (one == null) null else numbers.firstOrNull()
 
     /** If each part of it has a name that the code can have, and a text next to it. */
     val isValid: Boolean
@@ -69,8 +74,8 @@ internal data class PenpotStringForm(val one: String?, val other: String) {
         return names.zip(match.groupValues.drop(1)).toMap()
     }
 
-    /** The texts for the resources, with `%1$d` for the data that is [numbers], and `%1$s`. */
-    fun formatted(numbers: Set<String>): Pair<String?, String> {
+    /** The texts for the resources, with `%1$d` for the [numbers], and `%1$s` for the words. */
+    fun formatted(): Pair<String?, String> {
         fun format(form: String): String =
             Placeholder.replace(form) { match ->
                 val name: String = match.groupValues[1].trim()
@@ -98,11 +103,14 @@ internal data class PenpotTextChoice(
     /** The key that it has in the strings, as `payments_record`. */
     val key: String? = null,
     val form: PenpotStringForm? = null,
+    /** It is data that is a number, and not words. */
+    val isNumber: Boolean = false,
 ) {
     /** What it is called in Penpot Blueprint, for the messages. */
     val said: String
         get() =
             when {
+                isNumber -> "text: data, a number"
                 isData && !isString -> "text: data"
                 key != null -> "text.key: $key"
                 form != null -> "text: ${listOfNotNull(form.one, form.other).joinToString(" | ")}"
@@ -124,6 +132,9 @@ internal class PenpotTextRule(
 
     /** The app chooses it among several strings, as the label of a status. */
     val isChosen: Boolean = choice?.isData == true && choice.isString
+
+    /** The app gives a number, and not words. */
+    val isNumber: Boolean = choice?.isNumber == true
 
     /** The key that the design gives it. */
     val key: String? = choice?.key

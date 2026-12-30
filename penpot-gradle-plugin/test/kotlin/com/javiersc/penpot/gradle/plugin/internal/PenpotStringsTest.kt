@@ -85,12 +85,21 @@ internal class PenpotStringsTest {
                     text(
                         "seats",
                         "12 of 48 seats",
-                        says = TextFacts.form("{taken} of {total} seats"),
+                        says =
+                            TextFacts.form(
+                                "{taken} of {total} seats",
+                                numbers = listOf("taken", "total"),
+                            ),
                     ),
                     text(
                         "nights",
                         "3 nights",
-                        says = TextFacts.form("{count} nights", one = "{count} night"),
+                        says =
+                            TextFacts.form(
+                                "{count} nights",
+                                one = "{count} night",
+                                numbers = listOf("count"),
+                            ),
                     ),
                     text("guide", "With Jane", says = TextFacts.form("With {name}")),
                 )
@@ -139,13 +148,18 @@ internal class PenpotStringsTest {
                     text(
                         "seats",
                         "Two seats",
-                        says = TextFacts.form("{count} seats", one = "{count} seat"),
+                        says =
+                            TextFacts.form(
+                                "{count} seats",
+                                one = "{count} seat",
+                                numbers = listOf("count"),
+                            ),
                     ),
                 )
             )
             .messages
             .first()
-            .shouldContain("whose quantity `count` is `Two`: write a whole number")
+            .shouldContain("whose number `count` is `Two`: write a whole number")
     }
 
     @Test
@@ -159,6 +173,35 @@ internal class PenpotStringsTest {
             .orEmpty()
             .shouldContainExactly("Trips [narrow]: `step` says `Step 2 of 4`, and in 1 more board")
         generated.files.getValue("TripsScreen.kt").shouldContain("step: String,")
+    }
+
+    @Test
+    fun `digits are words unless the design says that they are a number 1`() {
+        val generated: PenpotGeneratedScreens =
+            generate(
+                screen(
+                    "Trips",
+                    text("seats", "12", says = TextFacts.Number),
+                    text("code", "12", says = TextFacts.Data),
+                    text("gate", "Gate 4", says = TextFacts.form("Gate {gate}")),
+                )
+            )
+        generated.messages.shouldBeEmpty()
+        generated.files.getValue("TripsScreen.kt").run {
+            shouldContain("seats: Int,")
+            shouldContain("text = seats.toString(),")
+            shouldContain("code: String,")
+            shouldContain("gateGate: String,")
+        }
+        generated.samples().run {
+            shouldContain("seats = 12,")
+            shouldContain("code = \"12\",")
+            shouldContain("gateGate = \"4\",")
+        }
+        generate(screen("Trips", text("seats", "Twelve", says = TextFacts.Number)))
+            .messages
+            .first()
+            .shouldContain("is a number, and its text is `Twelve`: write a whole number")
     }
 
     @Test

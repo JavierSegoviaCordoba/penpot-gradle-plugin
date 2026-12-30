@@ -40,7 +40,7 @@
         "annotation": "",
         "facts": [
           { "type": "click", "role": "Tab" },
-          { "type": "official", "component": "NavigationBarItem" }
+          { "type": "official", "component": "NavigationBarItem" }, { "type": "variants", "selected": { "property": "state", "drawn": "active" } }
         ],
         "properties": { "state": "active" },
         "root": {
@@ -83,7 +83,7 @@
         "annotation": "",
         "facts": [
           { "type": "click", "role": "Tab" },
-          { "type": "official", "component": "NavigationBarItem" }
+          { "type": "official", "component": "NavigationBarItem" }, { "type": "variants", "selected": { "property": "state", "drawn": "active" } }
         ],
         "properties": { "state": "inactive" },
         "root": {

@@ -666,7 +666,7 @@ the layout, the tokens and the prototype of the boards:
   ```
 
   - It goes to the screen, not to one of its boards, as each width opens its own.
-  - The click is of a copy, of a layer inside it, or of a `hotspot`. In a layer of a main, as the
+  - The click is of a copy, or of a layer inside it. In a layer of a main, as the
     links of a sidebar, all of its copies have it until one of them says another one. In a clickable
     main, it is the link of the copies without another one.
   - A link of the prototype wins over the `click` of the same layer. If they go to different
@@ -1064,17 +1064,20 @@ TripsScreen(city = trip.city)
 - **What Blueprint says.** `text` corrects it, fixed or data, in the text of a main for all of its
   copies, or in the one of a copy, which wins.
 - **Options.** A fixed text with `chosen` is a string that the app chooses, as
-  the label of a status: it is in the strings, and a parameter of the screen. What its copy looks
-  like goes with those words, so its variants, except its `state`, are parameters too, null for the
-  ones of the design: `stateLabel = "Late", stateKind = StatusChipKind.Danger`.
+  the label of a status: it is in the strings, and a parameter of the screen.
+- **Variants that the app chooses.** The properties in `chosenByApp`, in the `variants` of a component,
+  are optional parameters of the screens for each of its copies, null for the ones of the design, as the
+  color of a status: `stateLabel = "Late", stateKind = StatusChipKind.Danger`.
+- **Numbers.** Data is words, also when the design has digits, as a code or a door. With `number` it is an
+  `Int`: `seats: Int` for a text that says `12`. The example in the design has to be a whole number.
 - **Data inside a text.** The `pieces` of a text say which of its words are data, and the design
   keeps the example. A string that changes with a quantity has a text for one and another one for the
-  others, and its first data is the quantity:
+  others, and its first data with `number` is the quantity. Without one, the string is a fault:
 
   | Text | Its string in Blueprint | String | In the screen |
   |---|---|---|---|
-  | `12 of 48 seats` | `{taken} of {total} seats` | `%1$d of %2$d seats` | `seatsTaken: Int, seatsTotal: Int` |
-  | `3 nights` | `{count} night`, and `{count} nights` for the others | `%1$d night`, `%1$d nights` | `nightsCount: Int` |
+  | `12 of 48 seats`, both with `number` | `{taken} of {total} seats` | `%1$d of %2$d seats` | `seatsTaken: Int, seatsTotal: Int` |
+  | `3 nights`, with `number` | `{count} night`, and `{count} nights` for the others | `%1$d night`, `%1$d nights` | `nightsCount: Int` |
 
   A text that isn't as its string is a violation.
 - **What can't be told apart.** Words with a number or with something between quotes, as `Step 2 of
@@ -1154,6 +1157,8 @@ Enter only do what is said. The annotation of a component is free text for peopl
 | `keyboard` | `startsHere`: the focus starts there. `enter`: the `next` field, or `submit`, which clicks the button. `arrowsStep` and `keys`: what the keys do. `tabSkips`: a clicked layer that the Tab key skips, as the − and + of a stepper | The same, for that copy |
 | `effects` | `spins`: it turns forever, a turn each second, or it is still if the system has no animations. A circle of one color, which looks the same while it turns, is a violation. `glow`: the one of a picture (see [Pictures and their glow](#pictures-and-their-glow)); as `shadow`, only in a component, its drop shadows take the color of its photo | The same, but not `shadow` |
 | `accessibleName` | What a clicked thing without words is, for who can't see it (see [Names for screen readers](#names-for-screen-readers)) | That copy says it, instead of its component |
+| `variants` | Which variant is the `selected` one and which the `disabled` one, as `checked = yes`, and the properties that the app changes in the copies, `chosenByApp`. A property means nothing by its name: without it, a component is never selected nor disabled | |
+| `progress` | The layer fills its board as the progress goes on, along its `width` or its `height`: the component has the `progress` parameter, from 0 to 1 | |
 | `calendar` | A calendar of real dates (see [Calendars](#calendars)) | A violation |
 | `responsive` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy | A violation |
 | `native` | With `material`, the official component of Material 3 that its clicks and its lists say, as a `NavigationBar` | A violation |

@@ -33,8 +33,10 @@ internal object OrdersScreens {
                 "count",
                 "3 orders",
                 says =
-                    fixed("orders.count", """{"name": "count", "words": "3", "data": true}""") +
-                        Wraps,
+                    fixed(
+                        "orders.count",
+                        """{"name": "count", "words": "3", "data": true, "number": true}""",
+                    ) + Wraps,
             ),
             copy("$id-field", "email", OrdersLibrary.field),
             copy("$id-paid", "paid", OrdersLibrary.checkbox),

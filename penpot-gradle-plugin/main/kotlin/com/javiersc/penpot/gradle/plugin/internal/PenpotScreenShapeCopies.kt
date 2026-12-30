@@ -22,7 +22,6 @@ internal fun PenpotScreenShapeExtractor.copy(
     isInCopy: Boolean = false,
 ): JsonObject? {
     val ownName: String = shape.string("name").orEmpty()
-    if (ownName.startsWith("hotspot", ignoreCase = true)) return null
     val out: MutableMap<String, JsonElement> = mutableMapOf()
     val main: JsonObject? = shape.string("shapeRef")?.let(libraryObjects::get)
     // A copy swapped for another component, as an icon for another one, keeps its place,

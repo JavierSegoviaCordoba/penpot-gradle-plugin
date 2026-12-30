@@ -213,9 +213,39 @@ internal class PenpotComponentRulesTest {
                 )
             )
             .shouldContainExactly(
-                "Forms / tag: it is `click.as: tab`, which is selected or not, and no variant says " +
-                    "it: add a variant property with the values `selected=yes` and `selected=no`, or " +
-                    "another value of `click`"
+                "Forms / tag: it is `click.as: tab`, which is selected or not, and nothing says " +
+                    "which variant is the selected one: choose it in `variants.selected`, as " +
+                    "`checked = yes`, or another value of `click`"
+            )
+    }
+
+    @Test
+    fun `what a component says of its variants is of the ones that it has 1`() {
+        fun faults(variants: String): List<String> =
+            faults(
+                Component(
+                    main("one", says = mapOf("variants" to variants)),
+                    "tag",
+                    variant = "checked=no",
+                ),
+                Component(
+                    main("two", says = mapOf("variants" to variants)),
+                    "tag",
+                    variant = "checked=yes",
+                ),
+            )
+        val valid = """{"selected": "checked = yes", "chosenByApp": ["checked"]}"""
+        faults(valid).filter { "variants" in it }.shouldBe(emptyList())
+        faults(
+                """{"selected": "checked = on", "disabled": "state = off", "chosenByApp": ["tone"]}"""
+            )
+            .shouldContainAll(
+                "Forms / tag: `variants.selected` is `checked = on`, and it has no variant with it: " +
+                    "choose another one",
+                "Forms / tag: `variants.disabled` is `state = off`, and it has no variant with it: " +
+                    "choose another one",
+                "Forms / tag: `variants.chosenByApp` has `tone`, and it has no property with that " +
+                    "name: choose one of `checked`",
             )
     }
 

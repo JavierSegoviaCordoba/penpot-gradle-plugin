@@ -60,6 +60,8 @@ internal object BlueprintPartReader {
                 BlueprintAccessibleName(words)
             }
             BlueprintKey.Description -> BlueprintDescription(value.string())
+            BlueprintKey.Progress -> value.option(BlueprintProgress.entries) { it.side }
+            BlueprintKey.Variants -> variants(value)
         }
 
     private fun text(value: BlueprintValue): BlueprintText =
@@ -72,7 +74,7 @@ internal object BlueprintPartReader {
                             pieces = find("pieces")?.list().orEmpty().map(::piece),
                             isChosen = find("chosen")?.yes() == true,
                         )
-                    else -> BlueprintText.Data(get("name").string())
+                    else -> BlueprintText.Data(get("name").string(), find("number")?.yes() == true)
                 }
             only(text)
         }
@@ -89,12 +91,29 @@ internal object BlueprintPartReader {
                 listOf("color", "weight", "typography").mapNotNull { find(it)?.words() }
             val words: String = get("words").string()
             if (words.isEmpty()) get("words").fail("is empty")
+            val isData: Boolean = find("data")?.yes() == true
+            val number: BlueprintValue? = find("number")
+            val isNumber: Boolean = number?.yes() == true
+            if (isNumber && !isData)
+                number.fail("is of a piece without `data`: only data is a number")
             only(
                 BlueprintPiece(
                     name = name.string(),
                     words = words,
-                    isData = find("data")?.yes() == true,
+                    isData = isData,
+                    isNumber = isNumber,
                     hasLook = looks.isNotEmpty(),
+                )
+            )
+        }
+
+    private fun variants(value: BlueprintValue): BlueprintVariantMeaning =
+        value.fields().run {
+            only(
+                BlueprintVariantMeaning(
+                    selected = find("selected")?.words(),
+                    disabled = find("disabled")?.words(),
+                    chosenByApp = find("chosenByApp")?.list().orEmpty().map { it.words() }.toSet(),
                 )
             )
         }

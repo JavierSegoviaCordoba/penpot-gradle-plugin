@@ -143,10 +143,7 @@ internal object PenpotRawValues {
             .strings("shapes")
             .reversed()
             .mapNotNull { objects[it] as? JsonObject }
-            .filterNot {
-                it.flag("hidden") == true ||
-                    it.string("name").orEmpty().startsWith("hotspot", ignoreCase = true)
-            }
+            .filterNot { it.flag("hidden") == true }
 
     /** The name of a layer, the one of its component in a copy. */
     private fun layerName(shape: JsonObject, mains: Map<String, JsonObject>): String {
@@ -216,9 +213,8 @@ internal object PenpotRawValues {
         isShadowDrawn: Boolean,
     ): Map<String, JsonElement> {
         if (shape.string("type") !in Types) return emptyMap()
-        // The size of a layer named `fill` is the progress of its track
-        val isProgress: Boolean =
-            (slot ?: main ?: shape).string("name").orEmpty().trim().equals("fill", true)
+        // Its size is the progress of its track
+        val isProgress: Boolean = (slot ?: main ?: shape).facts.progress != null
         val hasPlaceSize: Boolean =
             parent == null ||
                 isProgress ||

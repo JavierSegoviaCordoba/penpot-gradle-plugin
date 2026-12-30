@@ -9,7 +9,6 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeGroup
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemes
 import com.javiersc.penpot.gradle.plugin.internal.PenpotToken
-import com.javiersc.penpot.gradle.plugin.internal.SelectedValues
 
 /** What the rules of a component read, before it is drawn. */
 internal class PenpotComponentSubject(
@@ -39,13 +38,8 @@ internal class PenpotComponentSubject(
 
     val propertyNames: List<String> = component.variants.flatMap { it.properties.keys }.distinct()
 
-    /** A variant property says if it is selected or not. */
-    val saysSelection: Boolean = propertyNames.any { property ->
-        val values: List<String> =
-            component.variants.mapNotNull { it.properties[property] }.distinct()
-        val on: Int = values.count { it.trim().lowercase() in SelectedValues }
-        on > 0 && on < values.size
-    }
+    /** It says which one of its variants is the selected one. */
+    val saysSelection: Boolean = facts.variants?.selected != null
 
     /** Several components have its name, so their variants can't be told. */
     val namesSeveralComponents: Boolean =

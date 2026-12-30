@@ -78,6 +78,10 @@ internal class ScreenLeaf(
     fun withSample(sample: String): ScreenLeaf =
         ScreenLeaf(path, local, type, sample, imports, doc, saysLayer, clicked)
 
+    /** The one of a whole number, whose example is [sample]. */
+    fun asNumber(sample: String): ScreenLeaf =
+        ScreenLeaf(path, local, "Int", sample, doc = doc, saysLayer = saysLayer, clicked = clicked)
+
     fun withDoc(doc: String): ScreenLeaf =
         ScreenLeaf(path, local, type, sample, imports, doc, saysLayer, clicked)
 

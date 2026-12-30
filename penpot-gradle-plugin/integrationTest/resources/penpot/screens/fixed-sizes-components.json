@@ -80,6 +80,7 @@
           "children": [
             {
               "name": "fill",
+              "facts": [{ "type": "progress", "isHorizontal": true }],
               "type": "rect",
               "width": 50,
               "height": 48,

@@ -302,7 +302,7 @@ internal fun PenpotVariantWriter.rises(
     clickable: PenpotClickable,
 ): Boolean =
     clickable == PenpotClickable.Button &&
-        writing.selectedValues == null &&
+        writing.selectedVariant == null &&
         layers.all { layer ->
             val fill: String? = layer.tokens["fill"]
             layer.strokes.isEmpty() &&

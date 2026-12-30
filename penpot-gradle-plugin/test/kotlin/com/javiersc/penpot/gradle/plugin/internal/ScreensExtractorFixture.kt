@@ -38,7 +38,7 @@ internal object ScreensExtractorFixture {
         }
         """
 
-    /** A screens file with a narrow and a wide board, a hotspot and a photo in a copy. */
+    /** A screens file with a narrow and a wide board and a photo in a copy. */
     val screens: String =
         """
         {
@@ -50,7 +50,7 @@ internal object ScreensExtractorFixture {
                   "$root": { "shapes": ["narrow", "wide", "other"] },
                   "narrow": {
                     "name": "Home [narrow]", "type": "frame", "layout": "flex",
-                    "layoutFlexDir": "column", "shapes": ["copy", "hotspot"]
+                    "layoutFlexDir": "column", "shapes": ["copy"]
                   },
                   "copy": {
                     "name": "tag", "type": "frame", "componentId": "c-tag", "shapeRef": "m-tag",
@@ -65,7 +65,6 @@ internal object ScreensExtractorFixture {
                     "fills": [{ "fillImage": { "id": "photo", "name": "logo", "mtype": "image/png" } }],
                     "content": { "type": "root", "children": [{ "type": "paragraph", "children": [{ "text": "New" }] }] }
                   },
-                  "hotspot": { "name": "hotspot-1", "type": "rect" },
                   "wide": { "name": "Home [wide]", "type": "frame" },
                   "other": { "name": "Notes", "type": "frame" }
                 }
@@ -179,8 +178,8 @@ internal object ScreensExtractorFixture {
     val swap: String = "\"swap-slot-m-status\", \"name-group\""
 
     /**
-     * A screen whose title has a hotspot over it that links to the wide board of `Settings`, and
-     * whose tag links back, in its label.
+     * A screen whose title links to the wide board of `Settings`, and whose tag links back, in its
+     * label.
      */
     val prototype: String =
         """
@@ -194,7 +193,7 @@ internal object ScreensExtractorFixture {
                   "home": {
                     "id": "home",
                     "name": "Home [narrow]", "type": "frame", "x": 0, "y": 0, "width": 400, "height": 800,
-                    "shapes": ["copy", "title", "hotspot"]
+                    "shapes": ["copy", "title"]
                   },
                   "copy": {
                     "id": "copy",
@@ -207,10 +206,7 @@ internal object ScreensExtractorFixture {
                     "x": 10, "y": 10, "width": 80, "height": 32,
                     "interactions": [{ "eventType": "click", "actionType": "prev-screen" }]
                   },
-                  "title": { "id": "title", "name": "title", "type": "text", "x": 10, "y": 100, "width": 200, "height": 20 },
-                  "hotspot": {
-                    "id": "hotspot",
-                    "name": "hotspot-1", "type": "rect", "x": 20, "y": 105, "width": 10, "height": 10,
+                  "title": { "id": "title", "name": "title", "type": "text", "x": 10, "y": 100, "width": 200, "height": 20,
                     "interactions": [{ "eventType": "click", "actionType": "navigate", "destination": "settings" }]
                   },
                   "settings": { "id": "settings", "name": "Settings [wide]", "type": "frame", "x": 500, "y": 0, "width": 1440, "height": 1024 }
@@ -254,43 +250,6 @@ internal object ScreensExtractorFixture {
                     "id": "close",
                     "name": "close", "type": "text", "x": 600, "y": 0, "width": 400, "height": 20,
                     "interactions": [{ "eventType": "click", "actionType": "close-overlay" }]
-                  }
-                }
-              }
-            }
-          }
-        }
-        """
-
-    /**
-     * A screen whose content goes under the bar pinned to its bottom, with a hotspot on the bar.
-     */
-    val pinnedHotspot: String =
-        """
-        {
-          "name": "Pinned",
-          "data": {
-            "pagesIndex": {
-              "p": {
-                "objects": {
-                  "$root": { "shapes": ["home"] },
-                  "home": {
-                    "id": "home", "name": "Home [narrow]", "type": "frame",
-                    "x": 0, "y": 0, "width": 400, "height": 800, "shapes": ["bar", "content", "hotspot"]
-                  },
-                  "bar": {
-                    "id": "bar", "name": "bar", "type": "frame", "layoutItemAbsolute": true,
-                    "x": 0, "y": 700, "width": 400, "height": 100
-                  },
-                  "content": {
-                    "id": "content", "name": "content", "type": "frame",
-                    "x": 0, "y": 0, "width": 400, "height": 800, "shapes": ["card"]
-                  },
-                  "card": { "id": "card", "name": "card", "type": "frame", "x": 0, "y": 600, "width": 400, "height": 200 },
-                  "hotspot": {
-                    "id": "hotspot", "name": "hotspot · tab", "type": "rect",
-                    "x": 0, "y": 700, "width": 100, "height": 100,
-                    "interactions": [{ "eventType": "click", "actionType": "prev-screen" }]
                   }
                 }
               }

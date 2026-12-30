@@ -35,5 +35,5 @@ internal fun PenpotScreenWriter.variantArgument(
         val off: String = "${parameter.type}.${entries[toggled.toggle.off]}"
         return "if (${toggled.isOn}) $on else $off"
     }
-    return chosenVariant(node, api, parameter, path, "${parameter.type}.$entry")
+    return chosenVariant(api, parameter, path, "${parameter.type}.$entry")
 }

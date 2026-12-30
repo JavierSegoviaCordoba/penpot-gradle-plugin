@@ -11,6 +11,7 @@ A person says it in the window of the plugin, in *This layer*. A program, with `
 | Where a click goes, or what it does | `click` | `click "Shop/App" "Checkout > Pay" --screen Payment` |
 | What is clicked: a tab, a checkbox… | `click`, its `as` | `click "Shop/App" "Paid" --action "Shows the paid ones" --as tab` |
 | A text is of the app, or it is fixed | `text` | `text "Shop/App" "Order > total" --data total` |
+| Its data is a number, not words | `text` | `text "Shop/App" "Order > seats" --data seats --number` |
 | Its translation | a string of the file | `translate "Shop/App" order.title es "Pedido"` |
 | How many lines, and what if it is too long | `room` | `set "Shop/Library" "Card > title" room '{"lines":2,"tooLong":"ellipsis"}'` |
 | What an arrow is, for a screen reader | `accessibleName` | `set "Shop/App" "Calendar > previous" accessibleName "Previous day"` |
@@ -18,6 +19,9 @@ A person says it in the window of the plugin, in *This layer*. A program, with `
 | A field, its focus and its error | `field` | `set "Shop/Library" "Input" field '{"type":"email","error":"message","errorVariant":"state = error"}'` |
 | What the keyboard does | `keyboard` | `set "Shop/App" "Log in > password" keyboard '{"enter":"submit"}'` |
 | Rows that the app puts | `list` | `set "Shop/App" "Orders > rows" list '{"name":"orders"}'` |
+| Which variant is the selected or the disabled one | `variants` | `set "Shop/Library" "Checkbox" variants '{"selected":"checked = yes"}'` |
+| Which property the app changes in the copies | `variants` | `set "Shop/Library" "Status" variants '{"chosenByApp":["kind"]}'` |
+| What fills as a progress goes on | `progress` | `set "Shop/Library" "Progress > fill" progress width` |
 | What scrolls to the side | `scroll` | `set "Shop/App" "Orders > filters" scroll horizontal` |
 | The glow of a picture, what spins | `effects` | `set "Shop/Library" "Cover > photo" effects '{"glow":"reflection"}'` |
 | What a board is, and its state | `screen` | `state "Shop/App" "Orders empty" Empty --of Orders` |
@@ -38,7 +42,8 @@ The rest, and what each part does, are in the [README](https://github.com/Javier
 6. A field says the type of what is written in it: `email`, `phone`, `number`, `amount`, `date`… The phone shows its keyboard. If a component is used for several, each copy says its own.
 7. A key is only needed to translate the text in Blueprint. Without one, the generator makes it. One word that is two in another language, as `Open` for a button and for a state, needs one key for each.
 8. Example data is translated too, or the screens are seen half in English: a string `example.<words>` with the same words is enough, and the text stays as data.
-9. What Blueprint says is not repeated in a name. A layer is named as what it is: `rows`, `photo`, `pay`.
+9. No name says a state: a variant called `selected` or `disabled` is only a drawing until `variants` says it. Digits are words until `number` says it.
+10. What Blueprint says is not repeated in a name. A layer is named as what it is: `rows`, `photo`, `pay`.
 
 ## Check
 

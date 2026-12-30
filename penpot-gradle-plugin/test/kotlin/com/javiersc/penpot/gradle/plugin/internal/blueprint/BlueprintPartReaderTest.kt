@@ -209,6 +209,30 @@ internal class BlueprintPartReaderTest {
     }
 
     @Test
+    fun `it reads what a progress, the variants and the numbers are 1`() {
+        read(BlueprintKey.Progress, "\"width\"").shouldBe(BlueprintProgress.Width)
+        read(BlueprintKey.Progress, "\"height\"").shouldBe(BlueprintProgress.Height)
+        read(
+                BlueprintKey.Variants,
+                """{"selected": "checked = yes", "disabled": "state = off",
+                    "chosenByApp": ["tone", "size"]}""",
+            )
+            .shouldBe(
+                BlueprintVariantMeaning("checked = yes", "state = off", setOf("tone", "size"))
+            )
+        read(BlueprintKey.Text, """{"kind": "data", "name": "count", "number": true}""")
+            .shouldBe(BlueprintText.Data("count", isNumber = true))
+        fault(BlueprintKey.Progress, "\"depth\"")
+            .shouldBe("it is `depth`, and it has to be `width` or `height`")
+        fault(
+                BlueprintKey.Text,
+                """{"kind": "fixed", "key": "", "pieces": [
+                    {"name": "count", "words": "3", "number": true}]}""",
+            )
+            .shouldBe("`pieces.0.number` is of a piece without `data`: only data is a number")
+    }
+
+    @Test
     fun `it says why a value can't be read 1`() {
         fault(BlueprintKey.Keyboard, """{"keys": {"space": "next"}}""")
             .shouldBe(

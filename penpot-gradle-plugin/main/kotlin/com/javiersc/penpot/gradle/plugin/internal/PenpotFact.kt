@@ -336,6 +336,35 @@ internal sealed interface PenpotFact {
             get() = BlueprintKey.SystemBar
     }
 
+    /** It is the part of its track that fills, along its width if it [isHorizontal]. */
+    @Serializable
+    @SerialName("progress")
+    data class Progress(val isHorizontal: Boolean) : PenpotFact {
+        override val said: String
+            get() = "progress: ${if (isHorizontal) "width" else "height"}"
+
+        override val part: BlueprintKey
+            get() = BlueprintKey.Progress
+    }
+
+    /**
+     * Which variant of a component is [selected] and which one is [disabled], and the properties
+     * that are [chosenByApp] in the copies.
+     */
+    @Serializable
+    @SerialName("variants")
+    data class Variants(
+        val selected: PenpotStateVariant? = null,
+        val disabled: PenpotStateVariant? = null,
+        val chosenByApp: Set<String> = emptySet(),
+    ) : PenpotFact {
+        override val said: String
+            get() = "variants"
+
+        override val part: BlueprintKey
+            get() = BlueprintKey.Variants
+    }
+
     /** What it is for who can't see it, as `Previous day` for an arrow. */
     @Serializable
     @SerialName("accessibleName")

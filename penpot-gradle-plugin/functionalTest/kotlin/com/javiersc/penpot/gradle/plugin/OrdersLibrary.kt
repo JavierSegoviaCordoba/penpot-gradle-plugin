@@ -101,7 +101,8 @@ internal object OrdersLibrary {
             160 to 48,
             text("$id-label", "label", "Label", fill = "color.surface", says = data("label")),
             copy("$id-chevron", "chevron", chevron),
-            says = mapOf("click" to Undecided),
+            says =
+                mapOf("click" to Undecided, "variants" to """{"disabled": "state = disabled"}"""),
             more =
                 """"layoutAlignItems": "center", ${if (opacity) "\"opacity\": 0.5," else ""}
                 "fills": [{"fillColor": "#0f6e84", "fillOpacity": 1}], $Padding, $Corners,
@@ -142,6 +143,7 @@ internal object OrdersLibrary {
                 id = "progress-fill",
                 name = "fill",
                 type = "rect",
+                says = mapOf("progress" to "\"width\""),
                 properties =
                     properties(
                         """"x": 0, "y": 0, "width": 50, "height": 8, "layoutItemHSizing": "fix",
@@ -222,6 +224,7 @@ internal object OrdersLibrary {
                 mapOf(
                     "click" to """{"kind": "undecided", "as": "checkbox"}""",
                     "accessibleName" to "\"Only the paid ones\"",
+                    "variants" to """{"selected": "checked = yes"}""",
                 ),
             more =
                 """"fills": [{"fillColor": "#ffffff", "fillOpacity": 1}], $Corners,

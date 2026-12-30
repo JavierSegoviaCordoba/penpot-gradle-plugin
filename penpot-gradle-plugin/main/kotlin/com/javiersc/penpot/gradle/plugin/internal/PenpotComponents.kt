@@ -20,8 +20,6 @@ internal object PenpotComponents {
 
     const val DefaultImagesGroup: String = "Images"
 
-    internal const val Hotspot: String = "hotspot ·"
-
     /** The property of an icon with its name, as `home`. */
     const val IconName: String = "name"
 
@@ -104,9 +102,8 @@ internal object PenpotComponents {
      * Keeps from a Penpot file, as `get-file` answers it in JSON, the UI components, what they say
      * and the shapes of their main instances, with only the properties the generator reads, and the
      * drawings of the icons and the images, the components in the groups [iconsGroup] and
-     * [imagesGroup]. Prototype hotspots (`hotspot · …`) are dropped, the layers hidden in a main
-     * are kept with `hidden`, as they are optional in their component, and the texts are not kept,
-     * only their styles.
+     * [imagesGroup]. The layers hidden in a main are kept with `hidden`, as they are optional in
+     * their component, and the texts are not kept, only their styles.
      */
     fun extract(
         fileJson: String,

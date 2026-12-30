@@ -5,7 +5,6 @@ import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.chipIn
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.extracted
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.library
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.overlays
-import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.pinnedHotspot
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.prototype
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.root
 import com.javiersc.penpot.gradle.plugin.internal.ScreensExtractorFixture.screens
@@ -97,7 +96,7 @@ internal class PenpotScreensExtractorTest {
     }
 
     @Test
-    fun `a copy names its layers as its component, without the hotspots 1`() {
+    fun `a copy names its layers as its component 1`() {
         val narrow: JsonObject = extracted.objects("screens").first().child("root")!!
         val copy: JsonObject = narrow.objects("children").single()
         copy.child("copy")?.string("component").shouldBe("Inputs / tag")
@@ -106,7 +105,6 @@ internal class PenpotScreensExtractorTest {
         label.string("name").shouldBe("label")
         label.string("layerName").shouldBe("renamed")
         label.string("text").shouldBe("New")
-        narrow.toString().shouldNotContain("hotspot")
     }
 
     @Test
@@ -632,7 +630,6 @@ internal class PenpotScreensExtractorTest {
                 .objects("screens")
                 .first { it.string("screen") == "Home" }
                 .child("root")!!
-        // The hotspot links the layer under it
         val title: JsonObject = home.objects("children").first { it.string("name") == "title" }
         title
             .objects("interactions")
@@ -695,24 +692,6 @@ internal class PenpotScreensExtractorTest {
         bar.string("constraintsH").shouldBe("leftright")
         bar.string("constraintsV").shouldBe("bottom")
         bar.child("offsets").toString().shouldBe("""{"bottom":0,"left":0,"right":0,"top":720}""")
-    }
-
-    @Test
-    fun `a hotspot over a pinned layer links the pinned layer 1`() {
-        val json: String =
-            PenpotScreensExtractor.extract(
-                screenFiles = listOf(PenpotScreensExtractor.Source(pinnedHotspot)),
-                libraryFile = library,
-                image = { ByteArray(0) },
-            )
-        val home: JsonObject =
-            (Json.parseToJsonElement(json) as JsonObject)
-                .objects("screens")
-                .single()
-                .child("root")!!
-        val bar: JsonObject = home.objects("children").first { it.string("name") == "bar" }
-        bar.objects("interactions").single().toString().shouldBe("""{"action":"back"}""")
-        home.toString().shouldNotContain("card\",\"interactions")
     }
 
     @Test

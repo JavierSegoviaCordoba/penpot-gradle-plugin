@@ -31,6 +31,8 @@ internal enum class BlueprintKey(val key: String) {
     Responsive("responsive"),
     AccessibleName("accessibleName"),
     Description("description"),
+    Progress("progress"),
+    Variants("variants"),
 }
 
 /** The value of a [BlueprintKey] in a layer. */
@@ -49,7 +51,8 @@ internal sealed interface BlueprintText : BlueprintPart {
         val isChosen: Boolean = false,
     ) : BlueprintText
 
-    data class Data(val name: String) : BlueprintText
+    /** With [isNumber] the app gives a number, and words without it, also if they are digits. */
+    data class Data(val name: String, val isNumber: Boolean = false) : BlueprintText
 }
 
 /** Some [words] of a fixed text that the app puts, with [isData], or that look different. */
@@ -57,6 +60,8 @@ internal data class BlueprintPiece(
     val name: String,
     val words: String,
     val isData: Boolean = false,
+    /** The app gives a number, which chooses the form of a string with a plural. */
+    val isNumber: Boolean = false,
     val hasLook: Boolean = false,
 )
 

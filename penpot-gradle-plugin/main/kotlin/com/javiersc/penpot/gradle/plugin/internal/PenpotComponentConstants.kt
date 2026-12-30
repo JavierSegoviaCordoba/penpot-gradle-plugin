@@ -20,22 +20,6 @@ internal const val ListedPadding: Double = 12.0
 /** The most height of a line between the rows of a list. */
 internal const val LineSize: Double = 2.0
 
-/** The names of the properties whose values are states of the same layer. */
-internal val StateProperties: Set<String> =
-    setOf("state", "selected", "active", "checked", "current", "enabled", "disabled")
-
-/** The values that are states of the same layer, in a property with any name. */
-internal val StateValues: Set<String> =
-    setOf(
-        "selected",
-        "unselected",
-        "active",
-        "inactive",
-        "checked",
-        "unchecked",
-        "disabled",
-    )
-
 /** The padding of a layer without a background that already has space for its effects. */
 internal const val ClickPadding: Double = 8.0
 
@@ -94,9 +78,7 @@ internal const val FilledContrast: Double = 1.3
 /** The end of the name of a layer that is a slot, as `value()`. */
 internal const val SlotMark: String = "()"
 
-/** The name of the fill of a progress track, and of the fraction of its width. */
-internal const val ProgressFillName: String = "fill"
-
+/** The name of the fraction of the width of a track that its fill fills. */
 internal const val ProgressName: String = "progress"
 
 /** The name of the fraction of the height of a track that its fill fills. */

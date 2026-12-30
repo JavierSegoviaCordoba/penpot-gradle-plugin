@@ -40,6 +40,7 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
             NotFocusableRule,
             RootClickRule,
             SelectionRule,
+            VariantMeaningRule,
         )
 
     override val skippedComponents: List<PenpotRule<PenpotComponent, PenpotComponentViolation>> =

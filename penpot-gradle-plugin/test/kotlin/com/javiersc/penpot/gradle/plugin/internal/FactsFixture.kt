@@ -31,9 +31,21 @@ internal object TextFacts {
     fun key(key: String, isChosen: Boolean = false): PenpotFact =
         PenpotFact.Text(PenpotTextChoice(isData = isChosen, isString = true, key = key))
 
-    /** It has data inside, as `{taken} seats`, and another text for [one]. */
-    fun form(other: String, one: String? = null, key: String? = null): PenpotFact =
+    /** It is a number that the app gives. */
+    val Number: PenpotFact = PenpotFact.Text(PenpotTextChoice(isData = true, isNumber = true))
+
+    /** It has data inside, as `{taken} seats`, some of it [numbers], and another text for [one]. */
+    fun form(
+        other: String,
+        one: String? = null,
+        key: String? = null,
+        numbers: List<String> = emptyList(),
+    ): PenpotFact =
         PenpotFact.Text(
-            PenpotTextChoice(isString = true, key = key, form = PenpotStringForm(one, other))
+            PenpotTextChoice(
+                isString = true,
+                key = key,
+                form = PenpotStringForm(one, other, numbers),
+            )
         )
 }

@@ -22,7 +22,6 @@ internal class PenpotShapeExtractor(
         val isHidden: Boolean = shape.boolean("hidden") == true
         if (isHidden && parent == null) return null
         val name: String = shape.string("name").orEmpty()
-        if (name.startsWith(PenpotComponents.Hotspot, ignoreCase = true)) return null
 
         val componentId: String? = shape.string("componentId")
         val isCopy: Boolean = parent != null && componentId != null

@@ -139,7 +139,7 @@ internal class PenpotScreenLinksTest {
     }
 
     @Test
-    fun `a layer inside a copy and a hotspot have links too 1`() {
+    fun `a layer inside a copy has links too 1`() {
         val label: Design =
             home(
                 Button(
@@ -150,10 +150,6 @@ internal class PenpotScreenLinksTest {
             )
         label.otherFaults().shouldBeEmpty()
         label.generated().links.shouldContainExactly("Home: `pay` → `Card` ([narrow] [wide])")
-        val hotspot: Design =
-            home(Button("pay"), hotspot = PenpotFacts(PenpotDestination.Screen("Card")))
-        hotspot.otherFaults().shouldBeEmpty()
-        hotspot.generated().links.shouldBe(label.generated().links)
     }
 
     @Test

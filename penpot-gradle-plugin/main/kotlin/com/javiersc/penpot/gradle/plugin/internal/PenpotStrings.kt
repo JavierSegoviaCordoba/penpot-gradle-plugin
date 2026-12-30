@@ -76,9 +76,6 @@ internal class PenpotStrings(
 
     private val uses: MutableList<Use> = mutableListOf()
 
-    /** The data of the strings that isn't a whole number in some place, by string. */
-    private val words: MutableSet<Pair<PenpotStringForm, String>> = mutableSetOf()
-
     /** The boards of each text to check, once for all of the ones that have it. */
     private class Places {
         private val boards: MutableMap<String, MutableSet<String>> = linkedMapOf()
@@ -111,11 +108,8 @@ internal class PenpotStrings(
     private val unsaid: MutableMap<String, MutableSet<String>> = sortedMapOf()
 
     /** The code of the string of [use], with the [arguments] of its data. */
-    fun code(use: Use, values: Map<String, String> = emptyMap(), arguments: List<String>): String {
+    fun code(use: Use, arguments: List<String>): String {
         if (use !in uses) uses += use
-        use.form?.let { form ->
-            values.forEach { (name, value) -> if (!isNumber(value)) words += form to name }
-        }
         val resource: String = "$Mark${uses.indexOf(use)}$Mark"
         val isPlural: Boolean = use.form?.quantity != null
         val function: String = if (isPlural) PluralFunction else StringFunction
@@ -280,8 +274,7 @@ internal class PenpotStrings(
         val use: Use = uses.first()
         val form: PenpotStringForm =
             use.form ?: return PenpotStringEntry(key, one = null, use.text, note(uses))
-        val numbers: Set<String> = form.names.filter { form to it !in words }.toSet()
-        val (one: String?, other: String) = form.formatted(numbers)
+        val (one: String?, other: String) = form.formatted()
         return PenpotStringEntry(key, one, other, "${note(uses)}, as ${use.text}")
     }
 
@@ -332,8 +325,8 @@ internal class PenpotStrings(
                 text.any(Char::isLowerCase)
         }
 
-        /** If the data of a string is a whole number, which is an `Int`. */
-        fun isNumber(value: String): Boolean = value.length < 10 && value.all { it in '0'..'9' }
+        /** If the design has a whole number, as the example of an `Int`. */
+        fun isNumber(value: String): Boolean = value.length in 1..9 && value.all { it in '0'..'9' }
 
         /** The composables that draw the strings, also longer to find the ones that don't fit. */
         fun helpers(packageName: String): String =

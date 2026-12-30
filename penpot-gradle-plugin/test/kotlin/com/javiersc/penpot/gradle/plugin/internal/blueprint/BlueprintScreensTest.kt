@@ -17,6 +17,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlinx.serialization.json.JsonObject
 
@@ -607,6 +608,12 @@ internal class BlueprintScreensTest {
 
     @Test
     fun `a string that changes with a number has its two texts 1`() {
+        fun seats(number: String): Map<String, String> =
+            mapOf(
+                "text" to
+                    """{"kind": "fixed", "key": "seats", "pieces": [
+                        {"name": "count", "words": "3", "data": true$number}]}"""
+            )
         val design: BlueprintDesign =
             design(
                 "shop" to
@@ -616,7 +623,8 @@ internal class BlueprintScreensTest {
                             board(
                                 "home",
                                 "Home [wide]",
-                                text("a", "a", "3 seats", says = fixed("seats", "count" to "3")),
+                                text("a", "a", "3 seats", says = seats(", \"number\": true")),
+                                text("b", "b", "3 seats", says = seats("")),
                             )
                         ),
                         data =
@@ -629,8 +637,18 @@ internal class BlueprintScreensTest {
         design
             .says("a")
             .shouldContainExactly(
-                TextFacts.form("{count} seats", one = "{count} seat", key = "seats")
+                TextFacts.form(
+                    "{count} seats",
+                    one = "{count} seat",
+                    key = "seats",
+                    numbers = listOf("count"),
+                )
             )
+        // Nothing says which number chooses the text of the other one
+        design.notes.single().run {
+            layer.shouldBe("Home [wide] > b")
+            message.shouldContain("no piece of")
+        }
     }
 
     @Test

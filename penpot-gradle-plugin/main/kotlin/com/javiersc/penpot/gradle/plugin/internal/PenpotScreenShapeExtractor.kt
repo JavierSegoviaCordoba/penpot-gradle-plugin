@@ -36,7 +36,6 @@ internal class PenpotScreenShapeExtractor(
     fun screen(objects: JsonObject, shape: JsonObject, isRoot: Boolean = false): JsonObject? {
         if (!isRoot && shape.flag("hidden") == true) return null
         val name: String = shape.string("name").orEmpty()
-        if (name.startsWith("hotspot", ignoreCase = true)) return null
         if (shape.string("componentId") != null) return copy(objects, shape, isRoot = true)
         val out: MutableMap<String, JsonElement> = mutableMapOf()
         out["name"] = JsonPrimitive(name.trim())

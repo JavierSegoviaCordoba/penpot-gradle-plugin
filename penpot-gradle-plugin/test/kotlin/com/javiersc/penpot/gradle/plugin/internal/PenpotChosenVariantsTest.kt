@@ -5,7 +5,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-/** The variants of a copy whose text is chosen by the app, as the color of a status. */
+/** The variants of a copy that are chosen by the app, as the color of a status. */
 internal class PenpotChosenVariantsTest {
 
     private fun chip(size: String, property: String): PenpotComponentParameter =
@@ -18,7 +18,12 @@ internal class PenpotChosenVariantsTest {
             hasDefault = false,
         )
 
-    private fun api(name: String, size: String, property: String = "kind"): PenpotComponentApi =
+    private fun api(
+        name: String,
+        size: String,
+        property: String = "kind",
+        chosenByApp: Set<String> = emptySet(),
+    ): PenpotComponentApi =
         ScreenFixture.api(
                 name,
                 chip(size, property),
@@ -33,7 +38,8 @@ internal class PenpotChosenVariantsTest {
                                 "Chip${size}Kind",
                                 mapOf("good" to "Good", "bad" to "Bad"),
                             )
-                    )
+                    ),
+                facts = PenpotFacts(PenpotFact.Variants(chosenByApp = chosenByApp)),
             )
 
     private fun copy(
@@ -69,8 +75,11 @@ internal class PenpotChosenVariantsTest {
                 tokensJson = ScreenFixture.Tokens,
                 apis =
                     mapOf(
-                        "Status / chip" to api("Status / chip", "Small"),
-                        "Status / tag" to api("Status / tag", "Large").copy(function = "Chip"),
+                        "Status / chip" to
+                            api("Status / chip", "Small", chosenByApp = setOf("kind")),
+                        "Status / tag" to
+                            api("Status / tag", "Large", chosenByApp = setOf("kind"))
+                                .copy(function = "Chip"),
                         "Buttons / button" to api("Buttons / button", "Small", "state"),
                     ),
                 packageName = "com.example.design",
@@ -82,7 +91,7 @@ internal class PenpotChosenVariantsTest {
     private val chosen: PenpotFact = TextFacts.Chosen
 
     @Test
-    fun `the app can change the variant of a copy whose text it chooses 1`() {
+    fun `the app can change the variant of a copy whose component says it 1`() {
         val generated: PenpotGeneratedScreens =
             generate(
                 chosen,
@@ -97,7 +106,9 @@ internal class PenpotChosenVariantsTest {
             shouldContain("stateKind: ChipSmallKind? = null,\n")
             shouldContain("kind = stateKind ?: ChipSmallKind.Bad,")
             shouldContain("kind = paymentKind ?: ChipSmallKind.Good,")
-            shouldContain("@param stateKind the `kind` of `state`, which goes with its text")
+            shouldContain(
+                "@param stateKind the `kind` of `state`, or null for the one of the design"
+            )
         }
         generated.samples().shouldNotContain("stateKind")
     }
@@ -126,7 +137,7 @@ internal class PenpotChosenVariantsTest {
     }
 
     @Test
-    fun `the state of a button does not go with its text 1`() {
+    fun `the variant of a component that says nothing is the one of the design 1`() {
         val generated: PenpotGeneratedScreens =
             generate(
                 chosen,
@@ -143,7 +154,7 @@ internal class PenpotChosenVariantsTest {
     }
 
     @Test
-    fun `the variant is the one of the design when the text is fixed or data 1`() {
+    fun `the app can change it whatever its text is 1`() {
         for (says: PenpotFact in listOf(TextFacts.Fixed, TextFacts.Data)) {
             generate(
                     says,
@@ -151,10 +162,7 @@ internal class PenpotChosenVariantsTest {
                 )
                 .files
                 .getValue("OrderScreen.kt")
-                .run {
-                    shouldContain("kind = ChipSmallKind.Bad,")
-                    shouldNotContain("ChipSmallKind?")
-                }
+                .shouldContain(" ?: ChipSmallKind.Bad,")
         }
     }
 }

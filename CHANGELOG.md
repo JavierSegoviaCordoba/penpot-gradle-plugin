@@ -55,9 +55,14 @@
   the screen that its link opens
 - the layers fixed when scrolling of a dialog, a sheet or a drawer stay in sight, as its buttons, and only
   the other ones scroll. Before, they were ignored without saying it
-- a copy whose text the app chooses among several strings, as the label of a status, has its variants as
-  optional parameters of the screen: `stateKind: StatusChipKind? = null` keeps the one of the design.
-  Before, a status was painted always as in the design, whatever it said
+- `variants` of Penpot Blueprint: the variant of a component that is the `selected` one, the one that is
+  the `disabled` one, and the properties that the app changes in the copies, with `chosenByApp`, which are
+  optional parameters of the screen: `stateKind: StatusChipKind? = null` keeps the one of the design. One
+  that the component doesn't have is a fault
+- `progress` of Penpot Blueprint: the layer that fills its board as the progress goes on, along its `width`
+  or its `height`
+- `number` in the data of a text of Penpot Blueprint: it is an `Int`, and the first one of a string chooses
+  its plural. A string with a plural and no `number` is a fault
 - the types `email`, `number`, `amount` and `phone` of a `field`: it has their keyboard, and its value is
   still a `String`
 - the `focusedVariant` and the `errorVariant` of a `field` say which variants it has for its focus and its
@@ -282,6 +287,9 @@
 
 ### Changed
 
+- nothing is known by its name: a variant called `selected`, `active` or `disabled`, a layer called `fill`
+  and a text with digits mean nothing until Penpot Blueprint says it, with `variants`, `progress` and
+  `number`
 - the faults of `penpot-cli` say their kind as data, and a value without a token that both find is told once, by
   its layer and its property. Before, it was by the words of the fault and the names of the layers. It needs a
   penpot-cli whose `fixes --json` has `kind`
@@ -352,6 +360,7 @@
 
 ### Removed
 
+- the layers called `hotspot`: the click is of the layer that is clicked, which Penpot Blueprint says
 - the lines with `@`, as `title @lines: 2`, in the names of the layers and in the annotations, and the names of
   `customMarks` of `components {}`. Penpot Blueprint says all of it, and `custom` needs no declaration. Nothing
   looks for them any more: one that is left is part of the name

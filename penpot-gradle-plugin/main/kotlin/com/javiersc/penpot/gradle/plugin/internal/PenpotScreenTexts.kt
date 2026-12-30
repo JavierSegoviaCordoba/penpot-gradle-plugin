@@ -85,6 +85,7 @@ internal fun PenpotScreenWriter.textCode(
             if (rule.isUnsaidOfList(text, role)) {
                 generator.strings.listed(component ?: name, layer, text)
             }
+            if (rule.isNumber) return numberCode(leaf, text, where)
             return placeholder(translatedExample(leaf, text, layer, component))
         }
         PenpotTextSource.Undecided -> {
@@ -132,15 +133,10 @@ internal fun PenpotScreenWriter.textCode(
     val data: Map<String, String> =
         form?.names.orEmpty().associateWith { part ->
             val value: String = values.getValue(part)
-            val isNumber: Boolean = PenpotStrings.isNumber(value)
+            val isNumber: Boolean = part in form?.numbers.orEmpty()
             val sample: String =
-                if (isNumber) value.toInt().toString() else generator.literal(value)
-            if (part == form?.quantity && !isNumber) {
-                problem(
-                    PenpotScreenRule.Texts,
-                    "$where says `$text`, whose quantity `$part` is `$value`: write a whole number",
-                )
-            }
+                if (isNumber) wholeNumber(value, "$where says `$text`, whose number `$part`")
+                else generator.literal(value)
             if (isOption) sample
             else
                 placeholder(
@@ -154,7 +150,25 @@ internal fun PenpotScreenWriter.textCode(
                 )
         }
     val quantity: String? = form?.quantity?.let(data::get)
-    val code: String = generator.strings.code(use, values, listOfNotNull(quantity) + data.values)
+    val code: String = generator.strings.code(use, listOfNotNull(quantity) + data.values)
     // The app chooses the string, so the one of the design is only of the sample
     return if (isOption) placeholder(leaf.withSample(code)) else code
+}
+
+/** The code of a [text] that is a number that the app gives, whose parameter is an `Int`. */
+private fun PenpotScreenWriter.numberCode(leaf: ScreenLeaf, text: String, where: String): String {
+    val sample: String = wholeNumber(text, "$where is a number, and its text")
+    // The items of a list have the ones of the design
+    if (literal > 0) return generator.literal(sample)
+    return "${placeholder(leaf.asNumber(sample))}.toString()"
+}
+
+/** The number of [value] in the code. One that isn't whole is a fault of [what]. */
+private fun PenpotScreenWriter.wholeNumber(value: String, what: String): String {
+    if (PenpotStrings.isNumber(value.trim())) return value.trim().toInt().toString()
+    problem(
+        PenpotScreenRule.Texts,
+        "$what is `$value`: write a whole number, or say that it is words",
+    )
+    return "0"
 }

@@ -401,7 +401,7 @@ internal class PenpotVariantWriter(
         )
     }
 
-    /** The variant is a disabled one, as `state=disabled`, so its clicks do nothing. */
+    /** The variant is the disabled one, as Penpot Blueprint says, so its clicks do nothing. */
     internal val isDisabled: Boolean =
-        variant.properties.values.any { it.trim().equals("disabled", ignoreCase = true) }
+        writing.facts.variants?.disabled?.isOf(variant.properties) == true
 }

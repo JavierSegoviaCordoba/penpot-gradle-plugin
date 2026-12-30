@@ -2,7 +2,6 @@ package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
-import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
 import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
@@ -974,12 +973,14 @@ internal class PenpotScreensTest : GradleProjectTest() {
         val auto = """"layoutItemHSizing": "auto", "layoutItemVSizing": "auto""""
         val row = """"type": "frame", "layout": "flex", "layoutFlexDir": "row", $auto"""
         fun properties(on: String): String = """"properties": { "checked": "$on" }"""
+        val isOn =
+            """{ "type": "variants", "selected": { "property": "checked", "drawn": "yes" } }"""
         fun mark(on: String): String =
-            """{ "annotation": "", ${properties(on)}, "root": { "name": "mark", $row, "children": [${
+            """{ "facts": [$isOn], ${properties(on)}, "root": { "name": "mark", $row, "children": [${
                 """{ "name": "label", "type": "text", "growType": "auto-width", $auto, "appliedTokens": { "fill": "color.${if (on == "yes") "danger" else "ink"}", "typography": "type.body" } }"""
             }] } }"""
         fun option(on: String): String =
-            """{ "facts": ${PenpotFacts(PenpotFact.Click(PenpotClickable.Checkbox)).json()}, ${properties(on)}, "root": { "name": "option", $row, "children": [
+            """{ "facts": [{ "type": "click", "role": "Checkbox" }, $isOn], ${properties(on)}, "root": { "name": "option", $row, "children": [
             { "name": "mark", $row, "component": "Inputs / mark", "componentKind": "component", "componentProperties": { "checked": "$on" } }] } }"""
         /** A copy of the screens, and a main of them. */
         fun copy(on: String, name: String): String {

@@ -71,17 +71,15 @@ internal fun PenpotComponentGenerator.stateVariants(
     component: PenpotComponent,
     variant: PenpotVariant,
 ): List<PenpotVariant> {
-    // Once, and not for each variant: a row may have hundreds of them
+    val said: PenpotFact.Variants? = component.facts.variants
     val stateful: Set<String> =
-        component.variants
-            .flatMap { it.properties.entries }
-            .filter { it.value.trim().lowercase() in StateValues }
-            .map { it.key }
-            .toSet()
-    fun others(properties: Map<String, String>): Map<String, String> =
-        properties.filterNot { (name, _) ->
-            name.trim().lowercase() in StateProperties || name in stateful
-        }
+        setOfNotNull(
+            said?.selected?.property,
+            said?.disabled?.property,
+            component.facts.focused?.variant?.property,
+            component.facts.error?.variant?.property,
+        )
+    fun others(properties: Map<String, String>): Map<String, String> = properties - stateful
     val own: Map<String, String> = others(variant.properties)
     return component.variants.filter { others(it.properties) == own }
 }
@@ -140,7 +138,7 @@ internal fun PenpotComponentGenerator.fillsWidth(component: PenpotComponent): Bo
  */
 internal fun PenpotComponentGenerator.isMeasuredLate(component: PenpotComponent): Boolean {
     fun isLate(shape: PenpotShape): Boolean =
-        shape.name.trim().equals(ProgressFillName, ignoreCase = true) ||
+        shape.facts.progress != null ||
             shape.children.any(::isLate) ||
             componentsByName[shape.component]?.let(::isMeasuredLate) == true
     return component.facts.calendar != null || component.variants.any { isLate(it.root) }

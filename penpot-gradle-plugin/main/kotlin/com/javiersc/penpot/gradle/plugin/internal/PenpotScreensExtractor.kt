@@ -16,9 +16,9 @@ import kotlinx.serialization.json.doubleOrNull
  * with the suffix `[narrow]` or `[wide]` and only what the screen generator reads. The copies of
  * the components of the library (the design system) say which component and variant they are, the
  * names that their layers have in the component (Penpot keeps them by `shapeRef`), their texts and
- * which layers they hide. Prototype hotspots (`hotspot…`) and hidden layers of the screens are
- * dropped. The boards under construction are whole, as the design has them: what they draw is of
- * the generation, see [PenpotUnderConstruction].
+ * which layers they hide. Hidden layers of the screens are dropped. The boards under construction
+ * are whole, as the design has them: what they draw is of the generation, see
+ * [PenpotUnderConstruction].
  */
 internal object PenpotScreensExtractor {
     /** The key of the screens file with the boards without the suffix of a width. */
@@ -292,9 +292,6 @@ internal object PenpotScreensExtractor {
             "layoutItemMargin",
             "layoutItemAlignSelf",
         )
-
-    internal fun JsonObject.isHotspot(): Boolean =
-        string("name").orEmpty().startsWith("hotspot", ignoreCase = true)
 
     @OptIn(ExperimentalSerializationApi::class)
     internal val Printer: Json = Json {

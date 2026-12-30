@@ -9,26 +9,43 @@ class PenpotClickedCornersTest {
 
     @Test
     fun `a layer that is not chosen takes the corners of the chosen one 1`() {
-        val tab: String = kotlin(property = "selected", drawn = "yes", bare = "no")
+        val tab: String =
+            kotlin(property = "selected", drawn = "yes", bare = "no", isSelection = true)
         tab.shouldContain("shape: Shape = RoundedCornerShape(")
         tab.shouldNotContain("RectangleShape")
     }
 
     @Test
     fun `another kind of the component keeps its own corners 1`() {
-        val checkbox: String = kotlin(property = "layout", drawn = "pill", bare = "plain")
+        val checkbox: String =
+            kotlin(property = "layout", drawn = "pill", bare = "plain", isSelection = false)
         checkbox.shouldContain("RectangleShape")
     }
 
-    /** A clicked component whose variant [drawn] of [property] is a pill and [bare] is nothing. */
-    private fun kotlin(property: String, drawn: String, bare: String): String {
+    /**
+     * A clicked component whose variant [drawn] of [property] is a pill and [bare] is nothing. With
+     * [isSelection] the first one is the selected one.
+     */
+    private fun kotlin(
+        property: String,
+        drawn: String,
+        bare: String,
+        isSelection: Boolean,
+    ): String {
+        val facts: List<PenpotFact> =
+            listOfNotNull(
+                PenpotFact.Click(),
+                PenpotFact.Variants(selected = PenpotStateVariant(property, drawn)).takeIf {
+                    isSelection
+                },
+            )
         val json =
             """
             {
               "components": {
                 "Inputs / option": [
-                  ${variant(property, drawn, Pill, PillTokens)},
-                  ${variant(property, bare, "", "")}
+                  ${variant(property, drawn, facts, Pill, PillTokens)},
+                  ${variant(property, bare, facts, "", "")}
                 ]
               },
               "images": {}
@@ -53,13 +70,14 @@ class PenpotClickedCornersTest {
     private fun variant(
         property: String,
         value: String,
+        facts: List<PenpotFact>,
         decoration: String,
         tokens: String,
     ): String =
         """
         {
           "properties": { "$property": "$value" },
-          ${says(PenpotFact.Click())},
+          ${says(PenpotFacts(facts))},
           "root": {
             "name": "root", "type": "frame", "width": 64, "height": 64, $decoration
             "appliedTokens": { "width": "size.md", "height": "size.md" $tokens }

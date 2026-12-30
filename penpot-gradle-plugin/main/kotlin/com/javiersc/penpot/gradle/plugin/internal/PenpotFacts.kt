@@ -40,6 +40,12 @@ internal data class PenpotFacts(val all: List<PenpotFact> = emptyList()) {
     val focused: PenpotFact.Focused?
         get() = find()
 
+    val progress: PenpotFact.Progress?
+        get() = find()
+
+    val variants: PenpotFact.Variants?
+        get() = find()
+
     val error: PenpotFact.Error?
         get() = find()
 

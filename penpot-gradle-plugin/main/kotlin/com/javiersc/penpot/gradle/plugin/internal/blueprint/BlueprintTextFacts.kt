@@ -27,7 +27,7 @@ internal class BlueprintTextFacts(
         val text: BlueprintText = seen.find<BlueprintText>() ?: return null
         val sayer: BlueprintLayer = seen.sayers.getValue(BlueprintKey.Text)
         return when {
-            text is BlueprintText.Data -> Data
+            text is BlueprintText.Data -> if (text.isNumber) Number else Data
             text !is BlueprintText.Fixed -> null
             sayer === layer -> fixed(text, layer, place)
             else -> {
@@ -78,8 +78,14 @@ internal class BlueprintTextFacts(
                             BlueprintTemplate.form(plural.forms[BlueprintWords.One] ?: plural.main)
                                 .trim(),
                         other = BlueprintTemplate.form(plural.main).trim(),
+                        numbers = template.numbers,
                     )
-                text.pieces.any { it.isData } -> PenpotStringForm(one = null, template.form.trim())
+                text.pieces.any { it.isData } ->
+                    PenpotStringForm(
+                        one = null,
+                        other = template.form.trim(),
+                        numbers = template.numbers,
+                    )
                 else -> null
             }
         val isKey: Boolean = PenpotStringRules.isKey(text.key)
@@ -118,6 +124,13 @@ internal class BlueprintTextFacts(
             )
         }
         if (plural == null) return
+        if (template.numbers.isEmpty()) {
+            problems.fault(
+                place,
+                "the string `${text.key}` changes with a number, and no piece of `$words` says " +
+                    "that it is one: choose `number` in the piece with the quantity",
+            )
+        }
         val others: Set<String> =
             plural.forms.keys - setOf(BlueprintWords.One, BlueprintWords.Other)
         if (others.isNotEmpty()) {
@@ -133,11 +146,17 @@ internal class BlueprintTextFacts(
 /** A text that the app gives. */
 private val Data: PenpotTextChoice = PenpotTextChoice(isData = true)
 
+/** A number that the app gives. */
+private val Number: PenpotTextChoice = PenpotTextChoice(isData = true, isNumber = true)
+
 /** The words of a text cut by its [pieces], each one after the one before it. */
 internal class BlueprintTemplate(words: String, pieces: List<BlueprintPiece>) {
 
     /** The pieces that the words don't have. */
     val lost: List<BlueprintPiece>
+
+    /** The names of its data that are numbers, in order. */
+    val numbers: List<String> = pieces.filter { it.isNumber }.map { name(it.name) }.distinct()
 
     /** The text with the names of its data, as `{taken} of {total} seats`. */
     val form: String

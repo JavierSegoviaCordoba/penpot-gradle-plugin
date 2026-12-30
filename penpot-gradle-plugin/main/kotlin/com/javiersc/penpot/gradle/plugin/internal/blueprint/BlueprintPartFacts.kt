@@ -31,6 +31,9 @@ internal class BlueprintPartFacts(private val problems: BlueprintProblems) {
             is BlueprintNotice -> listOf(PenpotFact.Notice)
             is BlueprintSystemBar -> listOf(PenpotFact.SystemBar(part.bar))
             is BlueprintAccessibleName -> listOf(PenpotFact.AccessibleName(part.words))
+            is BlueprintProgress ->
+                listOf(PenpotFact.Progress(isHorizontal = part == BlueprintProgress.Width))
+            is BlueprintVariantMeaning -> listOf(variants(part, place))
             is BlueprintClick,
             is BlueprintDescription,
             is BlueprintList,
@@ -66,6 +69,13 @@ internal class BlueprintPartFacts(private val problems: BlueprintProblems) {
             PenpotFact.SelectsAll.takeIf { field.selectsAll },
         )
     }
+
+    private fun variants(variants: BlueprintVariantMeaning, place: BlueprintPlace): PenpotFact =
+        PenpotFact.Variants(
+            selected = variants.selected?.let { variant(it, place) },
+            disabled = variants.disabled?.let { variant(it, place) },
+            chosenByApp = variants.chosenByApp,
+        )
 
     /** What the code of a [field] of [place] doesn't have. */
     fun checkField(field: BlueprintField, place: BlueprintPlace) {

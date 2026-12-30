@@ -118,6 +118,9 @@ internal data class PenpotStateVariant(val property: String, val drawn: String) 
     val value: String
         get() = "$property = $drawn"
 
+    /** If a variant with these [properties] is this one. */
+    fun isOf(properties: Map<String, String>): Boolean = properties[property] == drawn
+
     companion object {
         /** The property and the value of what Blueprint writes, or null if it isn't a variant. */
         fun of(written: String): PenpotStateVariant? {

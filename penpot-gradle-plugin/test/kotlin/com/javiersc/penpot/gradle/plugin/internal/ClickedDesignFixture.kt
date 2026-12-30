@@ -26,10 +26,7 @@ internal object ClickedDesignFixture {
     class Board(
         val name: String,
         vararg val buttons: Button,
-        /** The name of a layer over the first button. */
-        val hotspot: String? = null,
         val says: PenpotFacts = PenpotFacts.None,
-        val hotspotSays: PenpotFacts = PenpotFacts.None,
         val rowSays: PenpotFacts = PenpotFacts.None,
     )
 
@@ -129,7 +126,6 @@ internal object ClickedDesignFixture {
     /** `Home`, with the [buttons], and `Card`, in another file. */
     fun home(
         vararg buttons: Button,
-        hotspot: PenpotFacts? = null,
         row: PenpotFacts = PenpotFacts.None,
         library: String = library(),
     ): Design {
@@ -137,8 +133,6 @@ internal object ClickedDesignFixture {
             Board(
                 name,
                 *buttons,
-                hotspot = hotspot?.let { "hotspot-pay" },
-                hotspotSays = hotspot ?: PenpotFacts.None,
                 rowSays = row,
             )
         return design(
@@ -198,14 +192,12 @@ internal object ClickedDesignFixture {
         val objects: List<String> = boards.flatMap { board ->
             val id: String = id(board.name)
             val copies: List<String> = board.buttons.indices.map { "$id-$it" }
-            val hotspots: List<String> =
-                listOfNotNull("$id-hotspot".takeIf { board.hotspot != null })
             listOf(
                 """
                 "$id": {
                   "id": "$id", "name": "${board.name}", ${says(board.says)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                   "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "x": 0, "y": 0, "width": 390, "height": 844,
-                  "shapes": [${(listOf("$id-row") + hotspots).joinToString { "\"$it\"" }}]
+                  "shapes": ["$id-row"]
                 }
                 """,
                 """
@@ -213,12 +205,6 @@ internal object ClickedDesignFixture {
                   "id": "$id-row", "name": "row", ${says(board.rowSays)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                   "layoutItemHSizing": "auto", "layoutItemVSizing": "auto", "x": 0, "y": 0, "width": 80, "height": 80,
                   "shapes": [${copies.joinToString { "\"$it\"" }}]
-                }
-                """,
-                """
-                "$id-hotspot": {
-                  "id": "$id-hotspot", "name": "${board.hotspot}", ${says(board.hotspotSays)}, "type": "rect", "layoutItemAbsolute": true,
-                  "x": 0, "y": 0, "width": 10, "height": 10
                 }
                 """,
             ) +

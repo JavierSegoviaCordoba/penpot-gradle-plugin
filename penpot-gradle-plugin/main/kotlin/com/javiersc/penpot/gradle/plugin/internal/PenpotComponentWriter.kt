@@ -132,41 +132,29 @@ internal class PenpotComponentWriter(
     /** The components whose generated code this one uses. */
     internal val uses: MutableSet<String> = mutableSetOf()
 
-    /** The property that says if a variant is selected, and its values that do. */
-    internal val selectedValues: Pair<String, List<String>>? =
-        propertyNames.firstNotNullOfOrNull { property ->
-            val values: List<String> =
-                component.variants.mapNotNull { it.properties[property] }.distinct()
-            val on: List<String> = values.filter { it.trim().lowercase() in SelectedValues }
-            if (on.isEmpty() || on.size == values.size) null else property to on
-        }
+    /** The variant that is selected, as Penpot Blueprint says. */
+    internal val selectedVariant: PenpotStateVariant? = facts.variants?.selected
 
-    /**
-     * The variants that are selected, as `state == SegmentState.Active`: the values `selected`,
-     * `active`, `checked`, `on`, `true` or `yes` of a property that has other values.
-     */
-    internal val selected: String? = selectedValues?.let { (property, values) ->
-        values.joinToString(" || ") {
-            "${parameterName(property)} == ${enumName(property)}.${entryName(it)}"
-        }
+    /** If the variant is the selected one, as `state == SegmentState.Active`. */
+    internal val selected: String? = selectedVariant?.let {
+        "${parameterName(it.property)} == ${enumName(it.property)}.${entryName(it.drawn)}"
     }
 
-    /** The values of [selectedValues] of a checkbox or a switch, if there is one of each. */
+    /** The values of [selectedVariant] of a checkbox or a switch, if there is one of each. */
     internal fun toggle(): PenpotComponentToggle? {
         if (component.variants.none { it.facts.clickable?.isToggleable == true }) return null
-        val (property: String, on: List<String>) = selectedValues ?: return null
+        val (property: String, on: String) = selectedVariant ?: return null
         val off: List<String> =
-            component.variants.mapNotNull { it.properties[property] }.distinct() - on.toSet()
+            component.variants.mapNotNull { it.properties[property] }.distinct() - on
         return PenpotComponentToggle(
             property = property,
-            on = on.singleOrNull() ?: return null,
+            on = on,
             off = off.singleOrNull() ?: return null,
         )
     }
 
     internal fun isSelected(variant: PenpotVariant): Boolean =
-        selectedValues?.let { (property, values) -> variant.properties[property] in values }
-            ?: false
+        selectedVariant?.isOf(variant.properties) == true
 
     /** The variant property generated as a sealed interface, once the variants are built. */
     internal var sealed: SealedProperty? = null
@@ -231,16 +219,11 @@ internal class PenpotComponentWriter(
      */
     internal fun selectedOf(variant: PenpotVariant): String? {
         val plan: SealedProperty = sealed ?: return selected
-        val (property: String, on: List<String>) = selectedValues ?: return null
+        val (property: String, on: String) = selectedVariant ?: return null
         val value: SealedValue = plan.valueAt(component.variants.indexOf(variant))
-        if (property !in value.properties) return (variant.properties[property] in on).toString()
-        val inside: List<String> =
-            value.variants.mapNotNull { it.properties[property] }.distinct().filter { it in on }
-        return inside
-            .joinToString(" || ") {
-                "${parameterName(property)} == ${value.enums.getValue(property)}.${entryName(it)}"
-            }
-            .ifEmpty { "false" }
+        if (property !in value.properties) return (variant.properties[property] == on).toString()
+        if (value.variants.none { it.properties[property] == on }) return "false"
+        return "${parameterName(property)} == ${value.enums.getValue(property)}.${entryName(on)}"
     }
 
     internal fun enumName(property: String): String = "$functionName${property.toPascalName()}"
@@ -312,7 +295,7 @@ internal class PenpotComponentWriter(
             sealed?.values?.map { it.variants } ?: listOf(component.variants)
         variantWarnings = PenpotRules.variants.check(PenpotVariantGroups(component, groups))
         // The selection of a variant is written inside the value of the sealed property
-        if (sealed != null && selectedValues != null) {
+        if (sealed != null && selectedVariant != null) {
             builds =
                 component.variants.map { variant ->
                     PenpotVariantWriter(this, variant).apply { build() }

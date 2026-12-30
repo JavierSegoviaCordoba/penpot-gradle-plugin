@@ -100,31 +100,19 @@ internal fun PenpotScreensExtractor.isIgnored(board: JsonObject): Boolean =
 
 /**
  * The prototype interactions of the layers of a [board], by layer id: where a click on it goes, as
- * `{"action": "navigate", "screen": "Home", "width": "wide"}` or `{"action": "back"}`. The ones of
- * a hotspot are of the top layer under its center, the layer that it covers.
+ * `{"action": "navigate", "screen": "Home", "width": "wide"}` or `{"action": "back"}`.
  */
 internal fun PenpotScreensExtractor.interactions(
     objects: JsonObject,
     board: JsonObject,
 ): Map<String, List<JsonObject>> {
-    val found: MutableMap<String, MutableList<JsonObject>> = mutableMapOf()
+    val found: MutableMap<String, List<JsonObject>> = mutableMapOf()
     fun visit(shape: JsonObject) {
         val id: String = shape.string("id") ?: return
-        // The other layers have the links that they say once their mains are known
-        val written: List<PenpotDestination> =
-            if (shape.isHotspot()) shape.facts.destinations else emptyList()
+        // The links that a layer says are added once its main is known
         val values: List<JsonObject> =
-            shape.objects("interactions").map { interaction(objects, it) } +
-                written.map(PenpotScreenLinks::interaction)
-        if (values.isNotEmpty()) {
-            val target: String? =
-                if (shape.isHotspot()) {
-                    val x: Double = (shape.double("x") ?: 0.0) + (shape.double("width") ?: 0.0) / 2
-                    val y: Double = (shape.double("y") ?: 0.0) + (shape.double("height") ?: 0.0) / 2
-                    topLayerAt(objects, board, x, y)?.string("id")
-                } else id
-            if (target != null) found.getOrPut(target, ::mutableListOf) += values
-        }
+            shape.objects("interactions").map { interaction(objects, it) }
+        if (values.isNotEmpty()) found[id] = values
         shape.strings("shapes").forEach { child ->
             (objects[child] as? JsonObject)?.let(::visit)
         }
@@ -155,37 +143,6 @@ internal fun PenpotScreensExtractor.interaction(
         match?.let { out["width"] = JsonPrimitive(it.groupValues[1]) }
     }
     return JsonObject(out)
-}
-
-/** The top visible layer of [shape] at x, y, out of the hotspots, or [shape] itself. */
-internal fun PenpotScreensExtractor.topLayerAt(
-    objects: JsonObject,
-    shape: JsonObject,
-    x: Double,
-    y: Double,
-): JsonObject? {
-    fun JsonObject.contains(): Boolean {
-        val left: Double = double("x") ?: return false
-        val top: Double = double("y") ?: return false
-        return x >= left &&
-            y >= top &&
-            x <= left + (double("width") ?: 0.0) &&
-            y <= top + (double("height") ?: 0.0)
-    }
-    if (!shape.contains()) return null
-    // Penpot lists the layers from the bottom one to the top one. The layers with an absolute
-    // position are pinned over the others in the screens, so they are on top
-    val layers: List<JsonObject> =
-        shape.strings("shapes").reversed().mapNotNull { objects[it] as? JsonObject }
-    val (pinned: List<JsonObject>, placed: List<JsonObject>) =
-        layers.partition { it.flag("layoutItemAbsolute") == true }
-    for (layer: JsonObject in pinned + placed) {
-        if (layer.flag("hidden") == true || layer.isHotspot()) continue
-        topLayerAt(objects, layer, x, y)?.let {
-            return it
-        }
-    }
-    return shape
 }
 
 /** The photos of the layers of [element], as `{"id": …, "name": …, "mtype": …}`. */

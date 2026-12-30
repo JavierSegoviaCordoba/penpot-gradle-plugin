@@ -123,15 +123,13 @@ internal fun PenpotComponents.resized(layer: JsonObject, main: JsonObject): Bool
 /**
  * The `width` and the `height` that a [layer] of a copy fixes at another size than in its [main]:
  * the size of one that fills or hugs, or that is stretched by its constraints, follows the copy.
- * The size of a layer named `fill` is the progress of its track, and the one of a text, its lines.
+ * The size of a layer with `progress` is the one of its track, and the one of a text, its lines.
  * Another token with the size of the main draws the same, and so does the least size of a main that
  * hugs.
  */
 internal fun PenpotComponents.resizedAxes(layer: JsonObject, main: JsonObject): Set<String> {
     if (layer.string("type") == "text") return emptySet()
-    if (main.string("name").orEmpty().trim().equals("fill", ignoreCase = true)) {
-        return emptySet()
-    }
+    if (main.facts.progress != null) return emptySet()
     fun resized(size: String, sizing: String, constraint: String): Boolean {
         if ((layer.string(sizing) ?: "fix") != "fix") return false
         if (layer.string(constraint) in StretchConstraints) return false
