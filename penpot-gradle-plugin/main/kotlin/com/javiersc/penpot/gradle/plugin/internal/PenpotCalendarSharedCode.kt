@@ -25,9 +25,9 @@ internal fun PenpotCalendarCode.Companion.shared(
                 CalendarScaledCode.takeIf { isScaled },
             )
             .joinToString("\n")
-            .replace("DesignCalendar", "${prefix}Calendar")
-            .replace("designCalendar", "${prefix.decapitalized()}Calendar")
-            .replace("DesignClick", "${prefix}Click")
+            .changing("DesignCalendar", "${prefix}Calendar")
+            .changing("designCalendar", "${prefix.decapitalized()}Calendar")
+            .changing("DesignClick", "${prefix}Click")
     )
 }
 

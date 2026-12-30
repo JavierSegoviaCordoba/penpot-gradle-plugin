@@ -22,14 +22,12 @@ internal fun typeImports(type: String): List<String> =
 internal fun PenpotSize.designNumber(): String =
     "${width.designNumber()} × ${height.designNumber()}"
 
-/** The name in [IconComposable] of the composable that each theme names. */
-internal val IconFunction: String = "DesignIcon"
-
 /**
  * The icons as Penpot draws them, for every component of the package and their callers, in the
- * composable [IconFunction]. `Image` can't: it clips to its bounds and scales the strokes.
+ * composable [name], which each theme names. `Image` can't: it clips to its bounds and scales the
+ * strokes.
  */
-internal val IconComposable: String =
+internal fun iconComposable(name: String): String =
     """
     |/**
     | * The icon [imageVector] with the color [tint], as Penpot draws it: the tips of a stroke that go
@@ -40,7 +38,7 @@ internal val IconComposable: String =
     | * keep their proportion to it. The fills don't change.
     | */
     |@Composable
-    |public fun $IconFunction(
+    |public fun $name(
     |    imageVector: ImageVector,
     |    tint: Color,
     |    modifier: Modifier = Modifier,
@@ -49,7 +47,7 @@ internal val IconComposable: String =
     |    val density = LocalDensity.current
     |    val painter =
     |        remember(imageVector, stroke, density) {
-    |            ${IconFunction}Painter(imageVector, stroke, density)
+    |            ${name}Painter(imageVector, stroke, density)
     |        }
     |    Box(
     |        modifier =
@@ -63,7 +61,7 @@ internal val IconComposable: String =
     |}
     |
     |/** Draws the paths of [icon], without a bitmap of its size as Compose's `VectorPainter`. */
-    |private class ${IconFunction}Painter(
+    |private class ${name}Painter(
     |    private val icon: ImageVector,
     |    private val stroke: Dp,
     |    density: Density,

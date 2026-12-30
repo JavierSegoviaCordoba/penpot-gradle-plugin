@@ -92,7 +92,7 @@ internal fun PenpotVariantWriter.equalShares(gap: String?): Arg {
     if (gap == null) writing.imports += PenpotComponentImports.Dp
     writing.imports += EqualSharesImports
     writing.helpers +=
-        EqualShares.replace(EqualSharesClass, "${writing.functionName}$EqualSharesClass")
+        EqualShares.changing(EqualSharesClass, "${writing.functionName}$EqualSharesClass")
     return Arg("spacing", gap ?: "0.dp")
 }
 
@@ -106,7 +106,7 @@ internal fun PenpotVariantWriter.spread(arrangement: String, gap: String?): Stri
     writing.imports += MinimumGapImports
     // A class of each file, as private classes of a package can't share a name
     val gapClass = "${writing.functionName}$MinimumGapClass"
-    writing.helpers += MinimumGap.replace(MinimumGapClass, gapClass)
+    writing.helpers += minimumGap(gapClass)
     return "$gapClass($arrangement, $gap)"
 }
 

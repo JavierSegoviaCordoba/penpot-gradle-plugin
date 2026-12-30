@@ -152,7 +152,7 @@ internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, ind
     val drawn: String = node.string("text").orEmpty()
     val value: String =
         // The number of a year over its months is the one of each year
-        if (drawnYear != null && drawn.trim() == drawnYear) YearNumber
+        if (drawnYear != null && drawn.trim() == drawnYear) YearNumber.also { usesYear = true }
         else
             textCode(
                 ScreenLeaf(

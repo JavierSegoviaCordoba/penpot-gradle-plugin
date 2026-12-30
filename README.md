@@ -1189,6 +1189,11 @@ skipped, but not the components in it, and a click that goes to it is a fault.
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
   as a picture that appears with a fade, which is shown at once, and a fault if it is lost.
+- **Numbers.** A `field` of a `number` takes only digits: a letter does nothing, and `12 a3` pasted
+  leaves `123`. An `amount` takes digits and one decimal separator, `,` or `.`, without the ones of
+  its thousands nor a minus, and a `phone` takes digits, spaces, `+`, `(`, `)` and `-`. It is the
+  `keyboardOptions` that says it, so a copy of another type takes what is written with its own. What
+  the app gives as the value is shown as it is.
 - **Dates.** A `field` of a `date` has the keyboard of a text: the ones of numbers of some phones have
   no separator.
 - **Drawers.** A board named `(drawer)` that Blueprint opens as a `panel`, as its first version had no

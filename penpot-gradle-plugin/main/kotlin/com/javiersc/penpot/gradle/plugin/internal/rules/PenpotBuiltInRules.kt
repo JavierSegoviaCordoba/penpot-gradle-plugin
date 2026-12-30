@@ -23,9 +23,9 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
             VariantNamesRule,
             // The rest read what it says, which has to be right
             ComponentFactsRule,
+            CodeFieldStatesRule,
             DrawnStatesRule,
             FocusedTokenRule,
-            CodeFieldStatesRule,
             ErrorTextRule,
             FieldStateChangesRule,
             MaterialThemeRule,

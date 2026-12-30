@@ -18,7 +18,7 @@ internal object PenpotBaseText {
                 appendLine("package $packageName")
                 appendLine()
             }
-            append(Code.replace("Design", prefix))
+            append(Code.changing("Design", prefix))
         }
         return PenpotGeneratedFile("${function(prefix)}.kt", content)
     }

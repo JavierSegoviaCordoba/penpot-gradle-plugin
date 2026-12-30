@@ -223,7 +223,7 @@ internal class PenpotCalendarCode(
                     type = "@Composable (YearMonth) -> ${parameter.type}",
                     doc = "${parameter.doc.removeSuffix(".")}, for each month.",
                     default =
-                        "{ ${parameter.default.orEmpty().replace("$MonthColors.", "$MonthColors(it).")} }",
+                        "{ ${parameter.default.orEmpty().changing("$MonthColors.", "$MonthColors(it).")} }",
                 )
             parameter.isText ->
                 Parameter(

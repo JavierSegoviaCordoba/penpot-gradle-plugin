@@ -29,6 +29,7 @@ internal fun PenpotComponentWriter.nestedValue(
             val (names: List<String>, value: String) = branch
             "${if (index == branches.lastIndex) "else" else names.joinToString()} -> $value"
         }
+    readVariants += property
     return "when (${parameterName(property)}) { $code }"
 }
 
@@ -84,7 +85,13 @@ internal fun PenpotComponentWriter.merge(calls: List<Call>): Call {
                 if (nested.size == arguments.size && nested.all { it.sameShape(nested.first()) }) {
                     Arg(name = name, call = merge(nested))
                 } else {
-                    Arg(name = name, value = value(arguments.map { it.text() }))
+                    val values: List<String> = arguments.map { it.text() }
+                    val hasLambdas: Boolean = arguments.any { it.isLambda }
+                    Arg(
+                        name = name,
+                        value = value(values, hasLambdas),
+                        isLambda = hasLambdas && values.distinct().size == 1,
+                    )
                 }
             },
         modifiers = first.modifiers.indices.map { i -> merge(calls.map { it.modifiers[i] }) },

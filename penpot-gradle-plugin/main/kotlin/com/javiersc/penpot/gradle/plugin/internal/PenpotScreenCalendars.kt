@@ -335,8 +335,9 @@ internal fun PenpotScreenWriter.yearsCode(
     val pad: String = "    ".repeat(indent)
     fun slot(parameter: String, content: List<JsonObject>) {
         if (content.isEmpty()) return
+        usesYear = false
         val code: String = content.joinToString("") { child(it, ScreenParent.Column, indent + 2) }
-        val head: String = if (YearNumber in code) "{ year ->" else "{"
+        val head: String = if (usesYear) "{ year ->" else "{"
         arguments += "$parameter = $head\n$code$pad    }"
     }
     if (grid !== node) {

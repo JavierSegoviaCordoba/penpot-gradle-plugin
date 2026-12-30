@@ -266,15 +266,18 @@ internal fun PenpotComponentWriter.memberDefault(
     param: Param,
     scoped: List<PenpotVariantWriter>,
 ): String? {
-    val design: String =
+    val design: ParamDefault =
         scoped.firstNotNullOfOrNull { it.paramDefaults[param.name] } ?: return param.default
     scopeVaries = false
     val default: String =
         inScope(sealedValue) {
-            value(scoped.map { it.paramDefaults[param.name] ?: design })
+            defaultOf(scoped.map { it.paramDefaults[param.name] ?: design })
         }
     return default.takeUnless { scopeVaries }
 }
+
+private fun PenpotComponentWriter.defaultOf(defaults: List<ParamDefault>): String =
+    value(defaults.map { it.code }, hasLambdas = defaults.any { it.isLambda })
 
 internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>): List<Param>? {
     val variantParams: List<Param> = propertyNames.map { property ->
@@ -315,9 +318,9 @@ internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>
         .filterNot { it in sealedMembers }
         .forEach { name ->
             val param: Param = merged[name] ?: return@forEach
-            val design: String = builds.firstNotNullOf { it.paramDefaults[name] }
+            val design: ParamDefault = builds.firstNotNullOf { it.paramDefaults[name] }
             merged[name] =
-                param.copy(default = value(builds.map { it.paramDefaults[name] ?: design }))
+                param.copy(default = defaultOf(builds.map { it.paramDefaults[name] ?: design }))
         }
     // The caller draws the items of a list, so it gives them what the design does
     builds

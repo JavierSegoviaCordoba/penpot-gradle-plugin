@@ -4,6 +4,8 @@ import com.javiersc.gradle.testkit.test.extensions.GradleTestKitTest
 import com.javiersc.penpot.gradle.plugin.internal.PenpotLibraries
 import com.javiersc.penpot.gradle.plugin.internal.SelectableTextField
 import com.javiersc.penpot.gradle.plugin.internal.SelectableTextFieldImports
+import com.javiersc.penpot.gradle.plugin.internal.TakenInput
+import com.javiersc.penpot.gradle.plugin.internal.TakenInputImports
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.io.File
@@ -30,13 +32,17 @@ internal class PenpotTextFieldFunctionalTest : GradleTestKitTest() {
     private fun File.writeField() {
         parentFile.mkdirs()
         val imports: String =
-            SelectableTextFieldImports.sorted().joinToString("\n") { "import $it" }
+            (SelectableTextFieldImports + TakenInputImports).distinct().sorted().joinToString(
+                "\n"
+            ) {
+                "import $it"
+            }
         // Its test is in another file
         val field: String =
             SelectableTextField.replace(
                 "private fun SelectableTextField",
                 "internal fun SelectableTextField",
             )
-        writeText("package com.example.design\n\n$imports\n\n$field")
+        writeText("package com.example.design\n\n$imports\n\n$field\n$TakenInput")
     }
 }

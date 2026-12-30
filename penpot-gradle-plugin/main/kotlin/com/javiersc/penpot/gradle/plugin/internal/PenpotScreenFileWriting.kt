@@ -3,7 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectedCalls
 
 internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): String {
-    if (usesKeys) imports += PenpotKeyboard.OnKeyImports
+    if (PenpotScreenHelper.Keys in helpers) imports += PenpotKeyboard.OnKeyImports
     val parameters: String =
         leaves.values.joinToString("") { "    ${names.getValue(it.key)}: ${typeOf(it)},\n" }
     val publicParameters: String =
@@ -102,8 +102,8 @@ internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): Stri
         append(body)
         append("}\n\n")
         append(privates)
-        if (usesKeys) append("\n${PenpotKeyboard.OnKey}\n")
-        if (usesSpin) append("\n${PenpotSpin.helper(function)}")
+        if (PenpotScreenHelper.Keys in helpers) append("\n${PenpotKeyboard.OnKey}\n")
+        if (PenpotScreenHelper.Spin in helpers) append("\n${PenpotSpin.helper(function)}")
     }
 }
 

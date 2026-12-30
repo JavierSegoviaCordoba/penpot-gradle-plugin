@@ -64,7 +64,7 @@ internal fun PenpotVariantWriter.board(
             ) ?: return null
         val size: Double = if (progressFill.horizontal) fill.width else fill.height
         paramDefaults[progress] =
-            "${size.designNumber()}f / ${progressFill.available.designNumber()}f"
+            ParamDefault("${size.designNumber()}f / ${progressFill.available.designNumber()}f")
         progressSizes[fill] = progressSize(progressFill, progress)
     }
     val modifiers: MutableList<Call> = mutableListOf()

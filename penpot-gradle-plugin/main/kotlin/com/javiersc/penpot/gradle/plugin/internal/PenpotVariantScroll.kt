@@ -127,7 +127,7 @@ internal fun PenpotVariantWriter.listScroll(
                 },
         ) ?: return null
     // Each variant can show another place of the row
-    paramDefaults[state] = initial
+    paramDefaults[state] = ParamDefault(initial)
     writing.imports += PenpotComponentImports.RememberScrollState
     writing.imports += ScrollIfWiderImports
     writing.helpers += ScrollIfWider

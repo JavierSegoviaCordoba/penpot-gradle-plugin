@@ -30,9 +30,6 @@ internal const val ContentColor: String = "contentColor"
 internal const val ColorType: String = "Color"
 
 /** The type of the modifier of each item of a list that is a row. */
-/** The start of a lambda, as `{ Modifier }`, which isn't `{ effects -> … }`. */
-internal val LambdaWithoutParameters: Regex = Regex("""^\{(?!\s*\w+(, \w+)* ->)""")
-
 internal const val ItemModifierType: String = "@Composable RowScope.(index: Int) -> Modifier"
 
 /** Between the name of a board and the one of a layer inside it. */

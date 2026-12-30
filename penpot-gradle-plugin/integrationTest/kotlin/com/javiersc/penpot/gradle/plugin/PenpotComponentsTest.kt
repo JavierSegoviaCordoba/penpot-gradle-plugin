@@ -178,6 +178,10 @@ internal class PenpotComponentsTest : GradleProjectTest() {
                 shouldContain(".notFocusable()\n")
                 shouldContain(clickable("onMinusClick", role = "Button"))
                 shouldContain("SelectableTextField(\n")
+                // Its keyboard says what it takes, also of what is pasted
+                shouldContain("takenInput(field, typed, keyboardOptions.keyboardType)\n")
+                shouldContain("private fun takenInput(\n")
+                shouldContain("import androidx.compose.ui.text.input.KeyboardType\n")
                 // The click that gives it the focus selects its number too
                 shouldContain("if (selectOnFocus && isFocusClick && new.text == field.text) {\n")
                 shouldNotContain("onSubmit")

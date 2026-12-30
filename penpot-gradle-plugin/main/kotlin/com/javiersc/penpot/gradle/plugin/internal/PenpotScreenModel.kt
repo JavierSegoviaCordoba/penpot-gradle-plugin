@@ -65,7 +65,10 @@ internal class ScreenLeaf(
     val doc: String? = null,
     /** Its name says its layer always, as `monthState`, and not only between other ones. */
     val saysLayer: Boolean = false,
-    /** The layer of the component that is clicked, as `back`, null for the whole copy. */
+    /**
+     * The layer of the component that is clicked, as `back`, or the list of a board whose items
+     * are, null for the whole copy.
+     */
     val clicked: String? = null,
     /** The app doesn't have to give it: null is what the design draws. */
     val isOptional: Boolean = false,

@@ -1,14 +1,14 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * A Penpot gradient, whose ends are fractions of the size of the layer. SVG draws a linear one in
- * those fractions, so its lines are perpendicular to it there, not in pixels: the shader goes to
- * the point whose projection in pixels is the projection in fractions.
+ * The class [name], a Penpot gradient, whose ends are fractions of the size of the layer. SVG draws
+ * a linear one in those fractions, so its lines are perpendicular to it there, not in pixels: the
+ * shader goes to the point whose projection in pixels is the projection in fractions.
  */
-internal val FractionGradient: String =
+internal fun fractionGradient(name: String): String =
     """
     |/** A Penpot gradient: [start] and [end] are fractions of the size, as SVG draws it in the bounds of a layer. */
-    |private data class FractionGradient(
+    |private data class $name(
     |    val start: Offset,
     |    val end: Offset,
     |    val stops: List<Pair<Float, Color>>,

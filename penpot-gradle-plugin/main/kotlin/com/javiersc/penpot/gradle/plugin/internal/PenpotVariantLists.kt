@@ -28,7 +28,8 @@ internal fun PenpotVariantWriter.sizedItems(
         ) ?: return null
     val weight: Call? = modifiers.firstOrNull { it.function == "weight" }
     val designed = "Modifier${weight?.let { ".${it.inline()}" }.orEmpty()}"
-    paramDefaults[modifier] = if (isOptional) "null" else "{ $designed }"
+    paramDefaults[modifier] =
+        if (isOptional) ParamDefault("null") else ParamDefault("{ $designed }", isLambda = true)
     val itemModifier: String =
         if (isOptional) "$modifier?.invoke(this, index) ?: $designed" else "$modifier(index)"
     return Call(

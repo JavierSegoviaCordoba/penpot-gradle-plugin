@@ -1,10 +1,13 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** The shape of a fill under an inner or an outer border. */
-internal val FillShape: String =
+/**
+ * The class [name], the shape of a fill under an inner or an outer border. The middle of an outer
+ * one is out of the shape.
+ */
+internal fun fillShape(name: String, isOuter: Boolean): String =
     """
     |/** [shape] up to the middle of an opaque [border], so the fill doesn't show around it. */
-    |private data class FillShape(val shape: Shape, val border: BorderStroke?) : Shape {
+    |private data class $name(val shape: Shape, val border: BorderStroke?) : Shape {
     |
     |    override fun createOutline(
     |        size: Size,
@@ -14,7 +17,7 @@ internal val FillShape: String =
     |        val outline = shape.createOutline(size, layoutDirection, density)
     |        val isOpaque = (border?.brush as? SolidColor)?.value?.alpha == 1f
     |        if (border == null || !isOpaque) return outline
-    |        val inset = with(density) { border.width.toPx() } / 2f
+    |        val inset = ${if (isOuter) "-" else ""}with(density) { border.width.toPx() } / 2f
     |        fun CornerRadius.inside() =
     |            CornerRadius((x - inset).coerceAtLeast(0f), (y - inset).coerceAtLeast(0f))
     |        return when (outline) {
@@ -40,12 +43,8 @@ internal val FillShape: String =
 
 internal val FillShapeClass: String = "FillShape"
 
-/** How far in the middle of a border is, by its alignment: an outer one is out of the shape. */
-internal val FillInsets: Map<String, String> =
-    mapOf(
-        "inner" to "val inset = with(density) { border.width.toPx() } / 2f",
-        "outer" to "val inset = -with(density) { border.width.toPx() } / 2f",
-    )
+/** The alignments of a border that doesn't cover the edge of its fill. */
+internal val FillShapeAlignments: Set<String> = setOf("inner", "outer")
 
 /** Draws a layer out of its board: see `outset` of the generator. */
 internal val OutsetHelper: String =

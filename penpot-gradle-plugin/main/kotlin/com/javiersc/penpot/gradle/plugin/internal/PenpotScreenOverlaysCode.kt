@@ -67,7 +67,8 @@ internal object PenpotScreenOverlaysCode {
             "kotlinx.coroutines.flow.StateFlow",
         )
 
-    val Code: String =
+    /** The code for the [theme], where [anchor] is the place of what opens a menu. */
+    fun code(theme: String, anchor: String): String =
         """
         |
         |/** Where an overlay opens over the window. */
@@ -232,7 +233,7 @@ internal object PenpotScreenOverlaysCode {
         |    val holder: SaveableStateHolder = rememberSaveableStateHolder()
         |    val width: Dp =
         |        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-        |    val isWide: Boolean = width >= %THEME%.breakpoint.wide
+        |    val isWide: Boolean = width >= $theme.breakpoint.wide
         |    // One in each place, the last one
         |    val open: List<NavBackStackEntry> =
         |        entries.filterIndexed { index, entry ->
@@ -255,7 +256,7 @@ internal object PenpotScreenOverlaysCode {
         |                PenpotShownOverlay(
         |                    entry = entry,
         |                    isStep = before != null,
-        |                    anchor = if (before == null) %ANCHOR% else before.anchor,
+        |                    anchor = if (before == null) $anchor else before.anchor,
         |                )
         |        }
         |    }

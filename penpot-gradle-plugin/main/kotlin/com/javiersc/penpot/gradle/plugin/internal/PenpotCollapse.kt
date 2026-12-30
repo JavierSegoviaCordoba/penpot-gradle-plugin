@@ -51,7 +51,7 @@ internal object PenpotCollapse {
                 appendLine("package $packageName")
                 appendLine()
             }
-            append(Code.replace("Design", prefix).replace("design", prefix.decapitalized()))
+            append(Code.changing("Design", prefix).changing("design", prefix.decapitalized()))
         }
         return PenpotGeneratedFile("${prefix}Collapse.kt", content)
     }

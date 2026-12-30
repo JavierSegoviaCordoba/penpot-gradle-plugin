@@ -12,21 +12,17 @@ internal object PenpotSpin {
      * [function] of the file, as private classes of a package can't share a name.
      */
     fun helper(function: String): String =
-        Spin.replace("SpinElement", "${function}SpinElement")
-            .replace("SpinNode", "${function}SpinNode")
-
-    private val Spin: String =
         """
         |/** Turns the layer around its center, unless the system has no animations. */
-        |private fun Modifier.spin(): Modifier = this then SpinElement
+        |private fun Modifier.spin(): Modifier = this then ${function}SpinElement
         |
-        |private data object SpinElement : ModifierNodeElement<SpinNode>() {
-        |    override fun create(): SpinNode = SpinNode()
+        |private data object ${function}SpinElement : ModifierNodeElement<${function}SpinNode>() {
+        |    override fun create(): ${function}SpinNode = ${function}SpinNode()
         |
-        |    override fun update(node: SpinNode) = Unit
+        |    override fun update(node: ${function}SpinNode) = Unit
         |}
         |
-        |private class SpinNode : Modifier.Node(), DrawModifierNode {
+        |private class ${function}SpinNode : Modifier.Node(), DrawModifierNode {
         |
         |    private var degrees: Float by mutableFloatStateOf(0f)
         |

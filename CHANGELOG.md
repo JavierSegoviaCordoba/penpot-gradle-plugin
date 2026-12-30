@@ -290,6 +290,9 @@
 - nothing is known by its name: a variant called `selected`, `active` or `disabled`, a layer called `fill`
   and a text with digits mean nothing until Penpot Blueprint says it, with `variants`, `progress` and
   `number`
+- a `field` of type `number` takes only digits, typed or pasted: `12 a3` leaves `123`. An `amount` takes
+  digits and one decimal separator, and a `phone` digits, spaces, `+`, `(`, `)` and `-`. Before, only the
+  keyboard of the phone was of numbers, and a letter of another keyboard was written
 - the faults of `penpot-cli` say their kind as data, and a value without a token that both find is told once, by
   its layer and its property. Before, it was by the words of the fault and the names of the layers. It needs a
   penpot-cli whose `fixes --json` has `kind`
@@ -372,6 +375,13 @@
 
 ### Fixed
 
+- the helpers that only a layer in the box of a fault would call, as `penpotScreenSideBorder`,
+  `PenpotScreenMinimumGap`, `PenpotScreenBars` or the one of a copy that turns, are not written
+- a `field` of type `code` that says `focusedVariant`, `error`, `selectAll` or `keys` is told that its cells
+  have its states and its keys, with only what it says. Before, it was told that it had no `field`, and one
+  with a `hover` variant was asked to remove what it didn't have
+- the report of the screens says the name of a list of a board in the links of its items, as "the item
+  `Blue notebook` of `orders` → `Order`". Before, it was empty
 - a copy with the color or the corners of another variant of its component keeps them. Before, they were lost,
   and the report said that the code had them
 - a font of the project that can't be read, or whose height isn't known, is a warning with its file and the

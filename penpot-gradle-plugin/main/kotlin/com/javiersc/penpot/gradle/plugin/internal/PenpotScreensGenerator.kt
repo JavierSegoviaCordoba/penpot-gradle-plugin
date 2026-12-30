@@ -333,9 +333,11 @@ internal class PenpotScreensGenerator(
                 sharedFiles += PenpotSharedFile.BaseText
             }
             faulty += screen.faulty
-            if (screen.usesBars) files[BarsFile] = barsFile()
-            if (screen.usesSideBorder) files[SideBorderFile] = sideBorderFile()
-            if (screen.usesMinimumGap) files[MinimumGapFile] = minimumGapFile()
+            if (PenpotScreenHelper.Bars in screen.helpers) files[BarsFile] = barsFile()
+            if (PenpotScreenHelper.SideBorder in screen.helpers)
+                files[SideBorderFile] = sideBorderFile()
+            if (PenpotScreenHelper.MinimumGap in screen.helpers)
+                files[MinimumGapFile] = minimumGapFile()
             generated[name] = drawn.map { it.first }
             variants
                 .filter {

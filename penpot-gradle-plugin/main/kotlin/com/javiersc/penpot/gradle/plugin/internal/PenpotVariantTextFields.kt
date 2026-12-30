@@ -105,6 +105,8 @@ internal fun PenpotVariantWriter.textField(
     writing.imports += listOf(PenpotComponentImports.SolidColor)
     writing.imports += SelectableTextFieldImports
     writing.helpers += SelectableTextField
+    writing.imports += TakenInputImports
+    writing.helpers += TakenInput
     val arguments: MutableList<Arg> =
         (listOf(
                 Arg("value", value),

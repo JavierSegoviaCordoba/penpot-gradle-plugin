@@ -175,7 +175,7 @@ internal fun PenpotScreenWriter.resolveItemClicks() {
 /** Reports the links of the items, and the ones that their sample doesn't have. */
 internal fun PenpotScreenWriter.resolveItemLinks(screens: Set<String>) {
     for ((key: String, byWidth: Map<String, List<PenpotClickLink>>) in itemLinksByWidth) {
-        val list: String = leaves[key]?.path.orEmpty().joinToString(" › ")
+        val list: String = leaves[key]?.layers.orEmpty().joinToString(" › ")
         byWidth.values.flatten().distinct().forEach { link ->
             val item: String = link.text?.let { " `$it`" }.orEmpty()
             val widths: String =

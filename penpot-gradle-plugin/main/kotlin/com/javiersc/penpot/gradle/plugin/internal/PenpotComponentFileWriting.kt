@@ -195,7 +195,7 @@ internal fun PenpotComponentWriter.file(
         fun doc(param: Param) {
             val unused: Boolean =
                 official != null &&
-                    if (param.isLayerStyle) !official.uses(param)
+                    if (param.isLayerStyle) param.name !in official.layerStyles
                     else
                         param.name in style.params.map { it.name } && param.name !in official.styles
             val note: String = if (unused) " Not used in `${theme?.theme}`." else ""
@@ -241,11 +241,9 @@ internal fun PenpotComponentWriter.file(
             val styles: Set<String> = style.params.map { it.name }.toSet()
             val officialParams: List<Param> = all.filter { param ->
                 when (param.kind) {
-                    ParamKind.Variant ->
-                        official.body.contains("${param.name} ==") ||
-                            official.body.contains("when (${param.name})")
+                    ParamKind.Variant -> param.name in official.variants
                     ParamKind.Style ->
-                        if (param.isLayerStyle) official.uses(param)
+                        if (param.isLayerStyle) param.name in official.layerStyles
                         else param.name !in styles || param.name in official.styles
                     else -> true
                 }

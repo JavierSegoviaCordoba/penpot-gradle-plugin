@@ -307,6 +307,7 @@ internal fun PenpotScreenWriter.itemsCode(
                     items.joinToString("") { "            $it,\n" } +
                     "        )",
             doc = "the items of the list `$name`.",
+            clicked = name,
         )
     val itemLeaf =
         ScreenLeaf(

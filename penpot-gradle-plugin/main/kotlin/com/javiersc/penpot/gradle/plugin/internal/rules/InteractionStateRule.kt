@@ -3,6 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal.rules
 import com.javiersc.penpot.gradle.plugin.internal.InteractionStates
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextField
 import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
 
 /** Variants are visual: pressed, hover and focus are what Compose does. */
@@ -23,7 +24,11 @@ internal object InteractionStateRule : PenpotComponentCheck {
                             subject.facts.focused != null &&
                             subject.drawnStates.problems.isNotEmpty()
                     if (value.trim().lowercase() in InteractionStates && !isSaid) {
-                        val isField: Boolean = subject.facts.textField != null && isFocused
+                        // The cells of a code draw its focus
+                        val isField: Boolean =
+                            isFocused &&
+                                subject.facts.textField != null &&
+                                subject.facts.textField != PenpotTextField.Code
                         val fix: String =
                             if (isField) {
                                 "add `field.focusedVariant` to the " +

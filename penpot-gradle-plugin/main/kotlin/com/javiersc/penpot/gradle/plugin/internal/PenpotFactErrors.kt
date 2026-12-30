@@ -97,8 +97,8 @@ private fun PenpotFacts.enterError(subject: String): String? {
 
 /** What only a text field does, and the key that does two things. */
 private fun PenpotFacts.fieldErrors(subject: String): List<String> = buildList {
-    val isField: Boolean = textField != null && textField != PenpotTextField.Code
-    if (!isField) {
+    // What a code has and its cells do by themselves is what its own rule says
+    if (textField == null) {
         if (selectsAll) {
             add(
                 "$subject has `${PenpotFact.SelectsAll.said}` without `field`: it selects the " +

@@ -1,10 +1,10 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** An arrangement that spreads the layers with a minimum gap between them. */
-internal val MinimumGap: String =
+/** The class [name], an arrangement that spreads the layers with a minimum gap between them. */
+internal fun minimumGap(name: String): String =
     """
     |/** Spreads the layers as [arrangement], with [spacing] as the minimum gap, as Penpot. */
-    |private data class MinimumGap(
+    |private data class $name(
     |    val arrangement: Arrangement.HorizontalOrVertical,
     |    override val spacing: Dp,
     |) : Arrangement.HorizontalOrVertical by arrangement

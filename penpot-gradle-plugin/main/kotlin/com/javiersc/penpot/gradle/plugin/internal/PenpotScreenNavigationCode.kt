@@ -35,11 +35,13 @@ internal object PenpotScreenNavigationCode {
             append("package $packageName\n\n")
             imports.sorted().forEach { append("import $it\n") }
             append("\n")
-            append(Links.replace("%REPLACES%", replaces))
+            append(links(replaces))
             if (hasOverlays) {
                 append(
-                    PenpotScreenOverlaysCode.Code.replace("%THEME%", theme)
-                        .replace("%ANCHOR%", clicks?.let { "${it}ClickAnchor.bounds" } ?: "null")
+                    PenpotScreenOverlaysCode.code(
+                        theme = theme,
+                        anchor = clicks?.let { "${it}ClickAnchor.bounds" } ?: "null",
+                    )
                 )
             }
         }
@@ -92,7 +94,8 @@ internal object PenpotScreenNavigationCode {
             "kotlin.math.abs",
         )
 
-    private val Links: String =
+    /** The motion and the links, whose next step of an overlay [replaces] it. */
+    private fun links(replaces: String): String =
         """
         |/**
         | * How the screens and the overlays move, the same everywhere: a `NavHost` with [enter], [exit],
@@ -289,7 +292,7 @@ internal object PenpotScreenNavigationCode {
         |    if (current.route != from || from == to) return
         |    if (popBackStack(route = to, inclusive = false)) return
         |    val level: Int = (currentBackStackEntry?.penpotLevel ?: 0) + if (isDetail) 1 else 0
-        |%REPLACES%
+        |$replaces
         |    currentBackStackEntry?.takeIf { it.destination.route == to }?.penpotLevel = level
         |}
         |

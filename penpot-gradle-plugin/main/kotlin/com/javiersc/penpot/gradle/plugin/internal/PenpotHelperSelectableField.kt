@@ -20,6 +20,8 @@ internal val SelectableTextField: String =
     | * Its caller can give back what is typed later, as from the background: what it still shows of
     | * before the last key is not a change of its own, so no key is lost. What it doesn't take goes
     | * after half a second.
+    | *
+    | * A keyboard of numbers, decimals or phones takes only what it writes, also of what is pasted.
     | */
     |@Composable
     |private fun SelectableTextField(
@@ -62,7 +64,8 @@ internal val SelectableTextField: String =
     |    SideEffect { if (field != state) state = field }
     |    BasicTextField(
     |        value = field,
-    |        onValueChange = { new ->
+    |        onValueChange = { typed ->
+    |            val new: TextFieldValue = takenInput(field, typed, keyboardOptions.keyboardType)
     |            if (new.text != field.text) {
     |                late = late + field.text + value
     |                isFocusClick = false
