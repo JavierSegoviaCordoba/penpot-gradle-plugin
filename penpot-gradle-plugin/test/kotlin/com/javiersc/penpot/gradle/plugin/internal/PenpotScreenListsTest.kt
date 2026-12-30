@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
@@ -72,6 +73,23 @@ internal class PenpotScreenListsTest {
             shouldContain("tripsRow: @Composable (TTripsRows) -> Unit,")
             shouldContain("notesRows: List<TNotesRows>,")
         }
+    }
+
+    @Test
+    fun `the links of the items say the name of their list 1`() {
+        val oslo: String = tag("Oslo", more = ScreenFixture.link("Results"))
+        home(ScreenFixture.row("rows[]", oslo))
+            .links
+            .shouldContainExactly("Home: the item `Oslo` of `rows` → `Results` ([narrow] [wide])")
+        // With the board that tells it from another one with its name
+        home(
+                ScreenFixture.row("trips", ScreenFixture.row("rows[]", oslo)),
+                ScreenFixture.row("notes", ScreenFixture.row("rows[]", tag("Call"))),
+            )
+            .links
+            .shouldContainExactly(
+                "Home: the item `Oslo` of `trips › rows` → `Results` ([narrow] [wide])"
+            )
     }
 
     @Test

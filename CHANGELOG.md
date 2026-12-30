@@ -366,6 +366,8 @@
 - a `field` of type `code` that says `focusedVariant`, `error`, `selectAll` or `keys` is told that its cells
   have its states and its keys, with only what it says. Before, it was told that it had no `field`, and one
   with a `hover` variant was asked to remove what it didn't have
+- the report of the screens says the name of a list of a board in the links of its items, as "the item
+  `Blue notebook` of `orders` → `Order`". Before, it was empty
 - a copy with the color or the corners of another variant of its component keeps them. Before, they were lost,
   and the report said that the code had them
 - a font of the project that can't be read, or whose height isn't known, is a warning with its file and the
