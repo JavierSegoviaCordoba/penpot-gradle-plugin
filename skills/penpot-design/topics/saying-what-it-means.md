@@ -35,7 +35,7 @@ The rest, and what each part does, are in the [README](https://github.com/Javier
 3. A copy can add, and can take away a click (`click` as `null`). It cannot take away the other things of its component, as its Enter key: that is a variant, or another component.
 4. **A board that is not a screen says it**: a sheet of icons, a page of notes. The generator skips it, whatever its name is, and a click that goes to it is a fault.
 5. **A link of the prototype already decides a click**, if it goes to a screen or back. Do not say it again: it is a second thing to keep right.
-6. A field says the type of what is written in it: `email`, `phone`, `number`, `amount`, `date`… The phone shows its keyboard. If a component is used for several, each copy says its own.
+6. A field says the type of what is written in it: `email`, `phone`, `number`, `amount`, `date`… The phone shows its keyboard, and a `number`, an `amount` or a `phone` takes nothing else, typed or pasted: a code with letters is a `text`. If a component is used for several, each copy says its own.
 7. A key is only needed to translate the text in Blueprint. Without one, the generator makes it. One word that is two in another language, as `Open` for a button and for a state, needs one key for each.
 8. Example data is translated too, or the screens are seen half in English: a string `example.<words>` with the same words is enough, and the text stays as data.
 9. What Blueprint says is not repeated in a name. A layer is named as what it is: `rows`, `photo`, `pay`.

@@ -282,6 +282,9 @@
 
 ### Changed
 
+- a `field` of type `number` takes only digits, typed or pasted: `12 a3` leaves `123`. An `amount` takes
+  digits and one decimal separator, and a `phone` digits, spaces, `+`, `(`, `)` and `-`. Before, only the
+  keyboard of the phone was of numbers, and a letter of another keyboard was written
 - the faults of `penpot-cli` say their kind as data, and a value without a token that both find is told once, by
   its layer and its property. Before, it was by the words of the fault and the names of the layers. It needs a
   penpot-cli whose `fixes --json` has `kind`

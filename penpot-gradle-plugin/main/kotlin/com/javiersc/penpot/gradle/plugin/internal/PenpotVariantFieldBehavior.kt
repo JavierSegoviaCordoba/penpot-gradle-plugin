@@ -105,7 +105,8 @@ internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg
                 type = "KeyboardOptions",
                 default = keyboard,
                 content = PenpotParameterContent.Other,
-                doc = "the keyboard, as the one for numbers, and its action key.",
+                doc =
+                    "the keyboard, as the one for numbers, which takes only them, and its action key.",
             ),
             ComposeOption(
                 name = "keyboardActions",
