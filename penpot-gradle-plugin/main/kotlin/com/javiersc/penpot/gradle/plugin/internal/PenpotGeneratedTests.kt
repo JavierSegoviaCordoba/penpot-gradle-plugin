@@ -176,8 +176,7 @@ internal data class PenpotGeneratedTests(
 
             fun states(kind: String, names: Set<String>, reduce: Boolean) {
                 val all: List<PenpotTestState> = PenpotTestStates.of(components, names)
-                val scaled: Set<PenpotTestState> =
-                    PenpotTestStates.scaled(components, all, design.customMarks)
+                val scaled: Set<PenpotTestState> = PenpotTestStates.scaled(components, all)
                 scaled.forEach {
                     skipped +=
                         "`${it.component}` (${it.label}): it is only a smaller drawing, as its " +

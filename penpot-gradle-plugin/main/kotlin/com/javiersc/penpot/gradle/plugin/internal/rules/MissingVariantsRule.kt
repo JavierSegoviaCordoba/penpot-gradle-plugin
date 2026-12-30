@@ -1,7 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponent
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
 
 /**
@@ -20,8 +20,8 @@ internal object MissingVariantsRule : PenpotRule<PenpotVariantGroups, String> {
 
     /** A calendar and an official component draw their variants in their own way. */
     override fun check(subject: PenpotVariantGroups): List<String> {
-        val marks: PenpotMarks = subject.component.marks
-        if (marks.material != null || marks.calendar != null) return emptyList()
+        val facts: PenpotFacts = subject.component.facts
+        if (facts.material != null || facts.calendar != null) return emptyList()
         return listOfNotNull(warning(subject.component, subject.groups))
     }
 

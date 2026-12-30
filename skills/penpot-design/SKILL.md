@@ -30,7 +30,6 @@ This page has the rules of always. Before touching one of these things, read its
 | You are going to touch | Read |
 |---|---|
 | What a layer means: texts and translations, clicks, lists, fields, screens | [Saying what a layer means](topics/saying-what-it-means.md) |
-| An old design with `@` marks, which fail the build | [Moving from marks to Blueprint](topics/from-marks-to-blueprint.md) |
 | Links, buttons, anything that is pressed, hovers | [Clicks and hover](topics/clicks-and-hover.md) |
 | Links between screens, animations | [Navigation and motion](topics/navigation-and-motion.md) |
 | Cards, rows, totals, tables, pictures with glow | [Cards, rows and lists](topics/cards-and-rows.md) |
@@ -146,7 +145,7 @@ Do all of it, and give the numbers:
 - [ ] Before and after of every layer: each move has a known cause, colours of icons included.
 - [ ] Looked at by eye, light and dark, narrow and wide, beside the approved design.
 - [ ] The **generated screen compared with the Penpot picture**. This finds faults that no other check sees.
-- [ ] `penpot-cli fixes --from blueprint`: **0**, or each one with its reason. Marks with `@` left in names and annotations: **0**.
+- [ ] `penpot-cli fixes --from blueprint`: **0**, or each one with its reason.
 - [ ] The generated code compared with the one of before: each file that changed has a known cause.
 - [ ] Links go to the right screen.
 - [ ] The generated app **used, not only looked at**: the pointer over every clickable, every tab, one detail and back, every dialog, sheet and menu, scrolled to the end.

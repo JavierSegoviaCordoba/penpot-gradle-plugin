@@ -4,12 +4,13 @@ import kotlin.math.abs
 
 /**
  * The variants of a component that are only drawings, as its caller doesn't choose them:
- * - The `focused` and the `error` ones of a field marked with `@focused` and `@error: <text>`: the
- *   field draws the first one while it has the focus, and the second one while it has an error.
+ * - The `focused` and the `error` ones of a field that says them: the field draws the first one
+ *   while it has the focus, and the second one while it has an error.
  * - The `hover` ones: the component draws the fill of their board while the pointer is over it, and
  *   the pictures in it react to the pointer anywhere over it. Only the variants that change on a
  *   hover need one.
- * - The ones of `@scaled: size = compact`, a calendar drawn smaller, as Penpot can't scale a copy.
+ * - The ones of a calendar that says its `responsive`, as `size = compact`: it is drawn smaller, as
+ *   Penpot can't scale a copy.
  *
  * The [component] is the one without them, and without the properties that only tell them apart.
  */
@@ -28,9 +29,9 @@ private constructor(
     private val errorValue: Pair<String, String>?,
     /** The property and the value of the smaller drawing, as `size` and `compact`. */
     private val scaledValue: Pair<String, String>?,
-    /** The smaller drawing of `@scaled`, null without it. */
+    /** The smaller drawing of its `responsive`, null without it. */
     val scaled: PenpotShape?,
-    /** Why the marks don't fit the variants. */
+    /** Why what the component says doesn't fit its variants. */
     val problems: List<String>,
 ) {
 
@@ -119,17 +120,15 @@ private constructor(
 
     companion object {
 
-        const val Focused: String = "focused"
-        const val Error: String = "error"
         private const val Default: String = "default"
         private val Hover: Set<String> = setOf("hover", "hovered")
 
         fun of(source: PenpotComponent): PenpotDrawnStates {
-            val marks: PenpotMarks = source.marks
+            val facts: PenpotFacts = source.facts
             val problems: MutableList<String> = mutableListOf()
             /** The property and the value, as it is written, of the variants of a state. */
             fun value(
-                mark: String,
+                said: String,
                 wanted: String,
                 property: String? = null,
             ): Pair<String, String>? {
@@ -146,37 +145,23 @@ private constructor(
                 problems +=
                     if (found.isEmpty()) {
                         val example = "${property ?: "state"}=$wanted"
-                        "the component has `$mark`, and no variant is `$example`: draw it, or " +
+                        "the component has `$said`, and no variant is `$example`: draw it, or " +
                             "remove it"
                     } else {
-                        "the component has `$mark`, and ${found.joinToString(" and ") { "`${it.first}=${it.second}`" }} " +
+                        "the component has `$said`, and ${found.joinToString(" and ") { "`${it.first}=${it.second}`" }} " +
                             "are variants: keep one"
                     }
                 return null
             }
             val focused: Pair<String, String>? =
-                if (!marks.focused) null
-                else {
-                    val variant: PenpotStateVariant? = marks.focusedVariant
-                    value(
-                        PenpotMarks.said(PenpotMarks.Focused, marks.focusedChange),
-                        variant?.drawn ?: Focused,
-                        variant?.property,
-                    )
-                }
+                facts.focused?.let { value(it.said, it.variant.drawn, it.variant.property) }
             val error: Pair<String, String>? =
-                marks.error?.let { text ->
-                    val variant: PenpotStateVariant? = marks.errorVariant
-                    val written: String = listOfNotNull(text, variant?.value).joinToString(" | ")
-                    value(
-                        PenpotMarks.said(PenpotMarks.Error, written),
-                        variant?.drawn ?: Error,
-                        variant?.property,
-                    )
+                facts.error?.variant?.let {
+                    value("field.errorVariant: ${it.value}", it.drawn, it.property)
                 }
             val scaled: Pair<String, String>? =
-                marks.scaled?.let {
-                    value(PenpotMarks.said(PenpotMarks.Scaled, it.value), it.drawn, it.property)
+                facts.scaled?.let {
+                    value(PenpotFact.Scaled(it).said, it.drawn, it.property)
                 }
             val hover: Pair<String, String>? =
                 source.variants

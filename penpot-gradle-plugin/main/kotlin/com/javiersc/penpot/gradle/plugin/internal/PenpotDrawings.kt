@@ -29,18 +29,15 @@ internal data class PenpotDrawings(
  */
 internal data class PenpotDrawing(
     val variants: List<Map<String, String>>,
-    val annotation: String?,
     val width: Double,
     val height: Double,
     /** From the bottom to the top. */
     val layers: List<PenpotDrawingLayer>,
     /** What is drawn in Penpot and an `ImageVector` can't draw, with what to do. */
     val unsupported: List<String>,
-    /** The marks that the build declares, which an icon or an image can't have. */
-    val customMarks: Set<String> = emptySet(),
+    /** What its component says. */
+    val facts: PenpotFacts = PenpotFacts.None,
 ) {
-    val marks: PenpotMarks = PenpotMarks(annotation, customMarks)
-
     /** The colors of its fills and strokes; an icon of one color has none, as it is tinted. */
     val colors: List<String> = layers.flatMap { it.colors }.distinct()
 
@@ -201,7 +198,7 @@ internal object PenpotDrawingsJson {
                         )
                     }
                 put("variants", JsonArray(variants))
-                drawing.annotation?.let { put("annotation", JsonPrimitive(it)) }
+                drawing.facts.json()?.let { put(PenpotFacts.Key, it) }
                 put("width", JsonPrimitive(drawing.width))
                 put("height", JsonPrimitive(drawing.height))
                 put("layers", JsonArray(drawing.layers.map(::write)))
@@ -275,7 +272,7 @@ internal object PenpotDrawingsJson {
             }
         )
 
-    fun read(json: JsonObject, customMarks: Set<String>): PenpotDrawing =
+    fun read(json: JsonObject): PenpotDrawing =
         PenpotDrawing(
             variants =
                 json.array("variants").filterIsInstance<JsonArray>().map { properties ->
@@ -283,12 +280,11 @@ internal object PenpotDrawingsJson {
                         it.string("name").orEmpty() to it.string("value").orEmpty()
                     }
                 },
-            annotation = json.string("annotation"),
             width = json.double("width") ?: 0.0,
             height = json.double("height") ?: 0.0,
             layers = json.objects("layers").map(::readLayer),
             unsupported = json.strings("unsupported"),
-            customMarks = customMarks,
+            facts = json.facts,
         )
 
     private fun readLayer(json: JsonObject): PenpotDrawingLayer {

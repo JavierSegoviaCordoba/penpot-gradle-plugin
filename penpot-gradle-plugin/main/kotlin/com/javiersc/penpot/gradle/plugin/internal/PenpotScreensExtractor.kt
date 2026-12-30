@@ -17,8 +17,8 @@ import kotlinx.serialization.json.doubleOrNull
  * the components of the library (the design system) say which component and variant they are, the
  * names that their layers have in the component (Penpot keeps them by `shapeRef`), their texts and
  * which layers they hide. Prototype hotspots (`hotspot…`) and hidden layers of the screens are
- * dropped. The boards marked with `@under-construction` are whole, as the design has them: what
- * they draw is of the generation, see [PenpotUnderConstruction].
+ * dropped. The boards under construction are whole, as the design has them: what they draw is of
+ * the generation, see [PenpotUnderConstruction].
  */
 internal object PenpotScreensExtractor {
     /** The key of the screens file with the boards without the suffix of a width. */
@@ -63,8 +63,8 @@ internal object PenpotScreensExtractor {
 
     const val RootId: String = "00000000-0000-0000-0000-000000000000"
 
-    /** The width of a board at the end of its name, and the marks after it. */
-    val SuffixRegex: Regex = Regex("""\s*\[(narrow|wide)]\s*(@.*)?$""")
+    /** The width of a board at the end of its name. */
+    val SuffixRegex: Regex = Regex("""\s*\[(narrow|wide)]\s*$""")
 
     /** The layers inside a copy whose size isn't of the screen. */
     internal val SizedByComponent: Set<String> = setOf("text", "path", "bool", "group", "svg-raw")
@@ -183,16 +183,6 @@ internal object PenpotScreensExtractor {
                         continue
                     }
                     extractor.interactions = interactions(objects, board)
-                    // The board of a screen that isn't finished says it after its width, as
-                    // `Home [wide] @under-construction`, which isn't its name
-                    val marks: List<String> = PenpotCopyMarks(match.groupValues[2]).marks
-                    val drawn: JsonObject = extractor.screen(objects, board, isRoot = true)!!
-                    val screenRoot: JsonObject =
-                        if (marks.isEmpty()) drawn
-                        else {
-                            val ownName: String = name.removeSuffix(match.groupValues[2]).trim()
-                            JsonObject(drawn + ("name" to JsonPrimitive(ownName)))
-                        }
                     screens +=
                         JsonObject(
                             buildMap {
@@ -204,10 +194,8 @@ internal object PenpotScreensExtractor {
                                 }
                                 put("screen", JsonPrimitive(name.replace(SuffixRegex, "").trim()))
                                 put("width", JsonPrimitive(match.groupValues[1]))
-                                if (marks.isNotEmpty()) {
-                                    put("marks", JsonArray(marks.map(::JsonPrimitive)))
-                                }
-                                put("root", screenRoot)
+                                board[PenpotFacts.Key]?.let { put(PenpotFacts.Key, it) }
+                                put("root", extractor.screen(objects, board, isRoot = true)!!)
                                 rawValues(board, objects, extractor)?.let {
                                     put(PenpotRawValues.Key, it)
                                 }
@@ -282,8 +270,8 @@ internal object PenpotScreensExtractor {
             // month
             "appliedTokens",
             PenpotLayerStyles.StrokeKindKey,
-            "marks",
-            PenpotStringRules.MainMarksKey,
+            PenpotFacts.Key,
+            PenpotFacts.OfMainKey,
             "type",
             "hidden",
             "copy",

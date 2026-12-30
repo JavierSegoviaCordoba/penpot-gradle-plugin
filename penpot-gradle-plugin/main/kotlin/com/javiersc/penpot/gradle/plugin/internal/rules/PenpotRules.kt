@@ -19,13 +19,13 @@ internal object PenpotRules {
     val boardFiles = sets.flatMap { it.boardFiles }
     val notices = sets.flatMap { it.notices }
     val screenBoards = sets.flatMap { it.screenBoards }
-    val screenMarks = sets.flatMap { it.screenMarks }
+    val screenFacts = sets.flatMap { it.screenFacts }
     val boards = sets.flatMap { it.boards }
-    val linkMarks = sets.flatMap { it.linkMarks }
+    val wrongLinks = sets.flatMap { it.wrongLinks }
     val lostLinks = sets.flatMap { it.lostLinks }
     val links = sets.flatMap { it.links }
     val copyChanges = sets.flatMap { it.copyChanges }
-    val clickMarks = sets.flatMap { it.clickMarks }
+    val clickAnswers = sets.flatMap { it.clickAnswers }
     val clickWarnings = sets.flatMap { it.clickWarnings }
     val clicks = sets.flatMap { it.clicks }
     val missingScreens = sets.flatMap { it.missingScreens }

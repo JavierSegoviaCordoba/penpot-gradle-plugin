@@ -1,0 +1,162 @@
+{
+  "components": {
+    "Inputs / stepper": [
+      {
+        "annotation": "A number that the arrows step, and the minus and plus click.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "selectsAll" },
+          { "type": "focusSkips", "layer": "minus" },
+          { "type": "focusSkips", "layer": "plus" },
+          { "type": "key", "binding": {"key": "ArrowUp", "action": "Increment"} },
+          { "type": "key", "binding": {"key": "ArrowDown", "action": "Decrement"} }
+        ],
+        "properties": {},
+        "root": {
+          "name": "stepper",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "fill",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "minus",
+              "facts": [{ "type": "click" }],
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "minus sign",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "text",
+              "growType": "auto-height",
+              "layoutItemHSizing": "fill",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            },
+            {
+              "name": "plus",
+              "facts": [{ "type": "click" }],
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "plus sign",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "Cards / badge": [
+      {
+        "annotation": "A badge whose layers say what they can't be.",
+        "properties": {},
+        "root": {
+          "name": "badge",
+          "type": "frame",
+          "layout": "flex",
+          "layoutFlexDir": "row",
+          "layoutItemHSizing": "auto",
+          "layoutItemVSizing": "auto",
+          "children": [
+            {
+              "name": "dot",
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "mark",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "tab",
+              "facts": [{ "type": "click", "role": "Tab" }],
+              "type": "frame",
+              "layout": "flex",
+              "layoutFlexDir": "row",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "children": [
+                {
+                  "name": "mark",
+                  "type": "text",
+                  "growType": "auto-width",
+                  "layoutItemHSizing": "auto",
+                  "layoutItemVSizing": "auto",
+                  "appliedTokens": {
+                    "fill": "color.ink",
+                    "typography": "type.body"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "shape",
+              "facts": [{ "type": "click" }],
+              "type": "rect",
+              "width": 8,
+              "height": 8,
+              "layoutItemHSizing": "fix",
+              "layoutItemVSizing": "fix"
+            },
+            {
+              "name": "hint",
+              "type": "text",
+              "growType": "auto-width",
+              "layoutItemHSizing": "auto",
+              "layoutItemVSizing": "auto",
+              "appliedTokens": {
+                "fill": "color.ink",
+                "typography": "type.body"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

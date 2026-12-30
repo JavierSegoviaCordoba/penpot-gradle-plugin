@@ -6,8 +6,8 @@ internal fun PenpotVariantWriter.copy(
     parentShape: PenpotShape?,
 ): Call? {
     val component: String = shape.component.orEmpty()
-    if (!checkCopyMarks(shape)) return null
-    val custom: String? = customMark(shape)
+    if (!checkCopyFacts(shape)) return null
+    val custom: String? = customOf(shape)
     if (custom != null && shape.componentKind != PenpotComponentKind.Icon) {
         val modifiers: List<Call> =
             placement(shape, parent, parentShape) +

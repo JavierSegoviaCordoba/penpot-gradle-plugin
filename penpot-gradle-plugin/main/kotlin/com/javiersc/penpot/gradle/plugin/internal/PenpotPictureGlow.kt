@@ -9,9 +9,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * What the drop shadows of a picture are, from its mark `@glow: reflection`: their offset, blur,
- * spread and opacity are the ones of the design, and their color comes from the picture that the
- * app draws, so the one of the design is only seen in Penpot.
+ * What the drop shadows of a picture that glows are: their offset, blur, spread and opacity are the
+ * ones of the design, and their color comes from the picture that the app draws, so the one of the
+ * design is only seen in Penpot.
  */
 internal enum class PenpotGlow(val value: String) {
     /** The same picture, blurred, behind it, so each part of the glow has the color next to it. */
@@ -29,7 +29,7 @@ internal object PenpotPictureGlow {
     /** The function that reads the main color of a picture. */
     const val ImageColorFunction: String = "rememberImageColor"
 
-    /** The drop shadows of a layer of a screen with the mark. */
+    /** The drop shadows of a layer of a screen that glows. */
     const val ShadowsKey: String = "glow"
 
     /** The color that the design gives to the glow of a picture inside a copy. */
@@ -41,11 +41,6 @@ internal object PenpotPictureGlow {
         else
             setOfNotNull(layer.string(DesignColorKey)) +
                 layer.objects("children").flatMap(::designColors)
-
-    private val Name: Regex = Regex("""(?:^|\s)@${PenpotMarks.Glow}\b""", RegexOption.IGNORE_CASE)
-
-    /** The [name] of a layer has the mark, with a valid value or not. */
-    fun isMarked(name: String?): Boolean = name != null && Name.containsMatchIn(name)
 
     /**
      * The `Shadow(…)` of a [layer]. Its color, the one of the design, is only drawn in the

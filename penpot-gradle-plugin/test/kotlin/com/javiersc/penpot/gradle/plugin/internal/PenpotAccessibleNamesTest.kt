@@ -13,10 +13,12 @@ class PenpotAccessibleNamesTest {
 
     @Test
     fun `a clicked component without words takes its name and one with words doesn't 1`() {
-        val arrow: String = component("Buttons / arrow", "@clickable: button", icon()).kotlin()
+        val arrow: String =
+            component("Buttons / arrow", PenpotFacts(PenpotFact.Click()), icon()).kotlin()
         arrow.shouldContain("contentDescription: String? = null")
         arrow.shouldContain(".accessibleName(contentDescription)")
-        val save: String = component("Buttons / save", "@clickable: button", text("label")).kotlin()
+        val save: String =
+            component("Buttons / save", PenpotFacts(PenpotFact.Click()), text("label")).kotlin()
         save.shouldNotContain("contentDescription: String?")
     }
 
@@ -25,7 +27,7 @@ class PenpotAccessibleNamesTest {
         val bell: String =
             component(
                     "Buttons / bell",
-                    "@clickable: button",
+                    PenpotFacts(PenpotFact.Click()),
                     icon(),
                     text("count", """, "value": true"""),
                 )
@@ -62,10 +64,10 @@ class PenpotAccessibleNamesTest {
         seats.shouldContain("plusContentDescription = \"Plus\"")
 
         val arrow: PenpotGeneratedComponents =
-            component("Buttons / arrow", "@clickable: button", icon())
+            component("Buttons / arrow", PenpotFacts(PenpotFact.Click()), icon())
         screen(arrow, ScreenFixture.copy("previous-day", "Buttons / arrow"))
             .shouldContain("contentDescription = \"Previous day\"")
-        val own = """, "marks": ["@accessible-name: The day before"]"""
+        val own = """, ${says(PenpotFact.AccessibleName("The day before"))}"""
         screen(arrow, ScreenFixture.copy("previous-day", "Buttons / arrow", more = own))
             .shouldContain("contentDescription = \"The day before\"")
     }
@@ -73,7 +75,7 @@ class PenpotAccessibleNamesTest {
     @Test
     fun `a name that says nothing is in the report 1`() {
         val arrow: PenpotGeneratedComponents =
-            component("Buttons / arrow", "@clickable: button", icon())
+            component("Buttons / arrow", PenpotFacts(PenpotFact.Click()), icon())
         val generated: PenpotGeneratedScreens =
             generate(arrow, ScreenFixture.copy("arrow", "Buttons / arrow"))
         generated.samples().shouldNotContain("contentDescription")
@@ -84,7 +86,7 @@ class PenpotAccessibleNamesTest {
     fun `without a name that says it, the screen that its link opens does 1`() {
         fun arrow(name: String, link: String): String =
             screen(
-                component("Buttons / arrow", "@clickable: button", icon()),
+                component("Buttons / arrow", PenpotFacts(PenpotFact.Click()), icon()),
                 ScreenFixture.copy(name, "Buttons / arrow", more = """, "interactions": [$link]"""),
             )
         val opens = """{ "action": "open-overlay", "screen": "Orders · New order (dialog)" }"""
@@ -113,22 +115,13 @@ class PenpotAccessibleNamesTest {
         PenpotAccessibleNames.ofLayer("12", component = null).shouldBeNull()
     }
 
-    @Test
-    fun `the mark needs a text 1`() {
-        PenpotMarks("@accessible-name: Previous day").accessibleName.shouldBe("Previous day")
-        PenpotMarks("@accessible-name")
-            .errors
-            .single()
-            .shouldContain("`accessibleName`, whose value isn't valid")
-    }
-
     private fun stepper(): PenpotGeneratedComponents =
         component(
             "Inputs / stepper",
-            "",
-            board("minus @clickable: button @accessible-name: One less"),
+            PenpotFacts.None,
+            board("minus", PenpotFact.Click(), PenpotFact.AccessibleName("One less")),
             text("count", """, "value": true"""),
-            board("plus @clickable: button"),
+            board("plus", PenpotFact.Click()),
         )
 
     private fun screen(components: PenpotGeneratedComponents, copy: String): String =
@@ -147,13 +140,13 @@ class PenpotAccessibleNamesTest {
 
     private fun component(
         name: String,
-        annotation: String,
+        says: PenpotFacts,
         vararg layers: String,
     ): PenpotGeneratedComponents {
         val main =
             """
             {
-              "properties": {}, "annotation": "$annotation",
+              "properties": {}, ${says(says)},
               "root": {
                 "name": "$name", "type": "frame", "width": 120, "height": 40, "layout": "flex",
                 "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
@@ -177,8 +170,8 @@ class PenpotAccessibleNamesTest {
     private fun icon(): String =
         """{ "name": "arrow", "type": "frame", "width": 40, "height": 40, "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "appliedTokens": { "layoutItemWidth": "size.md", "width": "size.md", "height": "size.md" }, "children": [] }"""
 
-    private fun board(name: String): String =
-        """{ "name": "$name", "type": "frame", "width": 40, "height": 40, "appliedTokens": { "width": "size.md", "height": "size.md" }, "children": [] }"""
+    private fun board(name: String, vararg says: PenpotFact): String =
+        """{ "name": "$name", ${says(*says)}, "type": "frame", "width": 40, "height": 40, "appliedTokens": { "width": "size.md", "height": "size.md" }, "children": [] }"""
 
     private fun text(name: String, more: String = ""): String =
         """

@@ -210,9 +210,7 @@ internal fun PenpotComponentGenerator.croppingPhoto(board: PenpotShape): PenpotS
         child.component != null &&
             (maskOf(child) != null || child.opacity != 1.0 || child.mainEffects != null)
     // Its shadow, or its glow, is behind it and over the board
-    val hasShadow: Boolean =
-        child.shadows.isNotEmpty() ||
-            PenpotMarks.Glow in PenpotMarks.keysOf(child.copyMarks + child.layerMarks)
+    val hasShadow: Boolean = child.shadows.isNotEmpty() || child.facts.glow != null
     return child.takeIf { !isPainted && !hasShadow && cropsTo(child, board) }
 }
 
@@ -264,8 +262,8 @@ internal fun PenpotComponentGenerator.isCoverPicture(component: String, name: St
 
 /** The copy [shape] hides its text in a narrow row. */
 internal fun PenpotComponentGenerator.isCollapsed(shape: PenpotShape): Boolean {
-    val main: PenpotMarks = componentsByName[shape.component]?.marks ?: return false
-    return main.collapse != null || PenpotCollapse.of(shape.component, shape.copyMarks) != null
+    val main: PenpotFacts = componentsByName[shape.component]?.facts ?: return false
+    return main.collapses != null || PenpotCollapse.of(shape.component, shape.copyFacts) != null
 }
 
 /** [shape] is a text or has one inside, also in its copies of components. */
@@ -298,7 +296,7 @@ internal fun PenpotComponentGenerator.anyText(
         componentsByName[component]
             ?.variants
             .orEmpty()
-            .filterNot { it.marks.isSkipped }
+            .filterNot { it.facts.isCustom }
             .any { variant -> anyText(variant.root, found, test) }
     found[component] = drawn
     return drawn

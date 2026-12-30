@@ -4,8 +4,8 @@ package com.javiersc.penpot.gradle.plugin.internal
 internal data class PenpotThemeSelection(val group: String, val theme: String)
 
 /**
- * The official components of Material 3 that a component can be in the theme of Material 3, from
- * its mark `@material: NavigationBar`, and what each one needs from the Penpot component.
+ * The official components of Material 3 that a component can be in the theme of Material 3, as
+ * `NavigationBar`, and what each one needs from the Penpot component.
  */
 internal enum class PenpotMaterial3Component(
     /** The name of its composable. */

@@ -1,9 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** The modifier of a layer that the focus skips, as `@not-focusable` says. */
+/** The modifier of a layer that the focus skips. */
 internal val NotFocusable: String =
     """
-    |/** The focus of the keyboard skips it, which is still clicked, as `@not-focusable` says. */
+    |/** The focus of the keyboard skips it, which is still clicked. */
     |private fun Modifier.notFocusable(): Modifier = focusProperties { canFocus = false }
     |"""
         .trimMargin()
@@ -111,7 +111,7 @@ internal val DrawingTypeImports: Map<String, String> =
 /** The functions that draw the drop shadows of a component that takes them, by default. */
 internal val DropShadowsFunctions: Set<String> = setOf("dropShadows", "outerDropShadows")
 
-/** The most vivid color of the photo of a component marked with `@shadow-from-image`. */
+/** The most vivid color of the photo of a component whose shadow has its color. */
 internal val ImageColor: String = "imageColor"
 
 /** The helper that draws the drop shadows of a photo in its color, with their opacity. */

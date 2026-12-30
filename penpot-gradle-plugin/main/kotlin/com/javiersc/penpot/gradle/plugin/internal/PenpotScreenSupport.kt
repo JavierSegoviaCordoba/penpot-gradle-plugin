@@ -6,7 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.rules.check
 import kotlinx.serialization.json.JsonObject
 
 internal fun PenpotScreensGenerator.isUnderConstruction(screen: JsonObject): Boolean =
-    PenpotUnderConstruction.isMarked(screen.strings("marks"))
+    screen.facts.isUnderConstruction
 
 /**
  * If the notice of the screens under construction can be drawn: what is wrong with it is said once,

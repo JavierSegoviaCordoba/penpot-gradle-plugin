@@ -21,8 +21,8 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
             VariantPropertiesRule,
             InteractionStateRule,
             VariantNamesRule,
-            // The rest read the marks, which have to be right
-            AnnotationMarksRule,
+            // The rest read what it says, which has to be right
+            ComponentFactsRule,
             DrawnStatesRule,
             FocusedTokenRule,
             CodeFieldStatesRule,
@@ -30,8 +30,8 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
             FieldStateChangesRule,
             MaterialThemeRule,
             CalendarVariantsRule,
-            CalendarMarksRule,
-            LayerMarksRule,
+            CalendarFactsRule,
+            LayerFactsRule,
             LinesRule,
             ShrinkRule,
             CollapseRule,
@@ -39,12 +39,11 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
             NotClickableRule,
             NotFocusableRule,
             RootClickRule,
-            NavigateRule,
             SelectionRule,
         )
 
     override val skippedComponents: List<PenpotRule<PenpotComponent, PenpotComponentViolation>> =
-        listOf(SkippedAnnotationMarksRule)
+        listOf(SkippedComponentFactsRule)
 
     override val values: List<PenpotRule<PenpotComponent, String>> = listOf(PlaceholderValueRule)
 
@@ -59,7 +58,7 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
         listOf(NotGeneratedDependencyRule, SameComposableNameRule)
 
     override val drawings: List<PenpotRule<PenpotDrawnComponent, PenpotComponentViolation>> =
-        listOf(DrawingMarksRule)
+        listOf(DrawingFactsRule)
 
     override val icons: List<PenpotRule<PenpotIconSubject, PenpotComponentViolation>> =
         listOf(IconColorRule, IconDrawingRule)
@@ -80,14 +79,14 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
     override val screenBoards: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>> =
         listOf(OverlayBoardWidthRule, DuplicatedBoardRule)
 
-    override val screenMarks: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>> =
-        listOf(ScreenMarksRule, ScreenTitleRule)
+    override val screenFacts: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>> =
+        listOf(ScreenFactsRule, ScreenTitleRule)
 
     override val boards: List<PenpotRule<PenpotBoardSubject, String>> =
         listOf(PenpotOverlayExits, PenpotLinksOverClicks)
 
-    override val linkMarks: List<PenpotRule<PenpotBoardLinksSubject, PenpotScreenViolation>> =
-        listOf(WrongLinkMarkRule)
+    override val wrongLinks: List<PenpotRule<PenpotBoardLinksSubject, PenpotScreenViolation>> =
+        listOf(WrongLinkRule)
 
     override val lostLinks: List<PenpotRule<PenpotBoardLinksSubject, PenpotScreenViolation>> =
         listOf(LinkOutsideClickRule)
@@ -98,8 +97,8 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
     override val copyChanges: List<PenpotRule<PenpotCopyChangeSubject, PenpotScreenViolation>> =
         listOf(CopyChangeRule)
 
-    override val clickMarks: List<PenpotRule<PenpotClickSubject, PenpotScreenViolation>> =
-        listOf(ClickMarkRule)
+    override val clickAnswers: List<PenpotRule<PenpotClickSubject, PenpotScreenViolation>> =
+        listOf(ClickAnswerRule)
 
     override val clickWarnings: List<PenpotRule<PenpotClickSubject, String>> =
         listOf(CloseWithoutLinkRule)

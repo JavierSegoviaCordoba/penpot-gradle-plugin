@@ -62,7 +62,7 @@ internal object PenpotRawValues {
      * layers of its page, and [mains] the ones of the library and of the file. The layers inside a
      * component that [isIcon] or [isImage] are its drawing, and [scrolls] says which components
      * scroll the layers that don't fit. If [root] [glows], its shadow takes the color of its
-     * picture, as the one of a layer marked with `@glow`.
+     * picture, as the one of a layer that glows.
      */
     fun of(
         root: JsonObject,
@@ -87,7 +87,7 @@ internal object PenpotRawValues {
             val isShadowDrawn: Boolean =
                 !(glows && parent == null) &&
                     listOf(shape, main, slot).none {
-                        PenpotPictureGlow.isMarked(it?.string("name"))
+                        it?.facts?.glow != null
                     } &&
                     PenpotPictureGlow.isShadowSeen(shape, objects, rootId)
             val values: JsonObject =
@@ -105,7 +105,7 @@ internal object PenpotRawValues {
                 )
             if (values.isNotEmpty()) {
                 // A layer has the name of its component, and the Layers panel shows its own one
-                val given: String = shape.string("name").orEmpty().withoutMarks()
+                val given: String = shape.string("name").orEmpty().trim()
                 val renamed: Map<String, JsonPrimitive> =
                     if (names.isEmpty() || given == names.last()) emptyMap()
                     else mapOf(GivenName to JsonPrimitive(given))
@@ -141,16 +141,12 @@ internal object PenpotRawValues {
                     it.string("name").orEmpty().startsWith("hotspot", ignoreCase = true)
             }
 
-    /** The name of a layer, the one of its component in a copy, without its marks. */
+    /** The name of a layer, the one of its component in a copy. */
     private fun layerName(shape: JsonObject, mains: Map<String, JsonObject>): String {
         val isCopy: Boolean = shape.string("componentId") != null
         val main: JsonObject? = if (isCopy) null else shape.string("shapeRef")?.let(mains::get)
-        val name: String = (slot(shape, mains) ?: main ?: shape).string("name").orEmpty()
-        return name.withoutMarks()
+        return (slot(shape, mains) ?: main ?: shape).string("name").orEmpty().trim()
     }
-
-    private fun String.withoutMarks(): String =
-        PenpotCopyMarks(PenpotLinkMarks(this).name).name.trim()
 
     /**
      * The layer of the component that has the place of a copy swapped for another one, in the copy
@@ -168,10 +164,7 @@ internal object PenpotRawValues {
             }
 
     private fun scrollsLayers(board: JsonObject, scrolls: (String) -> Boolean): Boolean =
-        board.string("componentId")?.let(scrolls) == true ||
-            PenpotCopyMarks(board.string("name").orEmpty()).marks.any {
-                it.startsWith(PenpotMarks.mark(PenpotMarks.Scroll))
-            }
+        board.string("componentId")?.let(scrolls) == true || board.facts.scrolls
 
     /** The color of the drawing of an icon, if some layer of it has no token. */
     private fun iconColor(

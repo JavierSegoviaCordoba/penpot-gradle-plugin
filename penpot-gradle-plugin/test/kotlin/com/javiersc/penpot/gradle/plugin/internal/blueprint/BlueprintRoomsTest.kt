@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Component
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Layer
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.board
@@ -82,7 +84,6 @@ class BlueprintRoomsTest {
                     ),
                     Component(board("icon", "icon", *texts("icon")), "Clock", group = "Icons"),
                 ),
-                customMarks = setOf("map"),
             )
             .notes
             .filter { it.isLack }
@@ -126,7 +127,7 @@ class BlueprintRoomsTest {
 
     @Test
     fun `a text that takes all its lines says it, and one with an ellipsis its number 1`() {
-        fun nameWith(room: String): String =
+        fun saysWith(room: String): List<PenpotFact> =
             design(
                     screens(
                         board(
@@ -136,9 +137,9 @@ class BlueprintRoomsTest {
                         )
                     )
                 )
-                .wholeName("title")
-        nameWith("""{"tooLong": "wrap"}""").shouldBe("title @lines: all")
-        nameWith(ellipsis).shouldBe("title @lines: 1")
+                .allSays("title")
+        saysWith("""{"tooLong": "wrap"}""").shouldContainExactly(PenpotFact.Lines(PenpotLines.All))
+        saysWith(ellipsis).shouldContainExactly(PenpotFact.Lines(1))
     }
 
     @Test

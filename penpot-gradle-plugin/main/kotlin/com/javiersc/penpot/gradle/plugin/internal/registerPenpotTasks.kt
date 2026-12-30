@@ -63,7 +63,6 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
         task.themeName.set(extension.name)
         task.includes.set(components.includes)
         task.excludes.set(components.excludes)
-        task.customMarks.set(components.customMarks)
         task.storybook.set(
             extension.storybook.map { it && pluginManager.hasPlugin(StorybookPlugin) }
         )

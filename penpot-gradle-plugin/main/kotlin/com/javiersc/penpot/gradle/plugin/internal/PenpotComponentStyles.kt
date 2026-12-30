@@ -73,7 +73,7 @@ internal fun PenpotComponents.sameLayerStyle(
         tokens?.string(key).let { it != null && it == mainTokens?.string(key) }
     if (group == "shadow-group" && hasToken("shadow")) return true
     // The color of the glow of a picture is the one of the picture, which a copy can swap
-    val isGlow: Boolean = group == "shadow-group" && PenpotPictureGlow.isMarked(main.string("name"))
+    val isGlow: Boolean = group == "shadow-group" && main.facts.glow != null
     fun JsonObject.withoutColor(): JsonElement? =
         when {
             isGlow ->

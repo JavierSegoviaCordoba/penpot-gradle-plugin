@@ -217,8 +217,8 @@ internal object ScreensLayoutFixture {
         """
 
     /**
-     * A row named `chips` with [extra] properties, as its marks, and [tokens] after the one of its
-     * gap, whose layers are the texts `all`, `food` and `home`, 120 wide each.
+     * A row named `chips` with [extra] properties, as what it says, and [tokens] after the one of
+     * its gap, whose layers are the texts `all`, `food` and `home`, 120 wide each.
      */
     fun chips(extra: String, tokens: String = "", children: String = chipTexts): String =
         """
@@ -246,12 +246,12 @@ internal object ScreensLayoutFixture {
         }
         """
 
-    /** A spacer as high as the bars pinned over the content, a copy marked with `@bar-inset`. */
+    /** A spacer as high as the bars pinned over the content, a copy that says it. */
     fun inset(name: String): String =
         """
         {
           "name": "$name", "type": "frame", "layoutItemHSizing": "fill",
-          "copy": { "component": "System / bar-inset", "annotation": "@bar-inset" }
+          "copy": { "component": "System / bar-inset", ${says(PenpotFact.SystemBar(PenpotSystemBar.Pinned))} }
         }
         """
 
@@ -284,11 +284,11 @@ internal object ScreensLayoutFixture {
         return generateWith(layoutTokens, narrow, wide)
     }
 
-    fun menu(mark: String): String =
+    fun menu(says: PenpotFacts): String =
         """
         {
           "name": "menu", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-          "layoutItemHSizing": "auto", "layoutItemVSizing": "fill", "marks": [$mark],
+          "layoutItemHSizing": "auto", "layoutItemVSizing": "fill", ${says(says)},
           "children": [${text("entry")}]
         }
         """

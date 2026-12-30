@@ -1,7 +1,10 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
 import com.javiersc.penpot.gradle.plugin.internal.child
+import com.javiersc.penpot.gradle.plugin.internal.facts
 import com.javiersc.penpot.gradle.plugin.internal.string
 import com.javiersc.penpot.gradle.plugin.internal.strings
 import kotlinx.serialization.json.Json
@@ -244,9 +247,8 @@ internal object BlueprintFiles {
 /** The design of some files, by their ids. */
 internal fun design(
     vararg files: Pair<String, JsonObject>,
-    customMarks: Set<String> = emptySet(),
     tokens: String = "{}",
-): BlueprintDesign = BlueprintDesign.read(files.toMap(), customMarks, tokens = { tokens })
+): BlueprintDesign = BlueprintDesign.read(files.toMap(), tokens = { tokens })
 
 private fun BlueprintDesign.layer(id: String): JsonObject =
     files.values
@@ -257,10 +259,14 @@ private fun BlueprintDesign.layer(id: String): JsonObject =
         }
         .first()
 
-/** The name that the generation reads in the layer [id], without the room of every text. */
-internal fun BlueprintDesign.name(id: String): String = wholeName(id).replace(" @lines: all", "")
+/** The name that the generation reads in the layer [id]. */
+internal fun BlueprintDesign.name(id: String): String = layer(id).string("name").orEmpty()
 
-internal fun BlueprintDesign.wholeName(id: String): String = layer(id).string("name").orEmpty()
+/** What the layer [id] says, but the room of a text that takes all its lines. */
+internal fun BlueprintDesign.says(id: String): List<PenpotFact> =
+    allSays(id) - PenpotFact.Lines(PenpotLines.All)
+
+internal fun BlueprintDesign.allSays(id: String): List<PenpotFact> = layer(id).facts.all
 
 /** The ids of the boards of the pages of [file]. */
 internal fun BlueprintDesign.tops(file: String): List<String> =
@@ -272,12 +278,6 @@ internal fun BlueprintDesign.tops(file: String): List<String> =
             .orEmpty()
     }
 
-internal fun BlueprintDesign.isRenamed(id: String): Boolean =
-    "name-group" in layer(id).strings("touched")
-
-/** The annotation that the generation reads in the component of the main [id]. */
-internal fun BlueprintDesign.annotation(id: String): String =
-    files.values
-        .firstNotNullOf { it.child("data")?.child("components")?.child("c-$id") }
-        .string("annotation")
-        .orEmpty()
+/** What the component of the main [id] says. */
+internal fun BlueprintDesign.componentSays(id: String): List<PenpotFact> =
+    files.values.firstNotNullOf { it.child("data")?.child("components")?.child("c-$id") }.facts.all

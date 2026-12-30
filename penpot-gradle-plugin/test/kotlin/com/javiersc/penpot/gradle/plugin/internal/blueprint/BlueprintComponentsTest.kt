@@ -1,5 +1,18 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
+import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
+import com.javiersc.penpot.gradle.plugin.internal.PenpotDestination
+import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
+import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyBinding
+import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Component
+import com.javiersc.penpot.gradle.plugin.internal.PenpotStateVariant
+import com.javiersc.penpot.gradle.plugin.internal.PenpotSystemBar
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextField
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Change
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Component
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Layer
@@ -15,25 +28,22 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.serialization.json.JsonObject
 
-/** What Blueprint says of the components, as the annotations and the names that say the same. */
+/** What Blueprint says of the components, as the facts of the components and of their layers. */
 internal class BlueprintComponentsTest {
 
     private fun library(vararg components: Component): Pair<String, JsonObject> =
         "library" to file("Library", emptyList(), components.toList())
 
-    /** The annotation of a component that says [says]. */
-    private fun annotationOf(
+    /** The facts of a component that says [says]. */
+    private fun factsOf(
         vararg says: Pair<String, String>,
-        annotation: String = "",
-        customMarks: Set<String> = emptySet(),
         layers: List<Layer> = emptyList(),
-    ): String {
+    ): List<PenpotFact> {
         val main: Layer = board("main", "main", *layers.toTypedArray(), says = says.toMap())
         return design(
-                library(Component(main, "Main", annotation = annotation)),
-                customMarks = customMarks,
+                library(Component(main, "Main")),
             )
-            .annotation("main")
+            .componentSays("main")
     }
 
     @Test
@@ -57,62 +67,66 @@ internal class BlueprintComponentsTest {
 
     @Test
     fun `a component is clicked as what Blueprint says, and as a button without it 1`() {
-        annotationOf("click" to """{"kind": "undecided"}""").shouldBe("@clickable: button")
-        listOf("tab", "checkbox", "radio", "switch").forEach { role ->
-            annotationOf("click" to """{"kind": "undecided", "as": "$role"}""")
-                .shouldBe("@clickable: $role")
+        factsOf("click" to """{"kind": "undecided"}""").shouldContainExactly(PenpotFact.Click())
+        (PenpotClickable.entries - PenpotClickable.Plain).forEach { role ->
+            factsOf("click" to """{"kind": "undecided", "as": "${role.value}"}""")
+                .shouldContainExactly(PenpotFact.Click(role))
         }
     }
 
     @Test
     fun `a thing without words says what it is for who can't see it 1`() {
-        annotationOf(
+        factsOf(
                 "click" to """{"kind": "undecided"}""",
                 "accessibleName" to "\"Previous day\"",
             )
-            .lines()
             .shouldContainExactlyInAnyOrder(
-                "@clickable: button",
-                "@accessible-name: Previous day",
+                PenpotFact.Click(),
+                PenpotFact.AccessibleName("Previous day"),
             )
     }
 
     @Test
     fun `a field has its type, its variants and its keyboard 1`() {
-        annotationOf(
+        factsOf(
                 "field" to
                     """{"type": "password", "error": "help", "focusedVariant": "state = typing",
                         "errorVariant": "state = wrong", "selectAll": true}""",
                 "keyboard" to """{"startsHere": true, "enter": "next", "arrowsStep": true}""",
             )
-            .shouldBe(
-                """
-                @text-field: password
-                @focused: state = typing
-                @error: help | state = wrong
-                @select-on-focus
-                @focus: start
-                @enter: next
-                @key: arrow-up = increment
-                @key: arrow-down = decrement
-                """
-                    .trimIndent()
+            .shouldContainExactly(
+                PenpotFact.Field(PenpotTextField.Password),
+                PenpotFact.Focused(PenpotStateVariant("state", "typing")),
+                PenpotFact.Error("help", PenpotStateVariant("state", "wrong")),
+                PenpotFact.SelectsAll,
+                PenpotFact.StartsFocus,
+                PenpotFact.Enter(PenpotEnter.Next),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ArrowUp, PenpotKeyAction.Increment)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ArrowDown, PenpotKeyAction.Decrement)),
             )
-        mapOf("text" to null, "lines" to "multiline", "search" to "search", "code" to "code")
-            .forEach { (type, mark) ->
-                annotationOf("field" to """{"type": "$type"}""")
-                    .shouldBe(listOfNotNull("@text-field", mark).joinToString(": "))
+        mapOf(
+                "text" to PenpotTextField.Plain,
+                "lines" to PenpotTextField.Multiline,
+                "search" to PenpotTextField.Search,
+                "code" to PenpotTextField.Code,
+            )
+            .forEach { (type, field) ->
+                factsOf("field" to """{"type": "$type"}""")
+                    .shouldContainExactly(PenpotFact.Field(field))
             }
     }
 
     @Test
     fun `a field takes the time of a token to change, which goes with its variant 1`() {
-        annotationOf(
+        factsOf(
                 "field" to
                     """{"type": "text", "focusedVariant": "state = typing",
                         "duration": "motion.fast"}"""
             )
-            .shouldBe("@text-field\n@focused: state = typing | motion.fast")
+            .shouldContainExactly(
+                PenpotFact.Field(PenpotTextField.Plain),
+                PenpotFact.Focused(PenpotStateVariant("state", "typing"), "motion.fast"),
+            )
         val alone = """{"type": "text", "duration": "motion.fast"}"""
         design(library(Component(board("main", "main", says = mapOf("field" to alone)), "Main")))
             .notes
@@ -126,32 +140,29 @@ internal class BlueprintComponentsTest {
 
     @Test
     fun `each key does what Blueprint says, before what all the arrows do 1`() {
-        annotationOf(
+        factsOf(
                 "keyboard" to
                     """{"arrowsStep": true, "keys": {"arrowDown": "next", "arrowRight": "increment",
                         "enter": "submit", "shiftTab": "previous", "escape": "dismiss"}}"""
             )
-            .shouldBe(
-                """
-                @key: arrow-up = increment
-                @key: arrow-down = next
-                @key: arrow-right = increment
-                @key: enter = submit
-                @key: shift-tab = previous
-                @key: escape = dismiss
-                """
-                    .trimIndent()
+            .shouldContainExactly(
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ArrowUp, PenpotKeyAction.Increment)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ArrowDown, PenpotKeyAction.Next)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ArrowRight, PenpotKeyAction.Increment)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.Enter, PenpotKeyAction.Submit)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.ShiftTab, PenpotKeyAction.Previous)),
+                PenpotFact.Key(PenpotKeyBinding(PenpotKey.Escape, PenpotKeyAction.Dismiss)),
             )
     }
 
     @Test
     fun `a component is the notice, or has the color of its picture in its shadow 1`() {
-        annotationOf(
+        factsOf(
                 "notice" to "\"underConstruction\"",
-                annotation = "What isn't made yet",
             )
-            .shouldBe("What isn't made yet\n@under-construction")
-        annotationOf("effects" to """{"glow": "shadow"}""").shouldBe("@shadow-from-image")
+            .shouldContainExactly(PenpotFact.Notice)
+        factsOf("effects" to """{"glow": "shadow"}""")
+            .shouldContainExactly(PenpotFact.ShadowOfPicture)
     }
 
     @Test
@@ -180,9 +191,9 @@ internal class BlueprintComponentsTest {
                     Component(main, "Main"),
                 )
             )
-        design.annotation("cover").shouldBe("@shadow-from-image")
-        design.name("same").shouldBe("same")
-        design.name("own").shouldBe("own")
+        design.componentSays("cover").shouldContainExactly(PenpotFact.ShadowOfPicture)
+        design.says("same").shouldBeEmpty()
+        design.says("own").shouldBeEmpty()
         design.notes
             .map { Triple(it.layer, it.isFault, it.message) }
             .shouldContainExactlyInAnyOrder(
@@ -202,48 +213,58 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
-    fun `the annotation of a component says where its copies leave to or what isn't drawn 1`() {
-        annotationOf("click" to """{"kind": "outside", "name": "Help center"}""")
-            .shouldBe("@clickable: button\n@external: Help center")
-        annotationOf("click" to """{"kind": "missing", "name": "Refunds", "as": "tab"}""")
-            .shouldBe("@clickable: tab\n@missing: Refunds")
-        annotationOf("click" to """{"kind": "missing"}""").shouldBe("@clickable: button\n@missing")
+    fun `a component says where its copies leave to or what isn't drawn 1`() {
+        factsOf("click" to """{"kind": "outside", "name": "Help center"}""")
+            .shouldContainExactly(PenpotFact.Click(), PenpotDestination.Outside("Help center"))
+        factsOf("click" to """{"kind": "missing", "name": "Refunds", "as": "tab"}""")
+            .shouldContainExactly(
+                PenpotFact.Click(PenpotClickable.Tab),
+                PenpotDestination.Missing("Refunds"),
+            )
+        factsOf("click" to """{"kind": "missing"}""")
+            .shouldContainExactly(PenpotFact.Click(), PenpotDestination.Missing())
     }
 
     @Test
-    fun `the other parts are their marks 1`() {
-        annotationOf("effects" to """{"spins": true, "glow": "reflection"}""")
-            .shouldBe("@spin\n@glow: reflection")
-        annotationOf("scroll" to "\"horizontal\"").shouldBe("@scroll: horizontal")
-        annotationOf("calendar" to """{"view": "week"}""").shouldBe("@calendar: week")
-        annotationOf("responsive" to """{"variant": "size=compact"}""")
-            .shouldBe("@scaled: size = compact")
-        annotationOf("navigation" to "true").shouldBe("@navigation")
-        annotationOf("systemBar" to "\"status\"").shouldBe("@status-bar")
-        annotationOf("systemBar" to "\"navigation\"").shouldBe("@navigation-bar")
-        annotationOf("systemBar" to "\"pinned\"").shouldBe("@bar-inset")
-        annotationOf("description" to "\"clickable: tab\"").shouldBe("")
+    fun `the other parts are their facts 1`() {
+        factsOf("effects" to """{"spins": true, "glow": "reflection"}""")
+            .shouldContainExactly(PenpotFact.Spins, PenpotFact.Glow(PenpotGlow.Reflection))
+        factsOf("scroll" to "\"horizontal\"").shouldContainExactly(PenpotFact.Scrolls)
+        factsOf("calendar" to """{"view": "week"}""")
+            .shouldContainExactly(PenpotFact.Calendar(PenpotCalendarView.Week))
+        factsOf("responsive" to """{"variant": "size=compact"}""")
+            .shouldContainExactly(PenpotFact.Scaled(PenpotStateVariant("size", "compact")))
+        factsOf("navigation" to "true").shouldContainExactly(PenpotFact.Navigation)
+        factsOf("systemBar" to "\"status\"")
+            .shouldContainExactly(PenpotFact.SystemBar(PenpotSystemBar.Status))
+        factsOf("systemBar" to "\"navigation\"")
+            .shouldContainExactly(PenpotFact.SystemBar(PenpotSystemBar.Navigation))
+        factsOf("systemBar" to "\"pinned\"")
+            .shouldContainExactly(PenpotFact.SystemBar(PenpotSystemBar.Pinned))
+        factsOf("description" to "\"clickable: tab\"").shouldBeEmpty()
     }
 
     @Test
-    fun `what is drawn by hand has the mark of the project, or isn't generated 1`() {
-        annotationOf("custom" to """{"name": "Route map"}""", customMarks = setOf("route-map"))
-            .shouldBe("@route-map")
-        annotationOf("custom" to """{"name": "Route map"}""").shouldBe("@codegen: skip")
+    fun `what is drawn by hand has its name 1`() {
+        factsOf("custom" to """{"name": "Route map"}""")
+            .shouldContainExactly(PenpotFact.Custom("Route map"))
     }
 
     @Test
     fun `the native component is the one of Material that is clicked or has a list as it 1`() {
-        annotationOf(
+        factsOf(
                 "native" to """["material"]""",
                 "click" to """{"kind": "undecided", "as": "tab"}""",
             )
-            .shouldBe("@material: NavigationBarItem\n@clickable: tab")
-        annotationOf(
+            .shouldContainExactly(
+                PenpotFact.Official(PenpotMaterial3Component.NavigationBarItem),
+                PenpotFact.Click(PenpotClickable.Tab),
+            )
+        factsOf(
                 "native" to """["material"]""",
                 layers = listOf(board("tabs", "tabs[]")),
             )
-            .shouldBe("@material: NavigationBar")
+            .shouldContainExactly(PenpotFact.Official(PenpotMaterial3Component.NavigationBar))
         design(
                 library(
                     Component(
@@ -259,7 +280,7 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
-    fun `the layers of a component have their marks in their names 1`() {
+    fun `the layers of a component say their parts, and their names are the same 1`() {
         val main: Layer =
             board(
                 "main",
@@ -274,11 +295,12 @@ internal class BlueprintComponentsTest {
                 board("plus", "plus", says = mapOf("keyboard" to """{"tabSkips": true}""")),
             )
         val design: BlueprintDesign = design(library(Component(main, "Stepper")))
-        design.name("minus").shouldBe("minus @clickable: button")
-        design.name("rows").shouldBe("rows[] @scroll: horizontal")
-        design.name("ring").shouldBe("ring @spin")
-        design.name("plus").shouldBe("plus")
-        design.annotation("main").shouldBe("@not-focusable: plus")
+        design.says("minus").shouldContainExactly(PenpotFact.Click())
+        design.name("rows").shouldBe("rows[]")
+        design.says("rows").shouldContainExactly(PenpotFact.Scrolls)
+        design.says("ring").shouldContainExactly(PenpotFact.Spins)
+        design.says("plus").shouldBeEmpty()
+        design.componentSays("main").shouldContainExactly(PenpotFact.FocusSkips("plus"))
         design.notes.shouldBeEmpty()
     }
 
@@ -295,9 +317,9 @@ internal class BlueprintComponentsTest {
                     Component(main("other"), "Link"),
                 )
             )
-        design.annotation("one").shouldBe("@collapse: label")
-        design.annotation("two").shouldBe("@collapse: label")
-        design.annotation("other").shouldBe("")
+        design.componentSays("one").shouldContainExactly(PenpotFact.Collapses("label"))
+        design.componentSays("two").shouldContainExactly(PenpotFact.Collapses("label"))
+        design.componentSays("other").shouldBeEmpty()
     }
 
     @Test
@@ -320,13 +342,15 @@ internal class BlueprintComponentsTest {
                 )
             )
         val design: BlueprintDesign = design(main(), tokens = tokens)
-        design.name("value").shouldBe("value @lines: 2 @shrink: type.small")
+        design
+            .says("value")
+            .shouldContainExactly(PenpotFact.Lines(2), PenpotFact.Shrinks("type.small"))
         design(
                 main("""{"lines": 1, "tooLong": "shrink", "smallest": "type.tiny"}"""),
                 tokens = tokens,
             )
-            .name("value")
-            .shouldBe("value @shrink: type.tiny")
+            .says("value")
+            .shouldContainExactly(PenpotFact.Shrinks("type.tiny"))
         design(main())
             .notes
             .map { it.message }
@@ -349,9 +373,9 @@ internal class BlueprintComponentsTest {
             )
         val design: BlueprintDesign =
             design(library(Component(button, "Button"), Component(main, "Card")))
-        design.annotation("main").shouldBe("@not-clickable: action")
-        design.name("action").shouldBe("action")
-        design.name("other").shouldBe("other")
+        design.componentSays("main").shouldContainExactly(PenpotFact.LayerNotClicked("action"))
+        design.says("action").shouldBeEmpty()
+        design.says("other").shouldBeEmpty()
     }
 
     @Test
@@ -371,25 +395,33 @@ internal class BlueprintComponentsTest {
                     Component(card("two"), "Two"),
                 )
             )
-        design.name("one-cover-photo").shouldBe("photo @glow: reflection")
-        design.name("two-cover-photo").shouldBe("photo")
+        design.says("one-cover-photo").shouldContainExactly(PenpotFact.Glow(PenpotGlow.Reflection))
+        design.says("two-cover-photo").shouldBeEmpty()
         design.notes.shouldBeEmpty()
     }
 
     @Test
     fun `a field has the keyboard of what is written in it 1`() {
-        fun annotationOf(type: String): String {
+        fun factsOf(type: String): List<PenpotFact> {
             val main: Layer =
                 board("main", "main", says = mapOf("field" to """{"type": "$type"}"""))
             val design: BlueprintDesign = design(library(Component(main, "Main")))
             design.notes.shouldBeEmpty()
-            return design.annotation("main")
+            return design.componentSays("main")
         }
-        listOf("email", "number", "amount", "phone").forEach { type ->
-            annotationOf(type).shouldBe("@text-field: $type")
-        }
+        mapOf(
+                "email" to PenpotTextField.Email,
+                "number" to PenpotTextField.Number,
+                "amount" to PenpotTextField.Amount,
+                "phone" to PenpotTextField.Phone,
+            )
+            .forEach { (type, field) ->
+                factsOf(type).shouldContainExactly(PenpotFact.Field(field))
+            }
         // The keyboards of numbers of some phones have no separator of a date
-        listOf("text", "date").forEach { annotationOf(it).shouldBe("@text-field") }
+        listOf("text", "date").forEach {
+            factsOf(it).shouldContainExactly(PenpotFact.Field(PenpotTextField.Plain))
+        }
     }
 
     @Test

@@ -1,9 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * The text field of a component marked as `@text-field`: Compose's one, with its cursor at the end
- * when a click on its text doesn't give it the focus, or all of its text selected with
- * `selectOnFocus`, as `@select-on-focus` says; and as high empty as with a text.
+ * The text field of a component that is a field: Compose's one, with its cursor at the end when a
+ * click on its text doesn't give it the focus, or all of its text selected with `selectOnFocus`;
+ * and as high empty as with a text.
  */
 internal val SelectableTextField: String =
     """
@@ -12,7 +12,7 @@ internal val SelectableTextField: String =
     | * text, as from the code, from the keyboard or from its padding, and after its caller changes
     | * [value] while it is there.
     | *
-    | * With [selectOnFocus], as `@select-on-focus` says, it selects all of its text then, and keeps
+    | * With [selectOnFocus] it selects all of its text then, and keeps
     | * it selected while its caller changes [value], so typing replaces it. The click that gives it
     | * the focus selects all of it too, and the next one places the cursor; dragging from the first
     | * one selects a part, as usual.

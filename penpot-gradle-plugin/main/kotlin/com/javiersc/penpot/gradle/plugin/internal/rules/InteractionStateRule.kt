@@ -3,10 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal.rules
 import com.javiersc.penpot.gradle.plugin.internal.InteractionStates
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
-import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawnStates
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
-import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** Variants are visual: pressed, hover and focus are what Compose does. */
 internal object InteractionStateRule : PenpotComponentCheck {
@@ -19,18 +16,17 @@ internal object InteractionStateRule : PenpotComponentCheck {
             if (subject.namesSeveralComponents) return@findings
             variants.forEach { variant ->
                 variant.properties.forEach { (property, value) ->
-                    val isFocused: Boolean =
-                        value.trim().equals(PenpotDrawnStates.Focused, ignoreCase = true)
-                    // With the mark, what is wrong is what [PenpotDrawnStates.problems] says
-                    val isMarked: Boolean =
+                    val isFocused: Boolean = value.trim().equals("focused", ignoreCase = true)
+                    // If the field says it, what is wrong is what [PenpotDrawnStates.problems] says
+                    val isSaid: Boolean =
                         isFocused &&
-                            subject.marks.focused &&
+                            subject.facts.focused != null &&
                             subject.drawnStates.problems.isNotEmpty()
-                    if (value.trim().lowercase() in InteractionStates && !isMarked) {
-                        val isField: Boolean = subject.marks.textField != null && isFocused
+                    if (value.trim().lowercase() in InteractionStates && !isSaid) {
+                        val isField: Boolean = subject.facts.textField != null && isFocused
                         val fix: String =
                             if (isField) {
-                                "add `${PenpotMarks.said(PenpotMarks.Focused)}` to the " +
+                                "add `field.focusedVariant` to the " +
                                     "component, so the field draws it, or remove it"
                             } else {
                                 "remove it"

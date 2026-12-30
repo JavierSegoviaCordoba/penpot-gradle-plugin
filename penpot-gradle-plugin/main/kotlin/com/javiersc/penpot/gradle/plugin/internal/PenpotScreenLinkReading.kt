@@ -15,15 +15,15 @@ internal fun PenpotScreenWriter.itemClick(
     // A click of a screen under construction that its code doesn't have has no answer
     val isExempt: Boolean = kept?.let { node !in it } == true
     // A radio, a checkbox or a switch only changes the screen where it is
-    val isAnswered: Boolean = isChoice && link == null && !click.marked
+    val isAnswered: Boolean = isChoice && link == null && !click.saysSomething
     if (!isExempt && !isAnswered) {
         variantItems +=
             PenpotItemClick(
                 layers = leaf.layers,
                 text = text(node),
                 hasLink = link != null,
-                marked = click.marked,
-                marker = click.marker,
+                saysSomething = click.saysSomething,
+                answer = click.answer,
                 isTab = isTab,
             )
     }
@@ -116,8 +116,8 @@ internal fun PenpotScreenWriter.ownClickOf(
 
 /**
  * The link of a click, the `onClick` of the copy [node] or the one of a layer of it: the one of the
- * prototype of the design, or else the one of a `@navigate` in the name of a layer, or else the one
- * of the annotation of its main.
+ * prototype of the design, or else the one that a layer says, or else the one that its component
+ * says.
  */
 internal fun PenpotScreenWriter.link(
     node: JsonObject,
@@ -131,7 +131,7 @@ internal fun PenpotScreenWriter.link(
         clicks
             .filter { (_, interaction) ->
                 PenpotScreenLinks.ProblemKey !in interaction &&
-                    interaction.string("action") !in PenpotScreenLinks.Markers
+                    interaction.string("action") !in PenpotScreenLinks.Answers
             }
             .groupBy({ ScreenLinkOrigin.of(it.second) }) { (_, interaction) ->
                 when (interaction.string("action")) {
@@ -175,7 +175,7 @@ internal fun PenpotScreenWriter.link(
             PenpotScreenViolation(
                 label,
                 PenpotScreenRule.Links,
-                "`${leaf.layers.joinToString(" › ")}` links to $link in the prototype and to $other with `${PenpotMarks.said(PenpotMarks.Navigate)}`, and the code goes to the first one: leave one",
+                "`${leaf.layers.joinToString(" › ")}` links to $link in the prototype and to $other with `click`, and the code goes to the first one: leave one",
                 layer = leaf.layers,
             )
     }
@@ -183,40 +183,42 @@ internal fun PenpotScreenWriter.link(
 }
 
 /**
- * What a click on [node] is, from its marks, to report it: [marked] if it has any mark or link,
- * even a wrong one, and the one [marker] that says what it is instead of a link. The clicks of a
- * screen under construction that its code doesn't have are marked.
+ * What a click on [node] is, to report it: if it says something or has a link, even a wrong one,
+ * and the one [answer] that says what it is instead of a link. The clicks of a screen under
+ * construction that its code doesn't have say something.
  */
 internal fun PenpotScreenWriter.record(
     node: JsonObject,
     leaf: ScreenLeaf,
     clicks: List<Pair<JsonObject, JsonObject>>,
 ) {
-    val markers: List<PenpotClickMark> =
+    val answers: List<PenpotClickAnswer> =
         clicks
             .map { it.second }
             .filter {
                 PenpotScreenLinks.ProblemKey !in it &&
-                    it.string("action") in PenpotScreenLinks.Markers
+                    it.string("action") in PenpotScreenLinks.Answers
             }
-            .mapNotNull(PenpotClickMark::of)
+            .mapNotNull(PenpotClickAnswer::of)
             .distinct()
-    if (markers.size > 1) {
+    if (answers.size > 1) {
         problem(
             PenpotScreenRule.Navigation,
-            "`${leaf.layers.joinToString(" › ")}` has ${markers.joinToString(" and ")}: leave one",
+            "`${leaf.layers.joinToString(" › ")}` has ${answers.joinToString(" and ")}: leave one",
         )
     }
     val isExempt: Boolean = kept?.let { node !in it } == true
     val info =
         ScreenClickInfo(
             isExempt || clicks.isNotEmpty(),
-            markers.firstOrNull().takeIf { !isExempt },
+            answers.firstOrNull().takeIf { !isExempt },
         )
     lastClick = info
     if (
-        literal == 0 && info.marked && (leaf.key !in variantMarks || variantMarks[leaf.key] == null)
+        literal == 0 &&
+            info.saysSomething &&
+            (leaf.key !in variantAnswers || variantAnswers[leaf.key] == null)
     ) {
-        variantMarks[leaf.key] = info.marker
+        variantAnswers[leaf.key] = info.answer
     }
 }

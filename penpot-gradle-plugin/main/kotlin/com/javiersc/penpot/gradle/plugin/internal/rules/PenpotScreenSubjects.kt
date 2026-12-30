@@ -28,7 +28,7 @@ internal class PenpotScreenBoardsSubject(
 
 /** The component that is the notice of the screens under construction. */
 internal class PenpotNoticeSubject(
-    /** The components marked as the notice. */
+    /** The components that are the notice. */
     val notices: List<String>,
     /** Some screen is under construction. */
     val isUsed: Boolean,

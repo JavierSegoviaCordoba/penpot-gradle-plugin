@@ -22,9 +22,9 @@ internal class PenpotComponentGenerator(
     screenHiddenLayers: List<PenpotHiddenLayer> = emptyList(),
     /** The texts of several lines of the copies of the screens: their components wrap them. */
     screenWrappedTexts: List<PenpotWrappedText> = emptyList(),
-    /** The texts whose most lines the copies of the screens say, with `@lines`. */
+    /** The texts whose most lines the copies of the screens say. */
     internal val screenLimitedTexts: List<PenpotLimitedText> = emptyList(),
-    /** The texts that the copies of the screens hide in a narrow row, with `@collapse`. */
+    /** The texts that the copies of the screens hide in a narrow row. */
     internal val screenCollapsedTexts: List<PenpotCollapsedText> = emptyList(),
     /** The lists whose items have other widths in the copies of the screens. */
     internal val screenSizedLists: Set<PenpotSizedList> = emptySet(),
@@ -69,11 +69,11 @@ internal class PenpotComponentGenerator(
         fun copies(shape: PenpotShape): List<String> =
             listOfNotNull(shape.component) + shape.children.flatMap(::copies)
         components
-            .filter { it.marks.textField == PenpotTextField.Password }
+            .filter { it.facts.textField == PenpotTextField.Password }
             .flatMap { component -> component.variants.flatMap { copies(it.root) } }
             .filter { name ->
                 val field: PenpotComponent? = componentsByName[name]
-                val message: String? = field?.marks?.error
+                val message: String? = field?.facts?.error?.text
                 message != null &&
                     field.variants.all { variant ->
                         val last: PenpotShape? = variant.root.children.lastOrNull()
@@ -113,7 +113,7 @@ internal class PenpotComponentGenerator(
         fun copies(shape: PenpotShape): List<String> =
             shape.children.flatMap { child -> listOfNotNull(child.component) + copies(child) }
         components
-            .filter { it.marks.textField == PenpotTextField.Code }
+            .filter { it.facts.textField == PenpotTextField.Code }
             .flatMap { component -> component.variants.flatMap { copies(it.root) } }
             .toSet()
     }
@@ -245,12 +245,12 @@ internal class PenpotComponentGenerator(
     }
 
     /**
-     * The texts whose most lines a copy says with `@lines` in its name, in the screens or inside
-     * another component, by the name of their component: they are parameters of it.
+     * The texts whose most lines a copy says with its `room`, in the screens or inside another
+     * component, by the name of their component: they are parameters of it.
      */
     internal val limitedTexts: Map<String, Set<String?>> by lazy {
         fun inCopies(shape: PenpotShape): List<PenpotLimitedText> =
-            PenpotTextLines.limited(shape.component, shape.copyMarks) +
+            PenpotTextLines.limited(shape.component, shape.copyFacts) +
                 shape.children.flatMap(::inCopies)
         (components.flatMap { it.variants }.flatMap { inCopies(it.root) } + screenLimitedTexts)
             .groupBy({ it.component }, { it.layer })
@@ -259,15 +259,15 @@ internal class PenpotComponentGenerator(
 
     /**
      * The texts that the copies of a component hide in a narrow row, by its name: the ones of its
-     * own mark, `@collapse: label`, and the ones of the marks of its copies.
+     * own `room`, and the ones of the `room` of its copies.
      */
     internal val collapsedTexts: Map<String, Set<String>> by lazy {
         fun inCopies(shape: PenpotShape): List<PenpotCollapsedText> =
-            listOfNotNull(PenpotCollapse.of(shape.component, shape.copyMarks)) +
+            listOfNotNull(PenpotCollapse.of(shape.component, shape.copyFacts)) +
                 shape.children.flatMap(::inCopies)
         val inComponents: List<PenpotCollapsedText> = components.flatMap { component ->
             listOfNotNull(
-                component.marks.collapse?.let { PenpotCollapsedText(component.name, it) }
+                component.facts.collapses?.let { PenpotCollapsedText(component.name, it) }
             ) + component.variants.flatMap { inCopies(it.root) }
         }
         (inComponents + screenCollapsedTexts).groupBy({ it.component }, { it.layer }).mapValues {
@@ -299,9 +299,9 @@ internal class PenpotComponentGenerator(
 
         // A copy of a skipped component in another component is a slot, as any UI component
         val (skipped: List<PenpotComponent>, generating: List<PenpotComponent>) =
-            selected.partition { component -> component.variants.all { it.marks.isSkipped } }
+            selected.partition { component -> component.variants.all { it.facts.isCustom } }
         val custom: Map<String, String> = buildMap {
-            skipped.forEach { component -> component.marks.custom?.let { put(component.name, it) } }
+            skipped.forEach { component -> component.facts.custom?.let { put(component.name, it) } }
         }
 
         val violations: MutableList<PenpotComponentViolation> = mutableListOf()
@@ -309,11 +309,11 @@ internal class PenpotComponentGenerator(
         val functionNames: Map<String, String> = functionNames(generating)
         // A calendar takes what its days take, so they are generated before it
         val (calendars: List<PenpotComponent>, others: List<PenpotComponent>) =
-            generating.partition { it.marks.calendar != null }
+            generating.partition { it.facts.calendar != null }
         val generatedByName: MutableMap<String, Generated> = mutableMapOf()
         (others + calendars).forEach { component ->
             val items: Map<String, PenpotComponentApi> =
-                if (component.marks.calendar == null) emptyMap()
+                if (component.facts.calendar == null) emptyMap()
                 else generatedByName.mapValues { it.value.api }
             warnings += PenpotRules.values.check(component)
             val generation = PenpotComponentWriter(this, component, functionNames, items)
@@ -403,7 +403,7 @@ internal class PenpotComponentGenerator(
             drawables = drawn.drawables,
             generated = generated,
             excluded = excluded.map { it.name },
-            skipped = skipped.map { it.name }.filterNot { it in custom } + drawn.skipped,
+            skipped = drawn.skipped,
             custom = custom,
             violations = violations + drawn.violations,
             warnings = warnings,

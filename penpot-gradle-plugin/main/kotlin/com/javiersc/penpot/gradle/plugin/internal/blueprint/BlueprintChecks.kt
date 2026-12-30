@@ -2,7 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
 /** Finds what Blueprint says where it can't be, and what the code doesn't have. */
 internal class BlueprintChecks(
-    private val parts: BlueprintPartMarks,
+    private val parts: BlueprintPartFacts,
     private val problems: BlueprintProblems,
 ) {
 

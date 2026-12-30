@@ -12,7 +12,7 @@ internal object FieldStateChangesRule : PenpotComponentCheck {
     override fun check(subject: PenpotComponentSubject): List<PenpotComponentViolation> =
         subject.findings {
             (subject.drawnStates.focused.map { it to null } +
-                    subject.drawnStates.error.map { it to subject.marks.error })
+                    subject.drawnStates.error.map { it to subject.facts.error?.text })
                 .forEach { (state, message) ->
                     val changes: List<String> =
                         state.changes(

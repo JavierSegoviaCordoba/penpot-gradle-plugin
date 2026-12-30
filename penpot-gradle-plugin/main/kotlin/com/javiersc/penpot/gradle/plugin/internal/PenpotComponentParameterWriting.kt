@@ -124,7 +124,7 @@ internal fun PenpotComponentWriter.sealedProperty(
     photo: String?,
 ): SealedProperty? {
     // An official component takes the enums, and a code draws its cells with them
-    if (marks.material != null || component.name in generator.codeCellComponents) return null
+    if (facts.material != null || component.name in generator.codeCellComponents) return null
     val variants: List<PenpotVariant> = component.variants
     fun valuesOf(property: String, indices: Iterable<Int>): List<String> =
         indices.mapNotNull { variants[it].properties[property] }.distinct()
@@ -387,7 +387,7 @@ internal fun PenpotComponentWriter.styleDoc(name: String): String =
         "border" -> "the stroke, the design's by default, or null without one."
         "shape" -> "the shape of the corners, the design's by default."
         "shadows" ->
-            if (marks.shadowFromImage) {
+            if (facts.hasShadowOfPicture) {
                 "the drop shadows, the top one first, the design's by default, in the most " +
                     "vivid color of the photo once it is read, each one with its opacity."
             } else {

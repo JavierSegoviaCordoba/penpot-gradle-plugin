@@ -21,8 +21,7 @@ internal fun PenpotScreenShapeExtractor.copy(
     isRoot: Boolean,
     isInCopy: Boolean = false,
 ): JsonObject? {
-    val ownLinks = PenpotLinkMarks(shape.string("name").orEmpty())
-    val ownName: String = ownLinks.name
+    val ownName: String = shape.string("name").orEmpty()
     if (ownName.startsWith("hotspot", ignoreCase = true)) return null
     val out: MutableMap<String, JsonElement> = mutableMapOf()
     val main: JsonObject? = shape.string("shapeRef")?.let(libraryObjects::get)
@@ -30,29 +29,18 @@ internal fun PenpotScreenShapeExtractor.copy(
     // its slot, in the main: its `shapeRef` is the main of the new component
     val ownSlot: JsonObject? = swapSlot(shape)
     val slot: JsonObject? = ownSlot ?: main?.let(::inheritedSlot)
-    val mainLinks: PenpotLinkMarks? =
-        if (isRoot || !resolvesNames && !isInCopy) null
-        else (slot ?: main)?.string("name")?.let(::PenpotLinkMarks)
-    val written: String = mainLinks?.name ?: ownName
-    // A copy says what only it is with marks in its name, which aren't its name: a copy of
-    // a screen in its own name, a copy inside a component in the one of its main
-    val copyMarks: PenpotCopyMarks? =
-        if (shape.string("componentId") != null) PenpotCopyMarks(written) else null
-    // A layer inside a main that isn't a copy has its marks in its name too, as `minus
-    // @clickable` or `title @lines: 2`, which its component does: the screen reads its
-    // name without them
-    val layerName: String? =
-        when {
-            copyMarks != null -> null
-            shape.string("type") == "text" -> PenpotTextMarks(written).name
-            else -> PenpotCopyMarks(written).name
-        }
-    val name: String = copyMarks?.name ?: layerName ?: written
+    /** The layer whose name it has. */
+    val named: JsonObject? = if (isRoot || !resolvesNames && !isInCopy) null else slot ?: main
+    val name: String = (named?.string("name") ?: ownName).trim()
     out["name"] = JsonPrimitive(name)
-    val marks: List<String> = copyMarks?.let { marksOfCopy(shape, it.marks, ownName) }.orEmpty()
-    if (marks.isNotEmpty()) out["marks"] = JsonArray(marks.map(::JsonPrimitive))
-    if (shape.string("type") == "text") stringMarks(shape, written, out)
-    if (!isRoot && written != ownName) out["layerName"] = JsonPrimitive(ownName)
+    val own: PenpotFacts = shape.facts
+    // Penpot knows nothing of what the slot of a swapped copy says
+    val facts: PenpotFacts = if (slot == null || isRoot) own else own.over(slot.facts)
+    if (shape.string("componentId") != null) {
+        facts.withoutDestinations().json()?.let { out[PenpotFacts.Key] = it }
+    }
+    if (shape.string("type") == "text") textFacts(facts, (named ?: shape).facts, out)
+    if (!isRoot && name != ownName) out["layerName"] = JsonPrimitive(ownName)
     if (resolvesNames && !isRoot && main == null) out["unresolved"] = JsonPrimitive(true)
     // A copy swapped for another component, or for another variant of it, has the style of
     // the new one and the size of its slot. One swapped in the main that it copies has the
@@ -69,14 +57,14 @@ internal fun PenpotScreenShapeExtractor.copy(
         // Penpot marks a layer swapped for another component as swapped, and not its size,
         // which is the one of the new component
         val isSwapped: Boolean = touched.any { it.startsWith(PenpotScreensExtractor.SwapSlot) }
-        val (own: List<String>, outdated: List<String>) =
+        val (changedHere: List<String>, outdated: List<String>) =
             changed.partition { group ->
                 isSwapped && group == PenpotComponents.SizeGroup ||
                     touched.any { it in touchedGroups(group) }
             }
-        if (own.isNotEmpty())
-            out[PenpotScreensExtractor.ChangedKey] = JsonArray(own.map(::JsonPrimitive))
-        if (PenpotComponents.TextStyleGroup in own) {
+        if (changedHere.isNotEmpty())
+            out[PenpotScreensExtractor.ChangedKey] = JsonArray(changedHere.map(::JsonPrimitive))
+        if (PenpotComponents.TextStyleGroup in changedHere) {
             fun JsonObject.typography(): String? = child("appliedTokens")?.string("typography")
             fun JsonObject.align(): String =
                 (this["content"] as? JsonObject)?.let(::textAlign) ?: "left"
@@ -89,7 +77,7 @@ internal fun PenpotScreenShapeExtractor.copy(
                 out[PenpotScreensExtractor.SameTypographyKey] = JsonPrimitive(true)
             }
         }
-        if (PenpotComponents.SizeGroup in own) {
+        if (PenpotComponents.SizeGroup in changedHere) {
             out[PenpotScreensExtractor.MainSizeKey] =
                 PenpotComponents.mainSize(shape, ownSlot ?: styled)
         }
@@ -100,7 +88,7 @@ internal fun PenpotScreenShapeExtractor.copy(
     // The layers inside a copy too, as the items of a list that the screen draws
     layout(shape, out)
     if (isRoot) shadows(objects, shape, out)
-    else if (PenpotPictureGlow.isMarked(shape.string("name"))) {
+    else if (shape.facts.glow != null) {
         if (
             JsonObject(out).strings(PenpotScreensExtractor.ChangedKey).any {
                 it == PenpotLayerStyle.Glow.group
@@ -126,16 +114,7 @@ internal fun PenpotScreenShapeExtractor.copy(
     ) {
         out -= setOf("width", "height")
     }
-    // A layer has the links of its main, until the copy gives it another name
-    val links: List<String> =
-        ownLinks.marks
-            .ifEmpty {
-                mainLinks?.marks.orEmpty().takeIf {
-                    PenpotScreensExtractor.NameGroup !in shape.strings("touched")
-                }
-            }
-            .orEmpty()
-    interactions(shape, links, out)
+    interactions(shape, facts, out)
     shape.string("componentId")?.let { id -> component(id)?.let { out["copy"] = it } }
     (shape["content"] as? JsonObject)?.let { content ->
         out["text"] = JsonPrimitive(PenpotScreensExtractor.text(content))
@@ -181,42 +160,19 @@ internal fun PenpotScreenShapeExtractor.withoutLinks(layer: JsonObject): JsonObj
 }
 
 /**
- * The marks of a copy: the ones of its [ownName] if somebody renames it, and the ones [ofMain],
- * unless its own say the same, as the lines of the same text.
+ * What a text of a copy is, data or a string: what only the copy says of it, in its facts, and what
+ * its main says of it, [ofMain], which are its own facts in a main.
  */
-private fun marksOfCopy(shape: JsonObject, ofMain: List<String>, ownName: String): List<String> {
-    if (PenpotScreensExtractor.NameGroup !in shape.strings("touched")) return ofMain
-    val own: List<String> = PenpotCopyMarks(ownName).marks
-    fun what(mark: String): String =
-        if (LayerOfMark in mark) mark.substringBefore(LayerOfMark) else mark.substringBefore(":")
-    val said: Set<String> = own.map(::what).toSet()
-    return own + ofMain.filterNot { what(it) in said }
-}
-
-/** What is between the layer and its value in a mark that names one, as `@lines: title = 2`. */
-private const val LayerOfMark: String = " = "
-
-/**
- * What a text of a copy says that it is, data or a string, with marks in its name, as
- * `title @data`: the ones of the name that the copy gives it, in `marks`, and the ones of its name
- * in its main, [written], in `mainMarks`.
- */
-internal fun PenpotScreenShapeExtractor.stringMarks(
-    shape: JsonObject,
-    written: String,
+private fun PenpotScreenShapeExtractor.textFacts(
+    facts: PenpotFacts,
+    ofMain: PenpotFacts,
     out: MutableMap<String, JsonElement>,
 ) {
-    val isRenamed: Boolean =
-        resolvesNames && PenpotScreensExtractor.NameGroup in shape.strings("touched")
-    val own: List<String> =
-        if (isRenamed)
-            PenpotTextMarks(PenpotLinkMarks(shape.string("name").orEmpty()).name).stringMarks
-        else emptyList()
-    val main: List<String> = PenpotTextMarks(written).stringMarks
-    if (own.isNotEmpty()) out["marks"] = JsonArray(own.map(::JsonPrimitive))
-    if (main.isNotEmpty()) {
-        out[PenpotStringRules.MainMarksKey] = JsonArray(main.map(::JsonPrimitive))
-    }
+    fun PenpotFacts.text(): PenpotFacts = PenpotFacts(all.filterIsInstance<PenpotFact.Text>())
+    val main: PenpotFacts = ofMain.text()
+    val own: PenpotFacts = facts.text().takeIf { resolvesNames && it != main } ?: PenpotFacts.None
+    own.json()?.let { out[PenpotFacts.Key] = it }
+    main.json()?.let { out[PenpotFacts.OfMainKey] = it }
 }
 
 /** What Penpot marks as touched in a layer of a copy whose style [group] is changed. */
@@ -266,7 +222,7 @@ internal fun PenpotScreenShapeExtractor.inheritedSlot(main: JsonObject): JsonObj
     return null
 }
 
-/** The component, its variant, its marks and the size of its main. */
+/** The component, its variant, what it says and the size of its main. */
 internal fun PenpotScreenShapeExtractor.component(id: String): JsonObject? {
     val component: JsonObject = components[id] ?: return null
     val fullName: String = PenpotScreensExtractor.fullName(component)
@@ -281,9 +237,7 @@ internal fun PenpotScreenShapeExtractor.component(id: String): JsonObject? {
             put("component", JsonPrimitive(fullName))
             put("group", JsonPrimitive(group))
             if (properties.isNotEmpty()) put("properties", JsonObject(properties))
-            component.string("annotation")?.trim()?.takeIf(String::isNotEmpty)?.let {
-                put("annotation", JsonPrimitive(it))
-            }
+            component[PenpotFacts.Key]?.let { put(PenpotFacts.Key, it) }
             main?.get("width")?.let { put("mainWidth", it) }
             main?.get("height")?.let { put("mainHeight", it) }
         }
@@ -326,8 +280,8 @@ internal fun PenpotScreenShapeExtractor.layout(
 }
 
 /**
- * The shadows of a [shape] that the screen draws: the ones of a picture marked with `@glow`, whose
- * color is the one of the picture, or the ones that aren't cut by its board.
+ * The shadows of a [shape] that the screen draws: the ones of a picture that glows, whose color is
+ * the one of the picture, or the ones that aren't cut by its board.
  */
 internal fun PenpotScreenShapeExtractor.shadows(
     objects: JsonObject,
@@ -335,7 +289,7 @@ internal fun PenpotScreenShapeExtractor.shadows(
     out: MutableMap<String, JsonElement>,
 ) {
     val hasToken: Boolean = shape.child("appliedTokens")?.string("shadow") != null
-    if (PenpotPictureGlow.isMarked(shape.string("name"))) {
+    if (shape.facts.glow != null) {
         out[PenpotPictureGlow.ShadowsKey] = PenpotPictureGlow.dropShadows(shape)
     } else if (!hasToken && !PenpotPictureGlow.isShadowSeen(shape, objects)) {
         out.remove("shadows")

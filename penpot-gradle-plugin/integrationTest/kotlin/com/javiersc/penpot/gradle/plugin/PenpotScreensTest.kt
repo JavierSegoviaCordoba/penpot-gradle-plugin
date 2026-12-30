@@ -1,7 +1,14 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
+import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
+import com.javiersc.penpot.gradle.plugin.internal.PenpotClickable
+import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
+import com.javiersc.penpot.gradle.plugin.internal.PenpotStateVariant
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextField
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
@@ -199,7 +206,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a copy marked as multiline in its name wraps its text 1`() {
+    fun `a copy that says that it has several lines wraps its text 1`() {
         screensProject(fixture = "fields") { generate ->
             val components: PenpotGenerateTask = generateTask()
             components.generateFiles()
@@ -214,10 +221,9 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 }
             generate.generateFiles()
             with(generate.generated("ReportScreen")) {
-                // Only the marked copy passes it, and its name is the one without the mark
+                // Only the copy that says it passes it
                 split("singleLine = false,").size.shouldBe(2)
                 shouldContain("    statusValue: String,\n")
-                shouldNotContain("@text-field")
                 // The wrap breaks its lines by the minimum widths of the fields, as Penpot
                 shouldContain("FlowRow(")
                 Regex("""\.width\(SampleTheme\.size\.md\)\s+\.weight\(1f\),""")
@@ -284,7 +290,6 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 substringBefore(".sampleCollapseRow()").shouldNotContain("Text(")
                 shouldContain(".sampleCollapseWidth(SampleTheme.size.md)")
                 shouldContain(".sampleCollapse(),")
-                shouldNotContain("@collapse")
             }
         }
     }
@@ -322,11 +327,10 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `every mark works in the name of a copy 1`() {
+    fun `a copy does all that it says 1`() {
         screensProject(
-            fixture = "marks",
-            components = "marks-components",
-            penpot = { components { it.customMarks("worldmap") } },
+            fixture = "facts",
+            components = "facts-components",
         ) { generate ->
             val components: PenpotGenerateTask = generateTask()
             components.generateFiles()
@@ -365,31 +369,22 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 )
             }
             generate.generateFiles()
-            generate.screensReportFile.readText().run {
-                shouldNotContain("@enter")
-                shouldNotContain("@focus")
-                shouldNotContain("@text-field")
-                shouldNotContain("@clickable")
-                shouldNotContain("worldmap")
-                shouldNotContain("@key")
-                shouldNotContain("@select-on-focus")
-                shouldNotContain("@not-focusable")
-            }
+            generate.screensReportFile.readText().shouldNotContain("worldmap")
             with(generate.generated("ContactScreen")) {
-                // `name @focus: start @enter: next`: the focus starts in it, and Enter moves it
+                // `name`: the focus starts in it, and Enter moves it
                 shouldContain(
                     "    val startFocus: FocusRequester = remember { FocusRequester() }\n"
                 )
                 shouldContain("    LaunchedEffect(startFocus) { startFocus.requestFocus() }\n")
                 split(".focusRequester(startFocus)").size.shouldBe(2)
-                // And in `email @enter: next` and `topic @text-field: search @enter: next`
+                // And in `email` and `topic`, a search
                 split("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),")
                     .size
                     .shouldBe(4)
-                // `message @text-field: multiline` and `summary @text-field`
+                // `message`, of several lines, and `summary`, of one
                 shouldContain("singleLine = false,")
                 shouldContain("singleLine = true,")
-                // `secret @text-field: password @enter: submit` clicks `send @enter: submit`
+                // Enter in `secret`, a password, clicks `send`
                 shouldContain("visualTransformation = PasswordVisualTransformation(),")
                 shouldContain(
                     "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),"
@@ -397,25 +392,25 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 shouldContain(
                     "keyboardActions = KeyboardActions(onDone = { onSendClick?.invoke() }),"
                 )
-                // `search`, whose main is `@enter: submit`, clicks it too, with its search key
+                // `search`, whose main submits with Enter, clicks it too, with its search key
                 shouldContain(
                     "keyboardActions = KeyboardActions(onSearch = { onSendClick?.invoke() }),"
                 )
-                // `summary @text-field` keeps the keyboard of `Inputs / note`
+                // `summary` keeps the keyboard of `Inputs / note`
                 shouldNotContain("KeyboardOptions.Default")
-                // `banner @clickable: button`: a copy clicked whole, of a component that isn't
+                // `banner`: a copy clicked whole, of a component that isn't
                 shouldContain("    onBannerClick: () -> Unit,\n")
                 shouldContain(".then(sampleClick(enabled = true, kind = SampleClickKind.Layer, ")
                 shouldContain(
                     "Modifier.clickable(role = Role.Button, interactionSource = null, " +
                         "indication = effects, onClick = onBannerClick)"
                 )
-                // `map @worldmap`: a copy written by hand
+                // `map`: a copy written by hand
                 shouldContain("    map: @Composable () -> Unit,\n")
                 // `count`, whose main submits with Enter, clicks `send`
                 shouldContain("onSubmit = { onSendClick?.invoke() },")
                 shouldContain("onDismiss = onCountDismiss,")
-                // `amount @select-on-focus @key: arrow-right = increment @key: escape = dismiss`
+                // `amount` selects its text, and has three keys
                 shouldContain("selectOnFocus = true,")
                 shouldContain(
                     ".onKey(Key.DirectionRight) { onAmountValueChange(((amountValue.toIntOrNull() ?: 0) + 1).coerceIn(0, Int.MAX_VALUE).toString()) }"
@@ -425,7 +420,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
                     ".onKey(Key.Tab, shift = true) { focusManager.moveFocus(FocusDirection.Previous) }"
                 )
                 shouldContain("    val focusManager: FocusManager = LocalFocusManager.current\n")
-                // `row @not-focusable: action`: the focus skips the button in its slot
+                // `row`: the focus skips the button in its slot
                 shouldContain(".focusProperties { canFocus = false },")
             }
         }
@@ -434,15 +429,24 @@ internal class PenpotScreensTest : GradleProjectTest() {
     @Test
     fun `a field has the keyboard of what is written in it, in its component and in a copy 1`() {
         screensProject(
-            fixture = "marks",
-            components = "marks-components",
-            penpot = { components { it.customMarks("worldmap") } },
+            fixture = "facts",
+            components = "facts-components",
         ) { generate ->
             componentsFile.writeText(
-                componentsFile.readText().replace("\"@text-field\"", "\"@text-field: email\"")
+                componentsFile
+                    .readText()
+                    .replacingFact(
+                        PenpotFact.Field(PenpotTextField.Plain),
+                        PenpotFact.Field(PenpotTextField.Email),
+                    )
             )
             screensFile.writeText(
-                screensFile.readText().replace("\"@text-field: search\"", "\"@text-field: amount\"")
+                screensFile
+                    .readText()
+                    .replacingFact(
+                        PenpotFact.Field(PenpotTextField.Search),
+                        PenpotFact.Field(PenpotTextField.Amount),
+                    )
             )
             val components: PenpotGenerateTask = generateTask()
             components.generateFiles()
@@ -458,11 +462,11 @@ internal class PenpotScreensTest : GradleProjectTest() {
             generate.generateFiles()
             with(generate.generated("ContactScreen")) {
                 shouldContain("import androidx.compose.ui.text.input.KeyboardType\n")
-                // `email @enter: next` keeps the keyboard of its component
+                // `email` keeps the keyboard of its component
                 shouldContain(
                     "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),"
                 )
-                // `topic @text-field: amount @enter: next` has its own
+                // `topic` has its own
                 shouldContain(
                     "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),"
                 )
@@ -471,29 +475,39 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a mark that only a main has in the name of a copy is a violation 1`() {
+    fun `what only a component says is a violation in a copy 1`() {
         screensProject(fixture = "fields") { generate ->
             screensFile.writeText(
-                screensFile.readText().replace("@text-field: multiline", "@codegen: skip")
+                screensFile
+                    .readText()
+                    .replacingFact(
+                        PenpotFact.Field(PenpotTextField.Multiline),
+                        PenpotFact.Field(PenpotTextField.Multiline),
+                        PenpotFact.Error("help", PenpotStateVariant("state", "wrong")),
+                    )
             )
             generate.generateFiles()
             generate.screensReportFile
                 .readText()
                 .shouldContain(
-                    "`status`: the copy has `custom`, which it can't be: say it in its component"
+                    "`status`: the copy has `field.error: help`, which it can't be: say it in its " +
+                        "component"
                 )
         }
     }
 
     @Test
-    fun `enter clicks the button of the board marked to submit 1`() {
+    fun `enter clicks the button of the board that submits 1`() {
         screensProject(
-            fixture = "marks",
-            components = "marks-components",
-            penpot = { components { it.customMarks("worldmap") } },
+            fixture = "facts",
+            components = "facts-components",
         ) { generate ->
-            val marked: String = screensFile.readText()
-            screensFile.writeText(marked.replace("\"@enter:submit\"", "\"@enter: next\""))
+            val submits: String = screensFile.readText()
+            // Only `send` says it and nothing else
+            val submit = PenpotFacts(PenpotFact.Enter(PenpotEnter.Submit))
+            screensFile.writeText(
+                submits.replacingFacts(submit, PenpotFacts(PenpotFact.Enter(PenpotEnter.Next)))
+            )
             generate.generateFiles()
             generate.screensReportFile
                 .readText()
@@ -501,7 +515,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
                     "`send` has `keyboard.enter: next`, but it is a button: say " +
                         "`keyboard.enter: submit` for the button that Enter clicks, or remove it"
                 )
-            screensFile.writeText(marked.replace("\"@enter:submit\"", "\"@clickable: button\""))
+            screensFile.writeText(submits.replacingFacts(submit, PenpotFacts(PenpotFact.Click())))
             generate.generateFiles()
             generate.screensReportFile
                 .readText()
@@ -514,24 +528,28 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a key, a select on focus or a layer that the focus skips that can't work is a violation 1`() {
+    fun `a select on focus or a layer that the focus skips that can't work is a violation 1`() {
         screensProject(
-            fixture = "marks",
-            components = "marks-components",
-            penpot = { components { it.customMarks("worldmap") } },
+            fixture = "facts",
+            components = "facts-components",
         ) { generate ->
             screensFile.writeText(
                 screensFile
                     .readText()
-                    .replace("\"@key: arrow-right = increment\"", "\"@key: space = increment\"")
-                    .replace("\"@not-focusable: action\"", "\"@not-focusable: label\"")
-                    .replace("\"@enter:submit\"", "\"@enter:submit\", \"@select-on-focus\"")
+                    .replacingFact(
+                        PenpotFact.FocusSkips("action"),
+                        PenpotFact.FocusSkips("label"),
+                    )
+                    .replacingFacts(
+                        PenpotFacts(PenpotFact.Enter(PenpotEnter.Submit)),
+                        PenpotFacts(
+                            PenpotFact.Enter(PenpotEnter.Submit),
+                            PenpotFact.SelectsAll,
+                        ),
+                    )
             )
             generate.generateFiles()
             generate.screensReportFile.readText().run {
-                shouldContain(
-                    "the copy has `keyboard.keys: space = increment`, whose value isn't valid"
-                )
                 shouldContain(
                     "`row` has `keyboard.tabSkips` in `label`, but `Cards / row` has no " +
                         "copy `label` that the screen draws"
@@ -542,11 +560,11 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a row marked to scroll or whose layers Penpot cuts scrolls horizontally 1`() {
+    fun `a row that says it or whose layers Penpot cuts scrolls horizontally 1`() {
         screensProject(fixture = "scroll", screens = { strict() }) { generate ->
             generate.generateFiles()
             with(generate.generated("HistoryScreen")) {
-                // In each board, `filters` is marked, `kinds` cuts its layers, `people` shows them
+                // In each board, `filters` says it, `kinds` cuts its layers, `people` shows them
                 Regex("""\.horizontalScroll\(rememberScrollState\(\)\)""")
                     .findAll(this)
                     .count()
@@ -592,7 +610,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
             copy("card", "Cards / filters") {
                 """"layoutFlexDir": "column", "children": [
                 {"name": "title", "type": "text", "text": "Kinds"},
-                {"name": "chips", "marks": ["@scroll: horizontal"], "type": "frame", "layout": "flex",
+                {"name": "chips", "facts": ${PenpotFacts(PenpotFact.Scrolls).json()}, "type": "frame", "layout": "flex",
                 "layoutFlexDir": "row", "width": 200, "height": 16, "layoutItemHSizing": "fill",
                 $justify $it}]"""
             }
@@ -623,7 +641,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a strict row marked to scroll whose width hugs its layers fails the build 1`() {
+    fun `a strict row that scrolls and whose width hugs its layers fails the build 1`() {
         screensProject(fixture = "scroll", screens = { strict() }) { generate ->
             screensFile.writeText(
                 screensFile
@@ -911,12 +929,10 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a calendar without a view of its own is a violation 1`() {
+    fun `a board of a screen with the calendar of a component is a violation 1`() {
         val views: String = "but a board of a screen is only a year"
         screensProject(components = "calendar-components", screens = { strict() }) { generate ->
-            screensFile.writeText(CalendarScreens.json(years = "@calendar: day"))
-            shouldThrow<GradleException> { generate.generateFiles() }.message.shouldContain(views)
-            screensFile.writeText(CalendarScreens.json(years = "@calendar"))
+            screensFile.writeText(CalendarScreens.json(years = PenpotCalendarView.Month))
             shouldThrow<GradleException> { generate.generateFiles() }.message.shouldContain(views)
         }
     }
@@ -946,7 +962,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
                     "@param option draws an item, which has its own click. In the design, `Reports` " +
                         "goes to `Reports`, `Close` goes back, `Help` goes to `Help`."
                 )
-                // A copy of the screen marked in its name turns
+                // A copy of the screen that says it turns
                 shouldContain(".spin()")
                 shouldContain("private fun Modifier.spin(): Modifier")
             }
@@ -963,7 +979,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
                 """{ "name": "label", "type": "text", "growType": "auto-width", $auto, "appliedTokens": { "fill": "color.${if (on == "yes") "danger" else "ink"}", "typography": "type.body" } }"""
             }] } }"""
         fun option(on: String): String =
-            """{ "annotation": "@clickable: checkbox", ${properties(on)}, "root": { "name": "option", $row, "children": [
+            """{ "facts": ${PenpotFacts(PenpotFact.Click(PenpotClickable.Checkbox)).json()}, ${properties(on)}, "root": { "name": "option", $row, "children": [
             { "name": "mark", $row, "component": "Inputs / mark", "componentKind": "component", "componentProperties": { "checked": "$on" } }] } }"""
         /** A copy of the screens, and a main of them. */
         fun copy(on: String, name: String): String {
@@ -1103,12 +1119,10 @@ internal class PenpotScreensTest : GradleProjectTest() {
 
     @Test
     fun `a board under construction leaves the one of the other width as it is 1`() {
-        val screens: String =
-            UnderConstructionFiles.screens()
-                .replace(
-                    "\"name\": \"Trip - Detail [wide]\"",
-                    "\"name\": \"Trip - Detail [wide] @under-construction\"",
-                )
+        val screens: String = UnderConstructionFiles.screens { board ->
+            if (board == "Trip - Detail [wide]") SampleScreen(isUnderConstruction = true)
+            else UnderConstructionFiles.screenOf(board)
+        }
         underConstructionProject(screens = screens, strict = true) { generate ->
             generate.generateFiles()
             with(generate.generated("TripDetailScreen")) {
@@ -1124,8 +1138,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
 
     @Test
     fun `a screen under construction goes back with a button if its navigation doesn't 1`() {
-        val screens: String =
-            UnderConstructionFiles.screens().replace("\"header @navigation\"", "\"header\"")
+        val screens: String = UnderConstructionFiles.screens(isNavigation = false)
         underConstructionProject(screens = screens, strict = true) { generate ->
             generate.generateFiles()
             with(generate.generated("TripsScreen")) {
@@ -1180,13 +1193,13 @@ internal class PenpotScreensTest : GradleProjectTest() {
             }
             return files
         }
-        // One board is enough, whatever the order of its marks, also of a finished screen
+        // One board is enough, also of a finished screen
         val titled: Map<String, String> =
             files(
                 titledScreens(
-                    "Trip - Detail [narrow]" to "@title: Ficha del viaje: año y más",
-                    "Share (dialog) [wide]" to "@title: Compartir",
-                    "Share (sheet) [narrow] @under-construction" to "@title: Compartir",
+                    "Trip - Detail [narrow]" to "Ficha del viaje: año y más",
+                    "Share (dialog) [wide]" to "Compartir",
+                    "Share (sheet) [narrow]" to "Compartir",
                 )
             )
         with(titled.entries.single { it.key.endsWith("/TripsScreen.kt") }.value) {
@@ -1208,7 +1221,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
     }
 
     @Test
-    fun `a screen with two titles or an empty one is a violation 1`() {
+    fun `a screen with two titles is a violation 1`() {
         fun violation(screens: String, message: String) {
             underConstructionProject(screens = screens, strict = true) { generate ->
                 shouldThrow<GradleException> { generate.generateFiles() }
@@ -1220,20 +1233,17 @@ internal class PenpotScreensTest : GradleProjectTest() {
         violation(
             screens =
                 titledScreens(
-                    "Share (dialog) [wide]" to "@title: Compartir",
-                    "Share (sheet) [narrow]" to "@title: Enviar",
+                    "Share (dialog) [wide]" to "Compartir",
+                    "Share (sheet) [narrow]" to "Enviar",
                 ),
             message = "and a screen has one title: write the same one, or keep one",
-        )
-        violation(
-            screens = titledScreens("Trips [wide]" to "@title:"),
-            message = "Trips [wide]: the screen has `screen.title`, whose value isn't valid",
         )
     }
 
     @Test
-    fun `a screen without the mark is generated and checked whole 1`() {
-        underConstructionProject(screens = UnderConstructionFiles.screens(mark = "")) { generate ->
+    fun `a finished screen is generated and checked whole 1`() {
+        underConstructionProject(screens = UnderConstructionFiles.screens { SampleScreen() }) {
+            generate ->
             generate.generateFiles()
             generate.screensReportFile.readText().run {
                 shouldNotContain("Under construction")
@@ -1256,18 +1266,21 @@ internal class PenpotScreensTest : GradleProjectTest() {
             }
         }
         violation(
-            library = UnderConstructionFiles.library(noticeMark = ""),
+            library = UnderConstructionFiles.library(UnderConstructionFiles.librarySays - "notice"),
             message =
                 "there are screens with `screen.underConstruction`, and no component is " +
                     "their notice: say `notice: underConstruction` in one",
         )
         violation(
             library =
-                UnderConstructionFiles.library()
-                    .replace(
-                        "\"annotation\": \"@navigation\"",
-                        "\"annotation\": \"@navigation\\n@under-construction\"",
-                    ),
+                UnderConstructionFiles.library(
+                    UnderConstructionFiles.librarySays +
+                        ("sidebar" to
+                            mapOf(
+                                "navigation" to "true",
+                                "notice" to "\"underConstruction\"",
+                            ))
+                ),
             message =
                 "`Feedback / notice` and `Navigation / sidebar` are the notice, and the notice " +
                     "of the screens under construction is one component: keep one",
@@ -1277,7 +1290,10 @@ internal class PenpotScreensTest : GradleProjectTest() {
             message = "it has no board `destinations[]`: add it",
         )
         violation(
-            library = UnderConstructionFiles.library().replace("\"@clickable: button\"", "\"\""),
+            library =
+                UnderConstructionFiles.library(
+                    UnderConstructionFiles.librarySays - setOf("button", "link")
+                ),
             message = "the copy in `destinations[]` of `Feedback / notice` isn't clicked",
         )
     }
@@ -1298,7 +1314,7 @@ internal class PenpotScreensTest : GradleProjectTest() {
         }
         fun source(name: String, width: String?, isIn: (String) -> Boolean) =
             PenpotScreensExtractor.Source(
-                json = UnderConstructionFiles.linked(name, isIn),
+                json = UnderConstructionFiles.linked(name, isIn = isIn),
                 app = "shop",
                 width = width,
             )

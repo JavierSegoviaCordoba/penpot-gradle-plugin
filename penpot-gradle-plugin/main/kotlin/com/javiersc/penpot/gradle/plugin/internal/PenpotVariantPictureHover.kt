@@ -6,11 +6,7 @@ import kotlin.math.roundToInt
 /** What the picture of [shape] does under the pointer, or null if nothing. */
 internal fun PenpotVariantWriter.pictureHover(shape: PenpotShape): Call? {
     val hover: List<PenpotPictureHover> =
-        when {
-            shape === variant.root -> writing.marks.pictureHover
-            shape.component != null -> PenpotMarks.ofCopy(shape.copyMarks).pictureHover
-            else -> PenpotMarks.ofLayer(shape.layerMarks).pictureHover
-        }
+        if (shape === variant.root) writing.facts.pictureHover else shape.facts.pictureHover
     if (hover.isEmpty()) return null
     return Call(
         function = PenpotHoverAreas.picture(generator.themePrefix),
@@ -23,8 +19,8 @@ internal fun PenpotVariantWriter.pictureHover(shape: PenpotShape): Call? {
 }
 
 /**
- * The [call] of a copy of a component, [shape], which does what its own marks say under the
- * pointer, inside its corners.
+ * The [call] of a copy of a component, [shape], which does what it says itself under the pointer,
+ * inside its corners.
  */
 internal fun PenpotVariantWriter.hoveredCopy(shape: PenpotShape, call: Call): Call {
     if (shape.component == null || shape === variant.root) return call
@@ -78,7 +74,7 @@ internal fun PenpotVariantWriter.lifted(shape: PenpotShape, call: Call): Call {
     }
     val up: Double = default.y - state.default.y - (drawn.y - state.drawn.y)
     val down: Double = drawn.height - default.height - up
-    val source: String = if (writing.marks.clickable != null) "clickSource" else "hoverSource"
+    val source: String = if (writing.facts.clickable != null) "clickSource" else "hoverSource"
     writing.imports += "androidx.compose.ui.unit.dp"
     val lift =
         Call(

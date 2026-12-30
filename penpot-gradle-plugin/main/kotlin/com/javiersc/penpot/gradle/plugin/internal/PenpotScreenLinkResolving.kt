@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 /** Reports the links of the layers that aren't clicks of copies, which go nowhere. */
 internal fun PenpotScreenWriter.unconsumed(board: JsonObject) {
     val subject = PenpotBoardLinksSubject(label, board, consumed)
-    generator.violations += PenpotRules.linkMarks.check(subject)
+    generator.violations += PenpotRules.wrongLinks.check(subject)
     generator.mismatches += PenpotRules.lostLinks.check(subject)
 }
 
@@ -35,30 +35,30 @@ internal fun PenpotScreenWriter.checkLinks(screens: Set<String>) {
 
 /**
  * The link of each click of the boards that are generated: see [checkLinks]. A click that has
- * neither a link nor a mark is a fault, and one with a mark says what it is instead.
+ * neither a link nor says what it does is a fault.
  */
 internal fun PenpotScreenWriter.resolveLinks(screens: Set<String>) {
     for ((key: String, clickWidths: Set<String>) in clicksByWidth) {
         val byWidth: Map<String, PenpotClickLink> = linksByWidth[key].orEmpty()
-        val marks: Map<String, PenpotClickMark?> = marksByWidth[key].orEmpty()
+        val ofLayer: Map<String, PenpotClickAnswer?> = answersByWidth[key].orEmpty()
         val leaf: ScreenLeaf = leaves[key] ?: continue
         val where: String = "`${leaf.layers.joinToString(" › ")}`"
         val local: String = names.getValue(key)
-        val markers: Map<String, PenpotClickMark> =
-            marks.mapNotNull { (width, marker) -> marker?.let { width to it } }.toMap()
+        val answers: Map<String, PenpotClickAnswer> =
+            ofLayer.mapNotNull { (width, answer) -> answer?.let { width to it } }.toMap()
         val click =
             PenpotClickSubject(
                 screen = name,
                 layers = leaf.layers,
                 clickWidths = clickWidths,
                 links = byWidth,
-                markers = markers,
-                hasMarks = marks.isNotEmpty(),
+                answers = answers,
+                saysSomething = ofLayer.isNotEmpty(),
                 isChoice = key in choiceClicks,
                 hasOverlays = kinds.isNotEmpty(),
             )
-        if (markers.isNotEmpty()) {
-            if (!checkMarkers(click)) continue
+        if (answers.isNotEmpty()) {
+            if (!checkAnswers(click)) continue
         } else if (byWidth.isEmpty()) {
             generator.warnings += PenpotRules.clickWarnings.check(click)
             val faults: List<PenpotScreenViolation> = PenpotRules.clicks.check(click)
@@ -84,26 +84,26 @@ internal fun PenpotScreenWriter.resolveLinks(screens: Set<String>) {
 }
 
 /**
- * What a marked click does, once its marks are right: it reports the screens that aren't drawn and
- * the clicks that leave without coming back. False if the click has no link to follow.
+ * What a click does instead of a link, once it is right: it reports the screens that aren't drawn
+ * and the clicks that leave without coming back. False if the click has no link to follow.
  */
-internal fun PenpotScreenWriter.checkMarkers(click: PenpotClickSubject): Boolean {
-    val wrong: List<PenpotScreenViolation> = PenpotRules.clickMarks.check(click)
+internal fun PenpotScreenWriter.checkAnswers(click: PenpotClickSubject): Boolean {
+    val wrong: List<PenpotScreenViolation> = PenpotRules.clickAnswers.check(click)
     if (wrong.isNotEmpty()) {
         generator.violations += wrong
         return false
     }
-    val marker: PenpotClickMark = click.markers.values.first()
+    val answer: PenpotClickAnswer = click.answers.values.first()
     val place = "$name: ${click.where}"
-    when (marker.kind) {
+    when (answer.kind) {
         PenpotClickKind.Missing -> {
-            reportMissing(marker.text, place)
+            reportMissing(answer.text, place)
             generator.violations +=
                 PenpotRules.missingScreens.check(
                     PenpotMissingClickSubject(
                         screen = name,
                         layers = click.layers,
-                        marker = marker,
+                        answer = answer,
                         what = "${click.where} ",
                         allowsMissing = generator.allowsMissing,
                     )
@@ -112,7 +112,7 @@ internal fun PenpotScreenWriter.checkMarkers(click: PenpotClickSubject): Boolean
         }
         PenpotClickKind.External -> {
             if (click.links.isNotEmpty()) return true
-            generator.leaving += "$place → `${marker.text}`"
+            generator.leaving += "$place → `${answer.text}`"
             return false
         }
         PenpotClickKind.Action -> return false
@@ -127,7 +127,7 @@ internal fun PenpotScreenWriter.reportMissing(screen: String?, click: String) {
 
 /**
  * The clicks of the items of the lists, whose callbacks are the ones of the caller: each one has a
- * link or a mark of its own, and nothing is taken from the items next to it. Tabs where none has
+ * link or says what it does, and nothing is taken from the items next to it. Tabs where none has
  * one are the options of a choice, as the two of a segmented control, and they are told in the
  * report.
  */
@@ -143,30 +143,30 @@ internal fun PenpotScreenWriter.resolveItemClicks() {
         val where = "`${click.layers.joinToString(" › ")}`"
         val item: String = click.text?.let { " `$it`" }.orEmpty()
         val place = "$name: $where$item"
-        val marker: PenpotClickMark? = click.marker
+        val answer: PenpotClickAnswer? = click.answer
         val faults: List<PenpotScreenViolation> =
             PenpotRules.itemClicks.check(PenpotItemClickSubject(name, click))
         generator.violations += faults
         when {
-            marker == null && !click.marked && !click.hasLink ->
+            answer == null && !click.saysSomething && !click.hasLink ->
                 generator.unlinked += "$name: the item$item of $where"
-            // With a fault, the mark isn't followed
-            marker == null || faults.isNotEmpty() -> Unit
-            marker.kind == PenpotClickKind.Missing -> {
-                reportMissing(marker.text, place)
+            // With a fault, it isn't followed
+            answer == null || faults.isNotEmpty() -> Unit
+            answer.kind == PenpotClickKind.Missing -> {
+                reportMissing(answer.text, place)
                 generator.violations +=
                     PenpotRules.missingScreens.check(
                         PenpotMissingClickSubject(
                             screen = name,
                             layers = click.layers,
-                            marker = marker,
+                            answer = answer,
                             what = "$where, the item$item, ",
                             allowsMissing = generator.allowsMissing,
                         )
                     )
             }
-            marker.kind == PenpotClickKind.External && !click.hasLink ->
-                generator.leaving += "$place → `${marker.text}`"
+            answer.kind == PenpotClickKind.External && !click.hasLink ->
+                generator.leaving += "$place → `${answer.text}`"
             else -> Unit
         }
     }

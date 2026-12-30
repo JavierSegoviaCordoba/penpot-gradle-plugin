@@ -33,7 +33,7 @@ internal class PenpotComponentWriter(
     internal var hasIcon: Boolean = false
 
     /** It has a click, whose effects are in the file of [PenpotClickEffects]. */
-    internal var hasClick: Boolean = component.marks.calendar != null
+    internal var hasClick: Boolean = component.facts.calendar != null
 
     internal val propertyNames: List<String> =
         component.variants.flatMap { it.properties.keys }.distinct()
@@ -100,8 +100,8 @@ internal class PenpotComponentWriter(
             .toSet()
     }
 
-    /** What the annotation of the component says, as `@clickable: button`. */
-    internal val marks: PenpotMarks = component.marks
+    /** What the component says, as that it is clicked. */
+    internal val facts: PenpotFacts = component.facts
 
     /** Its variants that no caller chooses. */
     internal val drawnStates: PenpotDrawnStates = generator.states.getValue(component.name)
@@ -111,7 +111,7 @@ internal class PenpotComponentWriter(
      * states.
      */
     internal val hasFieldCopy: Boolean =
-        component.marks.textField == PenpotTextField.Password &&
+        component.facts.textField == PenpotTextField.Password &&
             component.variants.none { variant ->
                 fun has(shape: PenpotShape): Boolean =
                     (shape.type == "text" &&
@@ -122,7 +122,7 @@ internal class PenpotComponentWriter(
 
     /** The milliseconds of a change of the state of a field. */
     internal val stateDuration: String by lazy {
-        marks.focusedDuration?.let { "${generator.theme}.${PenpotTokenFolder.path(it)}.toInt()" }
+        facts.focused?.duration?.let { "${generator.theme}.${PenpotTokenFolder.path(it)}.toInt()" }
             ?: "${generator.themePrefix}ClickMotion.In".also { hasClick = true }
     }
 
@@ -150,7 +150,7 @@ internal class PenpotComponentWriter(
 
     /** The values of [selectedValues] of a checkbox or a switch, if there is one of each. */
     internal fun toggle(): PenpotComponentToggle? {
-        if (component.variants.none { it.marks.clickable?.isToggleable == true }) return null
+        if (component.variants.none { it.facts.clickable?.isToggleable == true }) return null
         val (property: String, on: List<String>) = selectedValues ?: return null
         val off: List<String> =
             component.variants.mapNotNull { it.properties[property] }.distinct() - on.toSet()
@@ -334,9 +334,9 @@ internal class PenpotComponentWriter(
                 renderFocusManager(builds) +
                 renderStates(builds) +
                 body(builds)
-        val calendar: PenpotCalendarView? = marks.calendar
+        val calendar: PenpotCalendarView? = facts.calendar
         if (calendar != null) return calendar(calendar, params, builds, body)
-        val component: PenpotMaterial3Component? = marks.material
+        val component: PenpotMaterial3Component? = facts.material
         val official: PenpotMaterial3Call? =
             if (component == null) null else official(component, builds, params) ?: return null
         return Generated(

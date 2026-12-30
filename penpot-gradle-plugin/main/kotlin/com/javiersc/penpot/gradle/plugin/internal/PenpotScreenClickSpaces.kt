@@ -9,7 +9,7 @@ internal fun PenpotScreenWriter.hasClicks(node: JsonObject): Boolean {
     else node.objects("children").any(::hasClicks)
 }
 
-/** The variant of the [copy] of [api] isn't clicked, as it has no `@clickable`. */
+/** The variant of the [copy] of [api] isn't clicked. */
 internal fun PenpotScreenWriter.isUnclicked(api: PenpotComponentApi, copy: JsonObject): Boolean {
     val properties: JsonObject = copy.child("properties").orEmptyObject()
     return api.unclicked.any { variant ->

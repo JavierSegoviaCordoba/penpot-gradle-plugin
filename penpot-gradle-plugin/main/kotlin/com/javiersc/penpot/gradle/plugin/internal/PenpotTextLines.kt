@@ -97,29 +97,28 @@ internal object PenpotTextLines {
                 copy.child("properties").orEmpty().keys.associateWith { key ->
                     copy.child("properties")?.string(key).orEmpty()
                 },
-            layer = PenpotTextMarks(layer).name.trim(),
+            layer = layer.trim(),
             lines = lines,
             place = place,
         )
 
     /**
-     * The components whose copies in the screens say the most lines of a text in their names, as
-     * `card @lines: title = 2`: those texts are parameters of their components.
+     * The texts whose most lines a copy in the screens says, which are parameters of their
+     * components.
      */
     fun limitedInScreens(screensJson: String): List<PenpotLimitedText> {
         val root: JsonObject = Json.parseToJsonElement(screensJson) as JsonObject
         fun limited(layer: JsonObject): List<PenpotLimitedText> {
             val component: String? = layer.child("copy")?.string("component")
-            return limited(component, layer.strings("marks")) +
-                layer.objects("children").flatMap(::limited)
+            return limited(component, layer.facts) + layer.objects("children").flatMap(::limited)
         }
         return root.objects("screens").mapNotNull { it.child("root") }.flatMap(::limited)
     }
 
-    /** The texts of [component] whose lines the [marks] in the name of a copy of it say. */
-    fun limited(component: String?, marks: List<String>): List<PenpotLimitedText> =
-        if (component == null || marks.isEmpty()) emptyList()
-        else PenpotMarks.ofCopy(marks).maxLines.map { PenpotLimitedText(component, it.layer) }
+    /** The texts of [component] whose lines a copy of it with these [facts] says. */
+    fun limited(component: String?, facts: PenpotFacts): List<PenpotLimitedText> =
+        if (component == null) emptyList()
+        else facts.lines.map { PenpotLimitedText(component, it.layer) }
 
     /**
      * If a text is a value, as `1.290 €`, `18 / 30` or `+12 %`, and not a label: it has no fewer
@@ -144,7 +143,6 @@ internal object PenpotTextLines {
 }
 
 /**
- * The text [layer] of [component], or its only text if it is null, whose most lines a copy says, as
- * `card @lines: title = 2`.
+ * The text [layer] of [component], or its only text if it is null, whose most lines a copy says.
  */
 internal data class PenpotLimitedText(val component: String, val layer: String?)

@@ -2,7 +2,8 @@
   "components": {
     "Menus / option": [
       {
-        "annotation": "@clickable: button",
+        "annotation": "",
+        "facts": [{ "type": "click" }],
         "properties": {},
         "root": {
           "name": "option",

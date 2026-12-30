@@ -297,8 +297,7 @@ internal class PenpotComponentPicturesTest {
 
     @Test
     fun `the glow of a picture is drawn with the picture that the component takes 1`() {
-        val thumb: PenpotGeneratedComponents =
-            generate(component(glowing("photo @glow: reflection")))
+        val thumb: PenpotGeneratedComponents = generate(component(glowing(PenpotGlow.Reflection)))
         thumb.messages.shouldBeEmpty()
         val code: String = thumb.file()
         code.shouldContain("    photo: Painter,\n")
@@ -325,7 +324,7 @@ internal class PenpotComponentPicturesTest {
         thumb.files.map { it.fileName }.shouldContain("SampleDesignGlow.kt")
         code.shouldContain("private fun Modifier.imageGlow(")
         code.shouldContain("private fun rememberImageColor(")
-        val color: String = generate(component(glowing("photo @glow: color"))).file()
+        val color: String = generate(component(glowing(PenpotGlow.Color))).file()
         color.collapsed().shouldContain("reflects=false,")
     }
 
@@ -334,7 +333,7 @@ internal class PenpotComponentPicturesTest {
         val photo =
             """
             {
-              "name": "photo @glow: reflection", "type": "rect", "width": 64, "height": 64,
+              "name": "photo", ${says(PenpotFact.Glow(PenpotGlow.Reflection))}, "type": "rect", "width": 64, "height": 64,
               "x": 0, "y": 0, "constraintsH": "leftright", "constraintsV": "topbottom",
               "fills": [{ "image": true }], $Shadows
             }
@@ -345,7 +344,7 @@ internal class PenpotComponentPicturesTest {
         val cover =
             """
             {
-              "name": "cover @glow: color", "type": "frame", "width": 64, "height": 64,
+              "name": "cover", ${says(PenpotFact.Glow(PenpotGlow.Color))}, "type": "frame", "width": 64, "height": 64,
               "x": 0, "y": 0, "constraintsH": "leftright", "constraintsV": "topbottom",
               $Shadows, "children": [${picture("photo")}]
             }
@@ -357,19 +356,17 @@ internal class PenpotComponentPicturesTest {
     }
 
     @Test
-    fun `a glow without a picture, a shadow or a value says what to do 1`() {
-        fun message(name: String, shadows: String = Shadows): String =
-            generate(component(glowing(name, shadows))).messages.single()
-        message("photo @glow").shouldContain("has `effects.glow")
-        message("photo @glow: sun").shouldContain("has `effects.glow")
-        message("photo @glow: color", shadows = """"opacity": 1""")
+    fun `a glow without a picture or a shadow says what to do 1`() {
+        generate(component(glowing(PenpotGlow.Color, shadows = """"opacity": 1""")))
+            .messages
+            .single()
             .shouldContain(
                 "is `effects.glow: color`, and it has no drop shadow, which " + "gives the glow"
             )
         val empty =
             """
             {
-              "name": "cover @glow: color", "type": "frame", "width": 64, "height": 64,
+              "name": "cover", ${says(PenpotFact.Glow(PenpotGlow.Color))}, "type": "frame", "width": 64, "height": 64,
               "x": 0, "y": 0, "constraintsH": "leftright", "constraintsV": "topbottom", $Shadows
             }
             """

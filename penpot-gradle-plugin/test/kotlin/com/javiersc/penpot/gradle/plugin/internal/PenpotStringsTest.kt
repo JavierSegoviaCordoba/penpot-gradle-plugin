@@ -46,7 +46,7 @@ internal class PenpotStringsTest {
                     text("title", "Trips"),
                     text("hint", "Choose a trip to see who travels in it."),
                     text("total", "1,250.00 €"),
-                    text("city", "Lisbon", marks = "@data"),
+                    text("city", "Lisbon", says = TextFacts.Data),
                     copy("save", "Save"),
                     copy("cancel", "Cancel"),
                 )
@@ -82,9 +82,17 @@ internal class PenpotStringsTest {
             generate(
                 screen(
                     "Trips",
-                    text("seats", "12 of 48 seats", marks = "@string: {taken} of {total} seats"),
-                    text("nights", "3 nights", marks = "@plural: {count} night | {count} nights"),
-                    text("guide", "With Jane", marks = "@string: With {name}"),
+                    text(
+                        "seats",
+                        "12 of 48 seats",
+                        says = TextFacts.form("{taken} of {total} seats"),
+                    ),
+                    text(
+                        "nights",
+                        "3 nights",
+                        says = TextFacts.form("{count} nights", one = "{count} night"),
+                    ),
+                    text("guide", "With Jane", says = TextFacts.form("With {name}")),
                 )
             )
         generated.messages.shouldBeEmpty()
@@ -113,9 +121,12 @@ internal class PenpotStringsTest {
     }
 
     @Test
-    fun `a text that isn't as its mark is a violation 1`() {
+    fun `a text that isn't as the design says is a violation 1`() {
         generate(
-                screen("Trips", text("seats", "Full", marks = "@string: {taken} of {total} seats"))
+                screen(
+                    "Trips",
+                    text("seats", "Full", says = TextFacts.form("{taken} of {total} seats")),
+                )
             )
             .messages
             .shouldContain(
@@ -125,7 +136,11 @@ internal class PenpotStringsTest {
         generate(
                 screen(
                     "Trips",
-                    text("seats", "Two seats", marks = "@plural: {count} seat | {count} seats"),
+                    text(
+                        "seats",
+                        "Two seats",
+                        says = TextFacts.form("{count} seats", one = "{count} seat"),
+                    ),
                 )
             )
             .messages
@@ -152,7 +167,7 @@ internal class PenpotStringsTest {
             generate(
                 screen(
                     "Trips",
-                    copy("status", "Paid", "Status / chip", mainMarks = listOf("@data", "@string")),
+                    copy("status", "Paid", "Status / chip", mainSays = TextFacts.Chosen),
                 )
             )
         generated.messages.shouldBeEmpty()
@@ -200,13 +215,13 @@ internal class PenpotStringsTest {
                     "label` and `Save…` in `Trips`: `other › label`: write the same one, or " +
                     "give one its own key, as `text.key: trips.save`"
             )
-        // The mark gives it one
+        // Its text gives it one
         val generated: PenpotGeneratedScreens =
             generate(
                 screen(
                     "Trips",
                     copy("save", "Save"),
-                    copy("other", "Save…", marks = listOf("@string: trips.save")),
+                    copy("other", "Save…", says = TextFacts.key("trips_save")),
                 )
             )
         generated.messages.shouldBeEmpty()
@@ -231,12 +246,12 @@ internal class PenpotStringsTest {
     }
 
     @Test
-    fun `the fixed options of a list are strings with a mark, and are reported without it 1`() {
-        fun rows(vararg marks: String): Array<String> =
+    fun `the fixed options of a list are strings if the design says it, and are reported without it 1`() {
+        fun rows(says: PenpotFact? = null): Array<String> =
             arrayOf(
-                copy("tab", "Trips", mainMarks = marks.toList()),
-                copy("tab-2", "Payments", mainMarks = marks.toList()),
-                copy("tab-3", "12", mainMarks = marks.toList()),
+                copy("tab", "Trips", mainSays = says),
+                copy("tab-2", "Payments", mainSays = says),
+                copy("tab-3", "12", mainSays = says),
             )
         val data: PenpotGeneratedScreens = generate(screen("Home", list(*rows())))
         data.messages.shouldBeEmpty()
@@ -245,18 +260,23 @@ internal class PenpotStringsTest {
             ?.lists
             .orEmpty()
             .shouldContainExactly("`Actions / button`: `label` has 2 texts, as `Trips`, `Payments`")
-        val fixed: PenpotGeneratedScreens = generate(screen("Home", list(*rows("@string"))))
+        val fixed: PenpotGeneratedScreens = generate(screen("Home", list(*rows(TextFacts.Fixed))))
         fixed.messages.shouldBeEmpty()
         fixed.texts.shouldBe(mapOf("payments" to "Payments", "text_12" to "12", "trips" to "Trips"))
         fixed.strings?.lists.orEmpty().shouldBeEmpty()
-        generate(screen("Home", list(*rows("@data")))).strings?.lists.orEmpty().shouldBeEmpty()
+        generate(screen("Home", list(*rows(TextFacts.Data))))
+            .strings
+            ?.lists
+            .orEmpty()
+            .shouldBeEmpty()
     }
 
     @Test
     fun `the texts of the items of a list are their keys 1`() {
         val plan: String = "Every change of the plan, day by day"
         val price: String = "The price of each trip and its seats"
-        val items: String = list(text("label", plan, "@string"), text("label", price, "@string"))
+        val items: String =
+            list(text("label", plan, TextFacts.Fixed), text("label", price, TextFacts.Fixed))
         val generated: PenpotGeneratedScreens = generate(screen("Home", items))
         generated.messages.shouldBeEmpty()
         generated.texts.shouldBe(
@@ -271,7 +291,7 @@ internal class PenpotStringsTest {
                 screen(
                     "Trips",
                     text("guide", "Jane Doe"),
-                    text("leader", "Jane Doe", marks = "@string"),
+                    text("leader", "Jane Doe", says = TextFacts.Fixed),
                     text("title", "All your trips"),
                     text("caption", "NEXT TRIP"),
                     copy("save", "Save"),
@@ -292,7 +312,7 @@ internal class PenpotStringsTest {
                 screen(
                     "Trips",
                     *names.map { copy(it.lowercase(), it) }.toTypedArray(),
-                    copy("open", "Open", mainMarks = listOf("@string")),
+                    copy("open", "Open", mainSays = TextFacts.Fixed),
                     copy("status", "Open", "Status / chip"),
                 )
             )

@@ -3,7 +3,7 @@
     {
       "file": "Sample screens",
       "screen": "History",
-      "marks": ["@entry"],
+      "facts": [{ "type": "openedFromOutside" }],
       "width": "narrow",
       "root": {
         "name": "History [narrow]",
@@ -89,9 +89,7 @@
                 "layoutItemVSizing": "auto"
               }
             ],
-            "marks": [
-              "@scroll: horizontal"
-            ]
+            "facts": [{ "type": "scrolls" }]
           },
           {
             "name": "kinds",
@@ -256,7 +254,7 @@
     {
       "file": "Sample screens",
       "screen": "History",
-      "marks": ["@entry"],
+      "facts": [{ "type": "openedFromOutside" }],
       "width": "wide",
       "root": {
         "name": "History [wide]",
@@ -342,9 +340,7 @@
                 "layoutItemVSizing": "auto"
               }
             ],
-            "marks": [
-              "@scroll: horizontal"
-            ]
+            "facts": [{ "type": "scrolls" }]
           },
           {
             "name": "kinds",

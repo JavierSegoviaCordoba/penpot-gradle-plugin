@@ -23,18 +23,14 @@ internal fun PenpotScreensExtractor.whole(
     val notices: Set<String> =
         mains
             .filterValues { variants ->
-                variants.any {
-                    PenpotUnderConstruction.isNotice(it.child("copy")?.string("annotation"))
-                }
+                variants.any { it.child("copy")?.facts?.isNotice == true }
             }
             .keys
             .toSortedSet()
     // The variants of the components that the screens use, so a parameter that the variant of
     // a copy doesn't draw, as the icon of a button with a logo, has the one of another variant
     // The notice of the screens under construction is in none of them yet
-    val hasUnfinished: Boolean = sorted.any {
-        PenpotUnderConstruction.isMarked(it.strings("marks"))
-    }
+    val hasUnfinished: Boolean = sorted.any { it.facts.isUnderConstruction }
     val used: Set<String> =
         sorted.flatMap { PenpotUnderConstruction.usedComponents(it) }.toSet() +
             if (hasUnfinished) notices else emptySet()
@@ -114,10 +110,9 @@ internal fun PenpotScreensExtractor.interactions(
     val found: MutableMap<String, MutableList<JsonObject>> = mutableMapOf()
     fun visit(shape: JsonObject) {
         val id: String = shape.string("id") ?: return
-        // The other layers have the links of their names once their mains are known
-        val written: List<String> =
-            if (shape.isHotspot()) PenpotLinkMarks(shape.string("name").orEmpty()).marks
-            else emptyList()
+        // The other layers have the links that they say once their mains are known
+        val written: List<PenpotDestination> =
+            if (shape.isHotspot()) shape.facts.destinations else emptyList()
         val values: List<JsonObject> =
             shape.objects("interactions").map { interaction(objects, it) } +
                 written.map(PenpotScreenLinks::interaction)
@@ -268,9 +263,7 @@ internal fun PenpotScreensExtractor.rawValues(
         mains = extractor.libraryObjects,
         isIcon = { isIn(it, PenpotComponents.DefaultIconsGroup) },
         isImage = { isIn(it, PenpotComponents.DefaultImagesGroup) },
-        scrolls = {
-            PenpotMarks(extractor.components[it]?.string("annotation")).scroll != null
-        },
+        scrolls = { extractor.components[it]?.facts?.scrolls == true },
     )
 }
 

@@ -9,10 +9,10 @@ internal fun PenpotComponentWriter.official(
     builds: List<PenpotVariantWriter>,
     params: List<Param>,
 ): PenpotMaterial3Call? {
-    val mark: String = PenpotMarks.said(PenpotMarks.Material, material.officialName)
+    val written: String = PenpotFact.Official(material).said
     val before: Int = violations.size
     fun problem(message: String) {
-        violation(PenpotComponentRule.Material, "it is `$mark`, $message")
+        violation(PenpotComponentRule.Material, "it is `$written`, $message")
     }
 
     if (material.needsContainer && style.container != "Color") {
@@ -31,10 +31,10 @@ internal fun PenpotComponentWriter.official(
                 "board of its items as a list, as `items$ListMark`"
         )
     }
-    if (material.clickable != null && marks.clickable != material.clickable) {
+    if (material.clickable != null && facts.clickable != material.clickable) {
         problem(
-            "which is clicked as a `${material.clickable.value}`: add the line " +
-                "`${PenpotMarks.said(PenpotMarks.Clickable, material.clickable.value)}`"
+            "which is clicked as a `${material.clickable.value}`: say " +
+                "`${PenpotFact.Click(material.clickable).said}`"
         )
     }
     fun checkLayer(name: String?, what: String, drawn: (PenpotVariantWriter) -> Set<String>) {

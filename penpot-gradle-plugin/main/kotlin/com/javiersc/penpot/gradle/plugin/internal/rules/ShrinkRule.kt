@@ -4,9 +4,8 @@ import com.javiersc.penpot.gradle.plugin.internal.FieldPlaceholder
 import com.javiersc.penpot.gradle.plugin.internal.FieldValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.designNumber
-import com.javiersc.penpot.gradle.plugin.internal.said
 
 /** The smallest size of each text that gets smaller is a token, and not a larger one. */
 internal object ShrinkRule : PenpotComponentCheck {
@@ -16,7 +15,7 @@ internal object ShrinkRule : PenpotComponentCheck {
     override fun check(subject: PenpotComponentSubject): List<PenpotComponentViolation> =
         subject.findings {
             val edited: Set<String> =
-                if (subject.marks.textField == null) emptySet()
+                if (subject.facts.textField == null) emptySet()
                 else setOf(FieldValue, FieldPlaceholder)
             for (text in subject.component.variants.flatMap { textsOf(it.root) }) {
                 val token: String = text.shrink ?: continue
@@ -37,8 +36,8 @@ internal object ShrinkRule : PenpotComponentCheck {
                     }
                 if (error != null) {
                     violation(
-                        PenpotComponentRule.Annotations,
-                        "text `$name` has `${PenpotMarks.said(PenpotMarks.Shrink, token)}`, and $error",
+                        PenpotComponentRule.Blueprint,
+                        "text `$name` has `${PenpotFact.Shrinks(token).said}`, and $error",
                     )
                 }
             }

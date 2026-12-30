@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGlow
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
+import com.javiersc.penpot.gradle.plugin.internal.PenpotSystemBar
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -120,7 +121,8 @@ internal class BlueprintPartReaderTest {
         read(BlueprintKey.Custom, """{"name": "route map"}""")
             .shouldBe(BlueprintCustom("route map"))
         read(BlueprintKey.Navigation, "true").shouldBe(BlueprintNavigation)
-        read(BlueprintKey.SystemBar, "\"pinned\"").shouldBe(BlueprintSystemBar.Pinned)
+        read(BlueprintKey.SystemBar, "\"pinned\"")
+            .shouldBe(BlueprintSystemBar(PenpotSystemBar.Pinned))
         read(BlueprintKey.Responsive, """{"variant": "size = compact"}""")
             .shouldBe(BlueprintResponsive("size = compact"))
         read(BlueprintKey.Description, "\"The main button\"")
@@ -152,7 +154,7 @@ internal class BlueprintPartReaderTest {
     }
 
     @Test
-    fun `it reads what else the marks said 1`() {
+    fun `it reads the texts, the fields, the keys and the screens with all that they can say 1`() {
         read(BlueprintKey.Text, """{"kind": "fixed", "key": "status.paid", "chosen": true}""")
             .shouldBe(BlueprintText.Fixed("status.paid", isChosen = true))
         read(

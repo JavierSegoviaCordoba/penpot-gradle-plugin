@@ -12,38 +12,41 @@ import org.gradle.api.GradleException
 /** The design that `penpotDownload` leaves, with what Penpot Blueprint says of it. */
 internal class PenpotBlueprintTest : GradleProjectTest() {
 
-    /** The files with the short words of the tests, by their ids. */
-    private val marked: Map<String, String> =
-        mapOf(
-            SampleFileId to
-                UnderConstructionFiles.library()
-                    .replace("\"name\": \"message\"", "\"name\": \"message @string: notice.soon\"")
-                    .replace("\"name\": \"title\"", "\"name\": \"title @lines: 2\"")
-                    .withTokens(),
-            ScreensFileId to UnderConstructionFiles.linked("Screens") { true },
+    private val design: BlueprintVersion =
+        BlueprintVersion(
+            mapOf(
+                SampleFileId to UnderConstructionFiles.library().withTokens(),
+                ScreensFileId to UnderConstructionFiles.linked("Screens"),
+            )
         )
+
+    /** The parts that all the layers with this [name] say. */
+    private fun BlueprintVersion.saying(
+        name: String,
+        vararg says: Pair<String, String>,
+    ): Map<String, Map<String, String>> = ids(name).associateWith { says.toMap() }
+
+    /** What the notice says of its texts in these tests. */
+    private val notice: Map<String, Map<String, String>> =
+        design.saying("message", "text" to """{"kind": "fixed", "key": "notice.soon"}""") +
+            design.saying("title", "room" to """{"lines": 2, "tooLong": "ellipsis"}""")
+
+    private fun files(
+        data: Map<String, String> = emptyMap(),
+        more: Map<String, Map<String, String>> = emptyMap(),
+    ): Map<String, String> = design.files(data, notice + more)
 
     @Test
     fun `a design is generated from what Blueprint says 1`() {
-        val generated: Map<String, String> = blueprintGeneration(BlueprintVersion(marked).files())
+        val generated: Map<String, String> = blueprintGeneration(files())
         generated.shouldContainKey("resources/values/strings.xml")
         val all: String = generated.values.joinToString("\n")
         listOf("notice_soon", "maxLines = 2,", "TripsScreen(").forEach { all.shouldContain(it) }
     }
 
     @Test
-    fun `a mark with an at sign that is left in a design fails the build 1`() {
-        val message: String =
-            shouldThrow<GradleException> { blueprintGeneration(marked) }.message.orEmpty()
-        message.shouldContain(
-            "of the Penpot file `Library`, and 2 more of its kind: the marks with `@` are not " +
-                "read. Say it in Penpot Blueprint with `room`, and take the mark out"
-        )
-    }
-
-    @Test
     fun `a text that doesn't say what happens when it doesn't fit fails every build 1`() {
-        val files: Map<String, String> = BlueprintVersion(marked).files()
+        val files: Map<String, String> = files()
         val library: String =
             files
                 .getValue(SampleFileId)
@@ -57,26 +60,43 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
 
     @Test
     fun `what goes nowhere, what the app chooses and what shrinks are generated 1`() {
-        val library: String =
-            marked
-                .getValue(SampleFileId)
-                .replace("message @string: notice.soon", "message @data @string: notice.soon")
-                .replace("@under-construction", "@under-construction\\n@shrink: title = type.body")
         val screens: String =
-            marked
-                .getValue(ScreensFileId)
-                .replace("\"name\": \"back\"", "\"name\": \"back @external: Help center\"")
-                .replace("link @navigate: Trips", "link @missing: Refunds")
-                .replace("@entry", "@entry: A link of an email")
-        val files: Map<String, String> = mapOf(SampleFileId to library, ScreensFileId to screens)
-        val all: String =
-            blueprintGeneration(BlueprintVersion(files).files()).values.joinToString("\n")
+            UnderConstructionFiles.linked(
+                "Screens",
+                screen = {
+                    UnderConstructionFiles.screenOf(it).copy(opener = "A link of an email")
+                },
+            )
+        val version =
+            BlueprintVersion(
+                mapOf(
+                    SampleFileId to UnderConstructionFiles.library().withTokens(),
+                    ScreensFileId to screens,
+                )
+            )
+        val chosen = """{"kind": "fixed", "key": "notice.soon", "chosen": true}"""
+        val shrinks = """{"lines": 1, "tooLong": "shrink", "smallest": "type.body"}"""
+        val files: Map<String, String> =
+            version.files(
+                more =
+                    version.saying("message", "text" to chosen) +
+                        version.saying("title", "room" to shrinks) +
+                        version.saying(
+                            "back",
+                            "click" to """{"kind": "outside", "name": "Help center"}""",
+                        ) +
+                        version.saying(
+                            "link",
+                            "click" to """{"kind": "missing", "name": "Refunds"}""",
+                        )
+            )
+        val all: String = blueprintGeneration(files).values.joinToString("\n")
         listOf("Refunds", "Help center", "smallest = ").forEach { all.shouldContain(it) }
     }
 
     @Test
     fun `a board that isn't a screen changes nothing 1`() {
-        val blueprint: Map<String, String> = BlueprintVersion(marked).files()
+        val blueprint: Map<String, String> = files()
         val icons: String =
             """"icons": {"id": "icons", "name": "Icons [wide]", "type": "frame", "shapes": ["note"],
                 "x": 0, "y": 0, "width": 900, "height": 900, "pluginData":{"penpotBlueprint":
@@ -101,17 +121,16 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
     @Test
     fun `the translations of Blueprint are resources of their languages 1`() {
         val files: Map<String, String> =
-            BlueprintVersion(marked)
-                .files(
-                    data =
-                        mapOf(
-                            "languages" to """["en", "es", "pt-BR"]""",
-                            "string:notice.soon" to
-                                """{"en": "This screen will be ready soon.",
+            files(
+                data =
+                    mapOf(
+                        "languages" to """["en", "es", "pt-BR"]""",
+                        "string:notice.soon" to
+                            """{"en": "This screen will be ready soon.",
                                     "es": "Esta pantalla estará lista pronto.",
                                     "pt-BR": "Esta tela ficará pronta em breve."}""",
-                        )
-                )
+                    )
+            )
         val generated: Map<String, String> = blueprintGeneration(files)
         generated
             .getValue("resources/values-es/strings.xml")
@@ -128,8 +147,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
     @Test
     fun `what the code can't do fails a strict build and is told in the others 1`() {
         val files: Map<String, String> =
-            BlueprintVersion(marked)
-                .files(more = mapOf("button-label" to mapOf("calendar" to """{"view": "month"}""")))
+            files(more = mapOf("button-label" to mapOf("calendar" to """{"view": "month"}""")))
         blueprintGeneration(files)
         val message: String =
             shouldThrow<GradleException> { blueprintGeneration(files, isStrict = true) }
@@ -142,8 +160,7 @@ internal class PenpotBlueprintTest : GradleProjectTest() {
     @Test
     fun `the data that can't be read is an error that says the layer and why 1`() {
         val files: Map<String, String> =
-            BlueprintVersion(marked)
-                .files(more = mapOf("button" to mapOf("click" to """{"kind": "jump"}""")))
+            files(more = mapOf("button" to mapOf("click" to """{"kind": "jump"}""")))
         shouldThrow<GradleException> { blueprintGeneration(files) }
             .message
             .orEmpty()

@@ -45,10 +45,10 @@ internal data class ScreenGraphLink(
 )
 
 /**
- * What [PenpotScreenWriter.link] read of a click: if it has any mark or link, and the one that it
- * is.
+ * What [PenpotScreenWriter.link] read of a click: if it says something or has a link, and the one
+ * that it is.
  */
-internal class ScreenClickInfo(val marked: Boolean, val marker: PenpotClickMark?)
+internal class ScreenClickInfo(val saysSomething: Boolean, val answer: PenpotClickAnswer?)
 
 /** A parameter of a screen: a text, a value or a callback of a layer of a board. */
 internal class ScreenLeaf(
@@ -121,7 +121,7 @@ internal enum class ScreenLinkOrigin {
     companion object {
         fun of(link: JsonObject): ScreenLinkOrigin =
             when {
-                link.string(PenpotScreenLinks.MarkKey) == null -> Prototype
+                PenpotScreenLinks.destination(link) == null -> Prototype
                 link.flag(PenpotScreenLinks.OfMainKey) == true -> Main
                 else -> Name
             }

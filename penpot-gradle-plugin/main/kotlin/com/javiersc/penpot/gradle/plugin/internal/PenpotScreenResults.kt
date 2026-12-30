@@ -8,7 +8,7 @@ internal enum class PenpotScreenRule(val description: String) {
     Tokens("values must be bound to tokens of the design system"),
     Copies("copies are of a component of the library, with its last changes"),
     Overrides("copies can't override the style of their component"),
-    Marks("what Penpot Blueprint says of a layer can be generated"),
+    Blueprint("what Penpot Blueprint says of a layer can be generated"),
     Links("the links of the prototype go to a screen, the same in every width"),
     Navigation("every click goes to a screen or says why not, and every screen can be opened"),
     Texts("a text is fixed or data, and the same one in every place of its key"),
@@ -49,7 +49,7 @@ internal class PenpotGeneratedScreens(
     val links: List<String> = emptyList(),
     /** The clicks of the screens that the prototype doesn't link anywhere, which stay callbacks. */
     val unlinked: List<String> = emptyList(),
-    /** The generated boards marked with `@under-construction`, as `Home [wide]`. */
+    /** The generated boards under construction, as `Home [wide]`. */
     val underConstruction: List<String> = emptyList(),
     /** The strings of the screens, null if their texts are parameters. */
     val strings: PenpotGeneratedStrings? = null,
@@ -70,7 +70,7 @@ internal class PenpotGeneratedScreens(
     val missing: List<PenpotMissingScreen> = emptyList(),
     /** The clicks that leave the app and do not come back, which only inform. */
     val leaving: List<String> = emptyList(),
-    /** The groups of tabs without a link nor mark in any of them, taken as options. */
+    /** The groups of tabs that say nothing in any of them, taken as options. */
     val tabChoices: List<String> = emptyList(),
     /** The states that no click opens, which only inform. */
     val closedStates: List<String> = emptyList(),
@@ -91,9 +91,9 @@ internal class PenpotGeneratedScreens(
 }
 
 /**
- * A screen that clicks ask for and the design does not have yet, from `@missing: Account ·
- * Language`: the [name], or null for the clicks that do not say it, and the [clicks] that ask for
- * it, as `Home: `settings › language``.
+ * A screen that clicks ask for and the design does not have yet, as `Account · Language`: the
+ * [name], or null for the clicks that do not say it, and the [clicks] that ask for it, as `Home:
+ * `settings › language``.
  */
 internal data class PenpotMissingScreen(val name: String?, val clicks: List<String>)
 

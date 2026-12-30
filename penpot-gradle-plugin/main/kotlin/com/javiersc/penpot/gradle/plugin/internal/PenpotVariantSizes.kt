@@ -266,15 +266,15 @@ internal fun PenpotVariantWriter.extent(
     val component: String? = shape.component
     if (component != null) {
         val main: Double? = if (horizontal) shape.mainWidth else shape.mainHeight
-        val mark: String? = customMark(shape)
+        val custom: String? = customOf(shape)
         when {
             // No composable has the size that the component has in Penpot
-            mark != null -> {
+            custom != null -> {
                 problem(
                     PenpotComponentRule.Sizes,
                     "${shape.what()}: $dimension ${value.designNumber()} is fixed, and " +
                         "`$component` is written by hand, as " +
-                        "`${PenpotMarks.said(mark)}`: " +
+                        "`${PenpotFact.Custom(custom).said}`: " +
                         sizeFix(shape, horizontal, parent),
                 )
                 return Extent.Content

@@ -1,5 +1,11 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotDestination
+import com.javiersc.penpot.gradle.plugin.internal.PenpotEnter
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenFact
+import com.javiersc.penpot.gradle.plugin.internal.PenpotTextField
+import com.javiersc.penpot.gradle.plugin.internal.TextFacts
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Change
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Component
 import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintFiles.Layer
@@ -14,7 +20,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.serialization.json.JsonObject
 
-/** What Blueprint says of the screens, as the names that say the same. */
+/** What Blueprint says of the screens, as their names and their facts. */
 internal class BlueprintScreensTest {
 
     private fun screen(json: String): Map<String, String> = mapOf("screen" to json)
@@ -32,6 +38,14 @@ internal class BlueprintScreensTest {
     // region boards
 
     private fun nameOf(name: String, screen: String, width: Int = 1440): String =
+        screenOf(name, screen, width).first
+
+    /** The name of the board and what it says. */
+    private fun screenOf(
+        name: String,
+        screen: String,
+        width: Int = 1440,
+    ): Pair<String, List<PenpotFact>> =
         design(
                 "shop" to
                     file(
@@ -41,7 +55,7 @@ internal class BlueprintScreensTest {
                         ),
                     )
             )
-            .name("b")
+            .let { it.name("b") to it.says("b") }
 
     @Test
     fun `a board has the name, the width and the kind of its screen 1`() {
@@ -68,23 +82,36 @@ internal class BlueprintScreensTest {
 
     @Test
     fun `a board has its state and what else its screen is 1`() {
-        nameOf(
+        screenOf(
                 "Orders · Paid [wide]",
                 """{"name": "Orders", "size": "wide", "opens": "page", "state": "Paid"}""",
             )
-            .shouldBe("Orders · Paid [wide] @state: Orders")
-        nameOf(
+            .shouldBe("Orders · Paid [wide]" to listOf(PenpotScreenFact.State("Orders", "Paid")))
+        screenOf(
                 "Orders",
                 """{"name": "Orders", "size": "wide", "opens": "page", "title": "My orders",
                     "outside": true, "underConstruction": true}""",
             )
-            .shouldBe("Orders [wide] @title: My orders @entry @under-construction")
-        nameOf(
+            .shouldBe(
+                "Orders [wide]" to
+                    listOf(
+                        PenpotScreenFact.Title("My orders"),
+                        PenpotScreenFact.OpenedFromOutside(),
+                        PenpotScreenFact.UnderConstruction,
+                    )
+            )
+        screenOf(
                 "Orders",
                 """{"name": "Orders", "size": "wide", "opens": "page",
                     "outside": "A link of an email", "underConstruction": true}""",
             )
-            .shouldBe("Orders [wide] @entry: A link of an email @under-construction")
+            .shouldBe(
+                "Orders [wide]" to
+                    listOf(
+                        PenpotScreenFact.OpenedFromOutside("A link of an email"),
+                        PenpotScreenFact.UnderConstruction,
+                    )
+            )
     }
 
     @Test
@@ -156,8 +183,8 @@ internal class BlueprintScreensTest {
                     )
             )
         design.tops("shop").shouldContainExactlyInAnyOrder("home", "trips", "star")
-        design.annotation("star").shouldBe("@clickable: button")
-        design.name("trip").shouldBe("trip @navigate: Trips")
+        design.componentSays("star").shouldContainExactly(PenpotFact.Click())
+        design.says("trip").shouldContainExactly(PenpotDestination.Screen("Trips"))
         design.notes
             .map { it.layer to it.isFault }
             .shouldContainExactlyInAnyOrder(
@@ -209,12 +236,19 @@ internal class BlueprintScreensTest {
                     ),
                 ),
             )
-        design.name("help").shouldBe("help @external: Help center @navigate: Trips")
-        design.name("terms").shouldBe("terms @external: Terms")
-        design.name("refund").shouldBe("refund @missing")
-        design.annotation("link").shouldBe("@clickable: button\n@missing: Refunds")
-        design.name("same").shouldBe("same")
-        design.name("own").shouldBe("own @external: Bank")
+        design
+            .says("help")
+            .shouldContainExactly(
+                PenpotDestination.Outside("Help center"),
+                PenpotDestination.Screen("Trips"),
+            )
+        design.says("terms").shouldContainExactly(PenpotDestination.Outside("Terms"))
+        design.says("refund").shouldContainExactly(PenpotDestination.Missing())
+        design
+            .componentSays("link")
+            .shouldContainExactly(PenpotFact.Click(), PenpotDestination.Missing("Refunds"))
+        design.says("same").shouldBeEmpty()
+        design.says("own").shouldContainExactly(PenpotDestination.Outside("Bank"))
         design.notes.map { it.layer }.shouldContainExactly("Home [wide] > late")
     }
 
@@ -261,10 +295,10 @@ internal class BlueprintScreensTest {
                         ),
                     ),
             )
-        design.name("help").shouldBe("help @navigate: Trips")
-        design.name("card").shouldBe("card @navigate: Orders @state: Paid")
+        design.says("help").shouldContainExactly(PenpotDestination.Screen("Trips"))
+        design.says("card").shouldContainExactly(PenpotDestination.Screen("Orders", "Paid"))
         // The generation says that it goes nowhere
-        design.name("gone").shouldBe("gone @navigate: Gone")
+        design.says("gone").shouldContainExactly(PenpotDestination.Screen("Gone"))
         design.notes.shouldBeEmpty()
     }
 
@@ -314,8 +348,8 @@ internal class BlueprintScreensTest {
         design.notes
             .map { it.layer.substringAfter(" > ") }
             .shouldContainExactlyInAnyOrder("gone", "icon", "web", "hover", "none", "top > back")
-        design.name("linked").shouldBe("linked")
-        design.name("own").shouldBe("own")
+        design.says("linked").shouldBeEmpty()
+        design.says("own").shouldBeEmpty()
     }
 
     @Test
@@ -336,8 +370,10 @@ internal class BlueprintScreensTest {
                     board("late", "late", says = click("""{"kind": "undecided"}""")),
                 )
             )
-        design.name("send").shouldBe("send @action: sends a code")
-        design.name("terms").shouldBe("terms @action: opens https://example.com/terms")
+        design.says("send").shouldContainExactly(PenpotDestination.Action("sends a code"))
+        design
+            .says("terms")
+            .shouldContainExactly(PenpotDestination.Action("opens https://example.com/terms"))
         design.notes
             .map { it.text }
             .shouldContainExactly(
@@ -372,12 +408,14 @@ internal class BlueprintScreensTest {
                     copy("still", "still", button, says = click("null")),
                 ),
             )
-        design.annotation("button").shouldBe("@clickable: button")
-        design.name("save").shouldBe("save @action: saves")
-        design.name("go").shouldBe("go @navigate: Trips")
-        design.name("trips-tab").shouldBe("trips @navigate: Trips")
-        design.name("card").shouldBe("card @clickable: button @navigate: Trips")
-        design.name("still").shouldBe("still @not-clickable")
+        design.componentSays("button").shouldContainExactly(PenpotFact.Click())
+        design.says("save").shouldContainExactly(PenpotDestination.Action("saves"))
+        design.says("go").shouldContainExactly(PenpotDestination.Screen("Trips"))
+        design.says("trips-tab").shouldContainExactly(PenpotDestination.Screen("Trips"))
+        design
+            .says("card")
+            .shouldContainExactly(PenpotFact.Click(), PenpotDestination.Screen("Trips"))
+        design.says("still").shouldContainExactly(PenpotFact.NotClicked)
         design.notes.shouldBeEmpty()
     }
 
@@ -411,10 +449,11 @@ internal class BlueprintScreensTest {
                     )
                 ),
             )
-        design.name("back").shouldBe("back @clickable: button")
-        design.name("top-back").shouldBe("back @clickable: button @navigate: Trips")
-        design.name("top-help").shouldBe("help @clickable: button")
-        design.isRenamed("top-back").shouldBe(false)
+        design.says("back").shouldContainExactly(PenpotFact.Click())
+        design
+            .says("top-back")
+            .shouldContainExactly(PenpotDestination.Screen("Trips"), PenpotFact.Click())
+        design.says("top-help").shouldContainExactly(PenpotFact.Click())
     }
 
     @Test
@@ -445,11 +484,16 @@ internal class BlueprintScreensTest {
                     )
                 ),
             )
-        design.name("email").shouldBe("email @text-field: password @enter: submit")
+        design
+            .says("email")
+            .shouldContainExactly(
+                PenpotFact.Field(PenpotTextField.Password),
+                PenpotFact.Enter(PenpotEnter.Submit),
+            )
         design.notes
             .map { it.message }
             .shouldContainExactly(
-                "its `field` takes away what its component says, `@select-on-focus`, and a copy " +
+                "its `field` takes away what its component says, `field.selectAll`, and a copy " +
                     "can only add to it: change the component, or use another one"
             )
     }
@@ -494,12 +538,14 @@ internal class BlueprintScreensTest {
                     text("f", "f", "Hello", says = fixed("Not a key")),
                 )
             )
-        design.name("a").shouldBe("a @string: payment.pay_now")
-        design.name("b").shouldBe("b @string")
-        design.name("c").shouldBe("c @data")
+        design.says("a").shouldContainExactly(TextFacts.key("payment_pay_now"))
+        design.says("b").shouldContainExactly(TextFacts.Fixed)
+        design.says("c").shouldContainExactly(TextFacts.Data)
         design
-            .name("d")
-            .shouldBe("d @string: seats.left @string: {taken} of {total} seats at {pickup point}")
+            .says("d")
+            .shouldContainExactly(
+                TextFacts.form("{taken} of {total} seats at {pickup point}", key = "seats_left")
+            )
         design.notes
             .map { it.layer }
             .distinct()
@@ -547,13 +593,15 @@ internal class BlueprintScreensTest {
                     ),
                 ),
             )
-        design.name("a").shouldBe("a @data @string")
-        design.name("label").shouldBe("label @data @string: status.paid")
-        design.name("same-label").shouldBe("label @data @string: status.paid")
-        design.name("other-label").shouldBe("label @data @string")
-        design.name("amount-label").shouldBe("label @data")
-        design.name("number-label").shouldBe("label @data")
-        design.name("own-label").shouldBe("label @data @string: status.back")
+        design.says("a").shouldContainExactly(TextFacts.Chosen)
+        design.says("label").shouldContainExactly(TextFacts.key("status_paid", isChosen = true))
+        design
+            .says("same-label")
+            .shouldContainExactly(TextFacts.key("status_paid", isChosen = true))
+        design.says("other-label").shouldContainExactly(TextFacts.Chosen)
+        design.says("amount-label").shouldContainExactly(TextFacts.Data)
+        design.says("number-label").shouldContainExactly(TextFacts.Data)
+        design.says("own-label").shouldContainExactly(TextFacts.key("status_back", isChosen = true))
         design.notes.map { it.layer }.shouldContainExactly("Home [wide] > number > label")
     }
 
@@ -578,7 +626,11 @@ internal class BlueprintScreensTest {
                             ),
                     )
             )
-        design.name("a").shouldBe("a @string: seats @plural: {count} seat | {count} seats")
+        design
+            .says("a")
+            .shouldContainExactly(
+                TextFacts.form("{count} seats", one = "{count} seat", key = "seats")
+            )
     }
 
     @Test
@@ -616,15 +668,13 @@ internal class BlueprintScreensTest {
                     ),
                 ),
             )
-        design.name("title").shouldBe("title @string: trips.title")
-        design.name("same-title").shouldBe("title @string: trips.title")
-        design.isRenamed("same-title").shouldBe(false)
-        design.name("other-title").shouldBe("title @string")
-        design.isRenamed("other-title").shouldBe(true)
-        design.name("other-seats").shouldBe("seats @string: seats @string: {count} seats")
-        design.isRenamed("other-seats").shouldBe(false)
-        design.name("own-title").shouldBe("title @string: orders.title")
-        design.isRenamed("own-title").shouldBe(true)
+        design.says("title").shouldContainExactly(TextFacts.key("trips_title"))
+        design.says("same-title").shouldContainExactly(TextFacts.key("trips_title"))
+        design.says("other-title").shouldContainExactly(TextFacts.Fixed)
+        design
+            .says("other-seats")
+            .shouldContainExactly(TextFacts.form("{count} seats", key = "seats"))
+        design.says("own-title").shouldContainExactly(TextFacts.key("orders_title"))
     }
 
     @Test
@@ -637,9 +687,9 @@ internal class BlueprintScreensTest {
                 library(Component(main, "Chip")),
                 shop(chip("amount", "50.00 €"), chip("day", "Day 2"), chip("open", "Open")),
             )
-        design.name("amount-label").shouldBe("label @data")
-        design.name("day-label").shouldBe("label @data")
-        design.name("open-label").shouldBe("label @string")
+        design.says("amount-label").shouldContainExactly(TextFacts.Data)
+        design.says("day-label").shouldContainExactly(TextFacts.Data)
+        design.says("open-label").shouldContainExactly(TextFacts.Fixed)
         design.notes
             .map { it.isFault to it.message }
             .shouldContainExactly(
@@ -675,8 +725,8 @@ internal class BlueprintScreensTest {
                     )
                 ),
             )
-        design.name("own-title").shouldBe("title @data")
-        design.name("own").shouldBe("own @lines: title = 2")
+        design.says("own-title").shouldContainExactly(TextFacts.Data)
+        design.says("own").shouldContainExactly(PenpotFact.Lines(2, "title"))
     }
 
     @Test
@@ -690,8 +740,8 @@ internal class BlueprintScreensTest {
                 library(Component(cell, "Cell"), Component(table, "Table")),
                 shop(copy("sums", "sums", table, changes = mapOf("value" to lines))),
             )
-        design.name("sums").shouldBe("sums")
-        design.name("sums-first").shouldBe("first @lines: value = 2")
+        design.says("sums").shouldBeEmpty()
+        design.says("sums-first").shouldContainExactly(PenpotFact.Lines(2, "value"))
     }
 
     // endregion

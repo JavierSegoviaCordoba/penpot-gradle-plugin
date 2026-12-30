@@ -23,8 +23,8 @@ internal fun PenpotScreenWriter.rootCode(board: JsonObject): String {
         problem(PenpotScreenRule.Layout, "the board is a reversed column: use a column")
     if (isOverlay && hasYears(board)) {
         problem(
-            PenpotScreenRule.Marks,
-            "an overlay has a board with `${written(PenpotMarks.Calendar, PenpotCalendarView.Year.value)}`, whose years scroll in a whole screen: draw one month in the overlay",
+            PenpotScreenRule.Blueprint,
+            "an overlay has a board with `${PenpotFact.Calendar(PenpotCalendarView.Year).said}`, whose years scroll in a whole screen: draw one month in the overlay",
         )
         return ""
     }
@@ -39,8 +39,8 @@ internal fun PenpotScreenWriter.rootCode(board: JsonObject): String {
 }
 
 /**
- * If the [board] of a screen is a row of a menu, marked with `@navigation`, and a column with the
- * rest of the screen, which fills the width that the menu leaves.
+ * If the [board] of a screen is a row of a menu, which is `navigation`, and a column with the rest
+ * of the screen, which fills the width that the menu leaves.
  */
 internal fun PenpotScreenWriter.isMenuRow(board: JsonObject): Boolean {
     if (isOverlay || board.string("layout") != "flex") return false
@@ -48,8 +48,8 @@ internal fun PenpotScreenWriter.isMenuRow(board: JsonObject): Boolean {
     if (board.string("layoutWrapType") == "wrap") return false
     val layers: List<JsonObject> = board.objects("children").filter { it.flag("absolute") != true }
     val content: JsonObject = layers.takeIf { it.size == 2 }?.last() ?: return false
-    return PenpotMarks.Navigation in
-        PenpotMarks.keysOf(layers.first().strings("marks")) + marks(layers.first()) &&
+    val menu: JsonObject = layers.first()
+    return (menu.facts.isNavigation || factsOf(menu).isNavigation) &&
         layers.first().string("layoutItemHSizing") != "fill" &&
         content.child("copy") == null &&
         content.string("layout") == "flex" &&
@@ -161,8 +161,8 @@ internal class ScreenBars(
 internal fun PenpotScreenWriter.bars(board: JsonObject): ScreenBars? {
     val pinned: List<JsonObject> = board.objects("children").filter { it.flag("absolute") == true }
     if (pinned.isEmpty()) return null
-    val statusBar: Double = systemBar(board, StatusBarMark)
-    val navigationBar: Double = systemBar(board, NavigationBarMark)
+    val statusBar: Double = systemBar(board, PenpotSystemBar.Status)
+    val navigationBar: Double = systemBar(board, PenpotSystemBar.Navigation)
     val top: MutableList<Pair<JsonObject, String>> = mutableListOf()
     val bottom: MutableList<Pair<JsonObject, String>> = mutableListOf()
     val topEdges: MutableSet<Boolean> = mutableSetOf()
@@ -251,10 +251,10 @@ internal fun PenpotScreenWriter.bars(board: JsonObject): ScreenBars? {
 }
 
 /**
- * Finds the copies marked with `@bar-inset` at the start of the content of a screen with [bars], as
- * high as its top ones, and at its end, as high as its bottom ones, so the board shows its content
- * out from under its bars, as the app: they are the padding of the bars. A side with bars and
- * without an inset is a problem, and has their height as its padding.
+ * Finds the copies with the space of the bars at the start of the content of a screen with [bars],
+ * as high as its top ones, and at its end, as high as its bottom ones, so the board shows its
+ * content out from under its bars, as the app: they are the padding of the bars. A side with bars
+ * and without an inset is a problem, and has their height as its padding.
  */
 internal fun PenpotScreenWriter.insets(board: JsonObject, bars: ScreenBars) {
     insets.clear()
@@ -265,7 +265,7 @@ internal fun PenpotScreenWriter.insets(board: JsonObject, bars: ScreenBars) {
         board.objects("children").filter { child ->
             child.flag("absolute") != true &&
                 child.flag("fixedScroll") != true &&
-                marks(child).none { it == StatusBarMark || it == NavigationBarMark }
+                factsOf(child).systemBar !in SystemBars
         }
     fun chain(first: Boolean): List<JsonObject> {
         val found: MutableList<JsonObject> = mutableListOf()
@@ -280,12 +280,12 @@ internal fun PenpotScreenWriter.insets(board: JsonObject, bars: ScreenBars) {
     }
     fun insetsIn(layer: JsonObject): List<JsonObject> =
         if (layer.child("copy") == null) layer.objects("children").flatMap(::insetsIn)
-        else listOf(layer).filter { BarInsetMark in marks(it) }
+        else listOf(layer).filter { factsOf(it).systemBar == PenpotSystemBar.Pinned }
     fun side(first: Boolean, pinned: List<Pair<JsonObject, String>>, edge: String) {
         if (pinned.isEmpty()) return
         val inset: JsonObject? =
             chain(first).lastOrNull()?.takeIf { layer ->
-                BarInsetMark in marks(layer)
+                factsOf(layer).systemBar == PenpotSystemBar.Pinned
             }
         val names: String = pinned.joinToString(" and ") { "`${it.first.string("name")}`" }
         if (inset == null) {
@@ -323,9 +323,9 @@ internal fun PenpotScreenWriter.barsPadding(bars: String): String? {
     return "padding($side = $bars.calculate${side.replaceFirstChar(Char::uppercaseChar)}Padding())"
 }
 
-/** The height of the copy of the board marked with [mark], a system bar, 0 without it. */
-internal fun PenpotScreenWriter.systemBar(board: JsonObject, mark: String): Double =
-    board.objects("children").firstOrNull { child -> mark in marks(child) }?.double("height") ?: 0.0
+/** The height of the copy of the board that is the [bar] of the system, 0 without it. */
+internal fun PenpotScreenWriter.systemBar(board: JsonObject, bar: PenpotSystemBar): Double =
+    board.objects("children").firstOrNull { factsOf(it).systemBar == bar }?.double("height") ?: 0.0
 
 /** A screen with [bars] pinned over its content, which scrolls under them. */
 internal fun PenpotScreenWriter.barsCode(

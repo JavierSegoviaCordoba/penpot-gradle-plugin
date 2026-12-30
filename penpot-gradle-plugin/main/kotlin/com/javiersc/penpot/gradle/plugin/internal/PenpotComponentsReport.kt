@@ -2,9 +2,8 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /**
  * The report of a component generation: the generated components, how many are excluded, the ones
- * skipped by their annotation, the ones that are not generated, and their violations grouped by
- * rule with counts, the rules with more violations first, so the design system can be fixed rule by
- * rule.
+ * written by hand, the ones that are not generated, and their violations grouped by rule with
+ * counts, the rules with more violations first, so the design system can be fixed rule by rule.
  */
 internal fun PenpotGeneratedComponents.textReport(): String = buildString {
     appendLine("Generated Penpot components: ${generated.size}")
@@ -33,8 +32,8 @@ internal fun PenpotGeneratedComponents.textReport(): String = buildString {
     }
     if (custom.isNotEmpty()) {
         appendLine("Written by hand, by the name of their `custom`: ${custom.size}")
-        custom.forEach { (component, mark) ->
-            appendLine("- $component: `${PenpotMarks.said(mark)}`")
+        custom.forEach { (component, name) ->
+            appendLine("- $component: `$name`")
         }
         appendLine()
     }

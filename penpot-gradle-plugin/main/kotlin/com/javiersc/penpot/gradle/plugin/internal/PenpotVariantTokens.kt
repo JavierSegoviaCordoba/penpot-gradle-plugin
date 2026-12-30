@@ -36,7 +36,7 @@ internal fun PenpotVariantWriter.tokenReference(
         )
         return null
     }
-    if (kind == PenpotTokenKind.Color && writing.marks.calendar == PenpotCalendarView.Month) {
+    if (kind == PenpotTokenKind.Color && writing.facts.calendar == PenpotCalendarView.Month) {
         PenpotMonthTokens.of(tokenName)?.let {
             return monthReference(shape, it)
         }

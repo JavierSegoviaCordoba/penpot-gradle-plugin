@@ -230,7 +230,7 @@ internal class PenpotTextLinesTest {
 
     @Test
     fun `a text in a row that scrolls is a violation 1`() {
-        generate(component(text("label"), annotation = "@scroll: horizontal"), wrapped("label"))
+        generate(component(text("label"), says = PenpotFacts(PenpotFact.Scrolls)), wrapped("label"))
             .violations
             .single()
             .message
@@ -316,18 +316,12 @@ internal class PenpotTextLinesTest {
     // region the most lines of a text
 
     @Test
-    fun `the lines mark of a main limits its text with an ellipsis 1`() {
-        val marked: List<PenpotGeneratedComponents> =
-            listOf(
-                generate(component(text("label"), annotation = "@lines: 2")),
-                generate(component(text("label"), annotation = "@lines: label = 2")),
-                generate(component(text("label @lines: 2"))),
-            )
-        marked.forEach { result ->
-            result.violations.shouldBeEmpty()
-            result.code.shouldContain("text = label,")
-            result.code.shouldContain("maxLines = 2,")
-        }
+    fun `the lines that a text says limit it with an ellipsis 1`() {
+        val result: PenpotGeneratedComponents =
+            generate(component(text("label", says = PenpotFacts(PenpotFact.Lines(2)))))
+        result.violations.shouldBeEmpty()
+        result.code.shouldContain("text = label,")
+        result.code.shouldContain("maxLines = 2,")
     }
 
     @Test
@@ -343,19 +337,21 @@ internal class PenpotTextLinesTest {
     }
 
     @Test
-    fun `a lines mark without its text is a violation 1`() {
-        fun violation(annotation: String, limited: List<PenpotLimitedText> = emptyList()): String =
+    fun `the lines of a text that is not there are a violation 1`() {
+        fun violation(limited: PenpotLimitedText): String =
             generate(
-                    component(text("title") + ", " + text("hint"), annotation = annotation),
-                    limited = limited,
+                    component(text("title") + ", " + text("hint")),
+                    limited = listOf(limited),
                 )
                 .violations
                 .single()
                 .message
-        violation("@lines: 2").shouldContain("it has several texts: say which one")
-        violation("@lines: label = 2").shouldContain("there is no text `label`")
-        violation("", listOf(PenpotLimitedText(Component, "label")))
-            .shouldContain("a copy has `room.lines: label = 2`")
+        violation(PenpotLimitedText(Component, layer = null))
+            .shouldContain("it has several texts: say which one")
+        violation(PenpotLimitedText(Component, "label")).run {
+            shouldContain("there is no text `label`")
+            shouldContain("a copy has `room.lines: label = 2`")
+        }
     }
 
     @Test
@@ -363,8 +359,8 @@ internal class PenpotTextLinesTest {
         val screens =
             """
             { "screens": [{ "screen": "Home", "width": "narrow", "root": { "children": [
-              { "copy": { "component": "Cards / card" }, "marks": ["@lines: title = 2"] },
-              { "copy": { "component": "Inputs / check" }, "marks": ["@enter: next"] }
+              { "copy": { "component": "Cards / card" }, ${says(PenpotFact.Lines(2, "title"))} },
+              { "copy": { "component": "Inputs / check" }, ${says(PenpotFact.Enter(PenpotEnter.Next))} }
             ] } }] }
             """
         PenpotTextLines.limitedInScreens(screens)

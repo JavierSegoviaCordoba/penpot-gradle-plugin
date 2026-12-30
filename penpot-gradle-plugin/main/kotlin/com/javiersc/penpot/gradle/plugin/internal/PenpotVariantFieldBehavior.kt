@@ -1,17 +1,17 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * What the keys of its `@key` marks do while the field has the focus, as `onKey(Key.DirectionUp,
- * action = { … })`: they step its number between `minValue` and `maxValue`, move the focus, or call
- * `onSubmit` or `onDismiss`.
+ * What its keys do while the field has the focus, as `onKey(Key.DirectionUp, action = { … })`: they
+ * step its number between `minValue` and `maxValue`, move the focus, or call `onSubmit` or
+ * `onDismiss`.
  */
 internal fun PenpotVariantWriter.keyCalls(
     shape: PenpotShape,
     value: String,
     onValueChange: String,
 ): List<Call>? {
-    if (writing.marks.keys.isEmpty()) return emptyList()
-    val actions: Set<PenpotKeyAction> = writing.marks.keys.map { it.action }.toSet()
+    if (writing.facts.keys.isEmpty()) return emptyList()
+    val actions: Set<PenpotKeyAction> = writing.facts.keys.map { it.action }.toSet()
     val steps: Boolean =
         PenpotKeyAction.Increment in actions || PenpotKeyAction.Decrement in actions
     fun bound(name: String, default: String, doc: String): String? =
@@ -54,7 +54,7 @@ internal fun PenpotVariantWriter.keyCalls(
     }
     writing.helpers += PenpotKeyboard.OnKey
     writing.imports += PenpotKeyboard.OnKeyImports
-    return writing.marks.keys.map { binding ->
+    return writing.facts.keys.map { binding ->
         val action: PenpotKeyboard.Code = PenpotKeyboard.action(binding.action, field)
         writing.imports += action.imports
         Call(
@@ -70,8 +70,8 @@ internal fun PenpotVariantWriter.keyCalls(
 
 /**
  * The parameters that every text field takes from Compose's one, and passes to it: if it is enabled
- * and can be edited, and what its keyboard is and does. The mark decides the default keyboard: one
- * with a search key, or one for passwords.
+ * and can be edited, and what its keyboard is and does. What it is decides the default keyboard:
+ * one with a search key, or one for passwords.
  */
 internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg>? {
     val keyboard: String = keyboard()
@@ -110,13 +110,13 @@ internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg
 }
 
 /**
- * The keyboard of the field, from its marks: one with a search key, one for passwords or for what
- * is written in it, as an email, and the action key of its `@enter`.
+ * The keyboard of the field: one with a search key, one for passwords or for what is written in it,
+ * as an email, and the action key of what its Enter does.
  */
 internal fun PenpotVariantWriter.keyboard(
-    field: PenpotTextField? = writing.marks.textField
+    field: PenpotTextField? = writing.facts.textField
 ): String {
-    val options: PenpotKeyboard.Code = PenpotKeyboard.options(field, writing.marks.enter)
+    val options: PenpotKeyboard.Code = PenpotKeyboard.options(field, writing.facts.enter)
     writing.imports += options.imports
     return options.code
 }
@@ -175,9 +175,9 @@ internal fun PenpotVariantWriter.visibilityToggle(shape: PenpotShape, call: Call
     return call.copy(modifiers = listOfNotNull(clickSpaces[shape], toggle) + call.modifiers)
 }
 
-/** The layers that a component marked as `@text-field` edits. */
+/** The layers that a component that is a field edits. */
 internal fun PenpotVariantWriter.checkTextField() {
-    val textField: PenpotTextField = writing.marks.textField ?: return
+    val textField: PenpotTextField = writing.facts.textField ?: return
     val isSlot: Boolean =
         visibilityLayer?.component != null &&
             visibilityLayer.componentKind == PenpotComponentKind.Component
@@ -201,8 +201,8 @@ internal fun PenpotVariantWriter.checkTextField() {
 }
 
 internal fun PenpotVariantWriter.textFieldProblem(message: String) {
-    val mark: String = PenpotMarks.said(PenpotMarks.TextField, writing.marks.textField?.value)
-    problem(PenpotComponentRule.Annotations, "it is a `$mark`, and $message")
+    val written: String = writing.facts.textField?.let(PenpotFact::Field)?.said ?: "field"
+    problem(PenpotComponentRule.Blueprint, "it is a `$written`, and $message")
 }
 
 /** The cells of a code: the copies of one component that are all the layers of a board. */

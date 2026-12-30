@@ -57,9 +57,7 @@
                 ],
                 "layoutItemHSizing": "fill",
                 "layoutItemVSizing": "auto",
-                "marks": [
-                  "@text-field: multiline"
-                ],
+                "facts": [{ "type": "field", "field": "Multiline" }],
                 "layoutItemMinW": 48,
                 "appliedTokens": {
                   "layoutItemMinW": "size.md"

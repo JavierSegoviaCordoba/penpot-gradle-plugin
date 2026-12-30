@@ -19,12 +19,13 @@ internal data class PenpotStringEntry(
 internal class PenpotGeneratedStrings(
     val entries: List<PenpotStringEntry>,
     /**
-     * The texts with words and a number or a quote, which stay as parameters until a mark says it.
+     * The texts with words and a number or a quote, which stay as parameters until the design says
+     * it.
      */
     val undecided: List<String>,
     /** The texts of the components with many different ones, which could be data. */
     val review: List<String>,
-    /** The texts of the lists that no mark says what they are, which could be fixed options. */
+    /** The texts of the lists that nobody says what they are, which could be fixed options. */
     val lists: List<String>,
     /** The strings that look like a name, as `Jane Doe`, which could be data. */
     val names: List<String>,
@@ -33,7 +34,7 @@ internal class PenpotGeneratedStrings(
 )
 
 /**
- * The strings that the generated screens use. While the screens are generated each one is a mark in
+ * The strings that the generated screens use. While the screens are generated each one is a sign in
  * the code, and its key is known at the end: a string of a state of a screen has the key of the one
  * of its screen.
  */
@@ -43,7 +44,7 @@ internal class PenpotStrings(
     val exampleKey: (String) -> String? = { null },
 ) {
 
-    /** How the key of a string is, when its mark doesn't give it one. */
+    /** How the key of a string is, when the design doesn't give it one. */
     enum class Naming {
         /** The one of its text, shared by the ones with the same text. */
         Shared,
@@ -103,11 +104,11 @@ internal class PenpotStrings(
 
     private val undecided = Places()
 
-    /** The unmarked texts that look like a name. */
+    /** The unsaid texts that look like a name. */
     private val names = Places()
 
-    /** The unmarked texts of each layer of a component. */
-    private val unmarked: MutableMap<String, MutableSet<String>> = sortedMapOf()
+    /** The unsaid texts of each layer of a component. */
+    private val unsaid: MutableMap<String, MutableSet<String>> = sortedMapOf()
 
     /** The code of the string of [use], with the [arguments] of its data. */
     fun code(use: Use, values: Map<String, String> = emptyMap(), arguments: List<String>): String {
@@ -126,16 +127,16 @@ internal class PenpotStrings(
     fun undecided(board: String, where: String, text: String): Unit =
         undecided.add(board, where, text)
 
-    /** The unmarked words of the lists, by layer of a component or of a screen. */
+    /** The unsaid words of the lists, by layer of a component or of a screen. */
     private val listed: MutableMap<String, MutableSet<String>> = sortedMapOf()
 
-    /** A [text] of a list that no mark says what it is, of a component or a screen, its [owner]. */
+    /** A [text] of a list that nobody says what it is, of a component or a screen, its [owner]. */
     fun listed(owner: String, layer: String, text: String) {
         listed.getOrPut("`$owner`: `$layer`", ::linkedSetOf) += text.replace("\n", " ")
     }
 
-    /** A string of a [layer] that no mark says that it is one, of a [component] or of a screen. */
-    fun unmarked(
+    /** A string of a [layer] that nobody says that it is one, of a [component] or of a screen. */
+    fun unsaid(
         component: String?,
         layer: String,
         board: String,
@@ -143,7 +144,7 @@ internal class PenpotStrings(
         text: String,
     ) {
         if (isName(text)) names.add(board, where, text)
-        if (component != null) unmarked.getOrPut("`$component`: `$layer`", ::sortedSetOf) += text
+        if (component != null) unsaid.getOrPut("`$component`: `$layer`", ::sortedSetOf) += text
     }
 
     private val keys: List<String> by lazy {
@@ -239,14 +240,14 @@ internal class PenpotStrings(
                     PenpotScreenViolation(
                         contents.first().screen,
                         PenpotScreenRule.Texts,
-                        "the string `$key` has different texts, $written: write the same one, or give one its own key, as `${PenpotMarks.said(PenpotMarks.Text, "${contents.last().screen.words().joinToString(".").lowercase()}.$key")}`",
+                        "the string `$key` has different texts, $written: write the same one, or give one its own key, as `text.key: ${contents.last().screen.words().joinToString(".").lowercase()}.$key`",
                     )
                 )
             }
             entry(key, uses)
         }
         val review: List<String> =
-            unmarked
+            unsaid
                 .filterValues { it.size >= ReviewedTexts }
                 .map { (layer, texts) -> examples(layer, texts) }
         val roles: List<String> =
@@ -315,7 +316,7 @@ internal class PenpotStrings(
         /** What separates the names of a screen and of its state, as `Settings - Saved`. */
         private val Separator: Regex = Regex("""\s+[-–·]\s+""")
 
-        /** The different texts of a layer from which it is reported if no mark says what it is. */
+        /** The different texts of a layer from which it is reported if nobody says what it is. */
         private const val ReviewedTexts: Int = 6
         private const val ReviewedExamples: Int = 4
 

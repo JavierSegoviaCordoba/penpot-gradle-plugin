@@ -252,8 +252,7 @@ internal fun PenpotScreenWriter.axis(
  * copy that keeps it has to say it, as the components do. Along the height, only the mains whose
  * height is their caller's are, the ones that spread their layers or have a layer that fills it; a
  * component written by hand has no size of Penpot along any axis. The icons and the images are
- * sized by their own drawings, and the official components of Material 3, marked with `@material`,
- * by Material.
+ * sized by their own drawings, and the official components of Material 3 by Material.
  */
 internal fun PenpotScreenWriter.leavesSize(copy: JsonObject, horizontal: Boolean): Boolean {
     val component: String = copy.string("component") ?: return false
@@ -261,8 +260,7 @@ internal fun PenpotScreenWriter.leavesSize(copy: JsonObject, horizontal: Boolean
     val isHandWritten: Boolean = component in generator.handWritten
     val variants: List<JsonObject> = generator.mains[component].orEmpty()
     val isMaterial: Boolean = variants.any { main ->
-        PenpotMarks(main.child("copy")?.string("annotation"), generator.customMarks).material !=
-            null
+        main.child("copy")?.facts?.material != null
     }
     if (isMaterial) return false
     return variants.any { main ->

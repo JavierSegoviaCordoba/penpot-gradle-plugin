@@ -1,6 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
-/** What turns forever, as the ring of something that is loading, from its mark `@spin`. */
+/** What turns forever, as the ring of something that is loading. */
 internal object PenpotSpin {
 
     /** The modifier of a layer that turns. */
@@ -17,7 +17,7 @@ internal object PenpotSpin {
 
     private val Spin: String =
         """
-        |/** Turns the layer around its center, unless the system has no animations, as `@spin` says. */
+        |/** Turns the layer around its center, unless the system has no animations. */
         |private fun Modifier.spin(): Modifier = this then SpinElement
         |
         |private data object SpinElement : ModifierNodeElement<SpinNode>() {

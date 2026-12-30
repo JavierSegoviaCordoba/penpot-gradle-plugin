@@ -82,14 +82,22 @@ internal class PenpotDesignCheckTest {
         }
         """
 
-    private fun board(id: String, name: String, vararg layers: String): String =
+    private fun board(
+        id: String,
+        name: String,
+        vararg layers: String,
+        says: PenpotFacts = PenpotFacts.None,
+    ): String =
         """
         "$id": {
-          "id": "$id", "name": "$name", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
+          "id": "$id", "name": "$name", ${says(says)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
           "layoutItemHSizing": "fix", "layoutItemVSizing": "auto", "width": 390, "height": 844,
           "shapes": [${layers.joinToString { "\"$it\"" }}]
         }
         """
+
+    private val unfinished =
+        PenpotFacts(PenpotScreenFact.UnderConstruction, PenpotScreenFact.OpenedFromOutside())
 
     /** A board of each width of `Home` under construction, with a fault in several layers. */
     private val screens: String =
@@ -99,14 +107,15 @@ internal class PenpotDesignCheckTest {
             shapes = listOf("wide", "narrow", "old"),
             objects =
                 listOf(
-                        board("wide", "Home [wide] @under-construction @entry"),
+                        board("wide", "Home [wide]", says = unfinished),
                         board(
                             "narrow",
-                            "Home [narrow] @under-construction @entry",
+                            "Home [narrow]",
                             "tag",
                             "box",
                             "photo",
                             "link",
+                            says = unfinished,
                         ),
                         board("old", "Old cover", "note"),
                         copy("tag", "tag", "tag-line"),
@@ -164,7 +173,6 @@ internal class PenpotDesignCheckTest {
                         packageName = "com.example.design",
                         themeName = "Sample",
                     ),
-                customMarks = emptySet(),
             )
         return PenpotDesignCheck.check(
             design = design,
@@ -189,7 +197,7 @@ internal class PenpotDesignCheckTest {
                 "Tokens: Tokens (Tokens)",
                 "Components: Inputs / box (Sizes)",
                 // No component is the notice of the boards under construction
-                "Screens: Screens (Marks)",
+                "Screens: Screens (Blueprint)",
                 // The board is under construction, and it is read whole
                 "Shop: Home › link (Links)",
                 "Shop: Home [narrow] › tag › line (Overrides)",
@@ -242,7 +250,7 @@ internal class PenpotDesignCheckTest {
             |    Inputs / box: 1 (Sizes 1)
             |
             |Screens: 1
-            |  Screens: 1 (Marks 1)
+            |  Screens: 1 (Blueprint 1)
             |
             |Shop: 3, in 1 of 2 boards
             |  home: 3, in 1 of 2 boards

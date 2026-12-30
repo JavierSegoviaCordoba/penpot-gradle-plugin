@@ -221,13 +221,10 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         ids: Map<Pair<String, Map<String, String>>, String>,
         painted: MutableMap<String, Painted>,
     ) {
-        // The name of a component has no marks in the pictures
-        val clean: Map<Pair<String, Map<String, String>>, String> =
-            ids.mapKeys { (key, _) -> key.first.substringBefore(" @").trim() to key.second } + ids
         val byId: Map<String, JsonObject> = pictures.associateBy { picture ->
             val name: String = picture.string("component").orEmpty()
             val values: JsonObject = picture.child("properties") ?: JsonObject(emptyMap())
-            clean[name to values.keys.associateWith { values.string(it).orEmpty() }]
+            ids[name to values.keys.associateWith { values.string(it).orEmpty() }]
                 ?: throw GradleException("`$name` (${picture.string("label")}) isn't in the design")
         }
         val around: List<String> =

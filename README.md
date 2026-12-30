@@ -26,7 +26,6 @@ penpot {
     material3() // the theme also provides `MaterialTheme`
     components {
         material3(themeGroup = "Style", theme = "Material")
-        customMarks("heatmap")
     }
 }
 ```
@@ -1152,7 +1151,7 @@ Enter only do what is said. The annotation of a component is free text for peopl
 | `calendar` | A calendar of real dates (see [Calendars](#calendars)) | A violation |
 | `responsive` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy | A violation |
 | `native` | With `material`, the official component of Material 3 that its clicks and its lists say, as a `NavigationBar` | A violation |
-| `custom` | It is written by hand, and its copies are slots. With a name of `customMarks`, as `route-map` for `Route map`, the samples can draw it | That copy is written by hand |
+| `custom` | It is written by hand, with a name that says what it is, as `Route map`, and its copies are slots | That copy is written by hand |
 | `navigation`, `notice` | It is a menu, or what a screen under construction shows (see [Screens under construction](#screens-under-construction)) | It is a menu |
 | `systemBar` | It is drawn by the system: the `status` bar, the `navigation` bar, or the room of a `pinned` one | |
 
@@ -1163,15 +1162,6 @@ skipped, but not the components in it, and a click that goes to it is a fault.
 
 - **Copies.** A copy has what its component says, and only says what is different in it. A copy can't
   take away everything, as the Enter key of its component: that is a fault with what to do.
-- **Old marks.** Before Blueprint, a design said the same with lines that started with `@`, as
-  `title @lines: 2`, in the names of the layers and in the annotations. They aren't read, and one
-  that is left in the design fails the build, with the part that takes its place:
-
-  ```
-  `@lines: 2` is in the name of `card > title @lines: 2` of the Penpot file `Shop`, and 3 more of its
-  kind: the marks with `@` are not read. Say it in Penpot Blueprint with `room`, and take the mark out
-  ```
-
 - **Words of a copy.** When a component says that its text is fixed and a copy writes other words
   there without saying what they are, a value, as `48.00 €`, is data; words with a number or a quote,
   as `Day 2`, are data too, with a warning; and the rest is another fixed text, or another one of the
@@ -1448,8 +1438,8 @@ Two plain [Agent Skills](https://agentskills.io), which people can read as guide
 - [`skills/penpot-design`](skills/penpot-design/SKILL.md) has the rules to build a Penpot design that
   generates good code: the component is the source of truth, every value has a token, and what to
   check before a screen is finished. It has a guide for each topic: what a layer means, with Penpot
-  Blueprint, and how to move an old design with marks to it; clicks and hover, navigation and
-  motion, cards and rows, bars and scroll, overlays, and copies.
+  Blueprint; clicks and hover, navigation and motion, cards and rows, bars and scroll, overlays, and
+  copies.
 - [`skills/penpot-generator`](skills/penpot-generator/SKILL.md) has the rules to change this plugin and
   to review what it generates, with the faults that it has already had.
 

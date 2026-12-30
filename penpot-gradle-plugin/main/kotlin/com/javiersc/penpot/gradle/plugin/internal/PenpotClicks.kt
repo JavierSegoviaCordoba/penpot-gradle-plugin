@@ -10,18 +10,26 @@ internal data class PenpotClickLink(val screen: String?, val text: String?) {
     override fun toString(): String = screen?.let { "`$it`" } ?: "back"
 }
 
-/** What a click is instead of a link, from its mark. */
-internal enum class PenpotClickKind(val mark: String) {
-    External(PenpotMarks.External),
-    Missing(PenpotMarks.Missing),
-    Action(PenpotMarks.Action),
+/** What a click is instead of a link. */
+internal enum class PenpotClickKind {
+    External,
+    Missing,
+    Action,
 }
 
 /** A click that leaves the app, or goes to a screen not drawn yet, or is the app's own. */
-internal data class PenpotClickMark(val kind: PenpotClickKind, val text: String?) {
+internal data class PenpotClickAnswer(val kind: PenpotClickKind, val text: String?) {
 
-    /** As it is written, as `@external: Google`. */
-    override fun toString(): String = "`${PenpotMarks.said(kind.mark, text)}`"
+    /** As Blueprint says it, as `click.outside: Help center`. */
+    override fun toString(): String {
+        val destination: PenpotDestination =
+            when (kind) {
+                PenpotClickKind.External -> PenpotDestination.Outside(text.orEmpty())
+                PenpotClickKind.Missing -> PenpotDestination.Missing(text)
+                PenpotClickKind.Action -> PenpotDestination.Action(text)
+            }
+        return "`${destination.said}`"
+    }
 
     /** What it says as the documentation of the callback of the click. */
     fun doc(): String =
@@ -37,14 +45,14 @@ internal data class PenpotClickMark(val kind: PenpotClickKind, val text: String?
         }
 
     companion object {
-        fun of(interaction: JsonObject): PenpotClickMark? =
+        fun of(interaction: JsonObject): PenpotClickAnswer? =
             when (interaction.string("action")) {
                 PenpotScreenLinks.External ->
-                    PenpotClickMark(PenpotClickKind.External, interaction.string("name"))
+                    PenpotClickAnswer(PenpotClickKind.External, interaction.string("name"))
                 PenpotScreenLinks.Missing ->
-                    PenpotClickMark(PenpotClickKind.Missing, interaction.string("name"))
+                    PenpotClickAnswer(PenpotClickKind.Missing, interaction.string("name"))
                 PenpotScreenLinks.App ->
-                    PenpotClickMark(PenpotClickKind.Action, interaction.string("text"))
+                    PenpotClickAnswer(PenpotClickKind.Action, interaction.string("text"))
                 else -> null
             }
     }
@@ -57,11 +65,11 @@ internal data class PenpotItemClick(
     /** What the item says, to tell it from the other ones. */
     val text: String?,
     val hasLink: Boolean,
-    val marked: Boolean,
-    val marker: PenpotClickMark?,
+    val saysSomething: Boolean,
+    val answer: PenpotClickAnswer?,
     /** It is a tab, which goes to a screen or only changes the one where it is. */
     val isTab: Boolean,
 ) {
     val isAnswered: Boolean
-        get() = hasLink || marked || marker != null
+        get() = hasLink || saysSomething || answer != null
 }

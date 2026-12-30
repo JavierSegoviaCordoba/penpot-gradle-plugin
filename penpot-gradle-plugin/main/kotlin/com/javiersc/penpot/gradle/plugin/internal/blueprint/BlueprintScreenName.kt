@@ -1,13 +1,16 @@
 package com.javiersc.penpot.gradle.plugin.internal.blueprint
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotCopyMarks
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotDestination
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotOverlayKind
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
-import com.javiersc.penpot.gradle.plugin.internal.PenpotStates
 import com.javiersc.penpot.gradle.plugin.internal.double
 
-/** The names of the boards of the screens, as `Orders · Paid (dialog) [wide] @state: Orders`. */
+/**
+ * The names of the boards of the screens, as `Orders · Paid (dialog) [wide]`, and what else they
+ * are.
+ */
 internal class BlueprintScreenName(private val reader: BlueprintReader) {
 
     /** The name of a [board], with what Blueprint says of its screen, or its own one. */
@@ -30,32 +33,30 @@ internal class BlueprintScreenName(private val reader: BlueprintReader) {
                     else " (panel)"
                 else -> " (${screen.opens.value})"
             }
-        val marks: List<BlueprintMark> =
-            listOfNotNull(
-                screen.state?.let { BlueprintMark(PenpotMarks.State, name) },
-                screen.title?.let { BlueprintMark(PenpotMarks.Title, it.oneLine()) },
-                BlueprintMark(PenpotMarks.Entry, screen.opener?.oneLine()).takeIf {
-                    screen.isOpenedFromOutside
-                },
-                BlueprintMark(PenpotMarks.UnderConstruction).takeIf { screen.isUnderConstruction },
-            )
         val state: String = screen.state?.let { "$Separator${it.oneLine()}" }.orEmpty()
-        return (listOf("$name$state$kind [$width]") + marks.map { it.text }).joinToString(" ")
+        return "$name$state$kind [$width]"
     }
 
-    /** The marks of a click that goes to the screen, or to the state of one, of a [board]. */
-    fun navigation(board: BlueprintLayer): List<BlueprintMark> {
-        val name: String = of(board)
-        val screen: String = name.replace(Suffix, "").trim()
-        val marks: List<String> =
-            PenpotCopyMarks(Suffix.find(name)?.groupValues?.get(2).orEmpty()).marks
-        val state: PenpotStates.State =
-            PenpotStates.of(screen, marks)
-                ?: return listOf(BlueprintMark(PenpotMarks.Navigate, screen))
-        return listOf(
-            BlueprintMark(PenpotMarks.Navigate, state.screenName),
-            BlueprintMark(PenpotMarks.State, state.name),
+    /** What Blueprint says of the screen of a [board], besides its name and its width. */
+    fun facts(board: BlueprintLayer): PenpotFacts {
+        val screen: BlueprintScreen =
+            reader.see(board).find<BlueprintScreen>() ?: return PenpotFacts.None
+        return PenpotFacts(
+            listOfNotNull(
+                screen.state?.let { PenpotScreenFact.State(nameOf(screen), it.oneLine()) },
+                screen.title?.let { PenpotScreenFact.Title(it.oneLine()) },
+                PenpotScreenFact.OpenedFromOutside(screen.opener?.oneLine()?.ifEmpty { null })
+                    .takeIf { screen.isOpenedFromOutside },
+                PenpotScreenFact.UnderConstruction.takeIf { screen.isUnderConstruction },
+            )
         )
+    }
+
+    /** A click that goes to the screen, or to the state of one, of a [board]. */
+    fun destination(board: BlueprintLayer): PenpotDestination {
+        val state: PenpotScreenFact.State? = facts(board).state
+        return if (state == null) PenpotDestination.Screen(of(board).replace(Suffix, "").trim())
+        else PenpotDestination.Screen(state.screen, state.name)
     }
 
     /** The [written] name of a screen, without what else the name of its board can say. */
@@ -73,7 +74,7 @@ internal class BlueprintScreenName(private val reader: BlueprintReader) {
         if ((board.json.double("width") ?: 0.0) < WideFrom) "narrow" else "wide"
 
     companion object {
-        /** The width at the end of the name of a board, and the marks after it. */
+        /** The width at the end of the name of a board. */
         val Suffix: Regex = PenpotScreensExtractor.SuffixRegex
 
         /** If the name of a [board] says that it is a drawer, as `Menu (drawer) [narrow]`. */
@@ -87,5 +88,5 @@ internal class BlueprintScreenName(private val reader: BlueprintReader) {
     }
 }
 
-/** A free text as a mark can have it: in one line, and without what starts another mark. */
-internal fun String.oneLine(): String = replace(Regex("""\s+"""), " ").replace(" @", " at ").trim()
+/** A free text in one line. */
+internal fun String.oneLine(): String = replace(Regex("""\s+"""), " ").trim()

@@ -26,7 +26,7 @@ internal interface PenpotRuleSet {
     val components: List<PenpotComponentCheck>
         get() = emptyList()
 
-    /** Over a component that isn't generated, as its annotation says. */
+    /** Over a component that is written by hand. */
     val skippedComponents: List<PenpotRule<PenpotComponent, PenpotComponentViolation>>
         get() = emptyList()
 
@@ -74,16 +74,16 @@ internal interface PenpotRuleSet {
     val screenBoards: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>>
         get() = emptyList()
 
-    /** Over the marks of the boards of one screen. */
-    val screenMarks: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>>
+    /** Over what the boards of one screen say. */
+    val screenFacts: List<PenpotRule<PenpotScreenBoardsSubject, PenpotScreenViolation>>
         get() = emptyList()
 
     /** Over a finished board, for warnings. */
     val boards: List<PenpotRule<PenpotBoardSubject, String>>
         get() = emptyList()
 
-    /** Over the links of a drawn board whose marks are wrong. */
-    val linkMarks: List<PenpotRule<PenpotBoardLinksSubject, PenpotScreenViolation>>
+    /** Over the links of a drawn board that can't be followed. */
+    val wrongLinks: List<PenpotRule<PenpotBoardLinksSubject, PenpotScreenViolation>>
         get() = emptyList()
 
     /** Over the links of a drawn board that go nowhere. */
@@ -98,19 +98,19 @@ internal interface PenpotRuleSet {
     val copyChanges: List<PenpotRule<PenpotCopyChangeSubject, PenpotScreenViolation>>
         get() = emptyList()
 
-    /** Over the marks of a click. */
-    val clickMarks: List<PenpotRule<PenpotClickSubject, PenpotScreenViolation>>
+    /** Over what a click does instead of a link. */
+    val clickAnswers: List<PenpotRule<PenpotClickSubject, PenpotScreenViolation>>
         get() = emptyList()
 
-    /** Over a click without a mark, for warnings. */
+    /** Over a click that says nothing, for warnings. */
     val clickWarnings: List<PenpotRule<PenpotClickSubject, String>>
         get() = emptyList()
 
-    /** Over a click without a mark. */
+    /** Over a click that says nothing. */
     val clicks: List<PenpotRule<PenpotClickSubject, PenpotScreenViolation>>
         get() = emptyList()
 
-    /** Over a click marked `@missing`. */
+    /** Over a click whose screen isn't drawn yet. */
     val missingScreens: List<PenpotRule<PenpotMissingClickSubject, PenpotScreenViolation>>
         get() = emptyList()
 

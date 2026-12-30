@@ -20,11 +20,11 @@ internal class PenpotScreenReferencesTest {
                 "name": "topbar", "type": "frame",
                 "children": [{
                   "name": "System / status-bar", "type": "frame", "width": 390, "height": 62,
-                  "copy": { "component": "System / status-bar", "annotation": "@status-bar\n\nThe phone status bar." }
+                  "copy": { "component": "System / status-bar", ${says(PenpotFact.SystemBar(PenpotSystemBar.Status))} }
                 }]
               }, {
                 "name": "System / home-bar", "type": "frame", "width": 390, "height": 34,
-                "copy": { "component": "System / home-bar", "annotation": "@navigation-bar" }
+                "copy": { "component": "System / home-bar", ${says(PenpotFact.SystemBar(PenpotSystemBar.Navigation))} }
               }]
             }
           }, {
@@ -74,17 +74,17 @@ internal class PenpotScreenReferencesTest {
             name: String,
             state: String,
             hidden: Boolean = false,
-            mark: String = "@focused",
+            drawn: String = "focused",
         ): String =
             """
             { "name": "$name", "type": "frame", "hidden": $hidden,
-              "copy": { "component": "Inputs / field", "annotation": "@text-field\n$mark",
+              "copy": { "component": "Inputs / field", ${says(PenpotFact.Field(PenpotTextField.Plain), PenpotFact.Focused(PenpotStateVariant("state", drawn)))},
                         "properties": { "state": "$state" } } }
             """
         fun code(state: String): String =
             """
             { "name": "code", "type": "frame",
-              "copy": { "component": "Inputs / code", "annotation": "@text-field: code" },
+              "copy": { "component": "Inputs / code", ${says(PenpotFact.Field(PenpotTextField.Code))} },
               "children": [{ "name": "cell", "type": "frame",
                 "copy": { "component": "Inputs / cell", "properties": { "state": "$state" } } }] }
             """
@@ -94,8 +94,10 @@ internal class PenpotScreenReferencesTest {
                     as JsonObject
             )
         focused(field("name", "default"), field("email", "focused")).shouldBe(1)
-        val typing = "@focused: state = typing"
-        focused(field("name", "focused", mark = typing), field("email", "typing", mark = typing))
+        focused(
+                field("name", "focused", drawn = "typing"),
+                field("email", "typing", drawn = "typing"),
+            )
             .shouldBe(1)
         focused(code("active")).shouldBe(0)
         focused(field("name", "default"), code("filled")).shouldBe(null)

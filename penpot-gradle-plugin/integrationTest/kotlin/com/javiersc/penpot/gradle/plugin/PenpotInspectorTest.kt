@@ -22,7 +22,7 @@ internal class PenpotInspectorTest : GradleProjectTest() {
         BlueprintVersion(
                 mapOf(
                     SampleFileId to UnderConstructionFiles.library().withTokens(),
-                    ScreensFileId to UnderConstructionFiles.linked("Screens") { true },
+                    ScreensFileId to UnderConstructionFiles.linked("Screens"),
                 )
             )
             .files()

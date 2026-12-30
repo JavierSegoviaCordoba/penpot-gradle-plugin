@@ -95,8 +95,7 @@ internal fun PenpotShapeExtractor.layerOverrides(
                 changesRootRadius && !changesRadius && radius(main) == rootRadius
             val glow: String = PenpotLayerStyle.Glow.group
             val changesGlow: Boolean =
-                PenpotPictureGlow.isMarked(main.string("name")) &&
-                    !PenpotComponents.sameLayerStyle(glow, layer, main)
+                main.facts.glow != null && !PenpotComponents.sameLayerStyle(glow, layer, main)
             val changed: List<String> =
                 listOfNotNull(
                     PenpotComponents.RadiusGroup.takeIf { changesRadius },

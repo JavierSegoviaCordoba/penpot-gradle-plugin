@@ -77,7 +77,7 @@ internal class PenpotStyledValuesTest {
         val json: String =
             """
             { "components": { "Inputs / message": [{
-              "properties": {}, "annotation": "@text-field: multiline",
+              "properties": {}, ${says(PenpotFact.Field(PenpotTextField.Multiline))},
               "root": ${frame("message", "", value)}
             }] } }
             """
@@ -167,7 +167,7 @@ internal class PenpotStyledValuesTest {
                   "name": "note", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
                   "copy": {
                     "component": "Inputs / message", "group": "Inputs",
-                    "annotation": "@text-field: multiline"
+                    ${says(PenpotFact.Field(PenpotTextField.Multiline))}
                   },
                   "children": [${value(copy = true)}]
                 }]

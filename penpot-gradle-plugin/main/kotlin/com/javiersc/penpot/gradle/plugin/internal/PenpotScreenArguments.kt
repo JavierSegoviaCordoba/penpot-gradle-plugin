@@ -72,7 +72,7 @@ internal fun PenpotScreenWriter.argument(
         PenpotComponentParameter.Content.Callback ->
             callbackArgument(node, copy, api, parameter, path, where)
         PenpotComponentParameter.Content.Error -> errorArgument(copy, api, parameter, path, layer)
-        // Only a copy marked with `@lines` says others than its component
+        // Only a copy with its `room` says others than its component
         PenpotComponentParameter.Content.MaxLines -> null
         PenpotComponentParameter.Content.AccessibleName ->
             accessibleName(node, copy, api, parameter, path)

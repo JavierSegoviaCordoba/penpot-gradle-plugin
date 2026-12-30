@@ -11,13 +11,13 @@ internal fun PenpotScreenWriter.callbackArgument(
     path: List<String>,
     where: String,
 ): String? {
-    // The variant of the copy has no `@clickable`: nothing is called, and it needs
+    // The variant of the copy has no `click`: nothing is called, and it needs
     // no destination, and with a link it is a fault, as the click would do nothing
     if (parameter.name in RootClicks && isUnclicked(api, copy)) {
         if (hasLink(node)) {
             problem(
                 PenpotScreenRule.Navigation,
-                "$where has a link, but its variant of `${api.penpotName}` isn't clicked, as it has no `${PenpotMarks.said(PenpotMarks.Clickable)}`: remove the link, or add it to that variant of the component",
+                "$where has a link, but its variant of `${api.penpotName}` isn't clicked, as it has no `click`: remove the link, or add it to that variant of the component",
             )
         }
         return undrawnArgument(parameter)?.code
@@ -25,7 +25,7 @@ internal fun PenpotScreenWriter.callbackArgument(
     val clickedLayers: Map<String, JsonObject> = clickedLayers(node, api)
     val isWhole: Boolean = parameter.name == ClickCallback
     // The screen says that this copy isn't clicked, although its component can be
-    if (parameter.name in RootClicks && isNotClickable(node)) {
+    if (parameter.name in RootClicks && isNotClicked(node)) {
         return undrawnArgument(parameter)?.code
     }
     // The copy, or the layer of it with a click of its own, as its `back`
@@ -57,8 +57,8 @@ internal fun PenpotScreenWriter.callbackArgument(
     }
     val link: PenpotClickLink? =
         if (clicked == null || literal > 0) null else link(clicked, leaf, others)
-    val isChoice: Boolean = isWhole && api.marks.clickable?.isChoice == true
-    val isTab: Boolean = isWhole && api.marks.clickable == PenpotClickable.Tab
+    val isChoice: Boolean = isWhole && api.facts.clickable?.isChoice == true
+    val isTab: Boolean = isWhole && api.facts.clickable == PenpotClickable.Tab
     val item: ScreenLeaf =
         if (clicked == null || literal == 0) leaf
         else itemClick(clicked, leaf, others, isChoice, isTab)

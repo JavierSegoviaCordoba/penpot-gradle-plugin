@@ -1,8 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * The keyboard of a text field, from its marks: the components and the screens write it the same,
- * so a copy whose marks change it passes the one that its component would have with them.
+ * The keyboard of a text field, from what the design says: the components and the screens write it
+ * the same, so a copy that changes it passes the one that its component would have with it.
  */
 internal object PenpotKeyboard {
 
@@ -117,7 +117,7 @@ internal object PenpotKeyboard {
         """
         |/**
         | * Runs [action] when [key] is pressed, with Shift if [shift], while this layer or one inside it
-        | * has the focus, as a `@key` mark says.
+        | * has the focus.
         | */
         |private fun Modifier.onKey(key: Key, shift: Boolean = false, action: () -> Unit): Modifier =
         |    onPreviewKeyEvent { event ->
@@ -143,6 +143,6 @@ internal object PenpotKeyboard {
     /** The import of `focusProperties`, with which the focus skips a layer. */
     const val FocusPropertiesImport: String = "androidx.compose.ui.focus.focusProperties"
 
-    /** The modifier with which the focus skips a layer, as `@not-focusable` says. */
+    /** The modifier with which the focus skips a layer. */
     const val NotFocusable: String = "focusProperties { canFocus = false }"
 }

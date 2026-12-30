@@ -29,6 +29,7 @@ internal class PenpotShapeExtractor(
 
         val out: MutableMap<String, JsonElement> = mutableMapOf()
         out["name"] = JsonPrimitive(name)
+        shape.facts.json()?.let { out[PenpotFacts.Key] = it }
         out["type"] = JsonPrimitive(shape.string("type").orEmpty())
         if (isHidden) out["hidden"] = JsonPrimitive(true)
         shape["width"]?.let { out["width"] = it }
@@ -162,7 +163,7 @@ internal class PenpotShapeExtractor(
         val hasShadows: Boolean =
             kind == PenpotComponentKind.Image &&
                 ((shape["appliedTokens"] as? JsonObject)?.containsKey("shadow") == true ||
-                    PenpotPictureGlow.isMarked(shape.string("name")) ||
+                    shape.facts.glow != null ||
                     PenpotPictureGlow.isShadowSeen(shape, objects))
         if (hasShadows) {
             val shadows: List<JsonObject> =

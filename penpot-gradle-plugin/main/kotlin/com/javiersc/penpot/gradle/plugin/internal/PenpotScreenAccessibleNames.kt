@@ -18,16 +18,14 @@ internal fun PenpotScreenWriter.accessibleName(
     val clicked: JsonObject = (if (inner == null) node else findLayer(node, inner)) ?: return null
     if (clicked.flag("hidden") == true) return null
     val isWhole: Boolean = inner == null
-    if (isWhole && (isUnclicked(api, copy) || isNotClickable(node))) return null
-    val own: String? =
-        if (isWhole) PenpotMarks.ofCopy(node.strings("marks"), generator.customMarks).accessibleName
-        else null
+    if (isWhole && (isUnclicked(api, copy) || isNotClicked(node))) return null
+    val own: String? = if (isWhole) node.facts.accessibleName else null
     val saysIt: Boolean = PenpotAccessibleNames.sayIt(texts(clicked))
     if (own == null && saysIt) return null
     val name: String = inner ?: placedName(node)
     val words: String? =
         own
-            ?: (if (isWhole) api.marks.accessibleName else api.accessibleNames[name])
+            ?: (if (isWhole) api.facts.accessibleName else api.accessibleNames[name])
             ?: PenpotAccessibleNames.ofLayer(name, api.penpotName)
             ?: clicks(clicked).firstNotNullOfOrNull { (_, link) ->
                 PenpotAccessibleNames.ofLink(link.string("action"), link.string("screen"))

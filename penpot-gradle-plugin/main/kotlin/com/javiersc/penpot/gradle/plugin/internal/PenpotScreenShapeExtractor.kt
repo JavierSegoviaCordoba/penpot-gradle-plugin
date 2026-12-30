@@ -16,15 +16,16 @@ internal class PenpotScreenShapeExtractor(
     /** The interactions of the layers of the board that it extracts, by layer id. */
     var interactions: Map<String, List<JsonObject>> = emptyMap()
 
-    /** The links of the prototype of a layer, and the ones of the [marks] in its name. */
+    /** The links of the prototype of a layer, and what its [facts] say of its click. */
     internal fun interactions(
         shape: JsonObject,
-        marks: List<String>,
+        facts: PenpotFacts,
         out: MutableMap<String, JsonElement>,
     ) {
         val links: List<JsonObject> =
             shape.string("id")?.let(interactions::get).orEmpty() +
-                if (resolvesNames) marks.map(PenpotScreenLinks::interaction) else emptyList()
+                if (resolvesNames) facts.destinations.map(PenpotScreenLinks::interaction)
+                else emptyList()
         // Nobody clicks a layer that isn't drawn
         val key: String =
             if (shape.flag("hidden") == true) PenpotScreenNotes.HiddenLinksKey else "interactions"
@@ -34,28 +35,19 @@ internal class PenpotScreenShapeExtractor(
     /** A layer of a screen, out of the copies. */
     fun screen(objects: JsonObject, shape: JsonObject, isRoot: Boolean = false): JsonObject? {
         if (!isRoot && shape.flag("hidden") == true) return null
-        val fullName: String = shape.string("name").orEmpty()
-        if (fullName.startsWith("hotspot", ignoreCase = true)) return null
+        val name: String = shape.string("name").orEmpty()
+        if (name.startsWith("hotspot", ignoreCase = true)) return null
         if (shape.string("componentId") != null) return copy(objects, shape, isRoot = true)
         val out: MutableMap<String, JsonElement> = mutableMapOf()
-        // A click goes to a screen, and not to the marks of the board of a screen
-        val links: PenpotLinkMarks? = if (isRoot) null else PenpotLinkMarks(fullName)
-        val name: String = links?.name ?: fullName
-        // A board says what only it does with marks in its name, as `filters @scroll:
-        // horizontal`, which aren't its name, and a text the most lines that it takes, as
-        // `title @lines: 2`. The board of the screen keeps its suffix
-        val board: PenpotCopyMarks? =
-            if (!isRoot && shape.string("type") == "frame") PenpotCopyMarks(name) else null
-        val written: PenpotTextMarks? =
-            if (shape.string("type") == "text") PenpotTextMarks(name) else null
-        out["name"] = JsonPrimitive(board?.name ?: written?.name ?: name)
-        val marks: List<String> = board?.marks ?: written?.marks.orEmpty()
-        if (marks.isNotEmpty()) out["marks"] = JsonArray(marks.map(::JsonPrimitive))
+        out["name"] = JsonPrimitive(name.trim())
+        // What the board of a screen says is of the screen
+        val facts: PenpotFacts = if (isRoot) PenpotFacts.None else shape.facts
+        facts.withoutDestinations().json()?.let { out[PenpotFacts.Key] = it }
         out["type"] = JsonPrimitive(shape.string("type").orEmpty())
         layout(shape, out)
         shadows(objects, shape, out)
         out += PenpotLayerEffects.of(shape, main = null)
-        interactions(shape, links?.marks.orEmpty(), out)
+        interactions(shape, facts, out)
         (shape["content"] as? JsonObject)?.let { content ->
             out["text"] = JsonPrimitive(PenpotScreensExtractor.text(content))
             PenpotStrongWords.of(content)

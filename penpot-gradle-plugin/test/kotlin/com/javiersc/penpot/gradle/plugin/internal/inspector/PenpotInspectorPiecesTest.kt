@@ -1,8 +1,11 @@
 package com.javiersc.penpot.gradle.plugin.internal.inspector
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarSizes
+import com.javiersc.penpot.gradle.plugin.internal.PenpotCalendarView
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentApi
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
+import com.javiersc.penpot.gradle.plugin.internal.says
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlin.test.Test
 import kotlinx.serialization.json.Json
@@ -12,7 +15,7 @@ class PenpotInspectorPiecesTest {
 
     @Test
     fun `each size of a calendar goes to the only component that Penpot has`() {
-        val month = """"annotation": "@calendar: month""""
+        val month = says(PenpotFact.Calendar(PenpotCalendarView.Month))
         val sizes =
             PenpotCalendarSizes(
                 componentsJson =
@@ -22,7 +25,6 @@ class PenpotInspectorPiecesTest {
                       {"properties": {"size": "phone"}, $month}
                     ]}}
                     """,
-                customMarks = emptySet(),
             )
         val components =
             PenpotGeneratedComponents(

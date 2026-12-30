@@ -1,11 +1,10 @@
 package com.javiersc.penpot.gradle.plugin.internal.rules
 
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenFact
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreenViolation
-import com.javiersc.penpot.gradle.plugin.internal.said
+import com.javiersc.penpot.gradle.plugin.internal.facts
 import com.javiersc.penpot.gradle.plugin.internal.string
-import com.javiersc.penpot.gradle.plugin.internal.strings
 import kotlinx.serialization.json.JsonObject
 
 /** A screen has one title. */
@@ -16,13 +15,13 @@ internal object ScreenTitleRule : PenpotRule<PenpotScreenBoardsSubject, PenpotSc
     override fun check(subject: PenpotScreenBoardsSubject): List<PenpotScreenViolation> {
         val titles: Map<String, List<JsonObject>> =
             subject.variants
-                .groupBy { PenpotMarks.ofScreen(it.strings("marks")).title.orEmpty() }
+                .groupBy { it.facts.title?.text.orEmpty() }
                 .filterKeys(String::isNotEmpty)
         if (titles.size <= 1) return emptyList()
         val written: String =
             titles.entries.joinToString(" and ") { (title, boards) ->
                 val board: JsonObject = boards.first()
-                "`${PenpotMarks.said(PenpotMarks.Title, title)}` in `[${board.string("width")}]`"
+                "`${PenpotScreenFact.Title(title).said}` in `[${board.string("width")}]`"
             }
         return listOf(
             PenpotScreenViolation(

@@ -1,0 +1,311 @@
+{
+  "screens": [
+    {
+      "file": "Sample screens",
+      "screen": "Contact",
+      "width": "narrow",
+      "root": {
+        "name": "Contact [narrow]",
+        "type": "frame",
+        "layout": "flex",
+        "layoutFlexDir": "column",
+        "layoutItemVSizing": "auto",
+        "children": [
+          {
+            "name": "name",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "Ada"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [
+              { "type": "startsFocus" },
+              { "type": "enter", "enter": "Next" }
+            ]
+          },
+          {
+            "name": "email",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "ada@example.com"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "enter", "enter": "Next" }]
+          },
+          {
+            "name": "topic",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "Billing"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [
+              { "type": "field", "field": "Search" },
+              { "type": "enter", "enter": "Next" }
+            ]
+          },
+          {
+            "name": "message",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "Hello"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "field", "field": "Multiline" }]
+          },
+          {
+            "name": "summary",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / note",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "One line"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "field", "field": "Plain" }]
+          },
+          {
+            "name": "secret",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "1234"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [
+              { "type": "field", "field": "Password" },
+              { "type": "enter", "enter": "Submit" }
+            ]
+          },
+          {
+            "name": "search",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / search",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "refund"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto"
+          },
+          {
+            "name": "count",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / quantity",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "minus",
+                "type": "frame",
+                "children": [
+                  {
+                    "name": "sign",
+                    "type": "text",
+                    "text": "-"
+                  }
+                ]
+              },
+              {
+                "name": "value",
+                "type": "text",
+                "text": "3"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto"
+          },
+          {
+            "name": "amount",
+            "type": "frame",
+            "copy": {
+              "component": "Inputs / field",
+              "group": "Inputs"
+            },
+            "children": [
+              {
+                "name": "value",
+                "type": "text",
+                "text": "12"
+              }
+            ],
+            "layoutItemHSizing": "fill",
+            "layoutItemVSizing": "auto",
+            "facts": [
+              { "type": "selectsAll" },
+              { "type": "key", "binding": {"key": "ArrowRight", "action": "Increment"} },
+              { "type": "key", "binding": {"key": "Escape", "action": "Dismiss"} },
+              { "type": "key", "binding": {"key": "ShiftTab", "action": "Previous"} }
+            ]
+          },
+          {
+            "name": "row",
+            "type": "frame",
+            "copy": {
+              "component": "Cards / row",
+              "group": "Cards"
+            },
+            "facts": [{ "type": "focusSkips", "layer": "action" }],
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "Terms"
+              },
+              {
+                "name": "action",
+                "type": "frame",
+                "copy": {
+                  "component": "Actions / button",
+                  "group": "Actions"
+                },
+                "children": [
+                  {
+                    "name": "label",
+                    "type": "text",
+                    "text": "Open"
+                  }
+                ],
+                "layoutItemHSizing": "auto",
+                "layoutItemVSizing": "auto"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto"
+          },
+          {
+            "name": "banner",
+            "type": "frame",
+            "copy": {
+              "component": "Cards / banner",
+              "group": "Cards"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "Read the terms"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "click" }]
+          },
+          {
+            "name": "cancel",
+            "type": "frame",
+            "copy": {
+              "component": "Actions / button",
+              "group": "Actions"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "Cancel"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto"
+          },
+          {
+            "name": "send",
+            "type": "frame",
+            "copy": {
+              "component": "Actions / button",
+              "group": "Actions"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "Send"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "enter", "enter": "Submit" }]
+          },
+          {
+            "name": "map",
+            "type": "frame",
+            "copy": {
+              "component": "Cards / banner",
+              "group": "Cards"
+            },
+            "children": [
+              {
+                "name": "label",
+                "type": "text",
+                "text": "Map"
+              }
+            ],
+            "layoutItemHSizing": "auto",
+            "layoutItemVSizing": "auto",
+            "facts": [{ "type": "custom", "name": "worldmap" }]
+          }
+        ]
+      }
+    }
+  ],
+  "components": {},
+  "images": {}
+}

@@ -198,10 +198,6 @@ internal fun PenpotVariantWriter.outsets(shape: PenpotShape, board: PenpotShape)
     return Call("outset", arguments)
 }
 
-/** [shape] turns, as `@spin` says in the annotation, for its root, or in its name. */
+/** [shape] turns, as the component says for its root. */
 internal fun PenpotVariantWriter.spins(shape: PenpotShape): Boolean =
-    when {
-        shape === variant.root -> writing.marks.spins
-        shape.component != null -> PenpotMarks.ofCopy(shape.copyMarks).spins
-        else -> PenpotMarks.ofLayer(shape.layerMarks).spins
-    }
+    if (shape === variant.root) writing.facts.spins else shape.facts.spins

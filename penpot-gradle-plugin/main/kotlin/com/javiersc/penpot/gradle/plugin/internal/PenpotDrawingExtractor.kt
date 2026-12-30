@@ -12,7 +12,7 @@ import kotlinx.serialization.json.contentOrNull
  * draw, as a blur or a photo, is in [PenpotDrawing.unsupported].
  *
  * The drop shadow of the board of an image, [isImage], isn't part of its drawing: it is around it,
- * and each copy of the image has it and draws it, or its `@glow`.
+ * and each copy of the image has it and draws it, or its glow.
  */
 internal class PenpotDrawingExtractor(
     internal val objects: JsonObject,

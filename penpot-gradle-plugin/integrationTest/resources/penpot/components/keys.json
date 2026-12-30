@@ -2,7 +2,14 @@
   "components": {
     "Inputs / quantity": [
       {
-        "annotation": "A number that the arrows step.\n@text-field\n@select-on-focus\n@not-focusable: minus\n@key: arrow-up = increment\n@key: arrow-down = decrement",
+        "annotation": "A number that the arrows step.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "selectsAll" },
+          { "type": "focusSkips", "layer": "minus" },
+          { "type": "key", "binding": {"key": "ArrowUp", "action": "Increment"} },
+          { "type": "key", "binding": {"key": "ArrowDown", "action": "Decrement"} }
+        ],
         "properties": {},
         "root": {
           "name": "quantity",
@@ -53,7 +60,12 @@
     ],
     "Cards / tag": [
       {
-        "annotation": "A tag that isn't a field.\n@select-on-focus\n@key: escape = dismiss\n@not-focusable: label",
+        "annotation": "A tag that isn't a field.",
+        "facts": [
+          { "type": "selectsAll" },
+          { "type": "key", "binding": {"key": "Escape", "action": "Dismiss"} },
+          { "type": "focusSkips", "layer": "label" }
+        ],
         "properties": {},
         "root": {
           "name": "tag",
@@ -80,7 +92,13 @@
     ],
     "Inputs / code": [
       {
-        "annotation": "A field with a wrong key.\n@text-field\n@enter: next\n@key: enter = submit\n@key: arrow-up = increment\n@key: arrow-up = decrement\n@key: space = next",
+        "annotation": "A field with a wrong key.",
+        "facts": [
+          { "type": "field", "field": "Plain" },
+          { "type": "enter", "enter": "Next" },
+          { "type": "key", "binding": {"key": "Enter", "action": "Submit"} },
+          { "type": "key", "binding": {"key": "ArrowUp", "action": "Increment"} }
+        ],
         "properties": {},
         "root": {
           "name": "code",
@@ -107,7 +125,8 @@
     ],
     "Cards / chip": [
       {
-        "annotation": "A chip whose label the focus skips.\n@not-focusable: label",
+        "annotation": "A chip whose label the focus skips.",
+        "facts": [{ "type": "focusSkips", "layer": "label" }],
         "properties": {},
         "root": {
           "name": "chip",

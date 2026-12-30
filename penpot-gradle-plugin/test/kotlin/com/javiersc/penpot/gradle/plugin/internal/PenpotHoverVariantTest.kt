@@ -58,7 +58,7 @@ class PenpotHoverVariantTest {
         """
         {
           "properties": { "state": "$state" },
-          "annotation": "@clickable: button",
+          ${says(PenpotFact.Click())},
           "root": {
             "name": "root", "type": "frame", "width": 64, "height": 64,
             "fills": [{ "fillColor": "#000000", "fillOpacity": 1 }],

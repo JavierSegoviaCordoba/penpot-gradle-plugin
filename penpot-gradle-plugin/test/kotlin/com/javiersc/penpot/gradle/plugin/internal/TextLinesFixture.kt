@@ -27,13 +27,13 @@ internal object TextLinesFixture {
     fun component(
         layers: String,
         properties: String = "",
-        annotation: String = "",
+        says: PenpotFacts = PenpotFacts.None,
         root: String = "\"layoutItemVSizing\": \"auto\",",
         tokens: String = "",
     ): String =
         """
         , {
-          "annotation": "$annotation",
+          ${says(says)},
           "properties": { $properties },
           "root": {
             "name": "check", "type": "frame", "layout": "flex", "layoutFlexDir": "row",
@@ -49,9 +49,10 @@ internal object TextLinesFixture {
         growType: String = "auto-width",
         height: Number = 14.4,
         more: String = "",
+        says: PenpotFacts = PenpotFacts.None,
     ): String =
         """{
-          "name": "$name", "type": "text", "growType": "$growType", "height": $height, $more
+          "name": "$name", ${says(says)}, "type": "text", "growType": "$growType", "height": $height, $more
           "textStyles": [{ "fontSize": "12", "lineHeight": "1.2" }],
           "appliedTokens": { "fill": "color.ink", "typography": "type.body" }
         }"""

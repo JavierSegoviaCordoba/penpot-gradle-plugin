@@ -78,4 +78,4 @@ private fun GradleProjectTest.blueprintProject(
 
 /** The file of a design system with the tokens of the sample. */
 internal fun String.withTokens(): String =
-    replaceFirst("\"data\": {", "\"data\": {\"tokensLib\": ${UnderConstructionFiles.tokens},")
+    replaceFirst("\"data\": {", "\"data\": {\"tokensLib\": ${UnderConstructionTokens},")

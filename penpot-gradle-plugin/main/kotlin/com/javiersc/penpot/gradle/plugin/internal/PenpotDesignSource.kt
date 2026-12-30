@@ -38,14 +38,10 @@ internal class PenpotDesignSource(
 
     companion object {
 
-        /**
-         * Reads the [files] of the design in [folder], where some components can have the
-         * [customMarks] of the build, or null if there is no design there.
-         */
+        /** Reads the [files] of the design in [folder], or null if there is no design there. */
         fun read(
             folder: PenpotDesignFolder,
             files: PenpotDesignFiles,
-            customMarks: Set<String> = emptySet(),
         ): PenpotDesignSource? {
             if (folder.entries().isEmpty()) return null
             val blueprint: BlueprintDesign =
@@ -54,7 +50,6 @@ internal class PenpotDesignSource(
                         (listOf(files.library) + files.screens.map { it.id })
                             .distinct()
                             .associateWith(folder::file),
-                    customMarks = customMarks,
                     drawings = files.drawings,
                     tokens = { tokens(folder.file(files.library)) },
                 )

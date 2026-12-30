@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 internal fun PenpotScreenWriter.isYears(node: JsonObject): Boolean =
     node.child("copy") == null &&
         node.string("type") == "frame" &&
-        PenpotMarks.ofBoard(node.strings("marks")).calendar == PenpotCalendarView.Year
+        node.facts.calendar == PenpotCalendarView.Year
 
 internal fun PenpotScreenWriter.hasYears(node: JsonObject): Boolean =
     isYears(node) || (node.child("copy") == null && node.objects("children").any(::hasYears))
@@ -26,13 +26,13 @@ internal fun PenpotScreenWriter.yearScroll(board: JsonObject, bars: String?): Js
     val open: MutableSet<String> = mutableSetOf("top", "bottom")
     /** The height of a copy that only leaves the space of a bar, or null. */
     fun space(layer: JsonObject): String? {
-        val marks: Set<String> = marks(layer)
+        val bar: PenpotSystemBar? = factsOf(layer).systemBar
         val inset: Boolean? = insets[layer]
         return when {
-            BarInsetMark in marks && inset != null && bars != null ->
+            bar == PenpotSystemBar.Pinned && inset != null && bars != null ->
                 "$bars.calculate${if (inset) "Top" else "Bottom"}Padding()"
-            StatusBarMark in marks || NavigationBarMark in marks -> {
-                val isTop: Boolean = StatusBarMark in marks
+            bar != null && bar in SystemBars -> {
+                val isTop: Boolean = bar == PenpotSystemBar.Status
                 val insets: String = if (isTop) "statusBars" else "navigationBars"
                 val side: String = if (isTop) "Top" else "Bottom"
                 imports += "androidx.compose.foundation.layout.WindowInsets"

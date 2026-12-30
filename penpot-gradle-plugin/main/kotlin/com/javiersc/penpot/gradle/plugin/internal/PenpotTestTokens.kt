@@ -73,7 +73,7 @@ internal class PenpotTestTokens(
             width = TextWidth,
             height = ceil(lines * size * line).toInt(),
             background = background,
-            children = listOf(text("words @string", Lorem, tokens, TextWidth)),
+            children = listOf(text("words", Lorem, tokens, TextWidth)),
             shapes = listOf(textShape(0, 0, TextWidth, Lorem, tokens)),
         )
     }
@@ -200,11 +200,11 @@ internal class PenpotTestTokens(
                     height = BoxSize,
                     tokens = fill + sides,
                     padding = cell.gap,
-                    children = listOf(text("word @string", Word, words, inner)),
+                    children = listOf(text("word", Word, words, inner)),
                 )
             }
         shapes += textShape(cell.left + CellWidth + cell.gap, cell.top, CellWidth, name, named)
-        return listOf(box, text("name @string", name, named, CellWidth))
+        return listOf(box, text("name", name, named, CellWidth))
     }
 
     /**
@@ -332,6 +332,10 @@ internal class PenpotTestTokens(
                 "name" to JsonPrimitive(name),
                 "type" to JsonPrimitive("text"),
                 "text" to JsonPrimitive(words),
+                PenpotFacts.Key to
+                    PenpotFacts(PenpotFact.Text(PenpotTextChoice(isString = true)))
+                        .json()
+                        .let(::requireNotNull),
                 "appliedTokens" to JsonObject(tokens.mapValues { JsonPrimitive(it.value) }),
                 "growType" to JsonPrimitive("auto-height"),
                 "width" to JsonPrimitive(width),

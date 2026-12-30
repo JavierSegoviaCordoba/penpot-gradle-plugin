@@ -77,14 +77,17 @@ internal class PenpotReadDrawing(
                 }
             }
 
-    fun drawing(variants: List<Map<String, String>>, annotation: String?): PenpotDrawing =
+    fun drawing(
+        variants: List<Map<String, String>>,
+        facts: PenpotFacts,
+    ): PenpotDrawing =
         PenpotDrawing(
             variants = variants,
-            annotation = annotation,
             width = width,
             height = height,
             layers = write(layers),
             unsupported = unsupported,
+            facts = facts,
         )
 
     private fun write(layers: List<PenpotReadLayer>): List<PenpotDrawingLayer> =

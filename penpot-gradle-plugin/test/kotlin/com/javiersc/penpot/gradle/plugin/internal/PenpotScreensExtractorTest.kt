@@ -57,7 +57,7 @@ internal class PenpotScreensExtractorTest {
     }
 
     @Test
-    fun `the marks of a text of a copy say if they are of its name or of its main 1`() {
+    fun `what a text of a copy says is of itself or of its main 1`() {
         fun label(library: String, screens: String): JsonObject {
             val json: String =
                 PenpotScreensExtractor.extract(
@@ -74,25 +74,25 @@ internal class PenpotScreensExtractorTest {
                 .objects("children")
                 .first { it.string("type") == "text" }
         }
-        val marked: String = library.replace("\"name\": \"label\"", "\"name\": \"label @data\"")
-        val renamed: String =
-            screens.replace(
-                "\"name\": \"renamed\",",
-                "\"name\": \"label @string: trips.new\", \"touched\": [\"name-group\"],",
+        val ofData: String =
+            library.replace(
+                "\"name\": \"label\"",
+                "\"name\": \"label\", ${says(TextFacts.Data)}",
             )
+        fun saying(fact: PenpotFact): String =
+            screens.replace("\"name\": \"renamed\",", "\"name\": \"label\", ${says(fact)},")
         label(library, screens).run {
-            strings("marks").shouldBe(emptyList())
-            strings("mainMarks").shouldBe(emptyList())
+            facts.isEmpty.shouldBe(true)
+            facts(PenpotFacts.OfMainKey).isEmpty.shouldBe(true)
         }
-        label(marked, renamed).run {
-            string("name").shouldBe("label")
-            strings("marks").shouldContainExactly("@string: trips.new")
-            strings("mainMarks").shouldContainExactly("@data")
+        label(ofData, saying(TextFacts.key("trips.new"))).run {
+            facts.all.shouldContainExactly(TextFacts.key("trips.new"))
+            facts(PenpotFacts.OfMainKey).all.shouldContainExactly(TextFacts.Data)
         }
-        // The name of the copy is the one of its main, so its marks aren't of the screen
-        label(marked, screens.replace("\"renamed\"", "\"label @data\"")).run {
-            strings("marks").shouldBe(emptyList())
-            strings("mainMarks").shouldContainExactly("@data")
+        // The copy says what its main does, so the screen doesn't say it
+        label(ofData, saying(TextFacts.Data)).run {
+            facts.isEmpty.shouldBe(true)
+            facts(PenpotFacts.OfMainKey).all.shouldContainExactly(TextFacts.Data)
         }
     }
 
@@ -110,53 +110,40 @@ internal class PenpotScreensExtractorTest {
     }
 
     @Test
-    fun `the marks in the name of a copy aren't part of its name 1`() {
-        val marked: String =
+    fun `what a copy says is next to its name 1`() {
+        val saying: String =
             screens.replace(
                 "\"name\": \"tag\", \"type\": \"frame\", \"componentId\"",
-                "\"name\": \"status @text-field: multiline\", \"type\": \"frame\", \"componentId\"",
+                "\"name\": \"Support @ Acme\", ${says(PenpotFact.Field(PenpotTextField.Multiline))}, " +
+                    "\"type\": \"frame\", \"componentId\"",
             )
         val json: String =
             PenpotScreensExtractor.extract(
-                screenFiles = listOf(PenpotScreensExtractor.Source(marked)),
+                screenFiles = listOf(PenpotScreensExtractor.Source(saying)),
                 libraryFile = library,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
         val narrow: JsonObject =
             (Json.parseToJsonElement(json) as JsonObject).objects("screens").first().child("root")!!
         val copy: JsonObject = narrow.objects("children").single()
-        copy.string("name").shouldBe("status")
-        copy.strings("marks").shouldContainExactly("@text-field: multiline")
+        // A name is only a name, whatever it has
+        copy.string("name").shouldBe("Support @ Acme")
+        copy.facts.all.shouldContainExactly(PenpotFact.Field(PenpotTextField.Multiline))
         copy.string("layerName").shouldBe(null)
     }
 
     @Test
-    fun `the marks of a copy start at an at sign after a space 1`() {
-        PenpotCopyMarks("status @text-field: multiline").run {
-            name.shouldBe("status")
-            marks.shouldContainExactly("@text-field: multiline")
-        }
-        PenpotCopyMarks("@text-field:multiline").run {
-            name.shouldBe("")
-            marks.shouldContainExactly("@text-field:multiline")
-        }
-        PenpotCopyMarks("mail a@b").run {
-            name.shouldBe("mail a@b")
-            marks.shouldContainExactly()
-        }
-    }
-
-    @Test
-    fun `the marks in the name of a copy inside a component come from its main 1`() {
-        val marked: String =
+    fun `what a copy inside a component says comes from its main 1`() {
+        val saying: String =
             library.replace(
                 "\"name\": \"icon\", \"type\": \"frame\", \"hidden\": true",
-                "\"name\": \"icon @focus: start\", \"type\": \"frame\", \"hidden\": true",
+                "\"name\": \"icon\", ${says(PenpotFact.StartsFocus)}, \"type\": \"frame\", " +
+                    "\"hidden\": true",
             )
         val json: String =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(screens)),
-                libraryFile = marked,
+                libraryFile = saying,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
         val narrow: JsonObject =
@@ -166,26 +153,27 @@ internal class PenpotScreensExtractorTest {
                 it.child("copy") != null
             }
         icon.string("name").shouldBe("icon")
-        icon.strings("marks").shouldContainExactly("@focus: start")
+        icon.facts.all.shouldContainExactly(PenpotFact.StartsFocus)
     }
 
     @Test
     fun `what a copy inside another one says goes before what its main says of the same 1`() {
-        fun marks(main: String, own: String, touched: String): List<String> {
+        fun facts(main: PenpotFacts, own: PenpotFacts): List<PenpotFact> {
             val json: String =
                 PenpotScreensExtractor.extract(
                     screenFiles =
                         listOf(
                             PenpotScreensExtractor.Source(
-                                screens
-                                    .replace("\"name\": \"Icons / icon\"", "\"name\": \"$own\"")
-                                    .replace("[\"geometry-group\"", "[$touched\"geometry-group\"")
+                                screens.replace(
+                                    "\"name\": \"Icons / icon\"",
+                                    "\"name\": \"icon\", ${says(own)}",
+                                )
                             )
                         ),
                     libraryFile =
                         library.replace(
                             "\"name\": \"icon\", \"type\": \"frame\", \"hidden\": true",
-                            "\"name\": \"$main\", \"type\": \"frame\", \"hidden\": true",
+                            "\"name\": \"icon\", ${says(main)}, \"type\": \"frame\", \"hidden\": true",
                         ),
                     image = { id -> "bytes of $id".encodeToByteArray() },
                 )
@@ -197,22 +185,30 @@ internal class PenpotScreensExtractorTest {
                 .single()
                 .objects("children")
                 .first { it.child("copy") != null }
-                .strings("marks")
+                .facts
+                .all
         }
-        val main = "icon @focus: start @lines: title = 1 @lines: note = 2"
-        marks(main, own = "icon @lines: title = all", touched = "\"name-group\", ")
-            .shouldContainExactly("@lines: title = all", "@focus: start", "@lines: note = 2")
-        // Nobody renamed the copy, so its name is the one that its main had
-        marks(main, own = "icon @lines: title = all", touched = "")
-            .shouldContainExactly("@focus: start", "@lines: title = 1", "@lines: note = 2")
+        val main =
+            PenpotFacts(
+                PenpotFact.StartsFocus,
+                PenpotFact.Lines(1, "title"),
+                PenpotFact.Lines(2, "note"),
+            )
+        facts(main, own = PenpotFacts(PenpotFact.Lines(PenpotLines.All, "title")))
+            .shouldContainExactly(
+                PenpotFact.Lines(PenpotLines.All, "title"),
+                PenpotFact.StartsFocus,
+                PenpotFact.Lines(2, "note"),
+            )
+        facts(main, own = PenpotFacts.None).shouldContainExactly(main.all)
     }
 
     @Test
-    fun `a board inside a copy is named as in its main, without the marks of its main 1`() {
-        val marked: String =
+    fun `a board inside a copy is named as in its main, without what its main says 1`() {
+        val saying: String =
             library.replace(
                 "\"name\": \"label\", \"type\": \"text\"",
-                "\"name\": \"label @clickable\", \"type\": \"frame\"",
+                "\"name\": \"label\", ${says(PenpotFact.Click())}, \"type\": \"frame\"",
             )
         val board: String =
             screens.replace(
@@ -222,7 +218,7 @@ internal class PenpotScreensExtractorTest {
         val json: String =
             PenpotScreensExtractor.extract(
                 screenFiles = listOf(PenpotScreensExtractor.Source(board)),
-                libraryFile = marked,
+                libraryFile = saying,
                 image = { id -> "bytes of $id".encodeToByteArray() },
             )
         val narrow: JsonObject =
@@ -232,7 +228,7 @@ internal class PenpotScreensExtractorTest {
                 it.child("copy") == null
             }
         label.string("name").shouldBe("label")
-        label.strings("marks").shouldContainExactly()
+        label.facts.isEmpty.shouldBe(true)
     }
 
     @Test
@@ -528,7 +524,7 @@ internal class PenpotScreensExtractorTest {
     }
 
     @Test
-    fun `the marks in the name of a board of a screen aren't its name, and it says if it shows its content 1`() {
+    fun `what a board of a screen says is next to its name, and it says if it shows its content 1`() {
         val screen: String =
             """
             {
@@ -539,7 +535,7 @@ internal class PenpotScreensExtractorTest {
                     "objects": {
                       "$root": { "shapes": ["narrow"] },
                       "narrow": { "name": "Home [narrow]", "type": "frame", "shapes": ["chips", "tags", "note"] },
-                      "chips": { "name": "chips @scroll: horizontal", "type": "frame", "showContent": false },
+                      "chips": { "name": "chips", ${says(PenpotFact.Scrolls)}, "type": "frame", "showContent": false },
                       "tags": { "name": "tags", "type": "frame", "showContent": true },
                       "note": {
                         "name": "write to @john", "type": "text",
@@ -563,14 +559,13 @@ internal class PenpotScreensExtractorTest {
         // Penpot lists the layers from the bottom one
         val (note: JsonObject, tags: JsonObject, chips: JsonObject) = narrow.objects("children")
         chips.string("name").shouldBe("chips")
-        chips.strings("marks").shouldContainExactly("@scroll: horizontal")
+        chips.facts.all.shouldContainExactly(PenpotFact.Scrolls)
         chips.flag("showContent").shouldBe(null)
         tags.string("name").shouldBe("tags")
-        tags.strings("marks").shouldContainExactly()
+        tags.facts.isEmpty.shouldBe(true)
         tags.flag("showContent").shouldBe(true)
-        // A text keeps its name, which Penpot writes from what it says
         note.string("name").shouldBe("write to @john")
-        note.strings("marks").shouldContainExactly()
+        note.facts.isEmpty.shouldBe(true)
     }
 
     @Test

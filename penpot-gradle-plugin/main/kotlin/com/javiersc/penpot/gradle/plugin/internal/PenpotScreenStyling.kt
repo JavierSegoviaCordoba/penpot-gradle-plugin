@@ -135,10 +135,10 @@ internal fun PenpotScreenWriter.shape(node: JsonObject): String? {
         ")"
 }
 
-/** The glow of the only picture of a board marked with `@glow`, null without the mark. */
+/** The glow of the only picture of a board that glows, null if it doesn't. */
 internal fun PenpotScreenWriter.boardGlow(node: JsonObject): String? {
     if (PenpotPictureGlow.ShadowsKey !in node) return null
-    val glow: PenpotGlow = PenpotMarks.ofBoard(node.strings("marks")).glow ?: return null
+    val glow: PenpotGlow = node.facts.glow ?: return null
     fun pictures(layer: JsonObject): List<JsonObject> =
         when (layer.child("copy")?.string("group")) {
             null -> layer.objects("children").flatMap(::pictures)
@@ -149,8 +149,8 @@ internal fun PenpotScreenWriter.boardGlow(node: JsonObject): String? {
     val picture: JsonObject? = pictures(node).singleOrNull()
     if (picture == null) {
         problem(
-            PenpotScreenRule.Marks,
-            "`$name` is `${written(PenpotMarks.Glow, glow.value)}`, and it doesn't have one picture: say it in the picture that glows, with its shadow, or remove it",
+            PenpotScreenRule.Blueprint,
+            "`$name` is `${PenpotFact.Glow(glow).said}`, and it doesn't have one picture: say it in the picture that glows, with its shadow, or remove it",
         )
         return null
     }
@@ -173,8 +173,8 @@ internal fun PenpotScreenWriter.glow(
     val token: String? = node.child("appliedTokens")?.string("shadow")
     if (shadows.isEmpty() && token == null) {
         problem(
-            PenpotScreenRule.Marks,
-            "`${node.string("name")}` is `${written(PenpotMarks.Glow, glow.value)}`, and it has no drop shadow, which gives the glow its offset, blur and opacity: add one to it, or remove it",
+            PenpotScreenRule.Blueprint,
+            "`${node.string("name")}` is `${PenpotFact.Glow(glow).said}`, and it has no drop shadow, which gives the glow its offset, blur and opacity: add one to it, or remove it",
         )
         return null
     }

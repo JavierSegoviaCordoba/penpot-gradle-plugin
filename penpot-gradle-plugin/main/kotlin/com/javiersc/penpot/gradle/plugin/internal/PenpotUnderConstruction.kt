@@ -7,11 +7,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The boards marked with `@under-construction`, as `Home [wide] @under-construction`: the screens
- * file has them whole, and the generation only draws their navigation, the layers marked with
- * `@navigation` and the system bars, and a copy of the notice, the component whose main is marked
- * with `@under-construction`, in the place of the rest. So what isn't finished never reaches the
- * generated code, whatever it is, and the check of the design still reads it.
+ * The boards that say that they are under construction: the screens file has them whole, and the
+ * generation only draws their navigation, the layers that are `navigation` and the system bars, and
+ * a copy of the notice, the component that is `notice`, in the place of the rest. So what isn't
+ * finished never reaches the generated code, whatever it is, and the check of the design still
+ * reads it.
  */
 internal object PenpotUnderConstruction {
 
@@ -33,13 +33,6 @@ internal object PenpotUnderConstruction {
     /** The key of a screen that only what it omits goes back from. */
     const val OmitsBackKey: String = "omitsBack"
 
-    /** If the [marks] in the name of the board of a screen say that it is under construction. */
-    fun isMarked(marks: List<String>): Boolean = PenpotMarks.ofScreen(marks).underConstruction
-
-    /** If the annotation of a main says that it is the notice. */
-    fun isNotice(annotation: String?): Boolean =
-        PenpotMarks.UnderConstruction in PenpotMarks.keysOf(annotation.orEmpty().lines())
-
     /**
      * The screens file [screensJson] as the generation draws it: its boards under construction with
      * only their navigation and the notice, and only the components that the screens then have.
@@ -48,7 +41,7 @@ internal object PenpotUnderConstruction {
         val root: JsonObject =
             PenpotScreenLinks.resolved(Json.parseToJsonElement(screensJson) as JsonObject)
         val screens: List<JsonObject> = root.objects("screens")
-        if (screens.none { isMarked(it.strings("marks")) }) return screensJson
+        if (screens.none { it.facts.isUnderConstruction }) return screensJson
         val components: JsonObject = root.child("components") ?: JsonObject(emptyMap())
         val notices: List<JsonObject> =
             root.strings(NoticesKey).singleOrNull()?.let(components::objects).orEmpty()
@@ -72,12 +65,12 @@ internal object PenpotUnderConstruction {
                 .groupBy { PenpotOverlayKind.screen(it.string("screen").orEmpty()) }
                 .mapValues { (_, boards: List<JsonObject>) ->
                     val name: String = boards.first().string("screen").orEmpty()
-                    boards.firstNotNullOfOrNull { PenpotMarks.ofScreen(it.strings("marks")).title }
+                    boards.firstNotNullOfOrNull { it.facts.title?.text }
                         ?: PenpotOverlayKind.of(name)?.first
                         ?: name
                 }
         return screens.map { screen ->
-            if (!isMarked(screen.strings("marks"))) return@map screen
+            if (!screen.facts.isUnderConstruction) return@map screen
             val board: Board =
                 board(
                     board = screen.child("root")!!,
@@ -150,19 +143,14 @@ internal object PenpotUnderConstruction {
             ?: notices.firstOrNull()
     }
 
-    /** The marks of the layers that a screen under construction draws. */
-    internal val KeptMarks: Set<String> =
-        setOf(
-            PenpotMarks.Navigation,
-            PenpotScreenReferences.StatusBarMark,
-            PenpotScreenReferences.NavigationBarMark,
-        )
+    internal fun facts(layer: JsonObject): PenpotFacts =
+        if (layer.child("copy") != null) PenpotScreenReferences.facts(layer) else layer.facts
 
-    internal fun marks(layer: JsonObject): Set<String> =
-        if (layer.child("copy") != null) PenpotScreenReferences.marks(layer)
-        else PenpotMarks.keysOf(layer.strings("marks"))
+    internal fun isKept(layer: JsonObject): Boolean = facts(layer).isNavigationOfScreen
 
-    internal fun isKept(layer: JsonObject): Boolean = marks(layer).any { it in KeptMarks }
+    /** [layer] is the bar of the system at the end of a screen. */
+    internal fun isNavigationBar(layer: JsonObject): Boolean =
+        PenpotScreenReferences.facts(layer).systemBar == PenpotSystemBar.Navigation
 
     /**
      * The layers of a [board] that its screen draws while it is under construction: the ones that
@@ -219,7 +207,7 @@ internal object PenpotUnderConstruction {
             return column(board, pinned + JsonObject(row))
         }
         val hasNavigation: Boolean = children.any { layer ->
-            isContainer(layer) || PenpotMarks.Navigation in marks(layer)
+            isContainer(layer) || facts(layer).isNavigation
         }
         if (hasNavigation) return board
         return column(board, children.sortedBy { it.child("offsets")?.double("top") ?: 0.0 })
@@ -292,7 +280,8 @@ internal object PenpotUnderConstruction {
         )
 
     /** What the boards around the notice don't have, as they are all the room of their parents. */
-    internal val AroundNoticeKeys: Set<String> = LimitKeys + setOf("marks", "layoutWrapType")
+    internal val AroundNoticeKeys: Set<String> =
+        LimitKeys + setOf(PenpotFacts.Key, "layoutWrapType")
 
     /** Where a main is in its own page, which says nothing of a copy of it. */
     internal val PlaceKeys: Set<String> =

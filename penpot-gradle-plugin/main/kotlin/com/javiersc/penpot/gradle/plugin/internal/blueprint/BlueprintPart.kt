@@ -8,6 +8,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotKey
 import com.javiersc.penpot.gradle.plugin.internal.PenpotKeyAction
 import com.javiersc.penpot.gradle.plugin.internal.PenpotLines
 import com.javiersc.penpot.gradle.plugin.internal.PenpotPictureHover
+import com.javiersc.penpot.gradle.plugin.internal.PenpotSystemBar
 
 /** Each thing that Penpot Blueprint says of a layer, by the [key] that has it in the layer. */
 internal enum class BlueprintKey(val key: String) {
@@ -227,16 +228,14 @@ internal data object BlueprintNavigation : BlueprintPart
 /** The component that the screens under construction show in the place of what isn't made. */
 internal data object BlueprintNotice : BlueprintPart
 
-internal enum class BlueprintSystemBar(val value: String) : BlueprintPart {
-    Status("status"),
-    Navigation("navigation"),
-    Pinned("pinned"),
-}
+/** The [bar] of the system that a screen leaves its space for. */
+internal data class BlueprintSystemBar(val bar: PenpotSystemBar) : BlueprintPart
 
 /** The variant that is a smaller drawing, as `size = compact`. */
 internal data class BlueprintResponsive(val variant: String) : BlueprintPart
 
-/** A free text, which means nothing for the code. */
+/** What it is for who can't see it. */
 internal data class BlueprintAccessibleName(val words: String) : BlueprintPart
 
+/** A free text, which means nothing for the code. */
 internal data class BlueprintDescription(val text: String) : BlueprintPart

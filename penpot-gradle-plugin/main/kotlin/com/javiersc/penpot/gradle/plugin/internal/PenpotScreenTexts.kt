@@ -53,8 +53,8 @@ internal fun PenpotScreenWriter.textCode(
     val values: Map<String, String>? = rule.form?.values(text)
     if (rule.form != null && values == null) {
         // The text of a copy can be another one than the one that its main says
-        if (rule.markedMain != null) {
-            return textCode(leaf, text, layer, where, rule.withoutMark(), component, role)
+        if (rule.sayingMain != null) {
+            return textCode(leaf, text, layer, where, rule.unsaid(), component, role)
         }
         problem(
             PenpotScreenRule.Texts,
@@ -82,7 +82,7 @@ internal fun PenpotScreenWriter.textCode(
         else rule.source(text, role)
     when (source) {
         PenpotTextSource.Data -> {
-            if (rule.isUnmarkedOfList(text, role)) {
+            if (rule.isUnsaidOfList(text, role)) {
                 generator.strings.listed(component ?: name, layer, text)
             }
             return placeholder(translatedExample(leaf, text, layer, component))
@@ -101,8 +101,8 @@ internal fun PenpotScreenWriter.textCode(
         PenpotTextSource.Fixed,
         PenpotTextSource.Option -> Unit
     }
-    if (!rule.isMarked && role == PenpotTextRole.Text && !drawsNotice) {
-        generator.strings.unmarked(component, layer, label, where, text)
+    if (!rule.isSaid && role == PenpotTextRole.Text && !drawsNotice) {
+        generator.strings.unsaid(component, layer, label, where, text)
     }
     val form: PenpotStringForm? = rule.form
     // The items of a list repeat their layers, so only their texts tell them apart
@@ -119,7 +119,7 @@ internal fun PenpotScreenWriter.textCode(
             key = rule.key,
             naming =
                 when {
-                    form != null && rule.markedMain != null -> PenpotStrings.Naming.Component
+                    form != null && rule.sayingMain != null -> PenpotStrings.Naming.Component
                     form != null -> PenpotStrings.Naming.Layer
                     drawsNotice && !rule.inList && !PenpotStringKeys.isShared(text) ->
                         PenpotStrings.Naming.Component

@@ -38,13 +38,13 @@ internal object ScreenFixture {
     fun api(
         name: String,
         vararg parameters: PenpotComponentParameter,
-        annotation: String? = null,
+        says: PenpotFacts = PenpotFacts.None,
     ): Pair<String, PenpotComponentApi> =
         name to
             PenpotComponentApi(
                 penpotName = name,
                 function = name.substringAfter("/ ").toPascalName(),
-                marks = PenpotMarks(annotation),
+                facts = says,
                 typeParameters = emptyList(),
                 parameters = parameters.toList(),
                 iconFunction = "SampleIcon",
@@ -64,14 +64,14 @@ internal object ScreenFixture {
         component: String,
         vararg layers: String,
         more: String = "",
-        annotation: String? = null,
+        says: PenpotFacts = PenpotFacts.None,
     ): String =
         """
         {
           "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
           "copy": {
-            "component": "$component", "group": "${component.substringBefore(" /")}"
-            ${annotation?.let { """, "annotation": "$it"""" }.orEmpty()}
+            "component": "$component", "group": "${component.substringBefore(" /")}",
+            ${says(says)}
           },
           "children": [${layers.joinToString()}] $more
         }

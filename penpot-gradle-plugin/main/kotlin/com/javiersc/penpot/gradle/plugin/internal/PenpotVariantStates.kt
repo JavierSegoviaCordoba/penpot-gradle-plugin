@@ -104,15 +104,15 @@ internal fun PenpotVariantWriter.stateBorder(shape: PenpotShape): String? {
 
 /** [shape] is the text with the message of the error of a field. */
 internal fun PenpotVariantWriter.isErrorText(shape: PenpotShape): Boolean =
-    errorState != null && shape.type == "text" && shape.name.trim() == writing.marks.error
+    errorState != null && shape.type == "text" && shape.name.trim() == writing.facts.error?.text
 
 /**
- * The drop shadows of [root], of a component marked with `@shadow-from-image`, in the most vivid
- * color of its photo, the only `Painter` parameter, `imageColor`; or null with a violation, without
- * a single photo, or with a drop shadow without a token.
+ * The drop shadows of [root], of a component whose shadow has the color of its picture, in the most
+ * vivid color of its photo, the only `Painter` parameter, `imageColor`; or null with a violation,
+ * without a single photo, or with a drop shadow without a token.
  */
 internal fun PenpotVariantWriter.shadowsFromImage(root: Call): Call? {
-    val mark: String = PenpotMarks.said(PenpotMarks.ShadowFromImage)
+    val written: String = "effects.glow: shadow"
     val photos: List<Param> = params.filter {
         it.list == null && it.type.removeSuffix("?") == "Painter"
     }
@@ -120,13 +120,13 @@ internal fun PenpotVariantWriter.shadowsFromImage(root: Call): Call? {
         photos.singleOrNull()
             ?: run {
                 problem(
-                    PenpotComponentRule.Annotations,
+                    PenpotComponentRule.Blueprint,
                     if (photos.isEmpty()) {
-                        "the component has `$mark`, and it has no photo " +
+                        "the component has `$written`, and it has no photo " +
                             "nor copy of an image to take the color of its shadows " +
                             "and glows from: add one, or remove it"
                     } else {
-                        "the component has `$mark`, and it has the " +
+                        "the component has `$written`, and it has the " +
                             "photos ${photos.joinToString(" and ") { "`${it.name}`" }}: " +
                             "keep one, to take the color of its shadows and glows from"
                     },

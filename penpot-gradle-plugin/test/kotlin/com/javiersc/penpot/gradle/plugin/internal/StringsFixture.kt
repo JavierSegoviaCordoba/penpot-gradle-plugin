@@ -48,8 +48,8 @@ internal object StringsFixture {
         label: String,
         component: String = "Actions / button",
         /** What its main says of the text. */
-        mainMarks: List<String> = emptyList(),
-        marks: List<String> = emptyList(),
+        mainSays: PenpotFact? = null,
+        says: PenpotFact? = null,
     ): String =
         """
         {
@@ -57,17 +57,17 @@ internal object StringsFixture {
           "copy": { "component": "$component", "group": "${component.substringBefore(" ")}" },
           "children": [{
             "name": "label", "type": "text", "text": "$label",
-            "marks": [${marks.joinToString { "\"$it\"" }}],
-            "mainMarks": [${mainMarks.joinToString { "\"$it\"" }}]
+            ${says(*listOfNotNull(says).toTypedArray())},
+            ${mainSays(*listOfNotNull(mainSays).toTypedArray())}
           }]
         }
         """
 
-    fun text(name: String, text: String, marks: String = ""): String =
+    fun text(name: String, text: String, says: PenpotFact? = null): String =
         """
         {
           "name": "$name", "type": "text", "text": "$text", "growType": "auto-width",
-          "marks": [${if (marks.isEmpty()) "" else "\"$marks\""}],
+          ${says(*listOfNotNull(says).toTypedArray())},
           "appliedTokens": { "typography": "type.body", "fill": "color.ink" }
         }
         """
@@ -167,7 +167,7 @@ internal object StringsFixture {
         action: String,
         icon: String? = null,
         link: String? = null,
-        marks: String = "",
+        says: PenpotFacts = PenpotFacts.None,
         hidden: Boolean = false,
         copy: String = "head",
     ): String {
@@ -190,7 +190,7 @@ internal object StringsFixture {
                 "name": "$copy", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
                 "copy": { "component": "Titles / section-title", "group": "Titles" },
                 "children": [{ "name": "title", "type": "text", "text": "Section" }, {
-                  "name": "action", "type": "frame", "hidden": $hidden, "marks": [$marks],
+                  "name": "action", "type": "frame", "hidden": $hidden, ${says(says)},
                   "interactions": [$interactions],
                   "copy": { "component": "Actions / button", "group": "Actions" },
                   "children": [{ "name": "label", "type": "text", "text": "$action" }$iconCopy]

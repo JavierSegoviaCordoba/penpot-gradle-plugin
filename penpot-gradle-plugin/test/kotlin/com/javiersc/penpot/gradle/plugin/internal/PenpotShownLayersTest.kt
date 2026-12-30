@@ -94,36 +94,43 @@ class PenpotShownLayersTest {
     }
 
     private fun main(detail: String, most: (String) -> Int): String =
-        """{ "properties": { "detail": "$detail" }, "root": ${row("row", detail, detail == "yes", Sizes, isMain = true)} }"""
-            .replace("@lines: 1", "@lines: ${most(detail)}")
+        """{ "properties": { "detail": "$detail" }, "root": ${row("row", detail, detail == "yes", Sizes, most = most(detail))} }"""
 
     private fun row(
         name: String,
         detail: String,
         isShown: Boolean,
         sizes: String,
-        isMain: Boolean = false,
+        /** The most lines of the title of a main, null for a copy. */
+        most: Int? = null,
         lines: Int = 1,
     ): String {
         val copy: String =
-            if (isMain) ""
+            if (most != null) ""
             else
                 """"copy": { "component": "Lists / row", "group": "Lists", "properties": { "detail": "$detail" } },"""
-        fun text(name: String, isHidden: Boolean, lines: Int = 1): String =
+        fun text(
+            name: String,
+            isHidden: Boolean,
+            lines: Int = 1,
+            says: PenpotFacts = PenpotFacts.None,
+        ): String =
             """
             {
               ${if (lines > 1) """"lines": $lines,""" else ""}
-              "name": "$name", "type": "text", "text": "Some $name", "hidden": $isHidden,
+              "name": "$name", ${says(says)}, "type": "text", "text": "Some $name", "hidden": $isHidden,
               "width": 300, "height": 20, "growType": "auto-height",
               "layoutItemHSizing": "fill", "layoutItemVSizing": "auto",
               "appliedTokens": { "fill": "color.text", "typography": "type.body" }
             }
             """
+        val title: PenpotFacts =
+            if (most == null) PenpotFacts.None else PenpotFacts(PenpotFact.Lines(most))
         return """
             {
               "name": "$name", "type": "frame", "height": 40, $copy $sizes,
               "layout": "flex", "layoutFlexDir": "column", "layoutItemVSizing": "auto",
-              "children": [${text(if (isMain) "title @lines: 1" else "title", false, lines)}, ${text("caption", !isShown)}]
+              "children": [${text("title", false, lines, title)}, ${text("caption", !isShown)}]
             }
             """
     }

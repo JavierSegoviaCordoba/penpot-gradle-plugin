@@ -9,61 +9,22 @@ import kotlinx.serialization.json.contentOrNull
 /** A shape of a component, with the properties the generator reads. */
 internal class PenpotShape(private val json: JsonObject) {
 
-    private val written = PenpotLinkMarks(json.string("name").orEmpty())
+    val name: String = json.string("name").orEmpty().trim()
 
-    /**
-     * The links in the name of the layer, as `@navigate: Payments · Card`, which the screens have.
-     */
-    val linkMarks: List<String> = written.marks
+    /** What Penpot Blueprint says of it. */
+    val facts: PenpotFacts = json.facts
 
-    /** The marks in the name of a copy, as `email @enter: next`, which aren't its name. */
-    private val copyName: PenpotCopyMarks? =
-        if (json.string("component") != null) PenpotCopyMarks(written.name) else null
+    /** What a copy says that only it is, as what Enter does in it. */
+    val copyFacts: PenpotFacts
+        get() = if (component == null) PenpotFacts.None else facts
 
-    /**
-     * The marks in the name of a layer that is neither a copy nor a text, as `minus @clickable`,
-     * which aren't its name.
-     */
-    private val layerName: PenpotCopyMarks? =
-        if (json.string("component") == null && json.string("type") != "text") {
-            PenpotCopyMarks(written.name)
-        } else {
-            null
-        }
-
-    /** The mark in the name of a text, as `title @lines: 2`, which isn't its name. */
-    private val textName: PenpotTextMarks? =
-        if (json.string("component") == null && json.string("type") == "text") {
-            PenpotTextMarks(written.name)
-        } else {
-            null
-        }
-
-    val name: String = copyName?.name ?: layerName?.name ?: textName?.name ?: written.name
-
-    /**
-     * The marks in the name of a layer inside a main that isn't a copy, as `@clickable`; read them
-     * with [PenpotMarks.ofLayer].
-     */
-    val layerMarks: List<String> = layerName?.marks.orEmpty()
-
-    /**
-     * The marks in the name of a copy, which say what only it is, as `@enter: next`; read them with
-     * [PenpotMarks.ofCopy].
-     */
-    val copyMarks: List<String> = copyName?.marks.orEmpty()
-
-    /**
-     * The mark in the name of a text, as `@lines: 2`; read it with [PenpotMarks.ofText], or its
-     * lines with [maxLines].
-     */
-    val textMarks: List<String> = textName?.marks.orEmpty()
-
-    /** The most lines of a text, from the mark in its name, or null without it. */
-    val maxLines: Int? = textName?.lines
+    /** The most lines of a text, or null if it doesn't say it. */
+    val maxLines: Int?
+        get() = facts.lines.singleOrNull()?.count
 
     /** The typography token of the smallest size of a text that gets smaller, or null. */
-    val shrink: String? = textName?.shrink
+    val shrink: String?
+        get() = facts.smallest
 
     /** The lines that it is cut to in the code: one that gets smaller takes all that it needs. */
     val linesOfCode: Int?
@@ -205,18 +166,17 @@ internal class PenpotShape(private val json: JsonObject) {
         }
 
     /**
-     * How a layer inside a main is clicked: as a button with a click interaction in Penpot, or, a
-     * board, with a link in its name, as `back @navigate: Home`; or as the `@clickable` mark in its
-     * name says, as `minus @clickable: button`. Null if it isn't, or if its marks aren't valid.
+     * How a layer inside a main is clicked: as a button with a click interaction in Penpot, or as
+     * its facts say. Null if it isn't, and for a copy or a text, which say it in other ways.
      */
     val clicked: PenpotClickable? =
         when {
             "click" in interactions -> PenpotClickable.Button
-            layerMarks.isEmpty() && linkMarks.isEmpty() -> null
+            json.string("component") != null || type == "text" -> null
             else ->
-                PenpotMarks.ofLayer(layerMarks).takeIf { it.errors.isEmpty() }?.clickable
+                facts.clickable
                     ?: PenpotClickable.Button.takeIf {
-                        layerName != null && linkMarks.isNotEmpty() && type == "frame"
+                        facts.destinations.isNotEmpty() && type == "frame"
                     }
         }
 

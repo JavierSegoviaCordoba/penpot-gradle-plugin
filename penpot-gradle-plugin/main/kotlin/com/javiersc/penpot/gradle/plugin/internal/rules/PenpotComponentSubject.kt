@@ -4,7 +4,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotComponent
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentRule
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawnStates
-import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFacts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotShape
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeGroup
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemes
@@ -28,14 +28,14 @@ internal class PenpotComponentSubject(
     val tokensByName: Map<String, PenpotToken>,
     /** The theme group that says if a component is the official one of Material 3. */
     val material3Group: PenpotThemeGroup?,
-    /** The layers that the `@lines` of its copies name, null for the only text. */
+    /** The layers whose lines its copies say, null for the only text. */
     val linesOfCopies: Set<String?>,
-    /** The texts that `@collapse` hides, in its annotation or in its copies. */
+    /** The texts that it hides without room for them, as it or its copies say. */
     val collapsedTexts: Set<String>,
     /** The text [String] of the row [PenpotShape] has an icon next to it. */
     val hasIconNextTo: (PenpotShape, String) -> Boolean,
 ) {
-    val marks: PenpotMarks = component.marks
+    val facts: PenpotFacts = component.facts
 
     val propertyNames: List<String> = component.variants.flatMap { it.properties.keys }.distinct()
 

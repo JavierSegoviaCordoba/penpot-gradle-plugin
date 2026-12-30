@@ -25,7 +25,7 @@ internal class PenpotScreenClicksTest {
                 doc = "called with the new text when the field `value` is edited.",
                 kind = PenpotComponentParameter.Kind.Click,
             ),
-            annotation = "@text-field: search",
+            says = PenpotFacts(PenpotFact.Field(PenpotTextField.Search)),
         )
 
     private val results: String =
@@ -76,7 +76,7 @@ internal class PenpotScreenClicksTest {
                     doc = "called when the component is clicked.",
                     kind = PenpotComponentParameter.Kind.Click,
                 ),
-                annotation = "@clickable: button",
+                says = PenpotFacts(PenpotFact.Click()),
             )
         fun generated(more: String): PenpotGeneratedScreens =
             ScreenFixture.generate(
@@ -87,16 +87,16 @@ internal class PenpotScreenClicksTest {
                         "Actions / button",
                         ScreenFixture.text("label", "Save"),
                         more = more,
-                        annotation = "@clickable: button",
+                        says = PenpotFacts(PenpotFact.Click()),
                     ),
                 ),
                 button,
             )
-        generated(""", "marks": ["@action"]""")
+        generated(""", ${says(PenpotDestination.Action())}""")
             .files
             .getValue("HomeScreen.kt")
             .shouldContain("onClick: (() -> Unit)?,")
-        generated(""", "marks": ["@not-clickable"]""").run {
+        generated(""", ${says(PenpotFact.NotClicked)}""").run {
             drawingViolations.shouldBeEmpty()
             mismatches.shouldBeEmpty()
             files.getValue("HomeScreen.kt").shouldContain("onClick = null")

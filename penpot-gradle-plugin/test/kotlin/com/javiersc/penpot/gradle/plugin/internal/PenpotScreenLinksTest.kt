@@ -19,37 +19,39 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
-/** The links to the screens of other Penpot files, with `@navigate` in the name of a layer. */
+/** The links to the screens of other Penpot files, which a layer says. */
 internal class PenpotScreenLinksTest {
 
     @Test
-    fun `a layer name keeps its other marks without its links 1`() {
-        fun parts(name: String): Pair<String, List<String>> =
-            PenpotLinkMarks(name).let { it.name to it.marks }
-        parts("pay").shouldBe("pay" to emptyList())
-        parts("pay @navigate: Payments · Card")
-            .shouldBe("pay" to listOf("@navigate: Payments · Card"))
-        parts("pay @navigate: Share (dialog) @clickable: button")
-            .shouldBe("pay @clickable: button" to listOf("@navigate: Share (dialog)"))
-        parts("pay @spin @Navigate : Home").shouldBe("pay @spin" to listOf("@Navigate : Home"))
-        parts("pay @navigate @navigate: Home")
-            .shouldBe("pay" to listOf("@navigate", "@navigate: Home"))
-        parts("tabs @navigation").shouldBe("tabs @navigation" to emptyList())
-        parts("me@navigate.example").shouldBe("me@navigate.example" to emptyList())
-    }
-
-    @Test
-    fun `a link of a name goes to a screen of any file as a link of the prototype 1`() {
+    fun `a link goes to a screen of any file as a link of the prototype 1`() {
         // The wide and the narrow boards of the screens are in files of any name
-        val marked: Design =
+        val said: Design =
             design(
-                file("Web 1", Board("Orders [wide]", Button("pay @navigate: Payments · Card"))),
-                file("Phone 1", Board("Orders [narrow]", Button("pay @navigate: Payments · Card"))),
+                file(
+                    "Web 1",
+                    Board(
+                        "Orders [wide]",
+                        Button(
+                            "pay",
+                            says = PenpotFacts(PenpotDestination.Screen("Payments · Card")),
+                        ),
+                    ),
+                ),
+                file(
+                    "Phone 1",
+                    Board(
+                        "Orders [narrow]",
+                        Button(
+                            "pay",
+                            says = PenpotFacts(PenpotDestination.Screen("Payments · Card")),
+                        ),
+                    ),
+                ),
                 file("Web 2", Board("Payments · Card [wide]", Button("done"))),
                 file("Phone 2", Board("Payments · Card [narrow]", Button("done"))),
             )
-        marked.otherFaults().shouldBeEmpty()
-        val screens: PenpotGeneratedScreens = marked.generated()
+        said.otherFaults().shouldBeEmpty()
+        val screens: PenpotGeneratedScreens = said.generated()
         screens.generated.shouldBe(
             mapOf(
                 "Orders" to listOf("narrow", "wide"),
@@ -72,7 +74,7 @@ internal class PenpotScreenLinksTest {
     }
 
     @Test
-    fun `a board links in the prototype and the other one with a name 1`() {
+    fun `a board links in the prototype and the other one says it 1`() {
         val design: Design =
             design(
                 file(
@@ -80,7 +82,13 @@ internal class PenpotScreenLinksTest {
                     Board("Orders [wide]", Button("pay", "Card [wide]")),
                     Board("Card [wide]", Button("done")),
                 ),
-                file("Phone 1", Board("Orders [narrow]", Button("pay @navigate: Card"))),
+                file(
+                    "Phone 1",
+                    Board(
+                        "Orders [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Card"))),
+                    ),
+                ),
                 file("Phone 2", Board("Card [narrow]", Button("done"))),
             )
         design.otherFaults().shouldBeEmpty()
@@ -88,7 +96,7 @@ internal class PenpotScreenLinksTest {
     }
 
     @Test
-    fun `a link of a name goes to a screen of another page of its file 1`() {
+    fun `a link goes to a screen of another page of its file 1`() {
         fun orders(button: (width: String) -> Button): List<Board> =
             listOf("wide", "narrow").map { Board("Orders [$it]", button(it)) }
         val card: List<Board> =
@@ -97,20 +105,34 @@ internal class PenpotScreenLinksTest {
             }
         val receipt: List<Board> =
             listOf("wide", "narrow").map { Board("Card · Receipt [$it]", Button("close")) }
-        // The boards of a page have links of the prototype, and the ones of another page a name
-        val marked: Design =
-            design(file("Shop", orders { Button("pay @navigate: Card") }, card + receipt))
-        marked.otherFaults().shouldBeEmpty()
+        // The boards of a page have links of the prototype, and the ones of another page say it
+        val said: Design =
+            design(
+                file(
+                    "Shop",
+                    orders { Button("pay", says = PenpotFacts(PenpotDestination.Screen("Card"))) },
+                    card + receipt,
+                )
+            )
+        said.otherFaults().shouldBeEmpty()
         val native: Design =
             design(file("Shop", orders { Button("pay", "Card [$it]") } + card + receipt))
         native.otherFaults().shouldBeEmpty()
-        val screens: PenpotGeneratedScreens = marked.generated()
+        val screens: PenpotGeneratedScreens = said.generated()
         screens.links.shouldContainExactlyInAnyOrder(
             "Orders: `pay` → `Card` ([narrow] [wide])",
             "Card: `done` → `Card · Receipt` ([narrow] [wide])",
         )
         differences(screens.files, native.generated().files).shouldBeEmpty()
-        design(file("Shop", orders { Button("pay @navigate: Refunds") }, card + receipt))
+        design(
+                file(
+                    "Shop",
+                    orders {
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Refunds")))
+                    },
+                    card + receipt,
+                )
+            )
             .otherFaults()
             .first()
             .shouldContain("no file of the design has a screen named `Refunds`")
@@ -118,35 +140,44 @@ internal class PenpotScreenLinksTest {
 
     @Test
     fun `a layer inside a copy and a hotspot have links too 1`() {
-        val label: Design = home(Button("pay", label = "label @navigate: Card"))
+        val label: Design =
+            home(
+                Button(
+                    "pay",
+                    label = "label",
+                    labelSays = PenpotFacts(PenpotDestination.Screen("Card")),
+                )
+            )
         label.otherFaults().shouldBeEmpty()
         label.generated().links.shouldContainExactly("Home: `pay` → `Card` ([narrow] [wide])")
-        val hotspot: Design = home(Button("pay"), hotspot = "hotspot-pay @navigate: Card")
+        val hotspot: Design =
+            home(Button("pay"), hotspot = PenpotFacts(PenpotDestination.Screen("Card")))
         hotspot.otherFaults().shouldBeEmpty()
         hotspot.generated().links.shouldBe(label.generated().links)
     }
 
     @Test
-    fun `a layer has the link of its main until the copy has another name 1`() {
-        // The label of the main has the link, and the copies take it
+    fun `a layer of a main has a link 1`() {
+        // The label of the main has the link, and Blueprint says it of the ones of its copies
         val inherited: Design =
-            home(Button("pay"), library = library(label = "label @navigate: Card"))
+            home(
+                Button("pay", labelSays = PenpotFacts(PenpotDestination.Screen("Card"))),
+                library = library(labelSays = PenpotFacts(PenpotDestination.Screen("Card"))),
+            )
         inherited.otherFaults().shouldBeEmpty()
         inherited.generated().links.shouldContain("Home: `pay` → `Card` ([narrow] [wide])")
-        val renamed: Design =
-            home(
-                Button("pay", label = "label", isRenamed = true),
-                library = library(label = "label @navigate: Card"),
-            )
-        renamed.otherFaults().shouldBeEmpty()
-        renamed.generated().links.shouldContainExactly("Card: `done` → `Card` ([narrow] [wide])")
     }
 
     @Test
-    fun `the annotation of a main links the copies without a link of their own 1`() {
+    fun `a main links the copies without a link of their own 1`() {
         val library: String =
-            library(annotation = """@clickable: button\n@navigate: Card""", label = "label")
-        val design: Design = home(Button("pay"), Button("back @navigate: Home"), library = library)
+            library(PenpotFacts(PenpotFact.Click(), PenpotDestination.Screen("Card")))
+        val design: Design =
+            home(
+                Button("pay"),
+                Button("back", says = PenpotFacts(PenpotDestination.Screen("Home"))),
+                library = library,
+            )
         design.otherFaults().shouldBeEmpty()
         design
             .generated()
@@ -155,16 +186,6 @@ internal class PenpotScreenLinksTest {
                 "Home: `pay` → `Card` ([narrow] [wide])",
                 "Home: `back` → `Home` ([narrow] [wide])",
                 "Card: `done` → `Card` ([narrow] [wide])",
-            )
-        home(
-                Button("pay @clickable: button"),
-                library = library(annotation = "@navigate: Card", label = "label"),
-            )
-            .otherFaults()
-            .first()
-            .shouldBe(
-                "Actions / button: it is `click: Card`, and the component isn't clickable: " +
-                    "say its `click`, or say the link in the layer that is clicked"
             )
     }
 
@@ -175,8 +196,20 @@ internal class PenpotScreenLinksTest {
                 design(
                     file(
                         "Home",
-                        Board("Home [wide]", Button("share @navigate: $target")),
-                        Board("Home [narrow]", Button("share @navigate: $target")),
+                        Board(
+                            "Home [wide]",
+                            Button(
+                                "share",
+                                says = PenpotFacts(PenpotDestination.Screen("$target")),
+                            ),
+                        ),
+                        Board(
+                            "Home [narrow]",
+                            Button(
+                                "share",
+                                says = PenpotFacts(PenpotDestination.Screen("$target")),
+                            ),
+                        ),
                     ),
                     file(
                         "Overlays",
@@ -195,43 +228,25 @@ internal class PenpotScreenLinksTest {
     @Test
     fun `a target that no file has is a fault of its layer 1`() {
         val fault = "`row › pay` has `click: %s`, which goes nowhere: no file of the design has a "
-        home(Button("pay @navigate: Refunds"))
+        home(Button("pay", says = PenpotFacts(PenpotDestination.Screen("Refunds"))))
             .otherFaults()
             .shouldContainExactly(
                 listOf("narrow", "wide").map {
                     "Home [$it]: " +
                         fault.format("Refunds") +
-                        "screen named `Refunds`, so write the name of its board, without its width"
+                        "screen named `Refunds`: choose another one"
                 }
             )
-        home(Button("pay @navigate: card"))
-            .otherFaults()
-            .first()
-            .shouldBe(
-                "Home [narrow]: ${fault.format("card")}screen named `card`: did you mean " +
-                    "`click: Card`?"
-            )
-        home(Button("pay @navigate: Card [wide]"))
-            .otherFaults()
-            .first()
-            .shouldBe(
-                "Home [narrow]: `row › pay` has `click: Card [wide]`, which has a width, " +
-                    "and a link goes to the screen at both: write `click: Card`"
-            )
-        home(Button("pay @navigate"))
-            .otherFaults()
-            .first()
-            .shouldContain(
-                "`row › pay` has `click`, which has no screen: write the name of the one"
-            )
         // The code is generated, and the click only has no link
-        home(Button("pay @navigate: Refunds")).generated().run {
-            // The target that nothing has fails a strict generation, as a fault of the links
-            violations.map { it.rule }.distinct().shouldContain(PenpotScreenRule.Links)
-            generated.keys.shouldBe(setOf("Card", "Home"))
-            // Its fault is the target that nothing has, not a click without link nor mark
-            unlinked.shouldContainExactly("Card: `done` `onClick` ([narrow] [wide])")
-        }
+        home(Button("pay", says = PenpotFacts(PenpotDestination.Screen("Refunds"))))
+            .generated()
+            .run {
+                // The target that nothing has fails a strict generation, as a fault of the links
+                violations.map { it.rule }.distinct().shouldContain(PenpotScreenRule.Links)
+                generated.keys.shouldBe(setOf("Card", "Home"))
+                // Its fault is the target that nothing has, not a click that says nothing
+                unlinked.shouldContainExactly("Card: `done` `onClick` ([narrow] [wide])")
+            }
     }
 
     @Test
@@ -239,8 +254,14 @@ internal class PenpotScreenLinksTest {
         design(
                 file(
                     "Home",
-                    Board("Home [wide]", Button("pay @navigate: Refunds")),
-                    Board("Home [narrow]", Button("pay @navigate: Refunds")),
+                    Board(
+                        "Home [wide]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Refunds"))),
+                    ),
+                    Board(
+                        "Home [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Refunds"))),
+                    ),
                 ),
                 file("Payments", Board("Refunds", Button("done"))),
             )
@@ -258,8 +279,14 @@ internal class PenpotScreenLinksTest {
         design(
                 file(
                     "Home",
-                    Board("Home [wide]", Button("pay @navigate: Card")),
-                    Board("Home [narrow]", Button("pay @navigate: Card")),
+                    Board(
+                        "Home [wide]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Card"))),
+                    ),
+                    Board(
+                        "Home [narrow]",
+                        Button("pay", says = PenpotFacts(PenpotDestination.Screen("Card"))),
+                    ),
                 ),
                 file("Orders", Board("Card [wide]", Button("done"))),
                 file(
@@ -277,13 +304,27 @@ internal class PenpotScreenLinksTest {
     }
 
     @Test
-    fun `a link of the prototype wins over the one of a name 1`() {
+    fun `a link of the prototype wins over the one that a layer says 1`() {
         fun both(target: String): Design =
             design(
                 file(
                     "All",
-                    Board("Home [wide]", Button("pay @navigate: $target", "Card [wide]")),
-                    Board("Home [narrow]", Button("pay @navigate: $target", "Card [narrow]")),
+                    Board(
+                        "Home [wide]",
+                        Button(
+                            "pay",
+                            "Card [wide]",
+                            says = PenpotFacts(PenpotDestination.Screen("$target")),
+                        ),
+                    ),
+                    Board(
+                        "Home [narrow]",
+                        Button(
+                            "pay",
+                            "Card [narrow]",
+                            says = PenpotFacts(PenpotDestination.Screen("$target")),
+                        ),
+                    ),
                     Board("Card [wide]", Button("done")),
                     Board("Card [narrow]", Button("done")),
                 )
@@ -305,8 +346,17 @@ internal class PenpotScreenLinksTest {
     }
 
     @Test
-    fun `two links of a name are a fault 1`() {
-        home(Button("pay @navigate: Card @navigate: Home"))
+    fun `two links of a layer are a fault 1`() {
+        home(
+                Button(
+                    "pay",
+                    says =
+                        PenpotFacts(
+                            PenpotDestination.Screen("Card"),
+                            PenpotDestination.Screen("Home"),
+                        ),
+                )
+            )
             .otherFaults()
             .first()
             .shouldBe("Home [narrow]: `pay` links to `Card` and `Home`: leave one")
@@ -314,7 +364,7 @@ internal class PenpotScreenLinksTest {
 
     @Test
     fun `a link on a board is its click 1`() {
-        val home: Design = home(Button("pay"), row = "row @navigate: Card")
+        val home: Design = home(Button("pay"), row = PenpotFacts(PenpotDestination.Screen("Card")))
         home.otherFaults().shouldBeEmpty()
         home.generated().links.shouldContain("Home: `row` → `Card` ([narrow] [wide])")
     }
@@ -339,18 +389,13 @@ internal class PenpotScreenLinksTest {
             components(
                 """{ "components": { "Bars / header": [{ "root": ${component(name, more)} }] } }"""
             )
-        val marked: PenpotGeneratedComponents = generated("back @navigate: Home")
-        marked.drawingViolations.shouldBeEmpty()
+        val said: PenpotGeneratedComponents =
+            generated("back", "${says(PenpotDestination.Screen("Home"))},")
+        said.drawingViolations.shouldBeEmpty()
         val native: PenpotGeneratedComponents = generated("back", """"interactions": ["click"],""")
         fun files(components: PenpotGeneratedComponents): Map<String, String> =
             components.files.associate { it.fileName to it.content }
-        differences(files(marked), files(native)).shouldBeEmpty()
-        generated("back @navigate:")
-            .drawingViolations
-            .map { it.message }
-            .shouldContainExactly(
-                "the layer `back`: the layer has `click`, whose value isn't valid"
-            )
+        differences(files(said), files(native)).shouldBeEmpty()
     }
 
     @Test
@@ -359,13 +404,13 @@ internal class PenpotScreenLinksTest {
             listOf("wide", "narrow").map { width ->
                 """
                 {
-                  "screen": "Home", "width": "$width", "file": "Home", "marks": ["@under-construction"],
+                  "screen": "Home", "width": "$width", "file": "Home", ${says(PenpotScreenFact.UnderConstruction)},
                   "root": {
                     "name": "Home [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
                     "width": 390, "height": 844,
                     "children": [{
                       "name": "pay", "type": "frame", "width": 80, "height": 40,
-                      "interactions": [${PenpotScreenLinks.interaction("@navigate: Share")}]
+                      "interactions": [${PenpotScreenLinks.interaction(PenpotDestination.Screen("Share"))}]
                     }]
                   }
                 },
@@ -379,7 +424,7 @@ internal class PenpotScreenLinksTest {
             """
             {
               "name": "notice", "type": "frame",
-              "copy": { "component": "Feedback / notice", "annotation": "@under-construction" },
+              "copy": { "component": "Feedback / notice", ${says(PenpotFact.Notice)} },
               "children": [{
                 "name": "destinations[]", "type": "frame",
                 "children": [{

@@ -17,15 +17,15 @@ internal fun PenpotComponentGenerator.computeOptionalLayer(
         componentsByName[component]
             ?: return OptionalLayer.Required("its component isn't in this Penpot file")
     // Written by hand, so only its code knows how
-    if (target.marks.custom != null || target.variants.all { it.marks.isSkipped }) {
+    if (target.variants.any { it.facts.isCustom }) {
         return OptionalLayer.Nullable
     }
-    target.marks.material?.let { material ->
-        val mark: String = PenpotMarks.said(PenpotMarks.Material, material.officialName)
-        return OptionalLayer.Required("`$mark` always draws it")
+    target.facts.material?.let { material ->
+        val written: String = PenpotFact.Official(material).said
+        return OptionalLayer.Required("`$written` always draws it")
     }
     val fieldLayers: Set<String> =
-        when (target.marks.textField) {
+        when (target.facts.textField) {
             null,
             PenpotTextField.Code -> emptySet()
             else -> setOf(FieldValue, FieldPlaceholder, VisibilityLayer)

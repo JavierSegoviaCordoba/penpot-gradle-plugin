@@ -16,7 +16,7 @@ internal fun PenpotComponents.drawings(
     objectsOf: (JsonObject) -> JsonObject?,
 ): JsonObject {
     class Entry(
-        val annotation: String?,
+        val facts: PenpotFacts,
         val shape: PenpotReadDrawing,
         val variants: MutableList<Map<String, String>>,
     )
@@ -32,22 +32,21 @@ internal fun PenpotComponents.drawings(
                 PenpotDrawingExtractor(objects, root, isImage = !isIcon).extract() ?: return@forEach
             val shape: PenpotReadDrawing = if (isIcon) drawn.withoutColor() else drawn
             val properties: Map<String, String> = properties(component)
-            val annotation: String? = annotation(component)
             val list: MutableList<Entry> = entries.getOrPut(fullName(component), ::mutableListOf)
             val same: Entry? = list.firstOrNull { entry ->
                 isIcon &&
-                    entry.annotation == annotation &&
+                    entry.facts == component.facts &&
                     entry.variants.first()[IconName] == properties[IconName] &&
                     entry.shape.isSame(shape)
             }
             if (same != null) same.variants += properties
-            else list += Entry(annotation, shape, mutableListOf(properties))
+            else list += Entry(component.facts, shape, mutableListOf(properties))
         }
     return JsonObject(
         entries.mapValues { (_, list) ->
             JsonArray(
                 list.map { entry ->
-                    PenpotDrawingsJson.write(entry.shape.drawing(entry.variants, entry.annotation))
+                    PenpotDrawingsJson.write(entry.shape.drawing(entry.variants, entry.facts))
                 }
             )
         }
@@ -60,14 +59,8 @@ internal fun PenpotComponents.properties(component: JsonObject): Map<String, Str
         property.string("name").orEmpty() to property.string("value").orEmpty()
     }
 
-internal fun PenpotComponents.annotation(component: JsonObject): String? =
-    component.string("annotation")?.trim()?.takeIf(String::isNotEmpty)
-
 /** The icons and the images of the JSON, sorted by name. */
-internal fun PenpotComponents.parseDrawings(
-    json: String,
-    customMarks: Set<String> = emptySet(),
-): PenpotDrawings {
+internal fun PenpotComponents.parseDrawings(json: String): PenpotDrawings {
     val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
     fun drawn(key: String): List<PenpotDrawnComponent> =
         (root[key] as? JsonObject)
@@ -79,10 +72,7 @@ internal fun PenpotComponents.parseDrawings(
                     name = name,
                     drawings =
                         drawings.asArray("the drawings of $name").map {
-                            PenpotDrawingsJson.read(
-                                it.asObject("a drawing of $name"),
-                                customMarks,
-                            )
+                            PenpotDrawingsJson.read(it.asObject("a drawing of $name"))
                         },
                 )
             }
@@ -98,14 +88,12 @@ internal fun PenpotComponents.withoutHidden(shape: JsonObject): JsonObject {
 }
 
 /**
- * The components of the JSON, sorted by name, with the [customMarks] of the build in their
- * annotations. The layers hidden in the main of a component are optional in it, see
- * [PenpotShape.isHidden], except in an official Material one. [typography] gives the typography
- * token of a style: see [PenpotStrongWords].
+ * The components of the JSON, sorted by name. The layers hidden in the main of a component are
+ * optional in it, see [PenpotShape.isHidden], except in an official Material one. [typography]
+ * gives the typography token of a style: see [PenpotStrongWords].
  */
 internal fun PenpotComponents.parse(
     json: String,
-    customMarks: Set<String> = emptySet(),
     typography: (JsonObject) -> String? = { null },
 ): List<PenpotComponent> {
     val root: JsonObject = Json.parseToJsonElement(json).asObject("the components file")
@@ -119,13 +107,12 @@ internal fun PenpotComponents.parse(
                 variants =
                     variants.asArray("the variants of $name").map { element ->
                         val variant: JsonObject = element.asObject("a variant of $name")
-                        val annotation: String? = variant.string("annotation")
+                        val facts: PenpotFacts = variant.facts
                         val root: JsonObject =
                             variant["root"]?.asObject("the root of $name")
                                 ?: error("A variant of $name has no root")
                         // An official Material component draws what its main shows
-                        val isMaterial: Boolean =
-                            PenpotMarks(annotation, customMarks).material != null
+                        val isMaterial: Boolean = facts.material != null
                         PenpotVariant(
                             properties =
                                 (variant["properties"] as? JsonObject).orEmpty().mapValues {
@@ -135,13 +122,12 @@ internal fun PenpotComponents.parse(
                                 PenpotShape(
                                     when {
                                         isMaterial -> withoutHidden(root)
-                                        PenpotStyledValues.isField(annotation, customMarks) ->
+                                        PenpotStyledValues.isField(facts) ->
                                             PenpotStyledValues.joined(root, typography)
                                         else -> root
                                     }
                                 ),
-                            annotation = annotation,
-                            customMarks = customMarks,
+                            facts = facts,
                             cellTexts =
                                 (variant["cellTexts"] as? JsonObject).orEmpty().mapValues {
                                     (_, texts) ->

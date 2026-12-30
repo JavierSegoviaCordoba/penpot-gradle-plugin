@@ -2,7 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /**
  * What a clicked layer that has no words is for who can't see it, as `Previous day` for an arrow:
- * the design says it with `@accessible-name`, and else it is the name of the layer.
+ * the design says it, and else it is the name of the layer.
  */
 internal object PenpotAccessibleNames {
 
@@ -44,7 +44,7 @@ internal object PenpotAccessibleNames {
         fun visit(layer: PenpotShape) {
             // The layers of a copy are of its component, and its name says what the copy is
             if (layer.component == null) {
-                PenpotMarks.ofLayer(layer.layerMarks).accessibleName?.let {
+                layer.facts.accessibleName?.let {
                     putIfAbsent(layer.name.trim(), it)
                 }
                 layer.children.forEach(::visit)

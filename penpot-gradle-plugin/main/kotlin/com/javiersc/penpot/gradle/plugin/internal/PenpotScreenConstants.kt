@@ -15,9 +15,10 @@ internal const val SideBorderFile: String = "PenpotScreenSideBorder.kt"
 
 /** The file of the arrangement of the screens that spreads layers with a gap. */
 internal const val MinimumGapFile: String = "PenpotScreenMinimumGap.kt"
-internal const val StatusBarMark: String = PenpotScreenReferences.StatusBarMark
-internal const val NavigationBarMark: String = PenpotScreenReferences.NavigationBarMark
-internal const val BarInsetMark: String = PenpotScreenReferences.BarInsetMark
+
+/** The bars that the system draws over a screen. */
+internal val SystemBars: Set<PenpotSystemBar> =
+    setOf(PenpotSystemBar.Status, PenpotSystemBar.Navigation)
 internal const val IconsGroup: String = "Icons"
 internal const val ImagesGroup: String = "Images"
 internal const val IconName: String = "name"
@@ -58,7 +59,7 @@ internal const val KeyboardActionsParameter: String = "keyboardActions"
 internal const val PasswordTransformationImport: String =
     "androidx.compose.ui.text.input.PasswordVisualTransformation"
 
-/** The focus requester of the copy marked with `@focus: start`, in a board. */
+/** The focus requester of the copy that starts with the focus, in a board. */
 internal const val StartFocus: String = "startFocus"
 
 /** Where the click of the button that Enter clicks goes, once the board says which. */

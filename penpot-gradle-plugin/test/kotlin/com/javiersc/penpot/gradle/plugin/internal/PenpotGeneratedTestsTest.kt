@@ -17,7 +17,6 @@ internal class PenpotGeneratedTestsTest {
                     components = components,
                     screens = null,
                     config = ClickedDesignFixture.Config,
-                    customMarks = emptySet(),
                 ),
             components = components,
             screens = null,

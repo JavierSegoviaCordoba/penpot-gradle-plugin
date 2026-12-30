@@ -1,5 +1,11 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 /**
  * The effects of the clicks of the generated components: the hover, the focus, the press and the
  * area that is clicked. Their file is shared by all the components, and its values are tokens of
@@ -56,10 +62,19 @@ internal object PenpotClickEffects {
                 )
     }
 
-    /** If a layer in the [screens] has a click of its own, `@clickable` in its name or a link. */
-    fun isInScreens(screens: String): Boolean =
-        PenpotMarks.mark(PenpotMarks.Clickable, value = null) in screens ||
-            "\"interactions\"" in screens
+    /** If something in the [screens] has a click, of its component, of its own or with a link. */
+    fun isInScreens(screens: String): Boolean {
+        fun isClicked(element: JsonElement): Boolean =
+            when (element) {
+                is JsonObject ->
+                    "interactions" in element ||
+                        element.facts.clickable != null ||
+                        element.values.any(::isClicked)
+                is JsonArray -> element.any(::isClicked)
+                is JsonPrimitive -> false
+            }
+        return isClicked(Json.parseToJsonElement(screens))
+    }
 
     /** The name of the function that makes a layer clickable, for the theme [prefix]. */
     fun click(prefix: String): String = "${prefix.decapitalized()}Click"

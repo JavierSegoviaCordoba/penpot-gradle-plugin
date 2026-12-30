@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlinx.serialization.Serializable
+
 /** What a text of a screen is for the strings of the resources. */
 internal enum class PenpotTextSource {
     /** A fixed text, which the screen takes from the strings. */
@@ -15,7 +17,7 @@ internal enum class PenpotTextSource {
     Undecided,
 }
 
-/** What the component does with a text, which says if it is data when no mark does. */
+/** What the component does with a text, which says if it is data when nobody does. */
 internal enum class PenpotTextRole {
     Text,
     /** What is written in a field, which is always of the app. */
@@ -30,6 +32,7 @@ internal enum class PenpotTextRole {
  * The text of a string with data inside, as `{taken} of {total} seats`: the names of its data are
  * between braces. With a quantity it has a text for [one] and another one for the [other] ones.
  */
+@Serializable
 internal data class PenpotStringForm(val one: String?, val other: String) {
 
     /** The names of its data, in order, as `taken` and `total`. */
@@ -41,6 +44,10 @@ internal data class PenpotStringForm(val one: String?, val other: String) {
     /** The number that says which of its texts is drawn, with a quantity. */
     val quantity: String?
         get() = if (one == null) null else names.firstOrNull()
+
+    /** If each part of it has a name that the code can have, and a text next to it. */
+    val isValid: Boolean
+        get() = names.isNotEmpty() && names.all(Name::matches) && !hasTogether(other)
 
     /** The data of a [text] of the design, by name, or null if it isn't as this one. */
     fun values(text: String): Map<String, String>? {
@@ -78,35 +85,30 @@ internal data class PenpotStringForm(val one: String?, val other: String) {
         /** A name of a parameter, as `taken`. */
         private val Name: Regex = Regex("""[a-zA-Z][a-zA-Z0-9]*(?:[ -][a-zA-Z0-9]+)*""")
 
-        fun isForm(text: String): Boolean = Placeholder.containsMatchIn(text)
-
-        /** The text of `@string`, or null if the name of a part of it isn't valid. */
-        fun of(text: String): PenpotStringForm? = PenpotStringForm(null, text.trim()).valid()
-
-        /** The texts of `@plural`, or null if they aren't valid. */
-        fun ofPlural(value: String): PenpotStringForm? {
-            val forms: List<String> = value.split("|").map(String::trim)
-            if (forms.size != 2) return null
-            return PenpotStringForm(one = forms[0], other = forms[1]).valid()
-        }
-
-        private fun PenpotStringForm.valid(): PenpotStringForm? = takeIf {
-            names.isNotEmpty() && names.all(Name::matches) && !hasTogether(other)
-        }
-
         /** Two parts without a text between them can't be told apart in the design. */
         private fun hasTogether(form: String): Boolean = "}{" in form.replace(" ", "")
     }
 }
 
 /** What the design says that a text is. */
+@Serializable
 internal data class PenpotTextChoice(
     val isData: Boolean = false,
     val isString: Boolean = false,
     /** The key that it has in the strings, as `payments_record`. */
     val key: String? = null,
     val form: PenpotStringForm? = null,
-)
+) {
+    /** What it is called in Penpot Blueprint, for the messages. */
+    val said: String
+        get() =
+            when {
+                isData && !isString -> "text: data"
+                key != null -> "text.key: $key"
+                form != null -> "text: ${listOfNotNull(form.one, form.other).joinToString(" | ")}"
+                else -> "text: fixed"
+            }
+}
 
 /** What a text is: what the design says of it, and where the text is. */
 internal class PenpotTextRule(
@@ -115,26 +117,26 @@ internal class PenpotTextRule(
     val inList: Boolean,
     /** The component whose copy has the text, null for a text of the screen. */
     val component: String?,
-    /** The component whose main has the mark, null if the screen has it. */
-    val markedMain: String?,
+    /** The component that says it, null if the screen does. */
+    val sayingMain: String?,
 ) {
-    val isMarked: Boolean = choice != null
+    val isSaid: Boolean = choice != null
 
     /** The app chooses it among several strings, as the label of a status. */
     val isChosen: Boolean = choice?.isData == true && choice.isString
 
-    /** The key that its mark gives it. */
+    /** The key that the design gives it. */
     val key: String? = choice?.key
 
-    /** The data inside it that its mark says. */
+    /** The data inside it that the design says. */
     val form: PenpotStringForm? = choice?.form
 
-    /** The rule without the mark, for a text that isn't as the one of the mark of its main. */
-    fun withoutMark(): PenpotTextRule = PenpotTextRule(null, inList, component, null)
+    /** The rule of a text that isn't as the one of its component, which says it of its own. */
+    fun unsaid(): PenpotTextRule = PenpotTextRule(null, inList, component, null)
 
     /** If a text is data only because it is in a list, whose items can be fixed options. */
-    fun isUnmarkedOfList(text: String, role: PenpotTextRole): Boolean =
-        !isMarked && inList && role == PenpotTextRole.Text && !isValue(text)
+    fun isUnsaidOfList(text: String, role: PenpotTextRole): Boolean =
+        !isSaid && inList && role == PenpotTextRole.Text && !isValue(text)
 
     fun source(text: String, role: PenpotTextRole): PenpotTextSource {
         val hasWords: Boolean = text.any(Char::isLetter)

@@ -3,10 +3,10 @@ package com.javiersc.penpot.gradle.plugin
 import com.javiersc.gradle.project.test.extensions.GradleProjectTest
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotScreensExtractor
+import com.javiersc.penpot.gradle.plugin.internal.blueprint.BlueprintDesign
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
-import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.string.shouldContain
 import java.io.File
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -18,24 +18,46 @@ internal fun texts(): String =
             "growType": "auto-width"}"""
     }
 
-/** The screens under construction, whose overlay is a panel. */
+/** The screens under construction, whose overlay is a panel with a title. */
 internal val panelScreens: String =
-    UnderConstructionFiles.screens()
-        .replace("Share (dialog)", "Share (panel)")
-        .replace("Share (sheet)", "Share (panel)")
-        .replace(
-            "\"name\": \"Share (panel) [wide] @under-construction @entry\",",
-            "\"name\": \"Share (panel) [wide] @under-construction @entry @title: Compartir\", " +
-                "\"appliedTokens\": {\"width\": \"size.panel\"},",
-        )
-
-/** The screens under construction, with [marks] after the names of these boards. */
-internal fun titledScreens(vararg marks: Pair<String, String>): String =
-    marks.fold(UnderConstructionFiles.screens()) { screens, (board, mark) ->
-        val name = "\"name\": \"$board"
-        screens.shouldContain(name)
-        screens.replace(name, "$name $mark")
+    UnderConstructionFiles.screens(isPanel = true) { board ->
+        val title: String? = "Compartir".takeIf { board == "Share (panel) [wide]" }
+        UnderConstructionFiles.screenOf(board).copy(title = title)
     }
+
+/** The screens under construction, with these [titles] of their boards. */
+internal fun titledScreens(vararg titles: Pair<String, String>): String =
+    UnderConstructionFiles.screens { board ->
+        UnderConstructionFiles.screenOf(board).copy(title = titles.toMap()[board])
+    }
+
+/** Writes the design of the [library] and the screens of [sources], as the update tasks do. */
+internal fun Project.writeUnderConstruction(
+    library: String,
+    sources: List<PenpotScreensExtractor.Source>,
+) {
+    val files: Map<String, JsonObject> =
+        sources.withIndex().associate { (index, source) -> "screens-$index" to source.file }
+    val design: Map<String, JsonObject> =
+        BlueprintDesign.read(files + ("library" to PenpotScreensExtractor.Source(library).file))
+            .files
+    tokensFile.writeText(UnderConstructionTokens)
+    componentsFile.writeText(PenpotComponents.extract(design.getValue("library")))
+    screensFile.writeText(
+        PenpotScreensExtractor.extract(
+            screenFiles =
+                sources.mapIndexed { index, source ->
+                    PenpotScreensExtractor.Source(
+                        file = design.getValue("screens-$index"),
+                        app = source.app,
+                        width = source.width,
+                    )
+                },
+            libraryFile = design.getValue("library"),
+            image = { id -> id.encodeToByteArray() },
+        )
+    )
+}
 
 /** A project with the files of [UnderConstructionFiles], as the update tasks leave them. */
 internal fun GradleProjectTest.underConstructionProject(
@@ -46,15 +68,7 @@ internal fun GradleProjectTest.underConstructionProject(
     test: Project.(PenpotGenerateTask) -> Unit,
 ) {
     screensProject(screens = { if (strict) strict() }) { generate ->
-        tokensFile.writeText(UnderConstructionFiles.tokens)
-        componentsFile.writeText(PenpotComponents.extract(library))
-        screensFile.writeText(
-            PenpotScreensExtractor.extract(
-                screenFiles = sources,
-                libraryFile = library,
-                image = { id -> id.encodeToByteArray() },
-            )
-        )
+        writeUnderConstruction(library, sources)
         test(generate)
     }
 }
