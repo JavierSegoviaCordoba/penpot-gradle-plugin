@@ -107,6 +107,8 @@ internal data class PenpotGeneratedComponents(
     val files: List<PenpotGeneratedFile>,
     /** The files of the images for the directory `drawable` of the resources of Compose. */
     val drawables: List<PenpotGeneratedFile> = emptyList(),
+    /** The ones of [files] that the screens use too. */
+    val sharedFiles: Set<PenpotSharedFile> = emptySet(),
     /** The Penpot names of the generated components. */
     val generated: List<String>,
     /** The Penpot names of the excluded components, which are not generated nor reported. */

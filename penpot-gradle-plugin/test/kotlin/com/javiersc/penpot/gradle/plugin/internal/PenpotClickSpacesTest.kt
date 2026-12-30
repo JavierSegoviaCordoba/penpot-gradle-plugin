@@ -2,6 +2,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /** The air of the effects of a link is the same at both sides of it. */
@@ -19,7 +20,7 @@ internal class PenpotClickSpacesTest {
     private fun spaces(
         gap: Double,
         padding: List<PenpotClickEffects.Distance>?,
-    ): List<Pair<String, String>> =
+    ): List<Pair<String, PenpotCode>> =
         PenpotClickEffects.spaces(
             PenpotClickEffects.Clicked(PenpotClickEffects.Kind.Around, 80.0, 48.0),
             PenpotClickEffects.Place(
@@ -35,7 +36,16 @@ internal class PenpotClickSpacesTest {
 
     @Test
     fun `the side with less air sets the one of the other 1`() {
-        spaces(gap = 4.0, padding = null).shouldContainExactly("start" to "space", "end" to "space")
+        spaces(gap = 4.0, padding = null)
+            .shouldContainExactly("start" to PenpotCode("space"), "end" to PenpotCode("space"))
+    }
+
+    @Test
+    fun `a side without a gap carries the import of its zero 1`() {
+        val noGap = PenpotClickEffects.Distance(0.0) { null }
+        spaces(gap = 16.0, padding = List(4) { noGap })
+            .toMap()["end"]
+            .shouldBe(PenpotCode("0.dp", setOf("androidx.compose.ui.unit.dp")))
     }
 
     @Test

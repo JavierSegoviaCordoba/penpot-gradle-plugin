@@ -118,6 +118,7 @@ internal class PenpotPaintedLayersTest {
                     PenpotParameterContent.ListItem("stars[]"),
                 ),
             )
+        val stroke = PenpotCode("1.5.dp", setOf(PenpotComponentImports.Dp))
         ScreenFixture.generate(
                 ScreenFixture.screens(
                     "Home",
@@ -131,7 +132,17 @@ internal class PenpotPaintedLayersTest {
                         ),
                     ),
                 ),
-                name to api.copy(itemIcons = mapOf("star" to mapOf("" to mapOf("tint" to "Main")))),
+                name to
+                    api.copy(
+                        itemIcons =
+                            mapOf(
+                                "star" to
+                                    mapOf(
+                                        "" to
+                                            mapOf("tint" to PenpotCode("Main"), "stroke" to stroke)
+                                    )
+                            )
+                    ),
             )
             .also { it.home() }
             .samples()
@@ -139,6 +150,8 @@ internal class PenpotPaintedLayersTest {
                 shouldContain("tint = SampleTheme.size.md")
                 shouldContain("tint = SampleTheme.breakpoint.wide")
                 shouldNotContain("tint = Main")
+                shouldContain("stroke = 1.5.dp")
+                shouldContain("import ${PenpotComponentImports.Dp}\n")
             }
     }
 

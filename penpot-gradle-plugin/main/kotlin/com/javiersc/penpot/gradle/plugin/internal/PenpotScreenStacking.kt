@@ -165,6 +165,8 @@ internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, ind
                 node,
             )
     val hugs: Boolean = node.string("growType") == "auto-width"
+    sharedFiles += listOf(PenpotSharedFile.BaseText, PenpotSharedFile.TextBaseline)
+    if (hugs) sharedFiles += PenpotSharedFile.TextWidth
     val modifiers: List<String> =
         margins(node) +
             size(node, parent) +
@@ -174,15 +176,12 @@ internal fun PenpotScreenWriter.text(node: JsonObject, parent: ScreenParent, ind
                         generator.fonts,
                         tokens.string("typography"),
                     )
-                    .also { arguments ->
-                        if (arguments.any { ".sp" in it.second })
-                            imports += "androidx.compose.ui.unit.sp"
-                    }
+                    .onEach { (_, value) -> imports += value.imports }
                     .joinToString(
                         prefix = "${PenpotTextBaseline.ScreensFunction}(",
                         postfix = ")",
                     ) { (name, value) ->
-                        "$name = $value"
+                        "$name = ${value.code}"
                     },
                 "${PenpotTextWidth.ScreensFunction}()".takeIf { hugs },
             )

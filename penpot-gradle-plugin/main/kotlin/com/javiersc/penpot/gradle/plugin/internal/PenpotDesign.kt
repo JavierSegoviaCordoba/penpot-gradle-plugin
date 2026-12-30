@@ -129,13 +129,7 @@ internal class PenpotDesign(
                 exampleKey = exampleKey,
                 failed = components.violations.map { it.component }.toSet(),
                 readsUnfinished = readsUnfinished,
-                componentsGlow =
-                    components.files.any { ".${PenpotPictureGlow.Function}(" in it.content },
-                componentsText =
-                    PenpotBaseText.isIn(
-                        components.files.map { it.content },
-                        config.themeName.toPascalName(),
-                    ),
+                componentFiles = components.sharedFiles,
                 masks =
                     PenpotComponents.parseDrawings(this.components, customMarks)
                         .images

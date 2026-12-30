@@ -39,7 +39,7 @@ internal fun PenpotCalendarCode.cell(): String = buildString {
     // A day that is a clickable component draws the effects of the click of its column
     val hasEffects: Boolean =
         item.parameters.any { it.name == PenpotCalendarParameter.InteractionSource }
-    if (!hasEffects) appendLine("        shape = ${pressShape()},")
+    if (!hasEffects) appendLine("        shape = ${pressShape().code},")
     val sizing: List<String> =
         listOfNotNull(
             style.itemWidth?.let { "widthIn(max = $it)" },
@@ -71,6 +71,5 @@ internal fun PenpotCalendarCode.cell(): String = buildString {
 }
 
 /** The shape of the press of a day, the one of its component if its variants share it. */
-internal fun PenpotCalendarCode.pressShape(): String =
-    item.parameters.firstOrNull { it.name == "shape" }?.default?.takeIf { "when" !in it }
-        ?: "RectangleShape"
+internal fun PenpotCalendarCode.pressShape(): PenpotCode =
+    item.parameters.firstOrNull { it.name == "shape" }?.sharedDefault ?: PenpotCode.RectangleShape

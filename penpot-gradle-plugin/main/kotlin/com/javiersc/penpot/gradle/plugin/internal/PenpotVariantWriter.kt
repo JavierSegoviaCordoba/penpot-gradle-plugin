@@ -24,7 +24,7 @@ internal class PenpotVariantWriter(
     val drawnIcons: MutableMap<String, DrawnIcon> = mutableMapOf()
 
     /** The design's value of each style parameter of the root in this variant. */
-    val styleDefaults: MutableMap<String, String> = mutableMapOf()
+    val styleDefaults: MutableMap<String, PenpotCode> = mutableMapOf()
 
     /**
      * The design's value of the parameters that have one in this variant, as the `fr` of

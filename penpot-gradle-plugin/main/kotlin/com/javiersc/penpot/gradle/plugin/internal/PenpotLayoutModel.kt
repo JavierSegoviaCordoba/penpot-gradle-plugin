@@ -85,31 +85,27 @@ internal enum class Parent {
 internal class SlotArgument(val name: String, val type: String, val value: String)
 
 /** The values that all of [copies] have, the same in each one, with their imports. */
-internal fun sameItemValues(copies: List<ItemCopy>): Map<String, PenpotItemArgument> =
+internal fun sameItemValues(copies: List<ItemCopy>): Map<String, PenpotCode> =
     copies
         .flatMap { it.values.keys }
         .distinct()
         .mapNotNull { name ->
-            val value: String = copies.first().values[name] ?: return@mapNotNull null
-            if (copies.all { it.values[name] == value }) {
-                val imports: Set<String> = copies.first().imports[name].orEmpty()
-                name to PenpotItemArgument(value, imports)
-            } else null
+            val value: PenpotCode = copies.first().values[name] ?: return@mapNotNull null
+            if (copies.all { it.values[name]?.code == value.code }) name to value else null
         }
         .toMap()
 
 /**
  * A copy of [component] that an item of a list draws, in its [layer], or the item itself if it is
  * null: the [values] that it gives to the parameters of its composable, null for one that the code
- * can't say, with the [imports] of each one, and the layers that it hides, as [hidden].
+ * can't say, and the layers that it hides, as [hidden].
  */
 internal class ItemCopy(
     val layer: String?,
     val component: String,
     val isIcon: Boolean,
-    val values: Map<String, String?>,
+    val values: Map<String, PenpotCode?>,
     val hidden: String,
-    val imports: Map<String, Set<String>> = emptyMap(),
 )
 
 /**

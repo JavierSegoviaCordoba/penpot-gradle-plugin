@@ -9,6 +9,7 @@ internal data class Generated(
     val hasIcon: Boolean,
     /** It uses the effects of [PenpotClickEffects]. */
     val hasClick: Boolean,
+    val sharedFiles: Set<PenpotSharedFile>,
     val official: PenpotOfficialComponent?,
 )
 
@@ -73,6 +74,8 @@ internal data class Param(
     val doc: String,
     val list: String? = null,
     val default: String? = null,
+    /** The [default] of a style that all the variants share, null if it changes with them. */
+    val sharedDefault: PenpotCode? = null,
 )
 
 /**

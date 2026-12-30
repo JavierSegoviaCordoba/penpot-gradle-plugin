@@ -62,7 +62,7 @@ internal fun PenpotScreenWriter.listArgument(
                             "{\n$code$pad    }"
                         } else {
                             val component: String? = item.child("copy")?.string("component")
-                            val values: Map<String, PenpotItemArgument> =
+                            val values: Map<String, PenpotCode> =
                                 api.itemCopies[itemParameter]?.get(component).orEmpty()
                             "{\n$pad        " +
                                 call(

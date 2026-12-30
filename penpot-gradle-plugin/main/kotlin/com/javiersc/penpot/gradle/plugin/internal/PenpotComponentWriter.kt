@@ -35,6 +35,9 @@ internal class PenpotComponentWriter(
     /** It has a click, whose effects are in the file of [PenpotClickEffects]. */
     internal var hasClick: Boolean = component.marks.calendar != null
 
+    /** The files that it uses with other composables. */
+    internal val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
+
     internal val propertyNames: List<String> =
         component.variants.flatMap { it.properties.keys }.distinct()
 
@@ -346,6 +349,7 @@ internal class PenpotComponentWriter(
             uses = uses,
             hasIcon = hasIcon,
             hasClick = hasClick,
+            sharedFiles = sharedFiles,
             official = component?.let { officialComponent(it, builds) },
         )
     }

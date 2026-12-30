@@ -30,13 +30,13 @@ internal data class PenpotComponentApi(
      * with the arguments that the design gives them, as `tint`, null if it has no token. An item
      * that is an icon itself is the layer `""`.
      */
-    val itemIcons: Map<String, Map<String, Map<String, String?>>>,
+    val itemIcons: Map<String, Map<String, Map<String, PenpotCode?>>>,
     /**
      * The arguments that the design gives the copies that are the items of a list, which the caller
      * draws, by the item parameter and by component, as `contentColor` of a link in a footer. Only
      * the ones that every copy of that component has with the same value.
      */
-    val itemCopies: Map<String, Map<String, Map<String, PenpotItemArgument>>> = emptyMap(),
+    val itemCopies: Map<String, Map<String, Map<String, PenpotCode>>> = emptyMap(),
     /**
      * The colors that the slots of a variant don't give, as only the copies of others override
      * them, by its properties and by slot: its lambda takes them as `Color.Unspecified`.
@@ -66,12 +66,6 @@ internal data class PenpotComponentApi(
     /** The variants that a copy can have and the composable doesn't, as the ones of `@error`. */
     val states: PenpotComponentStates? = null,
 )
-
-/**
- * The [code] of an argument that the design gives a copy drawn by the caller, as `listOf(Shadow(…,
- * offset = DpOffset(…)))`, and the [imports] that it needs.
- */
-internal data class PenpotItemArgument(val code: String, val imports: Set<String> = emptySet())
 
 /** The variant [property] of a checkbox or a switch, with its values if it is [on] and [off]. */
 internal data class PenpotComponentToggle(val property: String, val on: String, val off: String)
@@ -114,6 +108,8 @@ internal data class PenpotComponentParameter(
     val imports: Set<String> = emptySet(),
     /** Its default value, as `false`, or null without one. */
     val default: String? = null,
+    /** The [default] of a style that all the variants share, null if it changes with them. */
+    val sharedDefault: PenpotCode? = null,
 ) {
 
     /** The layer or property of the component that it is, as `title` for the text of `title`. */

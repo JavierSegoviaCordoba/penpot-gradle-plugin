@@ -105,7 +105,7 @@ internal fun PenpotScreenWriter.markClickSpaces(board: JsonObject, copies: List<
             copies.getOrNull(at)?.let {
                 PenpotClickEffects.Neighbor(hasClicks(it), margin(it)[side])
             }
-        val spaces: List<Pair<String, String>> =
+        val spaces: List<Pair<String, PenpotCode>> =
             PenpotClickEffects.spaces(
                 PenpotClickEffects.Clicked(
                     kind = kind,
@@ -129,12 +129,12 @@ internal fun PenpotScreenWriter.markClickSpaces(board: JsonObject, copies: List<
                 ),
             )
         if (spaces.isEmpty()) return@forEachIndexed
-        if (spaces.any { it.second == "0.dp" }) imports += "androidx.compose.ui.unit.dp"
+        spaces.forEach { (_, space) -> imports += space.imports }
         val prefix: String = generator.theme.removeSuffix("Theme")
         clickSpaces[copy] =
             PenpotClickEffects.space(prefix) +
                 spaces.joinToString(prefix = "(", postfix = ")") { (side, code) ->
-                    "$side = $code"
+                    "$side = ${code.code}"
                 }
     }
 }

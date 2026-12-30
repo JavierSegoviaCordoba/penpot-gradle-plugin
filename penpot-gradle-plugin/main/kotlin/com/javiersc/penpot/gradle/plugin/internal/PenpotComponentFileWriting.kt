@@ -25,6 +25,7 @@ internal fun PenpotComponentWriter.api(
             doc = param.doc,
             hasDefault = param.default != null,
             default = param.default,
+            sharedDefault = param.sharedDefault,
             // The ones of the drawings too, which the components import apart
             imports =
                 typeImports(param.type).toSet() +

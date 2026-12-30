@@ -78,7 +78,10 @@ internal fun PenpotComponentWriter.itemsDoc(copies: List<ItemCopy>): String =
                     .distinct()
                     .map { name ->
                         val options: List<String?> =
-                            same.filter { name in it.values }.map { it.values[name] }.distinct()
+                            same
+                                .filter { name in it.values }
+                                .map { it.values[name]?.code }
+                                .distinct()
                         val value: String = options.joinToString("` or `")
                         // A shadow without a token is too long for a line of documentation
                         val isLong: Boolean =
@@ -354,6 +357,14 @@ internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>
             "Dp" -> imports += PenpotComponentImports.DpType
             "List<Shadow>" -> imports += PenpotComponentImports.Shadow
         }
+        val defaults: List<PenpotCode> = builds.map { build ->
+            build.styleDefaults[param.name]
+                // A variant without the layer doesn't draw its color
+                ?: builds
+                    .takeIf { param.layer != null }
+                    ?.firstNotNullOfOrNull { it.styleDefaults[param.name] }
+                ?: written { styleFallback(param.name) }
+        }
         merged[param.name] =
             Param(
                 name = param.name,
@@ -365,17 +376,8 @@ internal fun PenpotComponentWriter.mergeParams(builds: List<PenpotVariantWriter>
                         val what: String = if (param.type == "Color") "color" else "padding"
                         "the $what of `$layer`, the design's by default."
                     } ?: styleDoc(param.name),
-                default =
-                    value(
-                        builds.map { build ->
-                            build.styleDefaults[param.name]
-                                // A variant without the layer doesn't draw its color
-                                ?: builds
-                                    .takeIf { param.layer != null }
-                                    ?.firstNotNullOfOrNull { it.styleDefaults[param.name] }
-                                ?: styleFallback(param.name)
-                        }
-                    ),
+                default = value(defaults.map { it.code }),
+                sharedDefault = defaults.distinctBy { it.code }.singleOrNull(),
             )
     }
     val order: List<ParamKind> = ParamKind.entries

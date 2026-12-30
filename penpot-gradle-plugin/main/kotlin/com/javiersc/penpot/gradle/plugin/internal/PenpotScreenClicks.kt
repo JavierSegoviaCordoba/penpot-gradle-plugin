@@ -12,8 +12,7 @@ internal fun PenpotScreenWriter.ownClick(
     role: String,
     click: String,
 ): String {
-    val shape: String? =
-        api.parameters.firstOrNull { it.name == "shape" }?.default?.takeIf { "when" !in it }
+    val shape: PenpotCode? = api.parameters.firstOrNull { it.name == "shape" }?.sharedDefault
     val look: PenpotClickEffects.Look =
         clickLook(api, copy) ?: PenpotClickEffects.Look(PenpotClickEffects.Kind.Around)
     return ownClick(
@@ -26,25 +25,17 @@ internal fun PenpotScreenWriter.ownClick(
 
 internal fun PenpotScreenWriter.ownClick(
     look: PenpotClickEffects.Look,
-    shape: String?,
+    shape: PenpotCode?,
     role: String,
     click: String,
 ): String {
-    if (shape?.startsWith("RoundedCornerShape") == true) {
-        imports += "androidx.compose.foundation.shape.RoundedCornerShape"
-    }
-    if (shape == "CircleShape") {
-        imports += "androidx.compose.foundation.shape.CircleShape"
-    }
-    if (shape == "RectangleShape") {
-        imports += "androidx.compose.ui.graphics.RectangleShape"
-    }
+    imports += shape?.imports.orEmpty()
     imports += "androidx.compose.ui.graphics.Color"
     val prefix: String = generator.theme.removeSuffix("Theme")
     return "then(${PenpotClickEffects.click(prefix)}(enabled = true, " +
         "kind = ${PenpotClickEffects.kind(prefix, look.kind)}, content = Color.Unspecified" +
         look.flags.joinToString("") { ", $it = true" } +
-        "${shape?.let { ", shape = $it" }.orEmpty()}) { effects -> " +
+        "${shape?.let { ", shape = ${it.code}" }.orEmpty()}) { effects -> " +
         "Modifier.clickable(${role}interactionSource = null, indication = effects, " +
         "onClick = $click) })"
 }
@@ -100,7 +91,9 @@ internal fun PenpotScreenWriter.boardClick(board: JsonObject): String? {
     val look: PenpotClickEffects.Look = boardLook(board) ?: return null
     return ownClick(
         look = look,
-        shape = shape(board) ?: "RectangleShape".takeIf { isSeen(board) },
+        // The screen has the imports of the shape of its board already
+        shape =
+            shape(board)?.let(::PenpotCode) ?: PenpotCode.RectangleShape.takeIf { isSeen(board) },
         role = "",
         click = clickOf(board, listOf(board.string("name").orEmpty())),
     )

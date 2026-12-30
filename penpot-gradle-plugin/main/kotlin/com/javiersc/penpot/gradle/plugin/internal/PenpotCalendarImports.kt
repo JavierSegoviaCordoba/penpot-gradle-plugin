@@ -67,13 +67,7 @@ internal fun PenpotCalendarCode.imports(): Set<String> = buildSet {
         add("androidx.compose.ui.platform.LocalLayoutDirection")
         add("androidx.compose.ui.unit.LayoutDirection")
     }
-    val shape: String = pressShape()
-    if ("RoundedCornerShape" in shape) {
-        add("androidx.compose.foundation.shape.RoundedCornerShape")
-    }
-    if ("CircleShape" in shape) add("androidx.compose.foundation.shape.CircleShape")
-    if ("RectangleShape" in shape) add("androidx.compose.ui.graphics.RectangleShape")
-    if (".dp" in shape) add("androidx.compose.ui.unit.dp")
+    addAll(pressShape().imports)
 }
 
 private const val Compose: String = "com.kizitonwose.calendar.compose"

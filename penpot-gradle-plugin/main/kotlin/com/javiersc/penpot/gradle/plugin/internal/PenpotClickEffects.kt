@@ -130,13 +130,13 @@ internal object PenpotClickEffects {
      * The arguments of the modifier [space] of a [clicked] layer at [place], for the sides without
      * room for its area and its effects: two that are clicked share the gap between them.
      */
-    fun spaces(clicked: Clicked, place: Place): List<Pair<String, String>> {
+    fun spaces(clicked: Clicked, place: Place): List<Pair<String, PenpotCode>> {
         fun Distance.limit(needed: Double, isShared: Boolean): Limit? {
             val room: Double = if (isShared) value / 2 else value
             if (room >= needed) return null
-            val code: String = code() ?: return Limit(room, "0.dp")
-            if (!isShared) return Limit(room, code)
-            return Limit(room, if (" + " in code) "($code) / 2" else "$code / 2")
+            val code: String = code() ?: return Limit(room, PenpotCode.NoDp)
+            if (!isShared) return Limit(room, PenpotCode(code))
+            return Limit(room, PenpotCode(if (" + " in code) "($code) / 2" else "$code / 2"))
         }
         fun neighbor(neighbor: Neighbor, side: Int, needed: Double): Limit? =
             when {
@@ -198,7 +198,7 @@ internal object PenpotClickEffects {
     /**
      * The [room] at a side of a layer that has less than it needs, and the [code] that reads it.
      */
-    private class Limit(val room: Double, val code: String)
+    private class Limit(val room: Double, val code: PenpotCode)
 
     /** The defaults of [Token.Size], [Token.SpaceX] and [Token.SpaceY]. */
     private const val Size: Double = 48.0

@@ -196,6 +196,7 @@ internal fun PenpotScreenWriter.glow(
                 .also {
                     imports += "androidx.compose.ui.graphics.RectangleShape"
                 }
+    sharedFiles += PenpotSharedFile.PictureGlow
     return "${PenpotPictureGlow.Function}(image = $painter, shape = $outline, " +
         "shadows = $drawn, reflects = ${glow == PenpotGlow.Reflection}, crops = $crops)"
 }
@@ -338,12 +339,16 @@ internal fun PenpotScreenWriter.arrangement(
         if (vertical) Triple("Top", "CenterVertically", "Bottom")
         else Triple("Start", "CenterHorizontally", "End")
     val parameter: String = if (vertical) "verticalArrangement" else "horizontalArrangement"
+    fun alignment(name: String): String =
+        "Alignment.$name".also { imports += PenpotComponentImports.Alignment }
     val main: String? =
         when (justify) {
             "start" -> gap?.let { "Arrangement.spacedBy($it)" }
             "center" ->
-                gap?.let { "Arrangement.spacedBy($it, Alignment.$center)" } ?: "Arrangement.Center"
-            "end" -> gap?.let { "Arrangement.spacedBy($it, Alignment.$end)" } ?: "Arrangement.$end"
+                gap?.let { "Arrangement.spacedBy($it, ${alignment(center)})" }
+                    ?: "Arrangement.Center"
+            "end" ->
+                gap?.let { "Arrangement.spacedBy($it, ${alignment(end)})" } ?: "Arrangement.$end"
             "space-between" -> spread("Arrangement.SpaceBetween", gap)
             "space-around" -> spread("Arrangement.SpaceAround", gap)
             "space-evenly" -> spread("Arrangement.SpaceEvenly", gap)
@@ -375,9 +380,8 @@ internal fun PenpotScreenWriter.arrangement(
     val cross: String? =
         when (align) {
             "start" -> null
-            "center" ->
-                if (vertical) "Alignment.CenterHorizontally" else "Alignment.CenterVertically"
-            "end" -> if (vertical) "Alignment.End" else "Alignment.Bottom"
+            "center" -> alignment(if (vertical) "CenterHorizontally" else "CenterVertically")
+            "end" -> alignment(if (vertical) "End" else "Bottom")
             // Each layer already fills the board, so nothing is left to stretch
             "stretch" if areAcross(node, vertical, "fill") -> null
             else -> {
@@ -395,7 +399,6 @@ internal fun PenpotScreenWriter.arrangement(
             cross?.let { "$crossParameter = $it" },
         )
     if (main != null || lines != null) imports += "androidx.compose.foundation.layout.Arrangement"
-    if (arguments.any { "Alignment." in it }) imports += "androidx.compose.ui.Alignment"
     return arguments
 }
 

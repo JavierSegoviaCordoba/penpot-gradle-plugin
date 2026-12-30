@@ -329,8 +329,9 @@ internal fun PenpotScreenWriter.chain(modifiers: List<String>, indent: Int = 2):
 
 internal fun PenpotScreenWriter.child(node: JsonObject, parent: ScreenParent, indent: Int): String =
     inLayer(node.string("name").orEmpty()) {
-        val state = ScreenDrawnState(this)
+        // The part is in the box of a layer with a fault too
         val part: String? = partOf(node)
+        val state = ScreenDrawnState(this)
         val wasInPart: Boolean = isInPart
         if (part != null) isInPart = true
         partModifier = part
@@ -350,5 +351,6 @@ internal fun PenpotScreenWriter.partOf(node: JsonObject): String? {
     if (generator.screenParts.isOnlyPlace(node, width)) return null
     val still: String =
         generator.screenParts.shared(node, width)?.let { generator.literal(it) }.orEmpty()
+    sharedFiles += PenpotSharedFile.ScreenParts
     return "${PenpotScreenNavigationCode.PartFunction}($still)"
 }

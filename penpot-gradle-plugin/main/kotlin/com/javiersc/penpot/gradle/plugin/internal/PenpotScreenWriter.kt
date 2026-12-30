@@ -33,6 +33,9 @@ internal class PenpotScreenWriter(
     /** If a layer spreads its layers with a gap, drawn by `PenpotScreenMinimumGap`. */
     var usesMinimumGap: Boolean = false
 
+    /** The files that it uses with other screens and with the components. */
+    val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
+
     val leaves: MutableMap<String, ScreenLeaf> = linkedMapOf()
 
     /** The items of the lists of the wide board that aren't the ones of the narrow one. */
@@ -400,4 +403,7 @@ internal class PenpotScreenWriter(
     internal var usesFocusManager: Boolean = false
 
     internal var usesSpin: Boolean = false
+
+    /** The keys of a copy do something, with the helper [PenpotKeyboard.OnKey]. */
+    internal var usesKeys: Boolean = false
 }

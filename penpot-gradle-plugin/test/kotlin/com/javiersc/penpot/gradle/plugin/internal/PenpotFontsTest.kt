@@ -62,6 +62,7 @@ class PenpotFontsTest {
         val themes = PenpotThemes(PenpotTokens.parse(Tokens))
         val fonts = PenpotFonts(mapOf("sample" to PenpotFontHeight(0.984, 0.292)))
         PenpotTextBaseline.arguments(themes, fonts, "type.title")
+            .map { (name, value) -> name to value.code }
             .shouldContainExactly(
                 "size" to "28.sp",
                 "line" to "33.6.sp",
@@ -69,7 +70,7 @@ class PenpotFontsTest {
                 "descent" to "0.292f",
             )
         PenpotTextBaseline.arguments(themes, PenpotFonts(), "type.title")
-            .shouldContainExactly("rounding" to "0.4f")
+            .shouldContainExactly("rounding" to PenpotCode("0.4f"))
     }
 
     private fun file(name: String, bytes: ByteArray) {

@@ -2668,10 +2668,7 @@ internal class PenpotScreensGeneratorTest {
                         "link" to
                             mapOf(
                                 "Inputs / link" to
-                                    mapOf(
-                                        "contentColor" to
-                                            PenpotItemArgument("SampleTheme.color.muted")
-                                    )
+                                    mapOf("contentColor" to PenpotCode("SampleTheme.color.muted"))
                             )
                     ),
                 variants = emptyMap(),
@@ -2908,7 +2905,7 @@ internal class PenpotScreensGeneratorTest {
                                 "Media / thumb" to
                                     mapOf(
                                         "shadows" to
-                                            PenpotItemArgument(
+                                            PenpotCode(
                                                 code = shadow,
                                                 imports =
                                                     setOf(

@@ -5,6 +5,8 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
     private val first: Int = writer.problems.size
     private val leavesBefore: Map<String, ScreenLeaf> = LinkedHashMap(writer.leaves)
     private val importsBefore: Set<String> = writer.imports.toSet()
+    private val filesBefore: Set<PenpotSharedFile> = writer.sharedFiles.toSet()
+    private val usedKeysBefore: Boolean = writer.usesKeys
     private val typesBefore: Set<String> = writer.typeParameters.toSet()
     private val samplesBefore: Map<String, String?> = LinkedHashMap(writer.variantSamples)
     private val linksBefore: Map<String, PenpotClickLink> = LinkedHashMap(writer.variantLinks)
@@ -26,6 +28,8 @@ internal class ScreenDrawnState(private val writer: PenpotScreenWriter) {
         writer.leaves.clear()
         writer.leaves.putAll(leavesBefore)
         writer.imports.retainAll(importsBefore)
+        writer.sharedFiles.retainAll(filesBefore)
+        writer.usesKeys = usedKeysBefore
         writer.typeParameters.retainAll(typesBefore)
         writer.variantSamples.clear()
         writer.variantSamples.putAll(samplesBefore)

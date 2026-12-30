@@ -45,6 +45,7 @@ internal fun PenpotScreenWriter.keyModifiers(
     return marks.keys.map { binding ->
         val action: PenpotKeyboard.Code = PenpotKeyboard.action(binding.action, field)
         imports += action.imports
+        usesKeys = true
         val shift: String = if (binding.key.shift) ", shift = true" else ""
         "onKey(${binding.key.code}$shift) { ${action.code} }"
     }
