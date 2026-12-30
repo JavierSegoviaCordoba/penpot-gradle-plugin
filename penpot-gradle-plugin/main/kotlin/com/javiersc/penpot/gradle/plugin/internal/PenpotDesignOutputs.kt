@@ -37,7 +37,7 @@ internal fun PenpotComponentGenerator.iconFile(): PenpotGeneratedFile =
                 }
                 IconImports.forEach { appendLine("import $it") }
                 appendLine()
-                append(IconComposable.replace(IconFunction, iconFunction))
+                append(iconComposable(iconFunction))
             },
     )
 

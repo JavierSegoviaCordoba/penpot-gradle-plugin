@@ -39,9 +39,9 @@ internal object PenpotHoverAreas {
                 appendLine()
             }
             append(
-                Code.replace("designArea", area(prefix))
-                    .replace("designPicture", picture(prefix))
-                    .replace("designLift", lift(prefix))
+                Code.changing("designArea", area(prefix))
+                    .changing("designPicture", picture(prefix))
+                    .changing("designLift", lift(prefix))
             )
         }
         return PenpotGeneratedFile(designFileName(prefix), content)

@@ -58,6 +58,50 @@ internal class PenpotHelperTemplatesTest {
     }
 
     @Test
+    fun `the private classes of a file have its name 1`() {
+        minimumGap("CardGap").shouldContain("private data class CardGap(")
+        fractionGradient("CardGradient").shouldContain("private data class CardGradient(")
+        fillShape("CardShape", isOuter = false).run {
+            shouldContain("private data class CardShape(")
+            shouldContain("        val inset = with(density) { border.width.toPx() } / 2f\n")
+        }
+        fillShape("CardShape", isOuter = true)
+            .shouldContain("        val inset = -with(density) { border.width.toPx() } / 2f\n")
+        PenpotSpin.helper("Card").run {
+            shouldContain("this then CardSpinElement")
+            shouldContain("private class CardSpinNode :")
+        }
+    }
+
+    @Test
+    fun `the functions that the calendars share have the name of the design 1`() {
+        listOf(true, false).forEach { isScaled ->
+            PenpotCalendarCode.shared("Sample", "com.example.design", isScaled).run {
+                shouldContain("internal fun SampleCalendarCell(")
+                shouldContain("internal fun sampleCalendarColumns(")
+                shouldContain("rememberSampleClickEffects(")
+                shouldNotContain("DesignC")
+                shouldNotContain("designC")
+            }
+        }
+    }
+
+    @Test
+    fun `the overlays read the theme and what opens a menu 1`() {
+        PenpotScreenNavigationCode.file(
+                packageName = "com.example.design",
+                theme = "SampleTheme",
+                hasOverlays = true,
+                clicks = "Sample",
+            )
+            .run {
+                shouldContain("width >= SampleTheme.breakpoint.wide")
+                shouldContain("if (before == null) SampleClickAnchor.bounds else before.anchor")
+                shouldContain("if (overlays.isStep(current, graph.findNode(to)))")
+            }
+    }
+
+    @Test
     fun `a change of a code that finds nothing fails 1`() {
         "drawContent()".changing("drawContent", "draw").shouldBe("draw()")
         shouldThrow<IllegalStateException> { "drawContent()".changing("drawBehind", "draw") }

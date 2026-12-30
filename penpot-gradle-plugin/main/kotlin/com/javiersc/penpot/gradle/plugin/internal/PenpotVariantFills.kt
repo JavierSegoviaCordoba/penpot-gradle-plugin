@@ -123,7 +123,7 @@ internal fun PenpotVariantWriter.fillShape(shape: PenpotShape, shapeExpression: 
     if (shapeExpression == null) return null
     val stroke: JsonObject? = shape.strokes.singleOrNull()
     val alignment: String = stroke?.text("alignment").orEmpty().ifEmpty { "inner" }
-    if (alignment !in FillInsets) return shapeExpression
+    if (alignment !in FillShapeAlignments) return shapeExpression
     // The fill shows between its dashes
     if (stroke != null && stroke.strokeStyle != "solid") return shapeExpression
     fun isOpaque(token: String?): Boolean =
@@ -165,9 +165,7 @@ internal fun PenpotVariantWriter.fillShape(shape: PenpotShape, shapeExpression: 
     // A class of each file, as private classes of a package can't share a name
     val isOuter: Boolean = alignment == "outer"
     val shapeClass: String = writing.functionName + (if (isOuter) "Outer" else "") + FillShapeClass
-    writing.helpers +=
-        FillShape.replace(FillShapeClass, shapeClass)
-            .replace(FillInsets.getValue("inner"), FillInsets.getValue(alignment))
+    writing.helpers += fillShape(shapeClass, isOuter)
     return "$shapeClass($shapeExpression, $border)"
 }
 
@@ -236,7 +234,7 @@ internal fun PenpotVariantWriter.gradient(
     writing.imports += FractionGradientImports
     // A class of each file, as private classes of a package can't share a name
     val gradientClass = "${writing.functionName}$FractionGradientClass"
-    writing.helpers += FractionGradient.replace(FractionGradientClass, gradientClass)
+    writing.helpers += fractionGradient(gradientClass)
     fun offset(x: String, y: String): String =
         "Offset(${number(x).designNumber()}f, ${number(y).designNumber()}f)"
     // The glow of a photo is in its color, with the design's tones as the fallback

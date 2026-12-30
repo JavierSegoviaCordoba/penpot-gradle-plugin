@@ -5,8 +5,8 @@ package com.javiersc.penpot.gradle.plugin.internal
  * or the down arrow on its text, open its list.
  */
 internal fun choiceArea(prefix: String): String =
-    ChoiceArea.replace("DesignClick", "${prefix}Click")
-        .replace("designClick", "${prefix.replaceFirstChar(Char::lowercaseChar)}Click")
+    ChoiceArea.changing("DesignClick", "${prefix}Click")
+        .changing("designClick", "${prefix.replaceFirstChar(Char::lowercaseChar)}Click")
 
 private val ChoiceArea: String =
     """
