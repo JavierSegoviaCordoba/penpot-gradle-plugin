@@ -149,7 +149,7 @@ private val Data: PenpotTextChoice = PenpotTextChoice(isData = true)
 /** A number that the app gives. */
 private val Number: PenpotTextChoice = PenpotTextChoice(isData = true, isNumber = true)
 
-/** The words of a text cut by its [pieces], each one after the one before it. */
+/** The words of a text cut by its [pieces], each one after the one before it and what it skips. */
 internal class BlueprintTemplate(words: String, pieces: List<BlueprintPiece>) {
 
     /** The pieces that the words don't have. */
@@ -166,8 +166,13 @@ internal class BlueprintTemplate(words: String, pieces: List<BlueprintPiece>) {
         var at = 0
         form = buildString {
             for (piece: BlueprintPiece in pieces) {
-                val start: Int = words.indexOf(piece.words, at)
-                if (start < 0) {
+                val start: Int? =
+                    generateSequence(words.indexOf(piece.words, at)) {
+                            words.indexOf(piece.words, it + 1)
+                        }
+                        .takeWhile { it >= 0 }
+                        .elementAtOrNull(piece.skips)
+                if (start == null) {
                     missing += piece
                     continue
                 }

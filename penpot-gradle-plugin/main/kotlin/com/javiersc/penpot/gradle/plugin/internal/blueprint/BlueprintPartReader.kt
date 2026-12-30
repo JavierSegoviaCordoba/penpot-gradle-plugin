@@ -46,6 +46,10 @@ internal object BlueprintPartReader {
                 value.yes()
                 BlueprintNavigation
             }
+            BlueprintKey.Shared -> {
+                value.yes()
+                BlueprintShared
+            }
             BlueprintKey.Notice -> {
                 value.option(listOf("underConstruction")) { it }
                 BlueprintNotice
@@ -103,6 +107,7 @@ internal object BlueprintPartReader {
                     isData = isData,
                     isNumber = isNumber,
                     hasLook = looks.isNotEmpty(),
+                    skips = find("skips")?.count() ?: 0,
                 )
             )
         }
@@ -113,7 +118,7 @@ internal object BlueprintPartReader {
                 BlueprintVariantMeaning(
                     selected = find("selected")?.words(),
                     disabled = find("disabled")?.words(),
-                    chosenByApp = find("chosenByApp")?.list().orEmpty().map { it.words() }.toSet(),
+                    chosenByApp = find("chosenByApp")?.some().orEmpty().map { it.words() }.toSet(),
                 )
             )
         }
@@ -233,7 +238,7 @@ internal object BlueprintPartReader {
                     appears =
                         find("appears")?.option(BlueprintEffects.Appears.entries) { it.value },
                     hover =
-                        find("hover")?.list().orEmpty().mapNotNull { one ->
+                        find("hover")?.some().orEmpty().mapNotNull { one ->
                             one.option(PenpotPictureHover.entries) { it.value }
                         },
                 )
@@ -248,10 +253,9 @@ internal object BlueprintPartReader {
 
     private fun native(value: BlueprintValue): BlueprintNative {
         val systems: List<BlueprintNative.System> =
-            value.list().map { system ->
+            value.some().map { system ->
                 system.option(BlueprintNative.System.entries) { it.value }
             }
-        if (systems.isEmpty()) value.fail("has no system: write one, or remove it")
         return BlueprintNative(systems.toSet())
     }
 }

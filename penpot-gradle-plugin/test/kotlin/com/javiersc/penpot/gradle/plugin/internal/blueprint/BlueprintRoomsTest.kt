@@ -120,7 +120,8 @@ class BlueprintRoomsTest {
         notes("1,234.50 €", """{"tooLong": "wrap"}""").shouldBeEmpty()
         notes("1,234.50 €", """{"lines": 1, "tooLong": "shrink"}""").shouldBeEmpty()
         notes("1,234.50 €", """{"lines": 2, "tooLong": "ellipsis"}""").shouldBeEmpty()
-        listOf("Pay 1,234.50 €", "18 / 30", "1 € ≈ 7.8 ¥").forEach {
+        notes("1.234 EUR", ellipsis).single().shouldContain("it draws `1.234 EUR`")
+        listOf("Pay 1,234.50 €", "18 / 30", "1 € ≈ 7.8 ¥", "3 PRO", "1 EUR = 1.1 USD").forEach {
             notes(it, ellipsis).shouldBeEmpty()
         }
     }

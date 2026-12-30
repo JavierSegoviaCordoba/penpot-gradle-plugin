@@ -425,6 +425,17 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
+    fun `a component whose data the app gives once is told, and it is generated 1`() {
+        val main: Layer = board("header", "header", says = mapOf("shared" to "true"))
+        val note: BlueprintNote = design(library(Component(main, "Header"))).notes.single()
+        note.isFault.shouldBe(false)
+        note.message.shouldBe(
+            "`shared` says that the app gives its data once, and the code asks for it in each " +
+                "screen that has it"
+        )
+    }
+
+    @Test
     fun `the code doesn't have all that Blueprint says, and it is told 1`() {
         val main: Layer =
             board(

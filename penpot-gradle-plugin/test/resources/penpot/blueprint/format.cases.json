@@ -1,0 +1,997 @@
+[
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "welcome.see_you",
+      "chosen": true,
+      "pieces": [
+        {
+          "name": "name",
+          "words": "Jane",
+          "skips": 1,
+          "data": true,
+          "number": true,
+          "color": "color.success"
+        },
+        {
+          "name": "terms",
+          "words": "terms of use",
+          "weight": "weight.bold",
+          "typography": "type.body"
+        }
+      ]
+    }
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": ""
+    }
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "data",
+      "name": "price"
+    }
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "data",
+      "name": "count",
+      "number": true
+    }
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "other"
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed"
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "data"
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "data",
+      "name": "count",
+      "number": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "chosen": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "more": 1
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "two words",
+          "words": "a"
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "a",
+          "words": ""
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "a",
+          "words": "b",
+          "number": true
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "a",
+          "words": "b",
+          "skips": 0
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "a",
+          "words": "b",
+          "color": ""
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "text",
+    "value": {
+      "kind": "fixed",
+      "key": "a",
+      "pieces": [
+        {
+          "name": "a"
+        }
+      ]
+    },
+    "wrong": true
+  },
+  {
+    "part": "room",
+    "value": {
+      "tooLong": "wrap"
+    }
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 1,
+      "tooLong": "ellipsis"
+    }
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 2,
+      "tooLong": "shrink",
+      "smallest": "type.small"
+    }
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 1,
+      "tooLong": "icon"
+    }
+  },
+  {
+    "part": "room",
+    "value": {
+      "tooLong": "cut"
+    },
+    "wrong": true
+  },
+  {
+    "part": "room",
+    "value": {
+      "tooLong": "ellipsis"
+    },
+    "wrong": true
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 0,
+      "tooLong": "ellipsis"
+    },
+    "wrong": true
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 1.5,
+      "tooLong": "ellipsis"
+    },
+    "wrong": true
+  },
+  {
+    "part": "room",
+    "value": {
+      "lines": 2,
+      "tooLong": "wrap"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "screen",
+      "id": "1",
+      "name": "Orders",
+      "file": "2"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "action",
+      "description": "Saves the changes",
+      "as": "button"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "link",
+      "url": "https://example.com",
+      "as": "tab"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "outside",
+      "name": "Help center",
+      "back": {
+        "id": "1",
+        "name": "Orders",
+        "file": "2"
+      },
+      "as": "checkbox"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "missing",
+      "name": "Refunds",
+      "as": "radio"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "missing"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "undecided",
+      "as": "switch"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "screen",
+      "id": "1",
+      "name": "Orders",
+      "as": "tab"
+    }
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "other"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "screen",
+      "id": "1"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "action"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "link"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "outside"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "undecided",
+      "as": "menu"
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "outside",
+      "name": "Help center",
+      "back": {
+        "id": "1"
+      }
+    },
+    "wrong": true
+  },
+  {
+    "part": "click",
+    "value": {
+      "kind": "undecided",
+      "name": "Orders"
+    },
+    "wrong": true
+  },
+  {
+    "part": "list",
+    "value": {
+      "name": "trips"
+    }
+  },
+  {
+    "part": "list",
+    "value": {},
+    "wrong": true
+  },
+  {
+    "part": "list",
+    "value": {
+      "name": 1
+    },
+    "wrong": true
+  },
+  {
+    "part": "list",
+    "value": "trips",
+    "wrong": true
+  },
+  {
+    "part": "scroll",
+    "value": "vertical"
+  },
+  {
+    "part": "scroll",
+    "value": "horizontal"
+  },
+  {
+    "part": "scroll",
+    "value": "both",
+    "wrong": true
+  },
+  {
+    "part": "scroll",
+    "value": true,
+    "wrong": true
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "page"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "wide",
+      "opens": "dialog"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "both",
+      "opens": "sheet"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "panel"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "drawer"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "menu"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "both",
+      "opens": "page",
+      "title": "My trips",
+      "state": "Empty",
+      "outside": true,
+      "underConstruction": true
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "both",
+      "opens": "page",
+      "outside": "A link of an email"
+    }
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow"
+    },
+    "wrong": true
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "large",
+      "opens": "page"
+    },
+    "wrong": true
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "",
+      "size": "narrow",
+      "opens": "page"
+    },
+    "wrong": true
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "page",
+      "outside": ""
+    },
+    "wrong": true
+  },
+  {
+    "part": "screen",
+    "value": {
+      "name": "Trips",
+      "size": "narrow",
+      "opens": "page",
+      "underConstruction": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "text"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "lines"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "email"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "password"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "number"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "amount"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "phone"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "date"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "search"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "code"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "choice"
+    }
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "email",
+      "error": "help",
+      "focusedVariant": "state = focused",
+      "errorVariant": "state = wrong",
+      "duration": "motion.fast",
+      "selectAll": true
+    }
+  },
+  {
+    "part": "field",
+    "value": {},
+    "wrong": true
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "color"
+    },
+    "wrong": true
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "text",
+      "duration": ""
+    },
+    "wrong": true
+  },
+  {
+    "part": "field",
+    "value": {
+      "type": "text",
+      "selectAll": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "keyboard",
+    "value": {}
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "startsHere": true,
+      "enter": "next",
+      "arrowsStep": true,
+      "tabSkips": true
+    }
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "enter": "submit",
+      "keys": {
+        "arrowUp": "increment",
+        "arrowDown": "decrement",
+        "arrowLeft": "next",
+        "arrowRight": "previous",
+        "enter": "submit",
+        "escape": "dismiss",
+        "tab": "next",
+        "shiftTab": "previous"
+      }
+    }
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "startsHere": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "enter": "close"
+    },
+    "wrong": true
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "keys": {
+        "space": "submit"
+      }
+    },
+    "wrong": true
+  },
+  {
+    "part": "keyboard",
+    "value": {
+      "keys": {
+        "enter": "close"
+      }
+    },
+    "wrong": true
+  },
+  {
+    "part": "effects",
+    "value": {}
+  },
+  {
+    "part": "effects",
+    "value": {
+      "spins": true,
+      "glow": "reflection",
+      "appears": "fade",
+      "hover": ["shine", "zoom"]
+    }
+  },
+  {
+    "part": "effects",
+    "value": {
+      "glow": "color",
+      "appears": "slide"
+    }
+  },
+  {
+    "part": "effects",
+    "value": {
+      "glow": "shadow",
+      "appears": "grow"
+    }
+  },
+  {
+    "part": "effects",
+    "value": {
+      "glow": "light"
+    },
+    "wrong": true
+  },
+  {
+    "part": "effects",
+    "value": {
+      "appears": "zoom"
+    },
+    "wrong": true
+  },
+  {
+    "part": "effects",
+    "value": {
+      "hover": []
+    },
+    "wrong": true
+  },
+  {
+    "part": "effects",
+    "value": {
+      "hover": "shine"
+    },
+    "wrong": true
+  },
+  {
+    "part": "effects",
+    "value": {
+      "spins": false
+    },
+    "wrong": true
+  },
+  {
+    "part": "progress",
+    "value": "width"
+  },
+  {
+    "part": "progress",
+    "value": "height"
+  },
+  {
+    "part": "progress",
+    "value": "depth",
+    "wrong": true
+  },
+  {
+    "part": "picture",
+    "value": {
+      "kind": "fixed"
+    }
+  },
+  {
+    "part": "picture",
+    "value": {
+      "kind": "data",
+      "name": "photo"
+    }
+  },
+  {
+    "part": "picture",
+    "value": {
+      "kind": "data"
+    },
+    "wrong": true
+  },
+  {
+    "part": "picture",
+    "value": {
+      "kind": "fixed",
+      "name": "photo"
+    },
+    "wrong": true
+  },
+  {
+    "part": "native",
+    "value": ["material", "apple"]
+  },
+  {
+    "part": "native",
+    "value": [],
+    "wrong": true
+  },
+  {
+    "part": "native",
+    "value": ["windows"],
+    "wrong": true
+  },
+  {
+    "part": "native",
+    "value": "apple",
+    "wrong": true
+  },
+  {
+    "part": "calendar",
+    "value": {
+      "view": "month"
+    }
+  },
+  {
+    "part": "calendar",
+    "value": {
+      "view": "week"
+    }
+  },
+  {
+    "part": "calendar",
+    "value": {
+      "view": "months"
+    }
+  },
+  {
+    "part": "calendar",
+    "value": {
+      "view": "year"
+    }
+  },
+  {
+    "part": "calendar",
+    "value": {
+      "view": "day"
+    },
+    "wrong": true
+  },
+  {
+    "part": "calendar",
+    "value": "month",
+    "wrong": true
+  },
+  {
+    "part": "custom",
+    "value": {
+      "name": "route map"
+    }
+  },
+  {
+    "part": "custom",
+    "value": {},
+    "wrong": true
+  },
+  {
+    "part": "navigation",
+    "value": true
+  },
+  {
+    "part": "navigation",
+    "value": false,
+    "wrong": true
+  },
+  {
+    "part": "shared",
+    "value": true
+  },
+  {
+    "part": "shared",
+    "value": false,
+    "wrong": true
+  },
+  {
+    "part": "notice",
+    "value": "underConstruction"
+  },
+  {
+    "part": "notice",
+    "value": true,
+    "wrong": true
+  },
+  {
+    "part": "systemBar",
+    "value": "status"
+  },
+  {
+    "part": "systemBar",
+    "value": "navigation"
+  },
+  {
+    "part": "systemBar",
+    "value": "pinned"
+  },
+  {
+    "part": "systemBar",
+    "value": "top",
+    "wrong": true
+  },
+  {
+    "part": "responsive",
+    "value": {
+      "variant": "size = compact"
+    }
+  },
+  {
+    "part": "responsive",
+    "value": {},
+    "wrong": true
+  },
+  {
+    "part": "responsive",
+    "value": "size = compact",
+    "wrong": true
+  },
+  {
+    "part": "variants",
+    "value": {}
+  },
+  {
+    "part": "variants",
+    "value": {
+      "selected": "checked = yes",
+      "disabled": "state = disabled",
+      "chosenByApp": ["tone"]
+    }
+  },
+  {
+    "part": "variants",
+    "value": {
+      "selected": ""
+    },
+    "wrong": true
+  },
+  {
+    "part": "variants",
+    "value": {
+      "chosenByApp": []
+    },
+    "wrong": true
+  },
+  {
+    "part": "variants",
+    "value": {
+      "chosenByApp": [""]
+    },
+    "wrong": true
+  },
+  {
+    "part": "variants",
+    "value": {
+      "pressed": "state = pressed"
+    },
+    "wrong": true
+  },
+  {
+    "part": "accessibleName",
+    "value": "Previous day"
+  },
+  {
+    "part": "accessibleName",
+    "value": "",
+    "wrong": true
+  },
+  {
+    "part": "accessibleName",
+    "value": " ",
+    "wrong": true
+  },
+  {
+    "part": "description",
+    "value": ""
+  },
+  {
+    "part": "description",
+    "value": "Only for the design"
+  },
+  {
+    "part": "description",
+    "value": 1,
+    "wrong": true
+  }
+]

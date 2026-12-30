@@ -8,6 +8,10 @@
   the screen and the component that is clicked, with their links to Penpot and Storybook, and that starts an
   issue of GitHub about them. It is only in the builds with `-Ppenpot.inspector=true`: in the other ones it
   only draws the app
+- `shared` of Penpot Blueprint, a component whose data the app gives once, is read, with a warning: the code
+  still asks for its data in each screen
+- `skips` in a piece of a text of Penpot Blueprint: it is the second one, or a later one, of the same words
+- an amount with the code of its currency, as `1.234 EUR`, can't have an ellipsis either
 - a `field` of type `choice`, one of a list: nothing is written in it, and a click anywhere on it,
   or Enter, space or the down arrow, open its list
 - `effects.hover` of Penpot Blueprint: a picture that a light sweeps over, that comes closer, or both,

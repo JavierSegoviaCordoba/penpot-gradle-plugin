@@ -41,6 +41,7 @@ internal class BlueprintPartFacts(private val problems: BlueprintProblems) {
             is BlueprintPicture,
             is BlueprintRoom,
             is BlueprintScreen,
+            is BlueprintShared,
             is BlueprintText -> emptyList()
         }
 

@@ -41,6 +41,12 @@ internal class BlueprintChecks(
                                 "where the picture is",
                         )
                     }
+                BlueprintShared ->
+                    problems.warning(
+                        place,
+                        "`shared` says that the app gives its data once, and the code asks for it " +
+                            "in each screen that has it",
+                    )
                 BlueprintScroll.Vertical ->
                     if (place.kind != BlueprintPlace.Kind.Screen) {
                         problems.warning(

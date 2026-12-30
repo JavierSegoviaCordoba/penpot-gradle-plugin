@@ -1163,6 +1163,7 @@ Enter only do what is said. The annotation of a component is free text for peopl
 | `responsive` | The variants with that value are smaller drawings of the component, which no code chooses, as the months of a phone: Penpot can't scale a copy | A violation |
 | `native` | With `material`, the official component of Material 3 that its clicks and its lists say, as a `NavigationBar` | A violation |
 | `custom` | It is written by hand, with a name that says what it is, as `Route map`, and its copies are slots | That copy is written by hand |
+| `shared` | The app gives its data once. The code asks for it in each screen that has the component, and a warning says it | A violation |
 | `navigation`, `notice` | It is a menu, or what a screen under construction shows (see [Screens under construction](#screens-under-construction)) | It is a menu |
 | `systemBar` | It is drawn by the system: the `status` bar, the `navigation` bar, or the room of a `pinned` one | |
 
@@ -1189,6 +1190,8 @@ skipped, but not the components in it, and a click that goes to it is a fault.
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
   as a picture that appears with a fade, which is shown at once, and a fault if it is lost.
+- **Pieces of a text.** Each one is looked for after the one before it. With `skips`, it leaves that many of
+  the same words: in `3 of 3 seats`, a piece `3` with `skips` 1 is the second one.
 - **Numbers.** A `field` of a `number` takes only digits: a letter does nothing, and `12 a3` pasted
   leaves `123`. An `amount` takes digits and one decimal separator, `,` or `.`, without the ones of
   its thousands nor a minus, and a `phone` takes digits, spaces, `+`, `(`, `)` and `-`. It is the

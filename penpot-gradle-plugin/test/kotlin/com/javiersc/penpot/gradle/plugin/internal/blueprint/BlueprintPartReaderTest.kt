@@ -270,7 +270,7 @@ internal class BlueprintPartReaderTest {
             )
         fault(BlueprintKey.Navigation, "false")
             .shouldBe("it is false, and it can only be true: without it, it is false")
-        fault(BlueprintKey.Native, "[]").shouldBe("it has no system: write one, or remove it")
+        fault(BlueprintKey.Native, "[]").shouldBe("it has nothing: write one, or remove it")
         fault(BlueprintKey.List, "\"trips\"")
             .shouldBe("it is \"trips\", and it has to be an object")
         fault(BlueprintKey.Description, "{").shouldBe("it isn't JSON: `{`")

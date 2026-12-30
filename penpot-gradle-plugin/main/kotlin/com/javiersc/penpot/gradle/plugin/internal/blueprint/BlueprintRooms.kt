@@ -3,6 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal.blueprint
 import com.javiersc.penpot.gradle.plugin.internal.FieldValue
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDrawingGroups
+import java.util.Currency
 
 /**
  * Checks that every text says what happens when it needs more room, with `room`, so none is cut
@@ -75,10 +76,22 @@ internal class BlueprintRooms(
                 (tooLong == BlueprintRoom.TooLong.Ellipsis || tooLong == BlueprintRoom.TooLong.Icon)
 
     companion object {
-        /** If [words] are only an amount of money, as `1,234.50 €`, and not a phrase with one. */
-        fun isAmount(words: String): Boolean =
-            words.count { it.category == CharCategory.CURRENCY_SYMBOL } == 1 &&
-                words.any(Char::isDigit) &&
-                words.none(Char::isLetter)
+        private val Word: Regex = Regex("\\p{L}+")
+
+        /** Every currency by its code, as `EUR`. */
+        private val Codes: Set<String> by lazy {
+            Currency.getAvailableCurrencies().map(Currency::getCurrencyCode).toSet()
+        }
+
+        /**
+         * If [words] are only an amount of money, as `1,234.50 €` or `1,234.50 EUR`, and not a
+         * phrase with one.
+         */
+        fun isAmount(words: String): Boolean {
+            val codes: Int = Word.findAll(words).count { it.value in Codes }
+            val symbols: Int = words.count { it.category == CharCategory.CURRENCY_SYMBOL }
+            val rest: String = Word.replace(words) { if (it.value in Codes) "" else it.value }
+            return codes + symbols == 1 && rest.any(Char::isDigit) && rest.none(Char::isLetter)
+        }
     }
 }

@@ -33,6 +33,7 @@ internal enum class BlueprintKey(val key: String) {
     Description("description"),
     Progress("progress"),
     Variants("variants"),
+    Shared("shared"),
 }
 
 /** The value of a [BlueprintKey] in a layer. */
@@ -63,6 +64,8 @@ internal data class BlueprintPiece(
     /** The app gives a number, which chooses the form of a string with a plural. */
     val isNumber: Boolean = false,
     val hasLook: Boolean = false,
+    /** How many of the same words are before it, after the piece before. */
+    val skips: Int = 0,
 )
 
 /**
@@ -229,6 +232,9 @@ internal data class BlueprintCalendar(val view: PenpotCalendarView) : BlueprintP
 internal data class BlueprintCustom(val name: String) : BlueprintPart
 
 internal data object BlueprintNavigation : BlueprintPart
+
+/** A component whose data the app gives once, and every screen shows the same. */
+internal data object BlueprintShared : BlueprintPart
 
 /** The component that the screens under construction show in the place of what isn't made. */
 internal data object BlueprintNotice : BlueprintPart

@@ -57,6 +57,10 @@ internal class BlueprintValue(private val json: JsonElement, private val path: S
         (json as? JsonArray)?.mapIndexed { index, item -> BlueprintValue(item, at("$index")) }
             ?: fail("is $json, and it has to be a list")
 
+    /** A list with something. */
+    fun some(): List<BlueprintValue> =
+        list().ifEmpty { fail("has nothing: write one, or remove it") }
+
     /** The values by name, whichever they are. */
     fun map(): Map<String, BlueprintValue> =
         (json as? JsonObject)?.mapValues { (key, item) -> BlueprintValue(item, at(key)) }
