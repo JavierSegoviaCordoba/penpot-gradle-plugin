@@ -28,9 +28,8 @@ internal fun Project.configureKotlinMultiplatform(extension: PenpotExtension) {
             configuration.dependencies.addAllLater(composeLibraries(extension))
         }
     }
-    // After the build script, as other plugins can replace the directories of the source sets
-    // while it configures them, as with `setSrcDirs`, which would drop the generated ones
-    afterEvaluate { kotlin.sourceSets.named(CommonMain) { it.kotlin.srcDir(code) } }
+    // Apart from the directories of the project, which other plugins can replace with `setSrcDirs`
+    kotlin.sourceSets.named(CommonMain) { it.generatedKotlin.srcDir(code) }
     extension.whenTestingEnabled { configurePenpotTestTarget(kotlin, extension) }
     tasks.named { it == PrepareKotlinIdeaImport }.configureEach { it.dependsOn(generate) }
 }

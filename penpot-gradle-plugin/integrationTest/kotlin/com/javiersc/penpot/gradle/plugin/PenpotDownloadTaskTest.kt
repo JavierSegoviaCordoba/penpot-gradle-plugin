@@ -32,7 +32,7 @@ internal class PenpotDownloadTaskTest : GradleProjectTest() {
             downloadProject(penpot) { download, folder ->
                 download.run()
                 folder.entries().map { it.name }.shouldContainExactly("Library")
-                folder.json(SampleFileId).shouldContain("\"revn\":1")
+                folder.jsonFile(SampleFileId).readText().shouldContain("\"revn\":1")
                 penpot.requests.clear()
                 download.run()
                 // The same `ETag` is a `304`, and the libraries are asked every time
@@ -42,7 +42,7 @@ internal class PenpotDownloadTaskTest : GradleProjectTest() {
                 )
                 penpot.library(revision = 2)
                 download.run()
-                folder.json(SampleFileId).shouldContain("\"revn\":2")
+                folder.jsonFile(SampleFileId).readText().shouldContain("\"revn\":2")
             }
         }
     }
@@ -63,7 +63,7 @@ internal class PenpotDownloadTaskTest : GradleProjectTest() {
                 download.offline.set(true)
                 download.run()
                 penpot.requests.shouldBe(emptyList())
-                folder.json(SampleFileId).shouldContain("\"revn\":1")
+                folder.jsonFile(SampleFileId).readText().shouldContain("\"revn\":1")
             }
         }
     }

@@ -103,10 +103,8 @@ internal fun PenpotGenerateTask.samples(): String =
         .filter { it.name.endsWith("Sample.kt") || it.name == "PenpotScreenSamples.kt" }
         .joinToString("\n") { it.readText() }
 
+/** The folders of `commonMain`, with the ones of what a task generates. */
 internal fun Project.commonMainKotlinDirs(): Set<File> =
-    extensions
-        .getByType<KotlinMultiplatformExtension>()
-        .sourceSets
-        .getByName("commonMain")
-        .kotlin
-        .srcDirs
+    extensions.getByType<KotlinMultiplatformExtension>().sourceSets.getByName("commonMain").run {
+        kotlin.srcDirs + generatedKotlin.srcDirs
+    }

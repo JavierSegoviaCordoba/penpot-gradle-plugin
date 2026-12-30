@@ -83,7 +83,7 @@ internal class PenpotDesignFilesTest {
 
     @Test
     fun `a file or an image that isn't in the folder says which one 1`() {
-        shouldThrow<PenpotGenerationException> { folder.json("a-1") }
+        shouldThrow<PenpotGenerationException> { folder.files(listOf("a-1")) }
             .message
             .orEmpty()
             .shouldContain("The Penpot file a-1 isn't in")

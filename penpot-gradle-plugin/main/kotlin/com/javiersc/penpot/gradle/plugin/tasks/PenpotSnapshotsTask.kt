@@ -89,7 +89,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
         tokens.groupBy(::Look).forEach { (look, some) -> paintBoards(work, look, some, painted) }
         val folder = PenpotDesignFolder(designDirectory.get().asFile)
         if (copies.isNotEmpty()) {
-            val library = Json.parseToJsonElement(folder.json(fileId.get())) as JsonObject
+            val library: JsonObject = folder.files(listOf(fileId.get())).getValue(fileId.get())
             val ids: Map<Pair<String, Map<String, String>>, String> =
                 PenpotScreensExtractor.mainIds(library)
             copies.groupBy(::Look).forEach { (look, some) ->
@@ -120,7 +120,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask(), PenpotC
             screen.string("screen").orEmpty() to screen.string("width").orEmpty()
         // Penpot Blueprint can say the name and the width of a board, which its own name doesn't
         val design: BlueprintDesign =
-            BlueprintDesign.read(folder.entries().map { it.id }.associateWith(folder::file))
+            BlueprintDesign.read(folder.files(folder.entries().map { it.id }))
         val files: Map<String, Map<Pair<String, String>, String>> =
             design.files
                 .filterKeys { it != fileId.get() }

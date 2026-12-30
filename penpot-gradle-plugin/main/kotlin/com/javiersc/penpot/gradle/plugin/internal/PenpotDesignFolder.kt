@@ -55,16 +55,15 @@ internal class PenpotDesignFolder(val directory: File) {
 
     fun jsonFile(id: String): File = directory.resolve("$id.json")
 
-    /** The JSON of the file [id], as Penpot gives it. */
-    fun json(id: String): String {
-        val file: File = jsonFile(id)
-        if (!file.exists()) penpotFail("The Penpot file $id isn't in $directory")
-        return file.readText()
+    /** The files of the [ids], with what the generation reads of them: see [PenpotDesignReader]. */
+    fun files(ids: Collection<String>): Map<String, JsonObject> {
+        val reader = PenpotDesignReader()
+        return ids.distinct().associateWith { id ->
+            val file: File = jsonFile(id)
+            if (!file.exists()) penpotFail("The Penpot file $id isn't in $directory")
+            reader.read(file).asObject("the Penpot file $id")
+        }
     }
-
-    /** The file [id], as Penpot gives it, already read. */
-    fun file(id: String): JsonObject =
-        Json.parseToJsonElement(json(id)).asObject("the Penpot file $id")
 
     fun imageFile(id: String): File = images.resolve(id)
 

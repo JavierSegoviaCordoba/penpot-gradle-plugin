@@ -48,15 +48,14 @@ internal class PenpotDesignSource(
             customMarks: Set<String> = emptySet(),
         ): PenpotDesignSource? {
             if (folder.entries().isEmpty()) return null
+            val read: Map<String, JsonObject> =
+                folder.files(listOf(files.library) + files.screens.map { it.id })
             val blueprint: BlueprintDesign =
                 BlueprintDesign.read(
-                    files =
-                        (listOf(files.library) + files.screens.map { it.id })
-                            .distinct()
-                            .associateWith(folder::file),
+                    files = read,
                     customMarks = customMarks,
                     drawings = files.drawings,
-                    tokens = { tokens(folder.file(files.library)) },
+                    tokens = { tokens(read.getValue(files.library)) },
                 )
             val library: JsonObject = blueprint.files.getValue(files.library)
             val components: String? =

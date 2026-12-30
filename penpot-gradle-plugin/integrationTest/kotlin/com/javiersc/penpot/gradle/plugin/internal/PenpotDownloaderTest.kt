@@ -62,7 +62,7 @@ internal class PenpotDownloaderTest {
             .map { it.id to it.name }
             .shouldContainExactly("a" to "Library", "b" to "Shop")
         folder.entries().first().libraries.shouldContainExactly("lib")
-        folder.json("b").shouldContain(""""revn":3""")
+        folder.jsonFile("b").readText().shouldContain(""""revn":3""")
         folder.image("img-1").toList().shouldBe(listOf<Byte>(7))
         downloader.isUsable(listOf("a", "b"), version = null).shouldBe(true)
         downloader.isUsable(listOf("a"), version = null).shouldBe(false)
@@ -75,7 +75,7 @@ internal class PenpotDownloaderTest {
         downloader.download(client, listOf("a"), null).shouldBe(true)
         penpot.requests.clear()
         downloader.download(client, listOf("a"), null).shouldBe(false)
-        folder.json("a").shouldContain(""""revn":1""")
+        folder.jsonFile("a").readText().shouldContain(""""revn":1""")
         // The libraries are asked every time, as an `ETag` doesn't change with them
         penpot.requests.shouldContainExactly(
             "GET get-file?id=a",
@@ -83,7 +83,7 @@ internal class PenpotDownloaderTest {
         )
         add("a", "Library", 2)
         downloader.download(client, listOf("a"), null).shouldBe(true)
-        folder.json("a").shouldContain(""""revn":2""")
+        folder.jsonFile("a").readText().shouldContain(""""revn":2""")
     }
 
     @Test
@@ -124,8 +124,8 @@ internal class PenpotDownloaderTest {
         add("a", "Library", 2)
         penpot.files.remove("b")
         shouldThrow<PenpotAnswerException> { downloader.download(client, listOf("a", "b"), null) }
-        folder.json("a").shouldContain(""""revn":1""")
-        folder.json("b").shouldContain(""""revn":1""")
+        folder.jsonFile("a").readText().shouldContain(""""revn":1""")
+        folder.jsonFile("b").readText().shouldContain(""""revn":1""")
     }
 
     @Test
@@ -137,7 +137,7 @@ internal class PenpotDownloaderTest {
                 FakePenpot.Version("v2", "2.0.0", file("Library", 4)),
             )
         downloader.download(client, listOf("a"), version = "1.0.0").shouldBe(true)
-        folder.json("a").shouldContain(""""revn":2""")
+        folder.jsonFile("a").readText().shouldContain(""""revn":2""")
         downloader.isUsable(listOf("a"), version = "1.0.0").shouldBe(true)
         shouldThrow<GradleException> { downloader.download(client, listOf("a"), "9.9.9") }
             .message
@@ -155,7 +155,7 @@ internal class PenpotDownloaderTest {
         downloader.download(client, listOf("a"), null)
         penpot.stop()
         shouldThrow<PenpotUnreachableException> { downloader.download(client, listOf("a"), null) }
-        folder.json("a").shouldContain(""""revn":1""")
+        folder.jsonFile("a").readText().shouldContain(""""revn":1""")
         downloader.isUsable(listOf("a"), null).shouldBe(true)
     }
 }

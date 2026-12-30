@@ -297,6 +297,9 @@
 
 ### Changed
 
+- the files of a design are read one by one, without what the plugin never uses of them, as the points of the
+  drawings. Before, the whole text of all of them was in memory at once
+- the generated code is in the `generatedKotlin` of `commonMain`, so the tools know that nobody wrote it
 - `material3 { dark(group = "Mode", theme = "Night") }` says which theme takes the dark colors of Material in
   the slots that the design doesn't have, and `withoutDark()` that there is none. A design with several themes
   that lacks some slot fails without it. Before, it was the theme with `dark` in its name
