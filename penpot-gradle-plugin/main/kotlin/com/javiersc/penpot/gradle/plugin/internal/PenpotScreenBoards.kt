@@ -334,7 +334,7 @@ internal fun PenpotScreenWriter.barsCode(
     modifier: String,
     modifiers: List<String>,
 ): String {
-    usesBars = true
+    helpers += PenpotScreenHelper.Bars
     insets(board, bars)
     imports += "androidx.compose.foundation.layout.Box"
     imports += "androidx.compose.foundation.layout.fillMaxWidth"

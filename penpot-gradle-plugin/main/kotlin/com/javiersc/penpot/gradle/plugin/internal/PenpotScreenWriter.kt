@@ -24,14 +24,8 @@ internal class PenpotScreenWriter(
 
     val isOverlay: Boolean = kinds.isNotEmpty()
 
-    /** If a board of the screen has bars pinned over it, drawn by `PenpotScreenBars`. */
-    var usesBars: Boolean = false
-
-    /** If a board has a stroke only at some sides, drawn by `penpotScreenSideBorder`. */
-    var usesSideBorder: Boolean = false
-
-    /** If a layer spreads its layers with a gap, drawn by `PenpotScreenMinimumGap`. */
-    var usesMinimumGap: Boolean = false
+    /** The helpers that the code of its boards calls. */
+    val helpers: MutableSet<PenpotScreenHelper> = mutableSetOf()
 
     /** The files that it uses with other screens and with the components. */
     val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
@@ -401,9 +395,4 @@ internal class PenpotScreenWriter(
 
     /** The boards of the screen whose keys move the focus, with its `FocusManager`. */
     internal var usesFocusManager: Boolean = false
-
-    internal var usesSpin: Boolean = false
-
-    /** The keys of a copy do something, with the helper [PenpotKeyboard.OnKey]. */
-    internal var usesKeys: Boolean = false
 }

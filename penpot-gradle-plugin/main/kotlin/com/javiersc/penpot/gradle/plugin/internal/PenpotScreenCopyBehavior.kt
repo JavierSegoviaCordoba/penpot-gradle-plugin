@@ -44,7 +44,7 @@ internal fun PenpotScreenWriter.keyModifiers(
     return behavior.keys.map { binding ->
         val action: PenpotKeyboard.Code = PenpotKeyboard.action(binding.action, field)
         imports += action.imports
-        usesKeys = true
+        helpers += PenpotScreenHelper.Keys
         val shift: String = if (binding.key.shift) ", shift = true" else ""
         "onKey(${binding.key.code}$shift) { ${action.code} }"
     }
@@ -52,7 +52,7 @@ internal fun PenpotScreenWriter.keyModifiers(
 
 /** The modifier of a copy that turns, as the design says. */
 internal fun PenpotScreenWriter.spin(): String {
-    usesSpin = true
+    helpers += PenpotScreenHelper.Spin
     imports += PenpotSpin.SpinImports
     return PenpotSpin.Modifier
 }

@@ -363,6 +363,8 @@
 
 ### Fixed
 
+- the helpers that only a layer in the box of a fault would call, as `penpotScreenSideBorder`,
+  `PenpotScreenMinimumGap`, `PenpotScreenBars` or the one of a copy that turns, are not written
 - a `field` of type `code` that says `focusedVariant`, `error`, `selectAll` or `keys` is told that its cells
   have its states and its keys, with only what it says. Before, it was told that it had no `field`, and one
   with a `hover` variant was asked to remove what it didn't have

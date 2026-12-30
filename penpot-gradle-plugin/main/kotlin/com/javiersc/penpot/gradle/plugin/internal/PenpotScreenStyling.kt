@@ -99,7 +99,7 @@ internal fun PenpotScreenWriter.border(node: JsonObject, shape: String?): String
             width?.let { "$side = $it" }
         }
     if (color == null || null in widths) return null
-    usesSideBorder = true
+    helpers += PenpotScreenHelper.SideBorder
     return "penpotScreenSideBorder(${(listOf("color = $color") + widths).joinToString()})"
 }
 
@@ -319,7 +319,7 @@ internal fun PenpotScreenWriter.gap(node: JsonObject, vertical: Boolean): String
  */
 internal fun PenpotScreenWriter.spread(arrangement: String, gap: String?): String {
     if (gap == null) return arrangement
-    usesMinimumGap = true
+    helpers += PenpotScreenHelper.MinimumGap
     return "PenpotScreenMinimumGap($arrangement, $gap)"
 }
 
