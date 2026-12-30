@@ -1,6 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -145,13 +147,20 @@ internal class PenpotPaintedLayersTest {
                     ),
             )
             .also { it.home() }
-            .samples()
+            .files
+            .getValue("HomeScreenSample.kt")
             .run {
-                shouldContain("tint = SampleTheme.size.md")
-                shouldContain("tint = SampleTheme.breakpoint.wide")
-                shouldNotContain("tint = Main")
-                shouldContain("stroke = 1.5.dp")
-                shouldContain("import ${PenpotComponentImports.Dp}\n")
+                fun values(argument: String): List<String> =
+                    Regex("""\b$argument = (.+),""")
+                        .findAll(this)
+                        .map { it.groupValues[1] }
+                        .toList()
+                // Each one its own, in the order of the design, and not the one of the component
+                values("tint")
+                    .shouldContainExactly("SampleTheme.size.md", "SampleTheme.breakpoint.wide")
+                // The design doesn't change the stroke, so all have the one of the component
+                values("stroke").shouldContainExactly("1.5.dp", "1.5.dp")
+                lines().filter { it == "import ${PenpotComponentImports.Dp}" }.shouldHaveSize(1)
             }
     }
 
