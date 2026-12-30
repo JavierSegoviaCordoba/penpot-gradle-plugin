@@ -62,6 +62,7 @@ internal class BlueprintPartMarks(
                 BlueprintField.Type.Password -> PenpotTextField.Password
                 BlueprintField.Type.Search -> PenpotTextField.Search
                 BlueprintField.Type.Code -> PenpotTextField.Code
+                BlueprintField.Type.Choice -> PenpotTextField.Choice
                 BlueprintField.Type.Email -> PenpotTextField.Email
                 BlueprintField.Type.Number -> PenpotTextField.Number
                 BlueprintField.Type.Amount -> PenpotTextField.Amount

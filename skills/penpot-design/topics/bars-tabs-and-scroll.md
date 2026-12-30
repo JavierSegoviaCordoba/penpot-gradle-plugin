@@ -9,3 +9,4 @@
 7. When a switch fills, its width divides into whole units between its options: with 4 options and 8 of padding, 382 and not 380. Half units come out blurred.
 8. The empty piece at the end of the content that leaves room for a bar pinned over it is a component whose `systemBar` is `pinned` in Blueprint: the app gives it the height of the real bar. The bars of the phone are `status` and `navigation`.
 9. The same strip in several screens uses the same variant in all of them. Two ways of imitating the same thing come out as two different apps.
+10. A link or an icon at the edge of what scrolls has room for its hover inside it: split the gap with what is over it, as 16 outside and 16 of padding inside, so nothing moves. The build says the pixels that are missing.

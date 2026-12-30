@@ -42,6 +42,8 @@ internal enum class PenpotTextField(
     /** A code, with a cell for each character. */
     Code("code"),
     Multiline("multiline"),
+    /** One of a list is chosen: nothing is written in it, and all of it opens the list. */
+    Choice("choice"),
 }
 
 /** The calendar that a component or a board is, from its mark `@calendar: month`. */

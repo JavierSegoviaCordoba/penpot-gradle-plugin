@@ -175,6 +175,7 @@ internal data class BlueprintField(
         Date("date"),
         Search("search"),
         Code("code"),
+        Choice("choice"),
     }
 }
 

@@ -16,6 +16,7 @@ A person says it in the window of the plugin, in *This layer*. A program, with `
 | Its translation | a string of the file | `translate "Shop/App" order.title es "Pedido"` |
 | How many lines, and what if it is too long | `room` | `set "Shop/Library" "Card > title" room '{"lines":2,"tooLong":"ellipsis"}'` |
 | What an arrow is, for a screen reader | `accessibleName` | `set "Shop/App" "Calendar > previous" accessibleName "Previous day"` |
+| A field to choose from | `field` | `set "Shop/Library" "Select" field '{"type":"choice"}'`: its arrow, the last layer with a click, opens the list |
 | A field, its focus and its error | `field` | `set "Shop/Library" "Input" field '{"type":"email","error":"message","errorVariant":"state = error"}'` |
 | What the keyboard does | `keyboard` | `set "Shop/App" "Log in > password" keyboard '{"enter":"submit"}'` |
 | Rows that the app puts | `list` | `set "Shop/App" "Orders > rows" list '{"name":"orders"}'` |

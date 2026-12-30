@@ -86,7 +86,7 @@ internal fun PenpotVariantWriter.textFieldBehavior(shape: PenpotShape): List<Arg
             ComposeOption(
                 name = "readOnly",
                 type = "Boolean",
-                default = "false",
+                default = "$isChoice",
                 doc = "if its text can be selected but not edited.",
             ),
             ComposeOption(

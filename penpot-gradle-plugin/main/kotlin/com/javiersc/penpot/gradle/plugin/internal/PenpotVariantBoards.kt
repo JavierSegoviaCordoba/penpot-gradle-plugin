@@ -80,7 +80,9 @@ internal fun PenpotVariantWriter.board(
     if (isFieldArea(shape) && writing.component.name in generator.overlaidFields) {
         modifiers += Call(PenpotFieldMessage.box(generator.themePrefix))
     }
-    if (isFieldArea(shape)) {
+    if (isFieldArea(shape) && isChoice) {
+        modifiers += choiceArea(isText = false) ?: return null
+    } else if (isFieldArea(shape)) {
         usesFieldFocus = true
         writing.helpers += FieldArea
         writing.imports += FieldAreaImports

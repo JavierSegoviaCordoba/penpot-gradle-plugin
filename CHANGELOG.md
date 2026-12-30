@@ -4,6 +4,8 @@
 
 ### Added
 
+- a `field` of type `choice`, one of a list: nothing is written in it, and a click anywhere on it,
+  or Enter, space or the down arrow, open its list
 - `effects.hover` of Penpot Blueprint: a picture that a light sweeps over, that comes closer, or both,
   under the pointer. In a component with a `hover` variant, the pointer anywhere over it
 - a layer that the `hover` variant draws as an absolute one, or in a board without a layout, goes

@@ -79,7 +79,8 @@ internal object PenpotStyledValues {
             PenpotTextField.Amount,
             PenpotTextField.Phone,
             PenpotTextField.Search,
-            PenpotTextField.Multiline -> true
+            PenpotTextField.Multiline,
+            PenpotTextField.Choice -> true
         }
 
     private fun inCopies(layer: JsonObject): JsonObject {

@@ -91,7 +91,7 @@ internal fun PenpotVariantWriter.textField(
             shape,
             name = "selectOnFocus",
             type = "Boolean",
-            default = "${writing.marks.selectOnFocus}",
+            default = "${writing.marks.selectOnFocus && !isChoice}",
             doc =
                 "if it selects all of its text when it gets the focus, so typing " + "replaces it.",
         ) ?: return null
@@ -162,6 +162,7 @@ internal fun PenpotVariantWriter.textField(
                     ),
             )
     }
+    val opens: Call? = if (!isChoice) null else choiceArea(isText = true) ?: return null
     return Call(
         function = "SelectableTextField",
         arguments = arguments,
@@ -173,6 +174,7 @@ internal fun PenpotVariantWriter.textField(
                         ?.also {
                             writing.imports += "androidx.compose.ui.focus.focusRequester"
                         },
+                    opens,
                     if (errorState == null) null
                     else {
                         writing.imports += PenpotFieldStates.ErrorImports
