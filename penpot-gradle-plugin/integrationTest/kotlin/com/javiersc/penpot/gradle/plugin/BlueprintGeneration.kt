@@ -11,18 +11,24 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /** The file of the screens of these tests. */
 internal const val ScreensFileId: String = "11111111-2222-3333-4444-555555555555"
 
-/** The files that `penpotGenerate` writes of the Penpot [files]. */
+/**
+ * The files that `penpotGenerate` writes of the Penpot [files], with [penpot] in its build and the
+ * task as [generate] changes it.
+ */
 internal fun GradleProjectTest.blueprintGeneration(
     files: Map<String, String>,
     isStrict: Boolean = false,
+    penpot: PenpotExtension.() -> Unit = {},
+    generate: PenpotGenerateTask.() -> Unit = {},
 ): Map<String, String> {
     val generated: MutableMap<String, String> = sortedMapOf()
-    blueprintProject(files, isStrict) { generate ->
-        generate.run()
+    blueprintProject(files, isStrict, penpot) { task ->
+        task.generate()
+        task.run()
         listOf(
-                "kotlin" to generate.kotlinDirectory,
-                "resources" to generate.resourcesDirectory,
-                "reports" to generate.reportDirectory,
+                "kotlin" to task.kotlinDirectory,
+                "resources" to task.resourcesDirectory,
+                "reports" to task.reportDirectory,
             )
             .forEach { (name, directory) ->
                 val root: File = directory.get().asFile
@@ -38,6 +44,7 @@ internal fun GradleProjectTest.blueprintGeneration(
 private fun GradleProjectTest.blueprintProject(
     files: Map<String, String>,
     isStrict: Boolean,
+    penpot: PenpotExtension.() -> Unit,
     test: Project.(PenpotGenerateTask) -> Unit,
 ) {
     gradleProjectTest(name = "sample-design") {
@@ -56,6 +63,7 @@ private fun GradleProjectTest.blueprintProject(
                 screens.strings {}
                 if (isStrict) screens.strict()
             }
+            penpot()
         }
         evaluate()
         val folder = PenpotDesignFolder(projectDir.resolve("build/penpot/design"))

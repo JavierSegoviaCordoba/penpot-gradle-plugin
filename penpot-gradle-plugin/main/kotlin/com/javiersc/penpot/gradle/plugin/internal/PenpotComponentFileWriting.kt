@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectedCalls
+
 /** How the screens call the composable: its parameters, as [file] declares them. */
 internal fun PenpotComponentWriter.api(
     params: List<Param>,
@@ -228,6 +230,7 @@ internal fun PenpotComponentWriter.file(
         optional.forEach(::declaration)
         trailing?.let(::declaration)
         appendLine(") {")
+        if (generator.config.inspector) append(PenpotInspectedCalls.component(functionName))
         if (official == null) {
             append(body)
             appendLine("}")

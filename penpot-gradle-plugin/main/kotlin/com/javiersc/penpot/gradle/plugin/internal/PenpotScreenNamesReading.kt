@@ -3,10 +3,7 @@ package com.javiersc.penpot.gradle.plugin.internal
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-internal fun PenpotScreensGenerator.literal(text: String): String =
-    "\"" +
-        text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") +
-        "\""
+internal fun PenpotScreensGenerator.literal(text: String): String = text.kotlinLiteral()
 
 internal fun PenpotScreensGenerator.tokenNames(tokens: JsonObject): Set<String> {
     val names: MutableSet<String> = mutableSetOf()

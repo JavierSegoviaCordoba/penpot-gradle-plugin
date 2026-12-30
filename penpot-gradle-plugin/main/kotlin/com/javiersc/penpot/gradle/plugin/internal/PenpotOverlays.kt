@@ -43,6 +43,9 @@ internal enum class PenpotOverlayKind(
         /** The overlay [name], without its kind, as [screen] gives it. */
         fun overlay(name: String): String = "$name ($OverlaySuffix)"
 
+        /** The name of the screen [screen], as [screen] gives it, as a person says it. */
+        fun title(screen: String): String = screen.removeSuffix(" ($OverlaySuffix)")
+
         /** The name of a board without its kind, if it is an overlay. */
         fun withoutKind(name: String): String = of(name)?.first ?: name
 

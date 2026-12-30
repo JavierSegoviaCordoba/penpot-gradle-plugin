@@ -134,19 +134,20 @@ internal fun PenpotDesignTask.config(): PenpotComponentsConfig =
 
 /**
  * The design of the [tokens], the [components] and the [screens], null without screens, with its
- * images in [resources] if it isn't null.
+ * images in [resources] if it isn't null, and with the calls of the inspector if it [isInspected].
  */
 internal fun PenpotDesignTask.design(
     tokens: String,
     components: String,
     screens: String?,
     resources: PenpotResources? = null,
+    isInspected: Boolean = false,
 ): PenpotDesign =
     PenpotDesign(
         tokens = tokens,
         components = components,
         screens = screens,
-        config = config().copy(resources = resources),
+        config = config().copy(resources = resources, inspector = isInspected),
         customMarks = PenpotMarks.customMarks(customMarks.get()),
     )
 

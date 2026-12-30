@@ -31,9 +31,12 @@ import org.gradle.kotlin.dsl.property
  */
 public abstract class PenpotExtension
 @Inject
-constructor(objects: ObjectFactory, providers: ProviderFactory) : PenpotStorybook {
+constructor(objects: ObjectFactory, providers: ProviderFactory) :
+    PenpotStorybook, PenpotInspection {
 
     override val storybook: Property<Boolean> = objects.property<Boolean>().convention(true)
+
+    override val inspector: PenpotInspector = objects.newInstance()
 
     /** The id of the Penpot file, as in `…/workspace?file-id=<id>`. */
     public val fileId: Property<String> = objects.property()

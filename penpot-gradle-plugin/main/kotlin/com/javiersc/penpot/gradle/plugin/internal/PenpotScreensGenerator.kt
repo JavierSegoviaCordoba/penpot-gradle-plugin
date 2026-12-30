@@ -65,6 +65,8 @@ internal class PenpotScreensGenerator(
      * still has to draw are listed in the report.
      */
     internal val allowsMissing: Boolean = false,
+    /** The screens tell the inspector of the design where they are. */
+    internal val isInspected: Boolean = false,
 ) {
     internal val strings: PenpotStrings? = stringResources?.let { PenpotStrings(it, exampleKey) }
 

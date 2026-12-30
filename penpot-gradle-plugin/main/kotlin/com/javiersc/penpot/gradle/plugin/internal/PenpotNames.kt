@@ -76,6 +76,12 @@ private val HardKeywords: Set<String> =
         "while",
     )
 
+/** This text in the code, as `"|"`. */
+internal fun String.kotlinLiteral(): String =
+    "\"" +
+        replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") +
+        "\""
+
 internal fun String.escapedKeyword(): String = if (isKeyword()) "`$this`" else this
 
 internal fun String.isKeyword(): Boolean = this in HardKeywords

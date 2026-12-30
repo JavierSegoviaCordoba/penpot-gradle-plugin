@@ -1,11 +1,12 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 /**
- * The annotation that puts the composable of [component] in Storybook, in the folder of its Penpot
+ * What makes a composable a story of Storybook, for `com.javiersc.storybook`: its folder is its
  * group, as `Cards & lists/Rows` of `Cards & lists / Rows / card`.
  */
-internal fun storyAnnotation(component: String): String {
-    val group: String = component.split("/").dropLast(1).joinToString("/") { it.trim() }
-    val escaped: String = group.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
-    return "@com.javiersc.storybook.StoryComponent(group = \"$escaped\")"
-}
+internal fun storyAnnotation(component: String): String =
+    "@com.javiersc.storybook.StoryComponent(group = ${storyGroup(component).kotlinLiteral()})"
+
+/** The folder of [component] in Storybook, empty if it has no group in Penpot. */
+internal fun storyGroup(component: String): String =
+    component.split("/").dropLast(1).joinToString("/") { it.trim() }

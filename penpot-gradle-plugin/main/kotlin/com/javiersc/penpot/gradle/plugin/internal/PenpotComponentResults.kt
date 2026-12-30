@@ -31,6 +31,8 @@ internal data class PenpotComponentsConfig(
     val fonts: PenpotFonts = PenpotFonts(),
     /** Whether the components are stories of Storybook. */
     val storybook: Boolean = false,
+    /** Whether the components and the screens tell the inspector of the design where they are. */
+    val inspector: Boolean = false,
 ) {
     fun includes(name: String): Boolean = includes.isEmpty() || includes.any { name.isIn(it) }
 
@@ -129,6 +131,11 @@ internal data class PenpotGeneratedComponents(
     val officials: List<PenpotOfficialComponent> = emptyList(),
     /** How to call the composable of each generated component, by Penpot name. */
     val apis: Map<String, PenpotComponentApi> = emptyMap(),
+    /**
+     * The component of Penpot that a calendar is drawn in, for the ones that are one of its sizes:
+     * see [PenpotCalendarSizes].
+     */
+    val calendars: Map<String, String> = emptyMap(),
     /** What the code doesn't have by decision, by its kind: see [PenpotScreenNotes]. */
     val notes: Map<String, List<String>> = emptyMap(),
 )

@@ -82,6 +82,7 @@ internal fun PenpotComponentWriter.calendar(
             required = required.map(::parameter),
             optional = optional.map(::parameter),
             monthColorsType = build.monthColors?.let(generator::monthColorsType),
+            isInspected = generator.config.inspector,
         )
     imports += code.imports
     build.monthColors?.let { helpers += monthColors(it) }

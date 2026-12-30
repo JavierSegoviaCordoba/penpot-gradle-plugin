@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectedCalls
+
 /** The code of the composables of a calendar, [name], drawn by its private card. */
 internal class PenpotCalendarCode(
     internal val name: String,
@@ -16,6 +18,8 @@ internal class PenpotCalendarCode(
     internal val optional: List<Parameter>,
     /** The class of the colors of the card that change with the month, or null without them. */
     internal val monthColorsType: String?,
+    /** If it tells the inspector of the design where it is. */
+    private val isInspected: Boolean = false,
 ) {
 
     /** A parameter of a composable, with its documentation. */
@@ -394,6 +398,8 @@ internal class PenpotCalendarCode(
         appendLine("    modifier: Modifier = Modifier,")
         after.declare()
         appendLine(") {")
+        // Both of its composables are the same component of Penpot
+        if (isInspected) append(PenpotInspectedCalls.component(this@PenpotCalendarCode.name))
         body()
         appendLine("}")
         appendLine()

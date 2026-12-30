@@ -41,6 +41,47 @@ tokens).
 In a project with the plugin `com.javiersc.storybook`, each generated component is a story, in
 the folder of its Penpot group. `penpot { storybook(false) }` turns it off.
 
+### Inspector of the design
+
+While an app is developed, a button over it says what is on the screen and where it is in Penpot:
+
+```kotlin
+penpot {
+    inspector {
+        storybook("http://localhost:6006")
+        issues("john-doe/shop", template = "design.md")
+    }
+}
+```
+
+```kotlin
+// The entry point of the web, or of the desktop
+PenpotInspector { App() }
+```
+
+The inspector is only in a build that asks for it:
+
+```sh
+./gradlew wasmJsBrowserDevelopmentRun -Ppenpot.inspector=true
+```
+
+In any other one, `PenpotInspector` only calls `App()`, and the rest of the generated code is the same
+as without `inspector {}`: no names, links nor address of Penpot. Write the property in the command, not in
+`gradle.properties`, where a release would take it too.
+
+- **The button `DEV`**, or Alt+I, opens a menu with the screen, or the overlay over it: its name, if it is the
+  narrow or the wide board, how many components it draws, and the link to its board in Penpot. The app is still
+  used behind it. Esc closes it. In a browser, Compose doesn't get the letters of a shortcut while a text field
+  has the focus, nor the keys of a dialog where nothing has it: the button opens it there.
+- **Inspect component** draws a frame around the component under the pointer, the smallest one. A click, which
+  the app doesn't get, says its name, its group, and its links to Penpot and to its story.
+- **Create issue** asks what is wrong and opens a new issue of GitHub with it, the links and the size of the
+  window. It is saved there, by the person that is logged in: there is no token in the app.
+
+`storybook(url)` and `issues(repository, template)` are optional, and so are their links. The links to Storybook
+need the plugin `com.javiersc.storybook`, and a component without a group in Penpot has none, as only that
+plugin knows its folder. What an app draws by hand, without a component of the design, isn't inspected.
+
 ### Tasks
 
 Each task reads what the one before it writes, so Gradle runs them in order and skips what hasn't

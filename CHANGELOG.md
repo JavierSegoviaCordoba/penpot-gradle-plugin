@@ -4,6 +4,10 @@
 
 ### Added
 
+- `penpot { inspector { } }` generates `PenpotInspector { App() }`, a floating button over the app that says
+  the screen and the component that is clicked, with their links to Penpot and Storybook, and that starts an
+  issue of GitHub about them. It is only in the builds with `-Ppenpot.inspector=true`: in the other ones it
+  only draws the app
 - a `field` of type `choice`, one of a list: nothing is written in it, and a click anywhere on it,
   or Enter, space or the down arrow, open its list
 - `effects.hover` of Penpot Blueprint: a picture that a light sweeps over, that comes closer, or both,

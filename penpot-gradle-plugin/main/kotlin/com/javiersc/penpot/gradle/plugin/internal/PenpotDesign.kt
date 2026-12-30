@@ -103,6 +103,7 @@ internal class PenpotDesign(
                 screensHaveIcons = screens?.let(PenpotScreenDrawings::hasIcons) == true,
             )
             .generate()
+            .copy(calendars = calendars.mains)
     }
 
     /** The [screens], which call the generated [components]. */
@@ -142,6 +143,7 @@ internal class PenpotDesign(
                         .toMap(),
                 fonts = config.fonts,
                 allowsMissing = allowsMissing,
+                isInspected = config.inspector,
             )
             .generate()
 

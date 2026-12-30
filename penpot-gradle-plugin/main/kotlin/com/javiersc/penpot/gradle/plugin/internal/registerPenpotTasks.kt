@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.tasks.PenpotDesignTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotDownloadTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotServerTask
+import com.javiersc.penpot.gradle.plugin.tasks.set
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
@@ -90,6 +91,7 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
         task.hasStrings.set(screens.strings.isEnabled)
         task.stringsFileName.set(screens.strings.fileName)
         task.referenceScales.set(screens.references.scales)
+        task.inspector.set(extension)
         task.kotlinDirectory.set(layout.buildDirectory.dir("generated/penpot/kotlin"))
         task.resourcesDirectory.set(layout.buildDirectory.dir("generated/penpot/resources"))
         task.reportDirectory.set(layout.buildDirectory.dir("reports/penpot/generate"))

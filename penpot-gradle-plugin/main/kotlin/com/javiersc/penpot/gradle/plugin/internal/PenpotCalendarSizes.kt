@@ -54,6 +54,12 @@ internal class PenpotCalendarSizes(componentsJson: String, customMarks: Set<Stri
             }
             .associateBy { it.name }
 
+    /** The component of Penpot with each calendar, by the name of the one of each size. */
+    val mains: Map<String, String> =
+        calendars.values
+            .flatMap { calendar -> calendar.names.values.map { it to calendar.name } }
+            .toMap()
+
     /** The components with a component for each size. */
     val componentsJson: String =
         if (calendars.isEmpty()) componentsJson

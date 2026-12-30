@@ -56,6 +56,7 @@ The guides of `penpot-design` say what is right for the one who draws. This is w
 | Margins | A negative margin is applied or it is a warning |
 | Names | A button takes its name from what is seen, never from a hidden layer. A clicked layer without words says what it is to a screen reader, or it is in the report |
 | Boards | One that Blueprint says that is not a screen is skipped, whatever its name is, but not the components in it |
+| Inspector | Nothing of it is in a build without `-Ppenpot.inspector=true`, only the call that draws the app: the rest of the code is equal, byte by byte. With it, each composable of a component, and each board of a screen, says once what it is |
 
 ## The tasks of Gradle
 

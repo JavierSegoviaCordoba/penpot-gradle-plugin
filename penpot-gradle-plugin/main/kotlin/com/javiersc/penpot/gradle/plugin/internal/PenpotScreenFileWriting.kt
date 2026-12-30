@@ -1,5 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectedCalls
+
 internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): String {
     // The keys of the `@key` marks run with the helper `onKey`
     val usesKeys: Boolean = variants.any { (_, code) -> "onKey(" in code }
@@ -13,12 +15,15 @@ internal fun PenpotScreenWriter.file(variants: List<Pair<String, String>>): Stri
         }
     fun call(width: String, indent: Int, modifier: String): String {
         val pad: String = "    ".repeat(indent)
+        val root: String =
+            if (generator.isInspected) PenpotInspectedCalls.screen(modifier, function, width)
+            else modifier
         return buildString {
             append("$pad$function${width.toPascalName()}(\n")
             leaves.values.forEach {
                 append("$pad    ${names.getValue(it.key)} = ${names.getValue(it.key)},\n")
             }
-            append("$pad    modifier = $modifier,\n")
+            append("$pad    modifier = $root,\n")
             append("$pad)\n")
         }
     }
