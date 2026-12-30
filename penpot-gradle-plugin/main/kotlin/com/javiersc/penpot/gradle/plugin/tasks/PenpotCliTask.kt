@@ -59,8 +59,6 @@ internal fun penpotCliVersion(cli: File): String? =
  * reads whole: a command that fails has an [outcome] too. What it is doing is told as it says it,
  * so a long work isn't silent. With an [account] it knows the server and the token. An answer that
  * can't be read fails, and says [afterwards] what to look at.
- *
- * TODO: download the program of its release, once there is one, when nobody says where it is.
  */
 internal fun <T> PenpotCliTask.penpotCli(
     execOperations: ExecOperations,

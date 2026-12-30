@@ -34,9 +34,8 @@ internal fun PenpotComposeGenerator.material3(
     val arguments: MutableList<String> = mutableListOf()
     if (colors.isNotEmpty()) {
         imports += listOf(ThemeImports.LightColorScheme, ThemeImports.Remember)
-        val darkThemes: List<Pair<PenpotThemeGroup, PenpotTheme>> = themeGroups.flatMap { group ->
-            group.themes.filter { it.name.contains("dark", ignoreCase = true) }.map { group to it }
-        }
+        val darkThemes: List<Pair<PenpotThemeGroup, PenpotTheme>> =
+            darkThemes(material3.dark, missing = Material3ColorSlots - colors.keys)
         val isDark: String =
             darkThemes.joinToString(" || ") { (group, theme) ->
                 "${parameter(group)} == ${enumName(group)}.${themeEntry(theme)}"
@@ -94,4 +93,47 @@ internal fun PenpotComposeGenerator.material3(
         appendLine("            $content")
         appendLine("        }")
     }
+}
+
+/**
+ * The themes that the project says are [dark]. With several themes, and slots that are [missing] in
+ * the design, it has to say it: Material has other colors for them in a dark theme.
+ */
+private fun PenpotComposeGenerator.darkThemes(
+    dark: PenpotMaterial3Dark,
+    missing: List<String>,
+): List<Pair<PenpotThemeGroup, PenpotTheme>> =
+    when (dark) {
+        is PenpotMaterial3Dark.None -> emptyList()
+        is PenpotMaterial3Dark.Themes -> dark.themes.mapNotNull(::darkTheme)
+        is PenpotMaterial3Dark.Unsaid -> {
+            if (missing.isNotEmpty() && themeGroups.any { it.themes.size > 1 }) {
+                problem(
+                    "The design doesn't have ${missing.size} of the colors of Material, as " +
+                        "`${missing.first()}`, and nothing says which theme takes its dark ones. " +
+                        "Say it with `material3 { dark(group = \"…\", theme = \"…\") }`, or " +
+                        "with `withoutDark()` if there is none. The themes are ${themeNames()}"
+                )
+            }
+            emptyList()
+        }
+    }
+
+private fun PenpotComposeGenerator.darkTheme(
+    selection: PenpotThemeSelection
+): Pair<PenpotThemeGroup, PenpotTheme>? {
+    val group: PenpotThemeGroup? = themeGroups.firstOrNull { it.name == selection.group }
+    val theme: PenpotTheme? = group?.themes?.firstOrNull { it.name == selection.theme }
+    if (group == null || theme == null) {
+        problem(
+            "The theme `${selection.theme}` of the group `${selection.group}`, which " +
+                "`material3 { dark() }` says, isn't in the design. Its themes are ${themeNames()}"
+        )
+        return null
+    }
+    return group to theme
+}
+
+private fun PenpotComposeGenerator.themeNames(): String = themeGroups.joinToString { group ->
+    group.themes.joinToString { "`${group.name} / ${it.name}`" }
 }

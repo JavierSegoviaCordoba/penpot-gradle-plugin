@@ -4,6 +4,7 @@ import com.javiersc.penpot.gradle.plugin.PenpotExtension
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesign
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignSource
+import com.javiersc.penpot.gradle.plugin.internal.PenpotFonts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedFile
@@ -109,6 +110,9 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
             }
         }
 
+        PenpotFonts.problems(fontFiles).forEach {
+            warn("the font $it, so its texts rest at the height of any other one")
+        }
         if (source == null) {
             logger.warn("w: Penpot: there is no design, so nothing is generated")
         } else {

@@ -20,8 +20,7 @@ internal fun PenpotComponentGenerator.clickLook(
     fun hasTexts(shape: PenpotShape): Boolean =
         shape.type == "text" || shape.children.any(::hasTexts)
     val isIcon: Boolean = layers.all { layer ->
-        val (short: Double, long: Double) = listOf(layer.width, layer.height).sorted()
-        !hasTexts(layer) && long <= short * IconRatio && long <= IconSize
+        !hasTexts(layer) && PenpotClickEffects.isIconSized(layer.width, layer.height)
     }
     if (layers.any(::isSeen)) return PenpotClickEffects.Look(PenpotClickEffects.Kind.Layer)
     if (isIcon) return PenpotClickEffects.Look(PenpotClickEffects.Kind.Circle)

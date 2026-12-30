@@ -164,6 +164,9 @@ internal class PenpotVariantWriter(
     /** The sizes and the gaps of the days of a calendar. */
     var calendarStyle: PenpotCalendarStyle? = null
 
+    /** If the names of the days of the weekend of a calendar have a background. */
+    var marksWeekend: Boolean = false
+
     /** The folder of the colors that change with the month of a calendar. */
     var monthColors: String? = null
 

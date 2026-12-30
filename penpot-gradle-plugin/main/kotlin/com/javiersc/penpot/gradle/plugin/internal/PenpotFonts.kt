@@ -1,7 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import java.io.File
-import java.nio.ByteBuffer
 
 /** The height of the letters of a font over and under their baseline, for a size of 1. */
 internal data class PenpotFontHeight(val ascent: Double, val descent: Double)
@@ -36,96 +35,58 @@ internal class PenpotFonts(
 
     companion object {
 
-        private const val TableRecords: Int = 12
-        private const val TableRecord: Int = 16
-        private const val NameRecords: Int = 6
-        private const val NameRecord: Int = 12
-        private const val Windows: Int = 3
-        private const val Family: Int = 1
-        /** The family of a font with more weights than the four of [Family], as `Medium`. */
-        private const val WholeFamily: Int = 16
-
         /** The fonts of [files]; a family whose files have several heights isn't known. */
         fun of(files: Iterable<File>): PenpotFonts {
-            val fonts: List<ByteArray> =
-                files
-                    .filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf") }
-                    .map { it.readBytes() }
+            val fonts: List<PenpotFontFile.Read> =
+                readings(files).values.filterIsInstance<PenpotFontFile.Read>()
             return PenpotFonts(
-                heights = fonts.mapNotNull(::read).byFamily(),
+                heights = heights(fonts).mapNotNullValues { it.singleOrNull() },
                 lines =
                     fonts
-                        .mapNotNull { font ->
-                            val family: String = read(font)?.first ?: return@mapNotNull null
-                            readLine(font)?.let { family to it }
-                        }
-                        .byFamily(),
+                        .mapNotNull { font -> font.line?.let { font.family to it } }
+                        .byFamily()
+                        .mapNotNullValues { it.singleOrNull() },
             )
         }
 
-        private fun <T> List<Pair<String, T>>.byFamily(): Map<String, T> =
-            groupBy({ it.first.key() }, { it.second })
-                .mapNotNull { (family, all) -> all.distinct().singleOrNull()?.let { family to it } }
-                .toMap()
+        /** Why some of the [files] don't say where their letters rest, each one with its name. */
+        fun problems(files: Iterable<File>): List<String> {
+            val readings: Map<File, PenpotFontFile> = readings(files)
+            val ofFiles: List<String> = readings.mapNotNull { (file, font) ->
+                when (font) {
+                    is PenpotFontFile.Unreadable -> "`${file.name}` can't be read: ${font.why}"
+                    is PenpotFontFile.Read ->
+                        "`${file.name}` has a gap between its lines, which isn't supported"
+                            .takeIf { font.height == null }
+                }
+            }
+            val ofFamilies: List<String> =
+                heights(readings.values.filterIsInstance<PenpotFontFile.Read>())
+                    .filterValues { it.size > 1 }
+                    .map { (family, _) ->
+                        "the files of the family `$family` have letters of several heights"
+                    }
+            return ofFiles + ofFamilies
+        }
+
+        private fun readings(files: Iterable<File>): Map<File, PenpotFontFile> =
+            files
+                .filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf") }
+                .associateWith { PenpotFontFile.read(it.readBytes()) }
+
+        private fun heights(fonts: List<PenpotFontFile.Read>): Map<String, List<PenpotFontHeight>> =
+            fonts.mapNotNull { font -> font.height?.let { font.family to it } }.byFamily()
+
+        /** The different values of each family. */
+        private fun <T> List<Pair<String, T>>.byFamily(): Map<String, List<T>> =
+            groupBy({ it.first.key() }, { it.second }).mapValues { (_, all) -> all.distinct() }
+
+        private fun <T, R : Any> Map<String, T>.mapNotNullValues(of: (T) -> R?): Map<String, R> =
+            mapNotNull { (key, value) ->
+                of(value)?.let { key to it }
+            }
+            .toMap()
 
         private fun String.key(): String = trim().lowercase()
-
-        /** Where the tables of [font] start, by their name. */
-        private fun tables(font: ByteBuffer): Map<String, Int> =
-            (0 until (font.getShort(4).toInt() and 0xFFFF)).associate { index ->
-                val record: Int = TableRecords + index * TableRecord
-                String(font.array(), record, 4, Charsets.ISO_8859_1) to font.getInt(record + 8)
-            }
-
-        /** What the lines of a font need, null if it can't be read or doesn't say it. */
-        private fun readLine(bytes: ByteArray): PenpotFontLine? = runCatching {
-            val font: ByteBuffer = ByteBuffer.wrap(bytes)
-            fun short(at: Int): Int = font.getShort(at).toInt()
-            val tables: Map<String, Int> = tables(font)
-            val units: Double = (short(tables.getValue("head") + 18) and 0xFFFF).toDouble()
-            val metrics: Int = tables.getValue("OS/2")
-            // The heights of the letters are there since its second version
-            if (short(metrics) < 2) return null
-            PenpotFontLine(
-                thickness = short(tables.getValue("post") + 10) / units,
-                strikeout = short(metrics + 28) / units,
-                letters = maxOf(short(metrics + 86), short(metrics + 88)) / units,
-            )
-        }
-            .getOrNull()
-
-        /** The family and the height of a font, null if it can't be read or has a gap by line. */
-        internal fun read(bytes: ByteArray): Pair<String, PenpotFontHeight>? = runCatching {
-            val font: ByteBuffer = ByteBuffer.wrap(bytes)
-            fun short(at: Int): Int = font.getShort(at).toInt()
-            fun unsigned(at: Int): Int = short(at) and 0xFFFF
-            val tables: Map<String, Int> = tables(font)
-            val units: Double = unsigned(tables.getValue("head") + 18).toDouble()
-            val lines: Int = tables.getValue("hhea")
-            if (short(lines + 8) != 0) return null
-            val names: Int = tables.getValue("name")
-            val texts: Int = names + unsigned(names + 4)
-            val families: Map<Int, String> =
-                (0 until unsigned(names + 2))
-                    .map { names + NameRecords + it * NameRecord }
-                    .filter { unsigned(it) == Windows }
-                    .filter { unsigned(it + 6) in setOf(Family, WholeFamily) }
-                    .associate { record ->
-                        unsigned(record + 6) to
-                            String(
-                                bytes,
-                                texts + unsigned(record + 10),
-                                unsigned(record + 8),
-                                Charsets.UTF_16BE,
-                            )
-                    }
-            val family: String = families[WholeFamily] ?: families.getValue(Family)
-            family to
-                PenpotFontHeight(
-                    ascent = short(lines + 4) / units,
-                    descent = -short(lines + 6) / units,
-                )
-        }
-            .getOrNull()
     }
 }

@@ -444,9 +444,6 @@ internal class PenpotComponentGenerator(
                 .associate { PenpotTokenFolder.path(it.name.substringAfter(".")) to it.type }
         PenpotTokenFolder.of(themePrefix, "color", colors).all()
     }
-
-    /** The days in the board of the names of the days of the week of a calendar. */
-    internal val Weekend: List<String> = listOf("DayOfWeek.SATURDAY", "DayOfWeek.SUNDAY")
 }
 
 /** `trips` → `trip`, `categories` → `category`, `addresses` → `address`, `data` → `dataItem`. */

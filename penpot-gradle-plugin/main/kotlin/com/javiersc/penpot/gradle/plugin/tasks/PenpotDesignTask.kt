@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
+import com.javiersc.penpot.gradle.plugin.PenpotDarkTheme
 import com.javiersc.penpot.gradle.plugin.PenpotScreenFile
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentsConfig
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesign
@@ -12,9 +13,11 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGenerationException
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMarks
 import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Config
+import com.javiersc.penpot.gradle.plugin.internal.PenpotMaterial3Dark
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeSelection
 import com.javiersc.penpot.gradle.plugin.internal.customMarks
+import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import org.gradle.api.GradleException
 import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
@@ -22,6 +25,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
@@ -79,6 +83,12 @@ public interface PenpotDesignTask : Task {
     @get:Input public val material3Typography: MapProperty<String, String>
 
     @get:Input public val material3Shapes: MapProperty<String, String>
+
+    /** The dark themes, for the slots that the design doesn't have. */
+    @get:Input public val material3DarkThemes: SetProperty<PenpotDarkTheme>
+
+    /** If the project says that no theme is dark. */
+    @get:Input public val material3IsWithoutDark: Property<Boolean>
 
     /**
      * The Penpot theme group of the theme where the components with the mark `@material` are the
@@ -151,6 +161,19 @@ internal fun PenpotDesignTask.design(
         customMarks = PenpotMarks.customMarks(customMarks.get()),
     )
 
+private fun PenpotDesignTask.material3Dark(): PenpotMaterial3Dark {
+    val themes: List<PenpotThemeSelection> =
+        material3DarkThemes.get().map { PenpotThemeSelection(group = it.group, theme = it.theme) }
+    val isWithout: Boolean = material3IsWithoutDark.get()
+    return when {
+        isWithout && themes.isNotEmpty() ->
+            penpotFail("`material3 { }` has both `dark()` and `withoutDark()`: leave only one")
+        isWithout -> PenpotMaterial3Dark.None
+        themes.isEmpty() -> PenpotMaterial3Dark.Unsaid
+        else -> PenpotMaterial3Dark.Themes(themes)
+    }
+}
+
 /** The theme of [source], whose token values have the visibility [tokenVisibility]. */
 internal fun PenpotDesignTask.theme(
     source: PenpotDesignSource,
@@ -167,6 +190,7 @@ internal fun PenpotDesignTask.theme(
                     colors = material3Colors.get(),
                     typography = material3Typography.get(),
                     shapes = material3Shapes.get(),
+                    dark = material3Dark(),
                 )
                 .takeIf { material3.get() },
     )

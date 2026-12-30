@@ -15,7 +15,9 @@ import com.javiersc.penpot.gradle.plugin.internal.parseDrawings
 import com.javiersc.penpot.gradle.plugin.internal.rules.NotGeneratedDependencyRule
 import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotResultSubject
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /** What each rule of the components says, whole, in a small design that breaks it. */
@@ -91,6 +93,24 @@ internal class PenpotComponentRulesTest {
                 "New forms / tag: it is the composable `FormsTag`, as `Old forms / tag`: rename one",
                 "Old forms / tag: it is the composable `FormsTag`, as `New forms / tag`: rename one",
             )
+    }
+
+    @Test
+    fun `components with the same name take the one of their group, whatever it is 1`() {
+        generated(
+                Component(main("one"), "tag", group = "Native"),
+                Component(main("two"), "tag", group = "Forms"),
+            )
+            .files
+            .map { it.fileName }
+            .shouldContainAll("NativeTag.kt", "FormsTag.kt")
+    }
+
+    @Test
+    fun `a name that starts with a number says which one 1`() {
+        faults(Component(main("one"), "2 columns"))
+            .single { "starts with a number" in it }
+            .shouldBe("Forms / 2 columns: `2Columns` starts with a number: rename it in Penpot")
     }
 
     @Test

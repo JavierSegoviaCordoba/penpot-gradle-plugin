@@ -34,6 +34,8 @@ internal class PenpotFixesHistoryTest {
             last().fixes.shouldContainExactly("b", "c")
             last().job.shouldBe("job-2")
         }
+        // It is written apart and takes the place of the one of before
+        file.parentFile.list().orEmpty().toList().shouldContainExactly("fixes.txt")
         // An undone number isn't used again
         history.add("job-3", "2025-01-03T00:00:00Z", listOf("d")).shouldBe(3)
     }

@@ -100,7 +100,7 @@ internal class PenpotTestTokens(
         )
     }
 
-    /** The colors in sheets, each one with its name, and the ones of a text over their color. */
+    /** The colors in sheets, each one with its name. */
     private fun sheets(ink: String, background: String): List<PenpotTokenBoard> {
         val font: String =
             themes.tokensOfType("typography").minByOrNull {
@@ -119,8 +119,8 @@ internal class PenpotTestTokens(
                 val cells: List<JsonObject> =
                     (0 until SheetColumns).flatMap { c ->
                         val left: Int = c * 2 * (CellWidth + gap)
-                        val cell = Cell("$r-$c", left, top, gap, space)
-                        color(cell, row.getOrNull(c), ink, background, font, shapes)
+                        val cell = Cell("$r-$c", left, top, gap)
+                        color(cell, row.getOrNull(c), ink, font, shapes)
                     }
                 val between: Map<String, String> = space?.let { mapOf("columnGap" to it) }.orEmpty()
                 frame("row $r", width, BoxSize, between, gap = gap, children = cells)
@@ -161,8 +161,6 @@ internal class PenpotTestTokens(
         val left: Int,
         val top: Int,
         val gap: Int,
-        /** The token of [gap]. */
-        val space: String?,
     )
 
     /**
@@ -172,7 +170,6 @@ internal class PenpotTestTokens(
         cell: Cell,
         token: String?,
         ink: String,
-        background: String,
         font: String,
         shapes: MutableList<JsonObject>,
     ): List<JsonObject> {
@@ -181,44 +178,14 @@ internal class PenpotTestTokens(
                 frame("$it ${cell.name}", CellWidth, BoxSize, emptyMap())
             }
         }
-        val under: String? = underOf(token, background)
-        val fill: Map<String, String> = mapOf("fill" to (under ?: token))
-        val name: String = if (under == null) token else "$token over $under"
+        val fill: Map<String, String> = mapOf("fill" to token)
         val named: Map<String, String> = mapOf("fill" to ink, "typography" to font)
         shapes += boxShape(cell.left, cell.top, CellWidth, BoxSize, fill)
-        val box: JsonObject =
-            if (under == null) frame("color ${cell.name}", CellWidth, BoxSize, fill)
-            else {
-                val words: Map<String, String> = mapOf("fill" to token, "typography" to font)
-                val inner: Int = CellWidth - cell.gap
-                shapes += textShape(cell.left + cell.gap, cell.top + cell.gap, inner, Word, words)
-                val sides: Map<String, String> =
-                    cell.space?.let { mapOf("p1" to it, "p4" to it) }.orEmpty()
-                frame(
-                    name = "color ${cell.name}",
-                    width = CellWidth,
-                    height = BoxSize,
-                    tokens = fill + sides,
-                    padding = cell.gap,
-                    children = listOf(text("word @string", Word, words, inner)),
-                )
-            }
-        shapes += textShape(cell.left + CellWidth + cell.gap, cell.top, CellWidth, name, named)
-        return listOf(box, text("name @string", name, named, CellWidth))
-    }
-
-    /**
-     * The color that the text color [token] goes over, as `color.primary` for `color.on-primary`,
-     * or the [background] for the one of no color; null if it isn't the color of a text.
-     */
-    private fun underOf(token: String, background: String): String? {
-        val name: String = token.substringAfterLast(".")
-        if (!name.startsWith("on-")) return null
-        val group: String = token.removeSuffix(name)
-        val words: List<String> = name.removePrefix("on-").split("-")
-        return (words.size downTo 1).firstNotNullOfOrNull { count ->
-            (group + words.take(count).joinToString("-")).takeIf { it in colors }
-        } ?: background
+        shapes += textShape(cell.left + CellWidth + cell.gap, cell.top, CellWidth, token, named)
+        return listOf(
+            frame("color ${cell.name}", CellWidth, BoxSize, fill),
+            text("name @string", token, named, CellWidth),
+        )
     }
 
     private fun nearest(type: String, value: Double): String? =
@@ -416,8 +383,6 @@ internal class PenpotTestTokens(
         private const val Lorem: String =
             "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor " +
                 "0123456789 incididunt."
-
-        private const val Word: String = "Lorem"
 
         private const val BoxSize: Int = 64
 

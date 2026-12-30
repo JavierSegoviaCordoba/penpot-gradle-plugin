@@ -297,6 +297,15 @@
 
 ### Changed
 
+- `material3 { dark(group = "Mode", theme = "Night") }` says which theme takes the dark colors of Material in
+  the slots that the design doesn't have, and `withoutDark()` that there is none. A design with several themes
+  that lacks some slot fails without it. Before, it was the theme with `dark` in its name
+- the weekend of a calendar is the one of the region of the user, as Friday and Saturday in Saudi Arabia, and
+  the app can give another one in `weekend`. Before, it was always Saturday and Sunday
+- `testing { tokens() }` paints every color alone. Before, one named `on-…` was a text over another color
+- two components with the same name take the one of their group both, also in a group named `native`
+- the blocks `material3 { }` and `testing { }` are the classes `PenpotMaterial3` and `PenpotTesting`, and not
+  classes inside `PenpotExtension`
 - the answers of `penpot-cli` are read whole, with the format 1 of its `--json`: a field that isn't there, a
   kind that isn't known or another format fail with their name, and before writing anything in Penpot. It
   needs a `penpot-cli` with that format
@@ -360,6 +369,12 @@
 
 ### Fixed
 
+- a copy with the color or the corners of another variant of its component keeps them. Before, they were lost,
+  and the report said that the code had them
+- a font of the project that can't be read, or whose height isn't known, is a warning with its file and the
+  reason. Before, its texts rested at another height and nothing said it
+- a key of a string can start with a number, as `404.title`
+- the history that `penpotUndo` reads is written all at once, so a cut doesn't lose it
 - the tasks that wait for `penpot-cli`, Node or Penpot end after an hour, which their `timeout` changes,
   and say what they are doing meanwhile. Before, one that hung never ended and said nothing
 - a download that is cut halfway is an error after a minute without a byte. Before, it never ended

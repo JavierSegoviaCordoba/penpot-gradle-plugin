@@ -1,6 +1,8 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** What `penpotApply` has written in Penpot, in [file]: a line for each time. */
 internal class PenpotFixesHistory(private val file: File) {
@@ -43,15 +45,23 @@ internal class PenpotFixesHistory(private val file: File) {
     fun undone(number: Int): Unit =
         write(entries().map { if (it.number == number) it.copy(isUndone = true) else it })
 
+    /** All at once: if it is cut halfway, the history is still the one of before. */
     private fun write(entries: List<Entry>) {
         file.parentFile.mkdirs()
-        file.writeText(
+        val next: File = file.resolveSibling("${file.name}.next")
+        next.writeText(
             entries.joinToString("") { entry ->
                 val state: String = if (entry.isUndone) Undone else Applied
                 val fixes: String = entry.fixes.joinToString(",")
                 listOf("${entry.number}", entry.job, entry.date, state, fixes).joinToString("\t") +
                     "\n"
             }
+        )
+        Files.move(
+            next.toPath(),
+            file.toPath(),
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING,
         )
     }
 

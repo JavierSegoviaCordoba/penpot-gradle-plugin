@@ -5,7 +5,18 @@ internal data class PenpotMaterial3Config(
     val colors: Map<String, String> = emptyMap(),
     val typography: Map<String, String> = emptyMap(),
     val shapes: Map<String, String> = emptyMap(),
+    val dark: PenpotMaterial3Dark = PenpotMaterial3Dark.Unsaid,
 )
+
+/** Which themes take the dark colors of Material in the slots that the design doesn't have. */
+internal sealed interface PenpotMaterial3Dark {
+
+    data object Unsaid : PenpotMaterial3Dark
+
+    data object None : PenpotMaterial3Dark
+
+    data class Themes(val themes: List<PenpotThemeSelection>) : PenpotMaterial3Dark
+}
 
 internal data class PenpotGeneratorConfig(
     val packageName: String,

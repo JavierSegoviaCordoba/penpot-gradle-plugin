@@ -56,6 +56,10 @@ internal object PenpotClickEffects {
                 )
     }
 
+    /** A layer of this size without texts is only an icon. */
+    fun isIconSized(width: Double, height: Double): Boolean =
+        maxOf(width, height) <= minOf(minOf(width, height) * IconRatio, IconSize)
+
     /** If a layer in the [screens] has a click of its own, `@clickable` in its name or a link. */
     fun isInScreens(screens: String): Boolean =
         PenpotMarks.mark(PenpotMarks.Clickable, value = null) in screens ||

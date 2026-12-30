@@ -15,7 +15,8 @@ penpot {
     fileId("00000000-0000-0000-0000-000000000001")
     packageName("com.example.design")
     name("Sample")
-    material3 { //
+    material3 {
+        dark(group = "Mode", theme = "Dark")
         color("color.danger", slot = "error")
     }
     components()

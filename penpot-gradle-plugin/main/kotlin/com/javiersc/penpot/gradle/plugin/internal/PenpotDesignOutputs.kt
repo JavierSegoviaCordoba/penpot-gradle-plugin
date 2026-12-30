@@ -63,16 +63,10 @@ internal fun PenpotComponentGenerator.functionNames(
         .forEach { (_, clashing) ->
             fun group(name: String): String? =
                 segments.getValue(name).takeIf { it.size > 1 }?.first()
-            val outsideNative: List<String> = clashing.filter { name ->
-                group(name)?.words()?.none { it.equals("native", ignoreCase = true) } ?: true
+            clashing.forEach { name ->
+                val prefix: String? = group(name)?.words()?.lastOrNull()?.toPascalName()
+                if (prefix != null) names[name] = prefix + plain.getValue(name)
             }
-            val keeps: String? = outsideNative.singleOrNull()
-            clashing
-                .filter { it != keeps }
-                .forEach { name ->
-                    val prefix: String? = group(name)?.words()?.lastOrNull()?.toPascalName()
-                    if (prefix != null) names[name] = prefix + plain.getValue(name)
-                }
         }
     return names
 }

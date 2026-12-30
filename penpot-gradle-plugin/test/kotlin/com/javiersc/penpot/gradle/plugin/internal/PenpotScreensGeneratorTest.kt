@@ -2373,11 +2373,19 @@ internal class PenpotScreensGeneratorTest {
             """
             {
               "name": "$name", "type": "frame", "layoutItemHSizing": "auto", "layoutItemVSizing": "auto",
-              "copy": { "component": "Cards / row", "group": "Cards" },
+              "copy": { "component": "Cards / row", "group": "Cards", "properties": { "tone": "quiet" } },
               "fills": 1, "appliedTokens": { "fill": "$fill" }
             }
             """
-        val main: String = """{ "fills": 1, "appliedTokens": { "fill": "color.surface" } }"""
+        fun main(tone: String, fill: String): String =
+            """
+            {
+              "fills": 1, "appliedTokens": { "fill": "$fill" },
+              "copy": { "properties": { "tone": "$tone" } }
+            }
+            """
+        // The color of another variant is not the one of the copy
+        val mains: String = main("quiet", "color.surface") + "," + main("loud", "color.background")
         val tokens: String =
             layoutTokens.replace(
                 """"color": { "surface"""",
@@ -2386,7 +2394,7 @@ internal class PenpotScreensGeneratorTest {
         val generated: PenpotGeneratedScreens =
             PenpotScreensGenerator(
                     screensJson =
-                        """{ "screens": [${home(row("tinted", "color.background") + "," + row("plain", "color.surface")).joinToString()}], "components": { "Cards / row": [$main] }, "images": {} }""",
+                        """{ "screens": [${home(row("tinted", "color.background") + "," + row("plain", "color.surface")).joinToString()}], "components": { "Cards / row": [$mains] }, "images": {} }""",
                     tokensJson = tokens,
                     apis = apis,
                     packageName = "com.example.design",

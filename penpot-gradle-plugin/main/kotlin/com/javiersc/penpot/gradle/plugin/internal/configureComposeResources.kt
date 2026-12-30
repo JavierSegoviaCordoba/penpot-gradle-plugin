@@ -28,7 +28,7 @@ internal fun Project.configureComposeResources(
     generate.configure { task ->
         val resources: Provider<ResourcesExtension> =
             extension.components.isEnabled.map { if (it) resourcesExtension() else null }
-        task.resourcesPackage.set(resources.map { it.packageOfResClass.ifEmpty { resPackage() } })
+        task.resourcesPackage.set(resources.map { it.packageOfResClass })
         task.resourcesClass.set(resources.map { it.nameOfResClass })
     }
     val merge: TaskProvider<Sync> =
@@ -47,6 +47,8 @@ internal fun Project.configureComposeResources(
             if (resources.generateResClass == ResourcesExtension.ResourceClassGeneration.Auto) {
                 resources.generateResClass = ResourcesExtension.ResourceClassGeneration.Always
             }
+            // Said here, so the generated code and Compose can't have different ones
+            if (resources.packageOfResClass.isEmpty()) resources.packageOfResClass = resPackage()
             resources.customDirectory(CommonMain, layout.dir(merge.map(Sync::getDestinationDir)))
         }
     }
@@ -75,7 +77,7 @@ internal fun Project.afterBuildScript(action: () -> Unit) {
     if (state.executed) action() else afterEvaluate { action() }
 }
 
-/** The package of the resources that have none, as Compose names it. */
+/** The package of the resources of a project that says none: the one that it has in Compose. */
 private fun Project.resPackage(): String {
     fun String.identifier(): String =
         lowercase().replace("-", "_").let {

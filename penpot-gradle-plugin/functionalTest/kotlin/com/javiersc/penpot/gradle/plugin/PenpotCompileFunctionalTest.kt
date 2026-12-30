@@ -34,7 +34,8 @@ internal class PenpotCompileFunctionalTest : GradleTestKitTest() {
     }
 
     private val generated: List<String> =
-        listOf("Badge", "Button", "Checkbox", "Field", "Header", "OrderCard", "Progress") +
+        listOf("Badge", "Button", "Checkbox", "Day", "Field", "Header", "Month", "OrderCard") +
+            listOf("Progress") +
             listOf("SampleTheme", "SampleIcons", "SampleImages", "RouteScreen") +
             listOf("OrdersScreen", "OrderScreen", "CancelOrderOverlay").flatMap {
                 listOf(it, "${it}Sample")

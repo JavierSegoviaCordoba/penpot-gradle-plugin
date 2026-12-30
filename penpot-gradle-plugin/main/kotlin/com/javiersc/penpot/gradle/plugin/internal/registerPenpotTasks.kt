@@ -71,6 +71,8 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
         task.material3Colors.set(extension.material3.colors)
         task.material3Typography.set(extension.material3.typography)
         task.material3Shapes.set(extension.material3.shapes)
+        task.material3DarkThemes.set(extension.material3.darkThemes)
+        task.material3IsWithoutDark.set(extension.material3.isWithoutDark)
         task.material3ThemeGroup.set(components.material3ThemeGroup)
         task.material3Theme.set(components.material3Theme)
         task.fontFiles.from(

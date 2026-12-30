@@ -315,6 +315,7 @@ internal class PenpotComposeGeneratorTest {
                 colors = mapOf("color.danger" to "error"),
                 typography = emptyMap(),
                 shapes = emptyMap(),
+                dark = PenpotMaterial3Dark.Themes(listOf(PenpotThemeSelection("Mode", "Dark"))),
             )
         with(generate(fixture("theme"), material3 = material3).content) {
             shouldContain("import androidx.compose.material3.MaterialTheme\n")

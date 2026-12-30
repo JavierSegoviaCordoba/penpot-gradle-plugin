@@ -23,13 +23,19 @@ penpot {
     fileId("00000000-0000-0000-0000-000000000000")
     packageName("com.example.design")
     name("Sample") // generates `SampleTheme`
-    material3() // the theme also provides `MaterialTheme`
+    material3 { // the theme also provides `MaterialTheme`
+        dark(group = "Mode", theme = "Dark")
+    }
     components {
         material3(themeGroup = "Style", theme = "Material")
         customMarks("heatmap")
     }
 }
 ```
+
+The colors of Material that the design doesn't have are the ones of Material, which are other ones in a dark
+theme: `dark(group, theme)` says which one it is, by its names in Penpot, and `withoutDark()` that there is
+none. A design with only one theme, or with all the colors, needs neither.
 
 Penpot has the design, and nothing of it is committed. Penpot needs an access token in the
 `PENPOT_ACCESS_TOKEN` environment variable or Gradle property (Penpot → Your account → Access
@@ -1252,6 +1258,9 @@ Material. A build with one adds `com.kizitonwose.calendar:compose-multiplatform`
 | `week` | A component | A row with 7 copies of a day, `days[]` | `Week`, a week that is swiped to the next one |
 | `months` | A component | 12 copies of a month, in rows of the same length, with a minimum width with a sizing token | `Year`, the 12 months of a year |
 | `year` | A board of a screen | A board that wraps the 12 copies of a `month`; the layers before it are the header of a year, and the ones after it, its footer. A text with the year, as `2026`, is the year of the header | `MonthYears`, the months of every year in one vertical scroll |
+
+The weekend, when its names have a background in the design, is the one of the region of the user, and
+`weekend` is another one, as `setOf(DayOfWeek.SUNDAY)`.
 
 The names of the days and of the months, the state of each day and the first day of the week are of
 the caller, so the calendar has no language of its own:

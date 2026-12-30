@@ -13,11 +13,18 @@ internal fun PenpotCalendarCode.Companion.shared(
         appendLine()
     }
     val imports: List<String> =
-        if (isScaled) CalendarSharedImports + CalendarScaledImports else CalendarSharedImports
+        CalendarSharedImports +
+            PenpotCalendarWeekend.Imports +
+            if (isScaled) CalendarScaledImports else emptyList()
     imports.distinct().sorted().forEach { appendLine("import $it") }
     appendLine()
     append(
-        (if (isScaled) "$CalendarSharedCode\n$CalendarScaledCode" else CalendarSharedCode)
+        listOfNotNull(
+                CalendarSharedCode,
+                PenpotCalendarWeekend.Code,
+                CalendarScaledCode.takeIf { isScaled },
+            )
+            .joinToString("\n")
             .replace("DesignCalendar", "${prefix}Calendar")
             .replace("designCalendar", "${prefix.decapitalized()}Calendar")
             .replace("DesignClick", "${prefix}Click")

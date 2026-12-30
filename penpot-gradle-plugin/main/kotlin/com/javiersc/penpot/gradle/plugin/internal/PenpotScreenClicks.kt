@@ -113,10 +113,10 @@ internal fun PenpotScreenWriter.boardLook(board: JsonObject): PenpotClickEffects
         layer.string("type") == "text" || layer.objects("children").any(::texts)
     val size: List<Double> = listOfNotNull(board.double("width"), board.double("height"))
     val isIcon: Boolean =
-        !texts(board) && size.size == 2 && size.max() <= minOf(size.min() * 1.25, 56.0)
+        !texts(board) && size.size == 2 && PenpotClickEffects.isIconSized(size[0], size[1])
     val padding: JsonObject? = board.child("layoutPadding")
     fun hasSpace(vararg keys: String): Boolean = keys.all {
-        (padding?.double(it) ?: 0.0) >= 8.0
+        (padding?.double(it) ?: 0.0) >= ClickPadding
     }
     val kind: PenpotClickEffects.Kind =
         when {

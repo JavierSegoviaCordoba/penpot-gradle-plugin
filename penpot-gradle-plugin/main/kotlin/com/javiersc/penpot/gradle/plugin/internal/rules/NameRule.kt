@@ -19,7 +19,7 @@ internal object NameRule : PenpotComponentCheck {
                 subject.functionName.first().isDigit() ->
                     violation(
                         PenpotComponentRule.Names,
-                        "`$subject.functionName` starts with a number: rename it in Penpot",
+                        "`${subject.functionName}` starts with a number: rename it in Penpot",
                     )
             }
         }

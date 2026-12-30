@@ -24,6 +24,8 @@ internal object OrdersLibrary {
                     DesignComponent(checkbox, "Forms", "checked" to "no"),
                     DesignComponent(checkedBox, "Forms", "checked" to "yes"),
                     DesignComponent(orderCard, "Cards"),
+                    DesignComponent(OrdersCalendar.day, "Calendar"),
+                    DesignComponent(OrdersCalendar.month, "Calendar"),
                     DesignComponent(header, "Navigation"),
                     DesignComponent(routeMap, "Maps"),
                 ),

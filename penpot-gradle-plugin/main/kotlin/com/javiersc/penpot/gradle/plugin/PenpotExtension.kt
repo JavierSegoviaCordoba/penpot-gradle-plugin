@@ -10,12 +10,10 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.ProjectLayout
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
-import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.kotlin.dsl.listProperty
-import org.gradle.kotlin.dsl.mapProperty
 import org.gradle.kotlin.dsl.newInstance
 import org.gradle.kotlin.dsl.property
 
@@ -91,10 +89,10 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         tokenVisibility.set(visibility)
     }
 
-    public val material3: Material3 = objects.newInstance()
+    public val material3: PenpotMaterial3 = objects.newInstance()
 
     /** The theme also provides `MaterialTheme`, from the tokens that match its slots. */
-    public fun material3(action: Action<Material3> = Action {}) {
+    public fun material3(action: Action<PenpotMaterial3> = Action {}) {
         material3.isEnabled.set(true)
         action.execute(material3)
     }
@@ -131,19 +129,19 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         action.execute(screens)
     }
 
-    public val testing: Testing = objects.newInstance()
+    public val testing: PenpotTesting = objects.newInstance()
 
-    private val testingActions: MutableList<Action<Testing>> = mutableListOf()
+    private val testingActions: MutableList<Action<PenpotTesting>> = mutableListOf()
 
     /**
      * Also compares what Compose draws with Penpot, in `penpotTest`: each state of each component
-     * of [Testing.components], each icon and image of [Testing.assets], and each board of
-     * [Testing.screens]. Their data is the one of the design, so nobody writes a sample. They draw
-     * with Compose for web in Node, with the same pixels in every system.
+     * of [PenpotTesting.components], each icon and image of [PenpotTesting.assets], and each board
+     * of [PenpotTesting.screens]. Their data is the one of the design, so nobody writes a sample.
+     * They draw with Compose for web in Node, with the same pixels in every system.
      *
      * Calling it enables the components, and registers the tasks of the tests.
      */
-    public fun testing(action: Action<Testing> = Action {}) {
+    public fun testing(action: Action<PenpotTesting> = Action {}) {
         components()
         val wasEnabled: Boolean = testing.enabled.get()
         testing.enabled.set(true)
@@ -155,7 +153,7 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
     }
 
     /** Runs [action] when the tests are enabled, now if they already are. */
-    internal fun whenTestingEnabled(action: Action<Testing>) {
+    internal fun whenTestingEnabled(action: Action<PenpotTesting>) {
         if (testing.enabled.get()) action.execute(testing) else testingActions += action
     }
 
@@ -163,124 +161,6 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         Private("private"),
         Internal("internal"),
         Public("public"),
-    }
-
-    /**
-     * The tokens match Material's slots by name, as `color.on-primary` with `onPrimary` and
-     * `type.display-lg` with `displayLarge`. The exceptions map the rest, by full token name.
-     */
-    public abstract class Material3 @Inject constructor(objects: ObjectFactory) {
-
-        public val isEnabled: Property<Boolean> = objects.property<Boolean>().convention(false)
-
-        public val colors: MapProperty<String, String> = objects.mapProperty()
-
-        public val typography: MapProperty<String, String> = objects.mapProperty()
-
-        public val shapes: MapProperty<String, String> = objects.mapProperty()
-
-        /** `color("color.danger", slot = "error")` */
-        public fun color(token: String, slot: String) {
-            colors.put(token, slot)
-        }
-
-        /** `typography("typography.heading", slot = "headlineMedium")` */
-        public fun typography(token: String, slot: String) {
-            typography.put(token, slot)
-        }
-
-        /** `shape("radius.full", slot = "extraLarge")` */
-        public fun shape(token: String, slot: String) {
-            shapes.put(token, slot)
-        }
-    }
-
-    /** The screenshot tests of the design: which ones there are, and how they compare. */
-    public abstract class Testing @Inject constructor(objects: ObjectFactory) {
-
-        internal val enabled: Property<Boolean> = objects.property<Boolean>().convention(false)
-
-        /** If there are screenshot tests, which `testing {}` enables. */
-        public val isEnabled: Provider<Boolean>
-            get() = enabled
-
-        internal val hasComponents: Property<Boolean> =
-            objects.property<Boolean>().convention(false)
-
-        internal val hasAssets: Property<Boolean> = objects.property<Boolean>().convention(false)
-
-        internal val hasScreens: Property<Boolean> = objects.property<Boolean>().convention(false)
-
-        internal val hasTokens: Property<Boolean> = objects.property<Boolean>().convention(false)
-
-        /**
-         * Tests each typography, shadow, radius and border of the tokens alone, and the colors in
-         * sheets. It needs the [background].
-         */
-        public fun tokens() {
-            hasTokens.set(true)
-        }
-
-        /** Tests each state of each generated component. */
-        public fun components() {
-            hasComponents.set(true)
-        }
-
-        /** Tests each icon and each image of the theme. */
-        public fun assets() {
-            hasAssets.set(true)
-        }
-
-        /** Tests each board of the generated screens, which `screens {}` generates. */
-        public fun screens() {
-            hasScreens.set(true)
-        }
-
-        /**
-         * The composable that the tests draw in, which gives the theme its fonts and paints its
-         * background, as `com.example.design.TestTheme`: `fun TestTheme(content: @Composable () ->
-         * Unit)`. The generated theme by default, if it needs no fonts.
-         */
-        public val theme: Property<String> = objects.property()
-
-        public fun theme(name: String) {
-            theme.set(name)
-        }
-
-        /**
-         * The theme groups of Penpot whose other themes are compared too, as `Mode` for its `Dark`:
-         * each one with the rest as in the default theme. Only the default one without them. The
-         * composable of [theme] needs a parameter for each group, as `mode: SampleMode`.
-         */
-        public val themes: ListProperty<String> = objects.listProperty()
-
-        public fun themes(vararg groups: String) {
-            themes.addAll(*groups)
-        }
-
-        /**
-         * The color token of the background that [theme] paints, as `color.background`, which is
-         * around the components in their pictures; white without it.
-         */
-        public val background: Property<String> = objects.property()
-
-        public fun background(token: String) {
-            background.set(token)
-        }
-
-        /** The part of the pixels that can be different, 0.0002 by default, the 0.02 %. */
-        public val threshold: Property<Double> = objects.property<Double>().convention(0.0002)
-
-        public fun threshold(value: Double) {
-            threshold.set(value)
-        }
-
-        /** The scale of the pictures of the components and the assets, 2 by default. */
-        public val scale: Property<Double> = objects.property<Double>().convention(2.0)
-
-        public fun scale(value: Double) {
-            scale.set(value)
-        }
     }
 
     /** The Penpot components to generate. */

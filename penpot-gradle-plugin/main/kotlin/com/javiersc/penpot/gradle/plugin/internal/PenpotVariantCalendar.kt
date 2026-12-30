@@ -66,7 +66,7 @@ internal fun PenpotVariantWriter.markedWeekdays(
 ): Call? {
     val mark: PenpotShape = marks.first()
     val fills: List<String?> = marks.map { it.tokens["fill"] }.distinct()
-    if (marks.sumOf { it.children.size } != generator.Weekend.size || fills.size > 1) {
+    if (marks.sumOf { it.children.size } != DrawnWeekend || fills.size > 1) {
         problem(
             PenpotComponentRule.Layers,
             "${shape.what()} has ${marks.sumOf { it.children.size }} days of the week " +
@@ -99,7 +99,7 @@ internal fun PenpotVariantWriter.markedWeekdays(
             } ?: return null
         }
     val plain: PenpotShape = shape.children.first { it.type == "text" }
-    val days: String = generator.Weekend.joinToString()
+    marksWeekend = true
     val fill: Call =
         background(mark, shapeExpression = null)
             ?: run {
@@ -136,7 +136,7 @@ internal fun PenpotVariantWriter.markedWeekdays(
         arguments =
             listOf(
                 Arg("firstDayOfWeek", "firstDayOfWeek"),
-                Arg("weekend", "setOf($days)"),
+                Arg(PenpotCalendarCode.Weekend, PenpotCalendarCode.Weekend),
                 Arg("color", fill.arguments.first().value),
                 Arg("shape", corners),
                 Arg(
@@ -248,3 +248,6 @@ internal fun PenpotVariantWriter.styleDefault(name: String, value: () -> String)
 /** Something is drawn while the field has the focus. */
 internal val PenpotVariantWriter.usesFocus: Boolean
     get() = focusedState != null
+
+/** The days of the weekend in a design. The app has the ones of the region of its user. */
+private const val DrawnWeekend: Int = 2

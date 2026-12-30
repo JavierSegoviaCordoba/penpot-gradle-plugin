@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import com.javiersc.penpot.gradle.plugin.PenpotExtension
+import com.javiersc.penpot.gradle.plugin.PenpotTesting
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotCliProperty
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotCliTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotDownloadTask
@@ -47,7 +48,7 @@ internal fun Project.configurePenpotCli() {
  * that compiles what they draw is in [configurePenpotTestTarget].
  */
 internal fun Project.registerPenpotTestTasks(extension: PenpotExtension) {
-    val testing: PenpotExtension.Testing = extension.testing
+    val testing: PenpotTesting = extension.testing
     val generate = tasks.register<PenpotGenerateTestsTask>(PenpotGenerateTestsTask.NAME)
     generate.configure { task ->
         task.testsComponents.set(testing.hasComponents)

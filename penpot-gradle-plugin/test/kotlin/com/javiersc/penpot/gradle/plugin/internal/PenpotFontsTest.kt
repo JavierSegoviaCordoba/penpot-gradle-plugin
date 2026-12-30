@@ -42,6 +42,22 @@ class PenpotFontsTest {
     }
 
     @Test
+    fun `each font whose height isn't known says why 1`() {
+        file("a.ttf", font("Sample", ascent = 984, descent = -292))
+        file("b.ttf", font("Sample", ascent = 900, descent = -292))
+        file("gap.ttf", font("Gap", ascent = 900, descent = -200, gap = 50))
+        file("cut.ttf", font("Cut", ascent = 900, descent = -200).copyOf(20))
+        file("empty.ttf", ByteArray(12))
+        PenpotFonts.problems(directory.listFiles().orEmpty().sorted())
+            .shouldContainExactly(
+                "`cut.ttf` can't be read: the file is cut",
+                "`empty.ttf` can't be read: it has no `head` table",
+                "`gap.ttf` has a gap between its lines, which isn't supported",
+                "the files of the family `sample` have letters of several heights",
+            )
+    }
+
+    @Test
     fun `a text rests by the height of its font, or by its line without it 1`() {
         val themes = PenpotThemes(PenpotTokens.parse(Tokens))
         val fonts = PenpotFonts(mapOf("sample" to PenpotFontHeight(0.984, 0.292)))

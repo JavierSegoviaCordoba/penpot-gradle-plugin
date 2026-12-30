@@ -80,11 +80,17 @@ internal fun PenpotComponentWriter.calendar(
             style = style,
             prefix = generator.calendarPrefix,
             required = required.map(::parameter),
-            optional = optional.map(::parameter),
+            optional =
+                optional.map(::parameter) +
+                    listOfNotNull(
+                        PenpotCalendarWeekend.parameter(generator.calendarPrefix).takeIf {
+                            build.marksWeekend
+                        }
+                    ),
             monthColorsType = build.monthColors?.let(generator::monthColorsType),
             isInspected = generator.config.inspector,
         )
-    imports += code.imports
+    imports += code.imports()
     build.monthColors?.let { helpers += monthColors(it) }
     imports += itemParameters.flatMap { it.parameter.imports }
     params.forEach { imports += typeImports(it.type) }

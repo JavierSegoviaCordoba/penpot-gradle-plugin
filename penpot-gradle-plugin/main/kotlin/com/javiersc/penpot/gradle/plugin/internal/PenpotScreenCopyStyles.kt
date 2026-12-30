@@ -95,8 +95,8 @@ internal fun PenpotScreenWriter.style(node: JsonObject, style: PenpotLayerStyle)
 }
 
 /**
- * The shape of a copy whose radius tokens aren't the ones of its main, as a cover without rounding
- * where the board around it rounds the corners; null if they are the same.
+ * The shape of a copy whose radius tokens aren't the ones of its variant, as a cover without
+ * rounding where the board around it rounds the corners; null if they are the same.
  */
 internal fun PenpotScreenWriter.cornersOverride(
     node: JsonObject,
@@ -107,22 +107,26 @@ internal fun PenpotScreenWriter.cornersOverride(
     }
     val own: List<String?> = radii(node)
     if (own.all { it == null }) return null
-    val variants: List<JsonObject> = generator.mains[api.penpotName].orEmpty()
-    if (variants.isEmpty() || variants.any { radii(it) == own }) return null
+    val variant: JsonObject = variantOf(node, api) ?: return null
+    if (radii(variant) == own) return null
     return shape(node)
 }
 
 /**
- * The color of a copy whose fill token isn't the one of its main, as a row with the background
+ * The color of a copy whose fill token isn't the one of its variant, as a row with the background
  * color over a surface; null if it is the same, or the copy has no fill token.
  */
 internal fun PenpotScreenWriter.fillOverride(node: JsonObject, api: PenpotComponentApi): String? {
     fun fill(shape: JsonObject): String? = shape.child("appliedTokens")?.string("fill")
     val own: String = fill(node) ?: return null
-    val variants: List<JsonObject> = generator.mains[api.penpotName].orEmpty()
-    if (variants.isEmpty() || variants.any { fill(it) == own }) return null
+    val variant: JsonObject = variantOf(node, api) ?: return null
+    if (fill(variant) == own) return null
     return token(own, "the fill of `${node.string("name").orEmpty()}`")
 }
+
+/** The variant of [api] that the copy [node] draws, or its only one. */
+private fun PenpotScreenWriter.variantOf(node: JsonObject, api: PenpotComponentApi): JsonObject? =
+    node.child("copy")?.let(::mainOf) ?: generator.mains[api.penpotName].orEmpty().singleOrNull()
 
 /** The layers of a copy, also inside its copies, whose main isn't in the library. */
 internal fun PenpotScreenWriter.unresolved(node: JsonObject): List<String> =
