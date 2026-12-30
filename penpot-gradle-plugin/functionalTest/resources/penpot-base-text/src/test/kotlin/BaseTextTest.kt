@@ -3,9 +3,12 @@ package com.example.design
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -80,6 +83,32 @@ class BaseTextTest {
         assertEquals("120.00 €", text.shown())
     }
 
+    /** The letters rest in a whole pixel, so a line at the baseline of the font is away from them. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `the line of a text is where its letters rest`() {
+        val style: TextStyle = Style.copy(fontSize = 17.sp)
+        val spaces = "a          a"
+        val baseline: Float = laidOut(spaces, 300, style = style).getLineBaseline(0)
+        assertTrue(baseline != round(baseline), "the font rests in a whole pixel: $baseline")
+        runComposeUiTest {
+            setContent {
+                SampleBaseText(
+                    text = spaces,
+                    style = style,
+                    modifier = Modifier.testTag("text").width(300.dp),
+                    lineThickness = 4.sp,
+                )
+            }
+            val pixels: PixelMap = onNodeWithTag("text").captureToImage().toPixelMap()
+            // Between the letters there is only the line
+            val painted: List<Int> =
+                (0 until pixels.height).filter { pixels[SpaceX, it].alpha == 1f }
+            val middle: Int = round(baseline).toInt()
+            assertEquals((middle - 2 until middle + 2).toList(), painted)
+        }
+    }
+
     /** The size that a text is drawn with, which its style doesn't say: by the height of its line. */
     private fun TextLayoutResult.size(): Float =
         round(getLineBottom(0) - getLineTop(0)) / LineHeight
@@ -101,13 +130,14 @@ class BaseTextTest {
         smallest: TextUnit = TextUnit.Unspecified,
         ellipsis: Boolean = smallest == TextUnit.Unspecified,
         lineThickness: TextUnit = TextUnit.Unspecified,
+        style: TextStyle = Style,
     ): TextLayoutResult {
         val results: MutableList<TextLayoutResult> = mutableListOf()
         runComposeUiTest {
             setContent {
                 SampleBaseText(
                     text = text,
-                    style = Style,
+                    style = style,
                     modifier = Modifier.testTag("text").width(width.dp),
                     maxLines = maxLines,
                     smallest = smallest,
@@ -122,6 +152,8 @@ class BaseTextTest {
     }
 
     private companion object {
+        /** Among the spaces of the text whose line is painted. */
+        const val SpaceX: Int = 30
         const val LineHeight: Float = 2f
         const val Amount: String = "+1,234,567.89 €"
         val Large: TextUnit = 24.sp

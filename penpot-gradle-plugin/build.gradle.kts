@@ -86,11 +86,12 @@ tasks.withType<ProcessResources>().configureEach {
     }
 }
 
-// The functional tests apply the Kotlin Multiplatform plugin, which the plugin only compiles
-// against
+// The functional tests apply the plugins of Compose and Kotlin Multiplatform, which the plugin only
+// compiles against
 val pluginUnderTestClasspath: Configuration by configurations.creating
 
 dependencies { //
+    pluginUnderTestClasspath(libs.jetbrains.compose.gradle.plugin)
     pluginUnderTestClasspath(libs.jetbrains.kotlin.compose.compiler.gradle.plugin)
     pluginUnderTestClasspath(libs.jetbrains.kotlin.gradle.plugin)
 }

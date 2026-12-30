@@ -195,12 +195,15 @@ internal class PenpotNavigationTest {
 
     @Test
     fun `a missing screen fails, and with allow missing it is only in the report 1`() {
-        val strict: Design = orders(Button("pay @missing: Refunds"))
-        strict
+        orders(Button("pay @missing: Refunds"))
             .generated()
             .violations
             .map { it.message }
-            .shouldContain(strict.generated().violations.first { "Refunds" in it.message }.message)
+            .shouldContain(
+                "`pay` has `click.missing: Refunds`: the screen `Refunds` isn't drawn yet. Draw " +
+                    "it and link the click, or let the build go on without it with " +
+                    "`allowsMissing` in `screens {}` or `-Ppenpot.allowMissing=true`"
+            )
         val allowed: Design = orders(Button("pay @missing: Refunds"), allowMissing = true)
         allowed
             .generated()
