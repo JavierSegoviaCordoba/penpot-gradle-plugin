@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
+import com.javiersc.penpot.gradle.plugin.PenpotExtension
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponentViolation
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesign
 import com.javiersc.penpot.gradle.plugin.internal.PenpotDesignSource
@@ -161,7 +162,7 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         write(kotlinDirectory, code.mapKeys { "$packageDirectory/${it.key}" })
         write(resourcesDirectory, resources)
         write(reportDirectory, reports)
-        if (errors.isNotEmpty()) throw GradleException(errors.joinToString("\n\n"))
+        if (errors.isNotEmpty()) throw GradleException((errors + Boxes).joinToString("\n\n"))
     }
 
     private fun screens(source: PenpotDesignSource, components: String): PenpotGeneratedScreens {
@@ -296,5 +297,10 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
         private const val ComponentsReport: String = "components.txt"
 
         private const val ScreensReport: String = "screens.txt"
+
+        /** How to go on without the pieces that are wrong, which nothing does on its own. */
+        private const val Boxes: String =
+            "To go on with a box in the place of each one, build with " +
+                "`-P${PenpotExtension.BoxesProperty}=true`"
     }
 }

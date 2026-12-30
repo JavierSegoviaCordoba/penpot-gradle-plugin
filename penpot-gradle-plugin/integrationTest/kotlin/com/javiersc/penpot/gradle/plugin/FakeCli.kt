@@ -66,7 +66,7 @@ internal class FakeCli(private val directory: File) {
                 fs.writeFileSync(path.join(out, picture), 'picture')
               }
             }
-            if (command === 'fix') console.log(read('fix.txt') ?? 'Fixed. To undo it: `penpot-cli undo job-1`')
+            if (command === 'fix') console.log(read('fix.txt') ?? '{ "state": "SAVED", "job": "job-1" }')
             if (exits[command]) {
               console.error('The command ' + command + ' failed on purpose')
               process.exit(Number(exits[command]))

@@ -1,12 +1,13 @@
 package com.javiersc.penpot.gradle.plugin.tasks
 
+import com.javiersc.penpot.gradle.plugin.internal.PenpotProgramLines
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestReport
 import com.javiersc.penpot.gradle.plugin.internal.PenpotTestResult
 import com.javiersc.penpot.gradle.plugin.internal.string
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -145,11 +146,13 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
     ): Map<String, PenpotTestResult> {
         if (chosen.isEmpty()) return emptyMap()
         val loader: File = work.resolve(Loader)
-        val code =
-            checkNotNull(PenpotTestReport::class.java.getResource(Loader)) {
-                "`$Loader` isn't in the plugin"
-            }
-        loader.writeBytes(code.readBytes())
+        for (name in listOf(Loader) + LoaderParts) {
+            val code =
+                checkNotNull(PenpotTestReport::class.java.getResource(name)) {
+                    "`$name` isn't in the plugin"
+                }
+            work.resolve(name).writeBytes(code.readBytes())
+        }
         val processes: Int =
             minOf(
                 Runtime.getRuntime().availableProcessors().coerceIn(1, MaxProcesses),
@@ -157,17 +160,29 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
             )
         val groups: List<List<JsonObject>> =
             chosen.withIndex().groupBy({ it.index % processes }, { it.value }).values.toList()
+        // What each process draws now, to know which one doesn't end
+        val drawing: Array<String?> = arrayOfNulls(groups.size)
+        val started = AtomicInteger()
         val executor: ExecutorService = Executors.newFixedThreadPool(groups.size)
         return try {
             groups
                 .mapIndexed { index, group ->
                     val directory: File = work.resolve("$index").apply(File::mkdirs)
                     executor.submit<Map<String, PenpotTestResult>> {
-                        drawGroup(group, snapshots, app, directory, loader)
+                        drawGroup(group, snapshots, app, directory, loader) { path ->
+                            drawing[index] = path
+                            val count: Int = started.incrementAndGet()
+                            if (count % PicturesOfNews == 0) {
+                                logger.lifecycle("Penpot tests: $count of ${chosen.size}")
+                            }
+                        }
                     }
                 }
                 .map { it.get() }
                 .reduce { all, some -> all + some }
+        } catch (exception: InterruptedException) {
+            logger.error("Penpot tests: it was drawing ${drawing.filterNotNull().joinToString()}")
+            throw exception
         } finally {
             executor.shutdownNow()
         }
@@ -179,6 +194,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
         app: File,
         work: File,
         loader: File,
+        draws: (path: String) -> Unit,
     ): Map<String, PenpotTestResult> {
         val answer: File = work.resolve("results.json")
         val request: File = work.resolve("request.json")
@@ -196,7 +212,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
                 )
             )
         request.writeText(content.toString())
-        val output = ByteArrayOutputStream()
+        val output = PenpotProgramLines { line ->
+            if (line.startsWith(Draws)) draws(line.removePrefix(Draws)) else logger.info(line)
+        }
         val result = execOperations.exec { spec ->
             spec.commandLine(node.get(), "--expose-gc", loader.absolutePath, request.absolutePath)
             // The dates and the numbers are the same in every computer
@@ -209,7 +227,7 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
         if (result.exitValue != 0 || !answer.exists()) {
             throw GradleException(
                 "Node ended with ${result.exitValue} while it drew the design:\n" +
-                    output.toString(Charsets.UTF_8).takeLast(LogEnd)
+                    output.text.takeLast(LogEnd)
             )
         }
         val results: Map<String, PenpotTestResult> = PenpotTestReport.results(answer.readText())
@@ -245,6 +263,15 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
 
         /** What runs the program without a browser. */
         private const val Loader: String = "penpot-tests.mjs"
+
+        /** What [Loader] imports. */
+        private val LoaderParts: List<String> = listOf("penpot-compare.mjs", "penpot-png.mjs")
+
+        /** How [Loader] says the picture that it starts to draw. */
+        private const val Draws: String = "draws "
+
+        /** How often it says how many are drawn. */
+        private const val PicturesOfNews: Int = 200
 
         /** With more, the disk and the memory take what they save. */
         private const val MaxProcesses: Int = 6

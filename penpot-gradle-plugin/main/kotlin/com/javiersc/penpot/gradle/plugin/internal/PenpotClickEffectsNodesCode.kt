@@ -86,10 +86,64 @@ internal val PenpotClickEffectsNodesCode: String =
     |    val pressed: Float,
     |)
     |
-    |/** The layer that was clicked last, which a menu opens next to. */
+    |/** The layer that opens something, which a menu opens next to. */
     |internal object DesignClickAnchor {
-    |    /** Where it is in the window, or null if nothing was clicked yet. */
+    |    /** Where it is in the window, with its size, or null if nothing was clicked yet. */
     |    var bounds: Rect? = null
+    |}
+    |
+    |private object DesignClickFieldKey
+    |
+    |/** A field that opens a menu next to all of it, whichever of its layers is clicked. */
+    |@Stable
+    |internal class DesignClickField {
+    |
+    |    var node: DesignClickFieldNode? = null
+    |
+    |    /** Says that the field is what opens the next menu: call it just before opening it. */
+    |    fun opens() {
+    |        node?.let { DesignClickAnchor.bounds = it.fieldBounds() ?: it.bounds() }
+    |    }
+    |}
+    |
+    |private data class DesignClickFieldElement(val field: DesignClickField, val isField: Boolean) :
+    |    ModifierNodeElement<DesignClickFieldNode>() {
+    |    override fun create(): DesignClickFieldNode = DesignClickFieldNode(field, isField)
+    |
+    |    override fun update(node: DesignClickFieldNode) {
+    |        node.isField = isField
+    |        if (node.field === field) return
+    |        node.field.node = null
+    |        node.field = field
+    |        field.node = node
+    |    }
+    |}
+    |
+    |internal class DesignClickFieldNode(var field: DesignClickField, var isField: Boolean) :
+    |    Modifier.Node(), TraversableNode {
+    |
+    |    override val traverseKey: Any = DesignClickFieldKey
+    |
+    |    override fun onAttach() {
+    |        field.node = this
+    |    }
+    |
+    |    override fun onDetach() {
+    |        if (field.node === this) field.node = null
+    |    }
+    |
+    |    fun bounds(): Rect = requireLayoutCoordinates().boundsInWindow()
+    |}
+    |
+    |/** Where the field around this layer is in the window, or null if it isn't in one. */
+    |private fun DelegatableNode.fieldBounds(): Rect? {
+    |    var bounds: Rect? = null
+    |    if (this is DesignClickFieldNode && isField) return bounds()
+    |    traverseAncestors(DesignClickFieldKey) { node ->
+    |        if (node is DesignClickFieldNode && node.isField) bounds = node.bounds()
+    |        bounds == null
+    |    }
+    |    return bounds
     |}
     |
     |/** The effects of a click, and the place that they have around its layer. */

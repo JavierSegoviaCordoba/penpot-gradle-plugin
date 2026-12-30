@@ -20,7 +20,7 @@
   was a violation
 - the hover of a link with less room at one side takes that same air at the other one, instead of
   being off center
-- a warning, a fault with `strict()`, for a click whose hover a scroll cuts: a layer without a
+- a fault, a warning in a build that asks for boxes, for a click whose hover a scroll cuts: a layer without a
   background at the edge of a scroll, under or over the fixed layers or in a dialog, without the room
   that its effects need
 - `SampleBaseText`, one composable that every generated text is drawn with, and that the texts written by
@@ -33,13 +33,13 @@
   drawn translated when Penpot Blueprint has a string with its same words in other languages. A fixed text
   without a key takes the translations of the string with its words too
 - every text says in Penpot Blueprint what happens when it doesn't fit, with `room`, and one that doesn't
-  fails the build, also without `strict()`, with the list of them. `wrap` is all the lines that it needs,
+  fails the build, also when it asks for boxes, with the list of them. `wrap` is all the lines that it needs,
   and an amount of money that an ellipsis would cut is a fault. Before, how the text grows in Penpot
   decided it, and nobody was told
 - the data of [Penpot Blueprint](https://github.com/JavierSegoviaCordoba/penpot-blueprint) says what a
   design means: texts, clicks, fields, lists, screens and the rest, with its translations as
   `values-<language>`. Data that can't be read is an error with its layer, and what the code can't do is
-  a warning, or a fault with `strict()`. It is the only way: the marks with `@` in names and annotations
+  a fault, or a warning in a build that asks for boxes. It is the only way: the marks with `@` in names and annotations
   are not read any more, and one that is left fails the build with the part of Blueprint that takes its
   place. The other entries of this version name some things by their old mark
 - Penpot Blueprint says what only the marks said: the clicks that leave the app or go to a screen that
@@ -87,7 +87,7 @@
   <text>`, whose text is the documentation of the callback. The boards have `@entry` and `@state`
   after their width. A click without link nor mark, a target that doesn't exist, a state that its
   screen lacks, a screen that no click opens, a state that lost a link of its screen and marks that
-  contradict each other are faults, so `strict()` and the release builds fail with them. The exits
+  contradict each other are faults, so the builds that don't ask for boxes fail with them. The exits
   without return, and the states that no click opens, are only in the report
 - `screens { allowsMissing() }` and `-Ppenpot.allowMissing=true`: the clicks marked `@missing` are
   only reported, with each missing screen once and the clicks that ask for it, in `penpotGenerate`
@@ -265,8 +265,7 @@
 - a text of a copy of a screen that is drawn on more lines than its `@lines` is told by the check:
   the code cuts it
 - a dashed box with the name of a component or a layer in the place of the ones with a fault, with
-  their links, so one fault costs one box and the rest is generated. `strict()` and the builds that
-  make a release, as `assembleRelease`, fail instead
+  their links, so one fault costs one box and the rest is generated, in the builds that ask for them
 - `penpotAnalyze` says the values without a token of every layer, with the tokens to apply,
   and `--rule Tokens` says only the faults of a rule
 - `penpotAnalyze` warns of what the copies change by hand of their components, with how many
@@ -298,6 +297,11 @@
 
 ### Changed
 
+- a fault of the design fails every build, and not only the ones whose task has a name of a release: the
+  final web of `wasmJsBrowserDistribution` could have a box in the place of a piece. `-Ppenpot.boxes=true`,
+  or `strict(false)`, asks for the boxes
+- `penpotTest` takes as equal what is up to half a pixel from its place, and not a whole one: a screen
+  moved a pixel, or a border of 1 drawn with 2, was 0 % different
 - the samples of each screen are in a file of its own, as `OrdersScreenSample.kt`, with their
   actions in `PenpotScreensActions`, so a design with hundreds of screens compiles
 - the design is committed in a file for each component and for each board, as
@@ -349,6 +353,13 @@
 
 ### Fixed
 
+- the tasks that wait for `penpot-cli`, Node or Penpot end after an hour, which their `timeout` changes,
+  and say what they are doing meanwhile. Before, one that hung never ended and said nothing
+- a download that is cut halfway is an error after a minute without a byte. Before, it never ended
+- `penpotApply` reads the `--json` answer of `penpot-cli`, and not a sentence for people: with another
+  wording, the fixes were written and couldn't be undone
+- the list of a field to choose from opens next to the field, with its place and its width, and not next
+  to the button that was clicked before
 - the lines of a text that a copy inside another copy says, as a cell of a row, are the ones of the app, and
   a copy that needs more lines than the ones of its own variant is told. Before, both were lost in silence
 - a text with `@shrink` that doesn't fit at its smallest size, as an amount in a narrow window, takes another

@@ -4,19 +4,30 @@ package com.javiersc.penpot.gradle.plugin.internal
  * A field to choose from, as `field.type` `choice` says: a click anywhere on it, and Enter, space
  * or the down arrow on its text, open its list.
  */
-internal val ChoiceArea: String =
+internal fun choiceArea(prefix: String): String =
+    ChoiceArea.replace("DesignClick", "${prefix}Click")
+        .replace("designClick", "${prefix.replaceFirstChar(Char::lowercaseChar)}Click")
+
+private val ChoiceArea: String =
     """
     |/**
     | * A field to choose from opens its list with a click anywhere on it, also on its text, and with
-    | * Enter, space or the down arrow. What is clicked inside, as its arrow, keeps its own click.
+    | * Enter, space or the down arrow. What is clicked inside, as its arrow, keeps its own click. The
+    | * list goes next to all of the field.
     | */
     |@Composable
     |private fun Modifier.choiceArea(isText: Boolean, enabled: Boolean, onOpen: () -> Unit): Modifier {
-    |    val open: () -> Unit by rememberUpdatedState(onOpen)
-    |    if (!enabled) return this
+    |    val field: DesignClickField = remember { DesignClickField() }
+    |    val open: () -> Unit by rememberUpdatedState {
+    |        field.opens()
+    |        onOpen()
+    |    }
+    |    val placed: Modifier = designClickField(field, isField = !isText)
+    |    if (!enabled) return placed
     |    // The text would take the click to place its cursor, so it is asked before it
     |    val pass: PointerEventPass = if (isText) PointerEventPass.Initial else PointerEventPass.Main
-    |    return pointerHoverIcon(PointerIcon.Hand, overrideDescendants = isText)
+    |    return placed
+    |        .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = isText)
     |        .pointerInput(isText) {
     |            awaitEachGesture {
     |                val down = awaitFirstDown(requireUnconsumed = !isText, pass = pass)
@@ -46,6 +57,7 @@ internal val ChoiceAreaImports: List<String> =
         "androidx.compose.foundation.gestures.waitForUpOrCancellation",
         "androidx.compose.runtime.Composable",
         "androidx.compose.runtime.getValue",
+        "androidx.compose.runtime.remember",
         "androidx.compose.runtime.rememberUpdatedState",
         "androidx.compose.ui.Modifier",
         "androidx.compose.ui.input.key.Key",

@@ -26,6 +26,7 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
             .environmentVariable(PenpotAccessToken)
             .orElse(providers.gradleProperty(PenpotAccessToken))
             .filter(String::isNotBlank)
+    limitPenpotTasks()
     tasks.withType<PenpotServerTask>().configureEach { task ->
         task.server.set(extension.server)
         task.token.set(accessToken)
@@ -79,14 +80,12 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
         )
     }
 
-    val isRelease: Boolean = isPenpotRelease(gradle.startParameter.taskNames)
     val generate: TaskProvider<PenpotGenerateTask> =
         tasks.register<PenpotGenerateTask>(PenpotGenerateTask.NAME)
     generate.configure { task ->
         task.tokenVisibility.set(extension.tokenVisibility.map { it.keyword })
-        // A release has no boxes in the place of the faults of the design
-        task.strictComponents.set(components.strict.map { it || isRelease })
-        task.strictScreens.set(screens.strict.map { it || isRelease })
+        task.strictComponents.set(components.strict)
+        task.strictScreens.set(screens.strict)
         task.allowsMissing.set(screens.allowsMissing)
         task.hasStrings.set(screens.strings.isEnabled)
         task.stringsFileName.set(screens.strings.fileName)

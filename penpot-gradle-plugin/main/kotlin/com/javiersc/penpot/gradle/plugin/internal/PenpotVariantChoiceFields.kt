@@ -16,7 +16,7 @@ internal fun PenpotVariantWriter.choiceArea(isText: Boolean): Call? {
         )
         return null
     }
-    writing.helpers += ChoiceArea
+    writing.helpers += choiceArea(generator.themePrefix)
     writing.imports += ChoiceAreaImports
     return Call(
         "choiceArea",

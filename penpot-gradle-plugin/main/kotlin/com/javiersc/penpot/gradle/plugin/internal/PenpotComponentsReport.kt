@@ -78,7 +78,7 @@ internal fun PenpotGeneratedComponents.strictError(reportPath: String): String =
         it.component
     }
     appendLine(
-        "The Penpot components must be fully defined, as `strict` is enabled. Violations: " +
+        "The Penpot components must be fully defined. Violations: " +
             "${violations.size}, components: ${byComponent.size}"
     )
     byComponent.forEach { (component, list) ->

@@ -5,132 +5,13 @@ import fs from 'node:fs'
 import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import zlib from 'node:zlib'
+import { compare } from './penpot-compare.mjs'
+import { decode, encode } from './penpot-png.mjs'
 
 const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
 const program = path.dirname(request.program)
 const results = []
 const missing = new Set()
-
-/** The pixels of a PNG as RGBA. */
-function decode(file) {
-  const png = fs.readFileSync(file)
-  const width = png.readUInt32BE(16), height = png.readUInt32BE(20), type = png[25]
-  const size = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type]
-  if (png[24] !== 8 || png[28]) throw Error(`${file} is a kind of PNG that isn't read`)
-  const data = []
-  let palette, alpha
-  for (let at = 8; at < png.length;) {
-    const length = png.readUInt32BE(at), name = png.toString('latin1', at + 4, at + 8)
-    const content = png.subarray(at + 8, at + 8 + length)
-    if (name === 'IDAT') data.push(content)
-    if (name === 'PLTE') palette = content
-    if (name === 'tRNS') alpha = content
-    at += length + 12
-  }
-  const rows = zlib.inflateSync(Buffer.concat(data)), row = width * size
-  const plain = new Uint8Array(row * height), pixels = new Uint8Array(width * height * 4)
-  for (let y = 0, i = 0; y < height; y++) {
-    const filter = rows[i++], start = y * row, above = start - row
-    for (let x = 0; x < row; x++, i++) {
-      const left = x >= size ? plain[start + x - size] : 0, up = y ? plain[above + x] : 0
-      let guess = 0
-      if (filter === 1) guess = left
-      else if (filter === 2) guess = up
-      else if (filter === 3) guess = (left + up) >> 1
-      else if (filter === 4) {
-        const corner = x >= size && y ? plain[above + x - size] : 0, sum = left + up - corner
-        const a = Math.abs(sum - left), b = Math.abs(sum - up), c = Math.abs(sum - corner)
-        guess = a <= b && a <= c ? left : b <= c ? up : corner
-      }
-      plain[start + x] = rows[i] + guess
-    }
-  }
-  for (let i = 0, j = 0; i < plain.length; i += size, j += 4) {
-    if (type === 3) {
-      pixels.set(palette.subarray(plain[i] * 3, plain[i] * 3 + 3), j)
-      pixels[j + 3] = alpha?.[plain[i]] ?? 255
-    } else {
-      pixels[j] = plain[i]
-      pixels[j + 1] = plain[i + (size > 2 ? 1 : 0)]
-      pixels[j + 2] = plain[i + (size > 2 ? 2 : 0)]
-      pixels[j + 3] = size === 4 ? plain[i + 3] : 255
-    }
-  }
-  return { width, height, pixels }
-}
-
-const crcs = Uint32Array.from({ length: 256 }, (_, n) => {
-  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1
-  return n >>> 0
-})
-
-function encode({ width, height, pixels }) {
-  const rows = Buffer.alloc(height * (width * 4 + 1))
-  for (let y = 0; y < height; y++) {
-    rows.set(pixels.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1)
-  }
-  const chunk = (name, data) => {
-    const out = Buffer.alloc(data.length + 12)
-    out.writeUInt32BE(data.length, 0)
-    out.write(name, 4, 'latin1')
-    out.set(data, 8)
-    let crc = ~0
-    for (let i = 4; i < data.length + 8; i++) crc = crcs[(crc ^ out[i]) & 255] ^ (crc >>> 8)
-    out.writeUInt32BE(~crc >>> 0, data.length + 8)
-    return out
-  }
-  const header = Buffer.alloc(13)
-  header.writeUInt32BE(width, 0)
-  header.writeUInt32BE(height, 4)
-  header.set([8, 6], 8)
-  return Buffer.concat([
-    Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
-    chunk('IDAT', zlib.deflateSync(rows, { level: 1 })), chunk('IEND', Buffer.alloc(0)),
-  ])
-}
-
-/** What a color can be out of the ones of the other picture: 0.03 of each channel. */
-const tolerance = 3 * (0.03 * 255) ** 2 + 1e-6
-
-/** If `one` has, in the place of a pixel of `other` or around it, a color as the one there. */
-function has(one, other, x, y) {
-  const at = (y * other.width + x) * 4
-  const left = Math.max(0, x - 1), right = Math.min(one.width - 1, x + 1)
-  const top = Math.max(0, y - 1), bottom = Math.min(one.height - 1, y + 1)
-  let sum = 0
-  for (let channel = 0; channel < 3; channel++) {
-    let least = 255, most = 0
-    for (let row = top; row <= bottom; row++) for (let column = left; column <= right; column++) {
-      const value = one.pixels[(row * one.width + column) * 4 + channel]
-      if (value < least) least = value
-      if (value > most) most = value
-    }
-    const value = other.pixels[at + channel]
-    const out = value < least ? least - value : value > most ? value - most : 0
-    sum += out * out
-  }
-  return sum <= tolerance
-}
-
-/**
- * The part of the pixels that are different. A pixel is right if its color is between the ones that
- * the other picture has in its place and around it, for both pictures: Penpot and Compose can draw
- * the same edge a part of a pixel to a side, which only blends its two colors in another way.
- */
-function compare(penpot, app) {
-  const width = Math.min(penpot.width, app.width), height = Math.min(penpot.height, app.height)
-  const total = Math.max(penpot.width, app.width) * Math.max(penpot.height, app.height)
-  let different = total - width * height, isIdentical = different === 0
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = (y * penpot.width + x) * 4, j = (y * app.width + x) * 4
-    if (penpot.pixels[i] === app.pixels[j] && penpot.pixels[i + 1] === app.pixels[j + 1] &&
-      penpot.pixels[i + 2] === app.pixels[j + 2]) continue
-    isIdentical = false
-    if (!(has(penpot, app, x, y) && has(app, penpot, x, y))) different++
-  }
-  return { difference: different / total, isIdentical }
-}
 
 let skiko, broken, drawn = 0
 
@@ -152,6 +33,8 @@ globalThis.penpotTests = {
   byte(index) { return this.bytes[index] },
   /** Without a real pause nothing frees the pictures of Skia. */
   pause() {
+    // The task says which one it was if it never ends. It is written at once, also before an exit
+    fs.writeSync(1, `draws ${request.cases[drawn]?.path}\n`)
     if (++drawn % 40 === 0) globalThis.gc?.()
     broken = undefined
     return new Promise(resolve => setImmediate(resolve))

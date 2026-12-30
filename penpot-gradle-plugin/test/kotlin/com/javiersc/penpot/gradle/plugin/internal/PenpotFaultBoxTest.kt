@@ -124,21 +124,4 @@ internal class PenpotFaultBoxTest {
         generated.files.shouldNotContainKey("PenpotScreenFault.kt")
         boxes(generated.files.getValue("HomeScreen.kt")).shouldBe(0)
     }
-
-    @Test
-    fun `a build that the users take is a release 1`() {
-        listOf(
-                ":app:assembleRelease",
-                "bundleProductionRelease",
-                "publish",
-                "publishToMavenCentral",
-                ":web:jsBrowserProductionWebpack",
-            )
-            .filterNot { isPenpotRelease(listOf("clean", it)) }
-            .shouldBeEmpty()
-        listOf("assembleDebug", ":release-notes:build", "check", "run", "jsBrowserDevelopmentRun")
-            .filter { isPenpotRelease(listOf(it)) }
-            .shouldBeEmpty()
-        isPenpotRelease(emptyList()).shouldBe(false)
-    }
 }

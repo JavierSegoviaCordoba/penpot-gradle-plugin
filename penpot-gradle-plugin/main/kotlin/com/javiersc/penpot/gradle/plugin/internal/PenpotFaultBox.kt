@@ -2,7 +2,8 @@ package com.javiersc.penpot.gradle.plugin.internal
 
 /**
  * The box that the generated code draws in the place of a part of the design with a fault: the rest
- * is drawn, the check of the design says what to change in Penpot, and a release refuses it.
+ * is drawn, the check of the design says what to change in Penpot, and only a build that asks for
+ * boxes has it.
  */
 internal object PenpotFaultBox {
 

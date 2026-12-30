@@ -99,11 +99,11 @@ internal class PenpotFixesTasksTest : GradleProjectTest() {
                     fault("tag-radius", fix = "Apply the token `radius.md`"),
                 )
             )
-            cli.fixSays("Fixed 2. To undo it: `penpot-cli undo job-7`")
+            cli.fixSays("""{ "state": "SAVED", "job": "job-7" }""")
             task<PenpotApplyTask>(PenpotApplyTask.NAME).run()
             cli.calls()
                 .shouldContainExactly(
-                    "fix --design ${designDirectory().absolutePath} --only button-color,tag-radius"
+                    "fix --design ${designDirectory().absolutePath} --only button-color,tag-radius --json"
                 )
             history().entries().single().run {
                 number.shouldBe(1)
@@ -126,7 +126,7 @@ internal class PenpotFixesTasksTest : GradleProjectTest() {
             task<PenpotApplyTask>(PenpotApplyTask.NAME).apply { only.set("card-color") }.run()
             cli.calls()
                 .shouldContainExactly(
-                    "fix --design ${designDirectory().absolutePath} --only card-color"
+                    "fix --design ${designDirectory().absolutePath} --only card-color --json"
                 )
             history().entries().single().fixes.shouldContainExactly("card-color")
         }
@@ -183,6 +183,42 @@ internal class PenpotFixesTasksTest : GradleProjectTest() {
                     shouldContain("The command fix failed on purpose")
                 }
             history().entries().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `apply reads the answer for programs, and not the sentences for people 1`() {
+        fixesProject { cli ->
+            analysis(listOf(fault("button-color", fix = "Apply the token `color.ink`")))
+            cli.fixSays("Fixed. To undo it: `penpot-cli undo job-7`")
+            shouldThrow<GradleException> { task<PenpotApplyTask>(PenpotApplyTask.NAME).run() }
+                .message
+                .orEmpty()
+                .shouldContain("`penpot-cli history` lists what it wrote")
+            history().entries().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `apply with a design that is already so keeps no history 1`() {
+        fixesProject { cli ->
+            analysis(listOf(fault("button-color", fix = "Apply the token `color.ink`")))
+            cli.fixSays("""{ "state": "NOTHING TO CHANGE" }""")
+            task<PenpotApplyTask>(PenpotApplyTask.NAME).run()
+            history().entries().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `apply says the error of the answer, and its job if it is not known how it ended 1`() {
+        fixesProject { cli ->
+            analysis(listOf(fault("button-color", fix = "Apply the token `color.ink`")))
+            cli.fixSays("""{ "state": "NOT KNOWN", "error": "no answer", "job": "job-9" }""")
+            cli.exits("fix", 4)
+            shouldThrow<GradleException> { task<PenpotApplyTask>(PenpotApplyTask.NAME).run() }
+                .message
+                .orEmpty()
+                .shouldContain("NOT KNOWN: no answer\nIts job is `job-9`")
         }
     }
 

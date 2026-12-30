@@ -27,7 +27,6 @@ penpot {
     components {
         material3(themeGroup = "Style", theme = "Material")
         customMarks("heatmap")
-        strict()
     }
 }
 ```
@@ -241,10 +240,12 @@ It reads the boards under construction whole, so what they lack is known before 
   that lacks a string or has one that no screen has is a warning, or a fault with `strict()` (see
   [Translations](#translations)).
 
-A fault doesn't stop the work of the rest of the team. The code has a dashed box with the name of the
-layer or the component in the place of each one that can't be drawn, with its links, and everything
-else is as in the design. With `strict()`, in `components {}` and in `screens {}`, the build fails
-instead, and a build that makes a release, as `assembleRelease` or `publish`, always does.
+A fault fails the build, whatever it makes, so nothing goes out without a piece of the design. To go on
+while somebody mends it, ask for boxes in that build, with `-Ppenpot.boxes=true`: the code has a dashed
+box with the name of the layer or the component in the place of each one that can't be drawn, with its
+links, and everything else is as in the design. `strict(false)`, in `components {}` and in `screens {}`,
+does it always. Write the property in the command, not in `gradle.properties`, where what the users take
+would have boxes too.
 
 **What a screen paints is a component.** A board, a rectangle or a line of a screen with its own
 background, border or shadow is a fault, also when it is in one place, as nobody can tell later that
@@ -323,7 +324,7 @@ Everything that is clicked, in the components and in the screens, has the same e
   circle gets smaller to fit there, or beside a number, and the area to touch is the same.
 - **Scrolls.** A scroll under a fixed header or over a fixed bar, as the one of a dialog, cuts what
   goes out of it. A link or an icon at that edge without room for its effects is a warning, which
-  says the screen, the layer and the pixels that are missing, and a fault with `strict()`.
+  says the screen, the layer and the pixels that are missing, and a fault unless `strict(false)`.
 - **Same air at both sides.** A link with less room at one side, next to a text or another click,
   keeps that same air at the other side, so it is never off center.
 - **Its own color.** A clickable component with a `hover` variant, as `state = hover` beside
@@ -661,7 +662,7 @@ the layout, the tokens and the prototype of the boards:
     screens, it is a fault of `penpotCheck`.
   - A screen that no file has, or one with boards of the same name and width in several places, are
     faults of `penpotCheck` too, with the board and the layer. The code is generated, and that click
-    goes nowhere in the samples; with `strict()` the build fails. The names of the screens are
+    goes nowhere in the samples; without `strict(false)` the build fails. The names of the screens are
     unique in a design, so the fix of two with the same one is to rename one.
 - **Every click answers.** A click has a link of the prototype or a `click` in the clicked layer (in
   a copy too, and in a main), and the generator doesn't guess the rest: a click without any is a
@@ -681,7 +682,7 @@ the layout, the tokens and the prototype of the boards:
   each row of a list has its own: nothing is taken from the rows beside it.
   Tabs without a click that goes somewhere in any of their group are options of the same screen, and
   the report lists them.
-  - **Faults**, which with `strict()` fail the build, in every release build too, and else are
+  - **Faults**, which fail the build, and with `strict(false)` are
     warnings: a click that goes nowhere; a link to a screen that doesn't exist; a state that its
     screen doesn't have (the message lists the ones it has); a screen or overlay that
     no click opens and has no `outside` nor `state`; a state whose screen doesn't exist; a
@@ -693,13 +694,13 @@ the layout, the tokens and the prototype of the boards:
     Orders: `rows › item` goes nowhere in `[narrow]` and `[wide]`: link it in the prototype, or say
     `click: <screen>`, `click.outside: <where>`, `click.missing` or `click.action`
     ```
-  - **Only reported**, never a fault, also with `strict()`: the exits without return, and the states
+  - **Only reported**, never a fault: the exits without return, and the states
     that no click opens (a state can be shown by something that isn't a click).
   - **Missing screens.** `screens { allowsMissing() }`, or `-Ppenpot.allowMissing=true`, makes the
     clicks to a screen that isn't drawn yet only lines of the report, which lists each missing screen
     once, with the clicks that ask for it, while the design isn't finished. `penpotGenerate` and
     `penpotCheck` both read it, and nothing else stops being a fault. Without it, they fail the
-    strict build.
+    build.
   - A variant of a component without `click` isn't clicked: it has no hover, pointer, focus nor
     callback, and its copies need no destination (a link on one is a fault), while the variant that
     has it is. A screen under construction only answers for the clicks that its code has.
@@ -736,7 +737,7 @@ the layout, the tokens and the prototype of the boards:
   | `{ "lines": 1, "tooLong": "shrink", "smallest": "typography.title" }` | One line that gets smaller, down to the size of `typography.title`, and then takes more lines. Only in a component |
   | `{ "lines": 1, "tooLong": "icon" }` | Only the icon next to it. Only in a component, or in one of its copies |
 
-  **A text without `room` fails the build**, always, also without `strict()`, with the list of them.
+  **A text without `room` fails the build**, always, also with `strict(false)`, with the list of them.
   `penpot-cli fix <file> --from blueprint` writes the one that its box gives, so nothing looks
   different. A copy has the one of its component. What a person writes in a field scrolls, and what is
   written by hand or drawn as an icon or an image isn't generated: they need none.
@@ -930,7 +931,7 @@ the layout, the tokens and the prototype of the boards:
 penpot {
     screens {
         files("00000000-0000-0000-0000-000000000001")
-        strict() // fails the build with every screen that breaks a rule
+        strict(false) // draws a box in the place of what breaks a rule, instead of failing
         allowsMissing() // the clicks to screens that aren't drawn are only reported
     }
 }
@@ -1180,7 +1181,7 @@ skipped, but not the components in it, and a click that goes to it is a fault.
   or none. An example without a string stays as the design has it.
 - **Faults.** Data that can't be read is always an error, with the layer and why. What Blueprint can
   say and the code doesn't have yet is told in the build: a warning if the code does something near it,
-  as a picture that appears with a fade, which is shown at once, and a fault that `strict()` fails with if it is lost.
+  as a picture that appears with a fade, which is shown at once, and a fault if it is lost.
 - **Dates.** A `field` of a `date` has the keyboard of a text: the ones of numbers of some phones have
   no separator.
 - **Drawers.** A board named `(drawer)` that Blueprint opens as a `panel`, as its first version had no
@@ -1375,11 +1376,15 @@ penpot {
 - `penpotSnapshots` paints the pictures of Penpot with `penpot-cli`, in `build/penpot/snapshots`.
 - `penpotTest` draws the same pictures with Compose and compares them. It is in `check`. It writes a
   page, `build/reports/penpot/tests/index.html`, with the two pictures side by side and how much they
-  differ, and fails if one is different:
+  differ, and fails if one is different. An edge can be up to half a pixel from its place, as Penpot
+  draws it where the design says and Compose in the nearest pixel. A text or a border that is a whole
+  pixel to a side, or a line with two pixels instead of one, is different:
 
   ```
   Penpot tests: 16 of 20 are as in Penpot. file:///…/build/reports/penpot/tests/index.html
   ```
+- What hangs ends: `penpotTest`, and the tasks that use Penpot or `penpot-cli`, have an hour. A design that
+  needs more says so with the `timeout` of the task, as `tasks.penpotTest { timeout = Duration.ofHours(2) }`.
 - `--tests` draws only some: `./gradlew penpotTest --tests '*InputsTag*'` compiles nothing and draws
   those pictures. It is the same everywhere: Windows, Mac and Linux give the same pixels, as Compose
   for the web draws them in Node, with no browser, no graphics card and no Docker.

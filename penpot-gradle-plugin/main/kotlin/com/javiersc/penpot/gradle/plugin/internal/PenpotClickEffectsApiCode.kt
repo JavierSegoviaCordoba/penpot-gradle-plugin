@@ -172,6 +172,13 @@ internal val PenpotClickEffectsApiCode: String =
     |    this then DesignClickBoundsElement(shape)
     |
     |/**
+    | * A layer that opens the menu of [field]: all of the field if it [isField], or one inside it, as
+    | * its text.
+    | */
+    |internal fun Modifier.designClickField(field: DesignClickField, isField: Boolean): Modifier =
+    |    this then DesignClickFieldElement(field, isField)
+    |
+    |/**
     | * A click on a field that goes to another screen, as a search: the field takes neither the
     | * click nor the focus.
     | */

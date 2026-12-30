@@ -138,7 +138,7 @@ The approved design wins over the component and over your taste. Never change ho
 
 Do all of it, and give the numbers:
 
-- [ ] `penpotCheck` passes in strict mode. Values without a token: **0**.
+- [ ] `penpotCheck` passes, and no build asks for boxes. Values without a token: **0**.
 - [ ] Tokens that are not on the allowed list: **0**.
 - [ ] Loose pieces with a background, border or corners in the screens: **0**, or each one with its reason. Compare them by what they have inside: two equal ones are a component that is missing.
 - [ ] Style or layout changed by hand in copies: **0**.

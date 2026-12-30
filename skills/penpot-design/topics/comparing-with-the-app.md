@@ -15,8 +15,8 @@ Do not go up a step while there is something red below.
 
 ## Rules
 
-1. Strict mode is on (`strict()` in `components {}` and `screens {}`). Without it, a component that is not generated leaves a dashed box with its name and the build goes on.
-2. A difference is mended, not allowed. The limit does not go up to make one pass: 0.02 % of the pixels.
+1. Nothing asks for boxes: no `strict(false)` in `components {}` nor `screens {}`, and no `penpot.boxes` property. With them, a component that is not generated leaves a dashed box with its name and the build goes on.
+2. A difference is mended, not allowed. The limit does not go up to make one pass: 0.02 % of the pixels. A pixel is the same one up to half a pixel to a side; a text a whole pixel away is a difference.
 3. A red mark in the picture of differences is not always a fault: it also marks a pixel that changes one level of 255, as in a gradient. What counts is whether the test fails.
 4. Both pictures have the same scale, the same fonts and the same place in whole pixels. Letters are painted in a different way by each operating system: compare with the one that paints as Penpot.
 5. When it fails, first look at which one is wrong. Penpot is wrong too: a drawing without a fill, a photo that is bigger than its frame.

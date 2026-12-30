@@ -2,9 +2,11 @@ package com.javiersc.penpot.gradle.plugin.tasks
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFault
 import com.javiersc.penpot.gradle.plugin.internal.PenpotFixesHistory
+import com.javiersc.penpot.gradle.plugin.internal.string
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlinx.serialization.json.JsonObject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -82,13 +84,21 @@ constructor(private val execOperations: ExecOperations) :
         val output: String =
             penpotCli(
                 execOperations = execOperations,
-                arguments = listOf("fix", "--design", design, "--only", ids),
+                arguments = listOf("fix", "--design", design, "--only", ids, "--json"),
                 account = this,
                 failure = "The design isn't fixed",
             )
+        val answer: JsonObject? = penpotCliJson(output)
+        if (answer?.string("state") == NothingToChange) {
+            logger.lifecycle("The design already has these fixes: nothing is written")
+            return
+        }
         val job: String =
-            JobRegex.find(output)?.groupValues?.get(1)
-                ?: throw GradleException("penpot-cli didn't say how to undo the fixes:\n$output")
+            answer?.string("job")
+                ?: throw GradleException(
+                    "penpot-cli didn't say how to undo the fixes. `penpot-cli history` lists " +
+                        "what it wrote:\n$output"
+                )
         val date: String = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
         val number: Int =
             PenpotFixesHistory(history.get().asFile)
@@ -133,6 +143,7 @@ constructor(private val execOperations: ExecOperations) :
     public companion object {
         public const val NAME: String = "penpotApply"
 
-        private val JobRegex: Regex = Regex("""undo ([^\s`]+)`""")
+        /** The state of `penpot-cli` when the files are already as they would be. */
+        private const val NothingToChange: String = "NOTHING TO CHANGE"
     }
 }

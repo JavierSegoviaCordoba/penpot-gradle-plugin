@@ -27,7 +27,12 @@ internal class PenpotDownloadedFile(val json: String, val etag: String?)
 internal data class PenpotFileVersion(val id: String, val label: String)
 
 /** Calls the RPC API of a Penpot instance with an access token. */
-internal class PenpotClient(server: String, private val token: String) {
+internal class PenpotClient(
+    server: String,
+    private val token: String,
+    /** How long an answer can stop halfway. */
+    private val silence: Duration = Duration.ofSeconds(60),
+) {
 
     private val root: String = server.trimEnd('/')
 
@@ -41,7 +46,7 @@ internal class PenpotClient(server: String, private val token: String) {
 
     /**
      * The whole file in JSON, with its pages and their shapes, or null if it is still the one of
-     * [etag]. It can be tens of MB, so it has a longer timeout.
+     * [etag]. It can be tens of MB, so Penpot has longer to start its answer.
      */
     fun file(fileId: String, etag: String? = null): PenpotDownloadedFile? {
         val request: HttpRequest.Builder = request("get-file?id=${fileId.encoded()}", Whole)
@@ -134,10 +139,11 @@ internal class PenpotClient(server: String, private val token: String) {
     ): HttpResponse<T> {
         val response: HttpResponse<T> =
             try {
-                client.send(request, handler)
+                client.answer(request, handler, silence)
             } catch (exception: IOException) {
+                val reason: String = exception.message?.let { ": $it" }.orEmpty()
                 throw PenpotUnreachableException(
-                    "Penpot can't be reached at ${request.uri()}",
+                    "Penpot can't be reached at ${request.uri()}$reason",
                     exception,
                 )
             } catch (exception: InterruptedException) {
@@ -168,7 +174,7 @@ internal class PenpotClient(server: String, private val token: String) {
 
         const val NotModified: Int = 304
 
-        /** How long a whole file can take. */
+        /** How long Penpot can take to start to answer with a whole file. */
         val Whole: Duration = Duration.ofMinutes(5)
 
         val Text: HttpResponse.BodyHandler<String> =

@@ -1,6 +1,8 @@
 package com.javiersc.penpot.gradle.plugin
 
 import com.javiersc.penpot.gradle.plugin.internal.PenpotComponents
+import com.javiersc.penpot.gradle.plugin.internal.penpotFlag
+import com.javiersc.penpot.gradle.plugin.internal.penpotStrict
 import javax.inject.Inject
 import org.gradle.api.Action
 import org.gradle.api.file.Directory
@@ -103,8 +105,8 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
      * Also generates a composable per Penpot component, all of them or the ones of
      * [Components.include], but the ones of [Components.exclude], and the icons and the images of
      * the theme, the components of [Components.iconsGroup] and [Components.imagesGroup]. A
-     * component that breaks a rule is not generated, and a warning says why; with
-     * [Components.strict], the build fails for it.
+     * component that breaks a rule fails the build, unless [Components.strict] is `false`: it is
+     * not generated then, and a warning says why.
      *
      * Calling it enables the components.
      */
@@ -118,8 +120,8 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
     /**
      * Also generates a composable per screen of the Penpot files of [Screens.files]: the boards
      * named with the suffix `[narrow]` or `[wide]`, whose layers are copies of the components of
-     * this file. A screen that breaks a rule is not generated, and a warning says why; with
-     * [Screens.strict], the build fails for it.
+     * this file. A screen that breaks a rule fails the build, unless [Screens.strict] is `false`: a
+     * box takes the place of what is wrong then, and a warning says why.
      *
      * Calling it enables the screens and the components, which they call.
      */
@@ -282,7 +284,9 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
     }
 
     /** The Penpot components to generate. */
-    public abstract class Components @Inject constructor(objects: ObjectFactory) {
+    public abstract class Components
+    @Inject
+    constructor(objects: ObjectFactory, providers: ProviderFactory) {
 
         internal val enabled: Property<Boolean> = objects.property<Boolean>().convention(false)
 
@@ -312,11 +316,11 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
 
         /**
          * If the build fails when a component breaks a rule, as a value without a token or a fixed
-         * size, with every violation and how to fix it in Penpot. It is `false` by default: the
-         * component is not generated, a warning says why, and the screens draw a box with its name.
-         * A build that makes a release, as `assembleRelease` or `publish`, always fails.
+         * size, with every violation and how to fix it in Penpot. It is `true` by default. With
+         * `false`, or for one build with `-Ppenpot.boxes=true`, a warning says why, and the screens
+         * draw a box with its name.
          */
-        public val strict: Property<Boolean> = objects.property<Boolean>().convention(false)
+        public val strict: Property<Boolean> = objects.penpotStrict(providers)
 
         /**
          * If a copy can change by hand what its component has: a style, a margin or an alignment.
@@ -387,7 +391,7 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
             customMarks.addAll(names.toList())
         }
 
-        /** `strict()` fails the build when a component breaks a rule. */
+        /** `strict(false)` draws a box in the place of a component that breaks a rule. */
         public fun strict(value: Boolean = true) {
             strict.set(value)
         }
@@ -412,11 +416,10 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
 
         /**
          * If the build fails when a screen breaks a rule, as a spacing without a token or a copy
-         * that didn't take the last changes of the library. It is `false` by default: a box with
-         * its name takes the place of the layer, and a warning says why. A build that makes a
-         * release, as `assembleRelease` or `publish`, always fails.
+         * that didn't take the last changes of the library. It is `true` by default, as
+         * [Components.strict], and with `false` a box takes the place of the layer.
          */
-        public val strict: Property<Boolean> = objects.property<Boolean>().convention(false)
+        public val strict: Property<Boolean> = objects.penpotStrict(providers)
 
         /** `files("<id>", "<id>")` adds the Penpot files of the screens. */
         public fun files(vararg ids: String) {
@@ -431,7 +434,7 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
             action.execute(AppFiles(app = app, add = files::add))
         }
 
-        /** `strict()` fails the build when a screen breaks a rule. */
+        /** `strict(false)` draws a box in the place of a layer that breaks a rule. */
         public fun strict(value: Boolean = true) {
             strict.set(value)
         }
@@ -439,18 +442,11 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
         /**
          * If a click marked `@missing`, whose screen isn't drawn yet, is only reported, and not a
          * fault. It is `false` by default, and the Gradle property `penpot.allowMissing` sets it
-         * for one build, as `-Ppenpot.allowMissing=true`. It also holds in a release build, which
-         * always fails for the rest of the faults. `penpotGenerate` and `penpotCheck` both read it.
+         * for one build, as `-Ppenpot.allowMissing=true`. `penpotGenerate` and `penpotCheck` both
+         * read it, and the rest of the faults are still faults.
          */
         public val allowsMissing: Property<Boolean> =
-            objects
-                .property<Boolean>()
-                .convention(
-                    providers
-                        .gradleProperty(AllowMissingProperty)
-                        .map(String::toBoolean)
-                        .orElse(false)
-                )
+            objects.penpotFlag(providers.gradleProperty(AllowMissingProperty), default = false)
 
         /** `allowsMissing()` lets the clicks marked `@missing` be only reported. */
         public fun allowsMissing(value: Boolean = true) {
@@ -591,6 +587,9 @@ constructor(objects: ObjectFactory, providers: ProviderFactory) :
 
         /** The Gradle property of [Screens.allowsMissing]. */
         public const val AllowMissingProperty: String = "penpot.allowMissing"
+
+        /** The Gradle property that draws boxes in the place of the faults, for one build. */
+        public const val BoxesProperty: String = "penpot.boxes"
 
         /** The Penpot instance that [server] uses by default. */
         public const val DefaultServer: String = "https://design.penpot.app"

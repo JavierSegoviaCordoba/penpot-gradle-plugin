@@ -58,10 +58,11 @@ private fun GradleProjectTest.blueprintProject(
             fileId(SampleFileId)
             packageName("com.example.design")
             name("Sample")
+            components { it.strict(false) }
             screens { screens ->
                 screens.files(ScreensFileId)
                 screens.strings {}
-                if (isStrict) screens.strict()
+                screens.strict(isStrict)
             }
             penpot()
         }

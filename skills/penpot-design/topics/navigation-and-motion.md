@@ -41,7 +41,7 @@ Rules:
 
 Its messages name the parts of Blueprint: `click.action` is a click that is an action, and `screen.state` the state of a board.
 
-Faults (with `strict()`, and in every release build, they fail it; without it they are warnings): a click without an answer, or that Blueprint has as `undecided` and has no link; a click to a board that is not a screen; a link to a screen that does not exist, or to a state that its screen does not have; a screen that no click opens and nothing outside does; a state whose screen does not exist; a state that lost a link of its screen; a click that does two things, as an action with a link; a click to a screen *not drawn yet* that is already drawn.
+Faults (they fail every build; with `strict(false)` or `-Ppenpot.boxes=true` they are warnings): a click without an answer, or that Blueprint has as `undecided` and has no link; a click to a board that is not a screen; a link to a screen that does not exist, or to a state that its screen does not have; a screen that no click opens and nothing outside does; a state whose screen does not exist; a state that lost a link of its screen; a click that does two things, as an action with a link; a click to a screen *not drawn yet* that is already drawn.
 
 Only reported: the clicks that leave the app without return, and the states that no click opens. Screens still missing are in the report, each once with the clicks that ask for them. While the design is not finished, `screens { allowsMissing() }` or `-Ppenpot.allowMissing=true` makes them only a line in the report; it never lets anything else pass.
 

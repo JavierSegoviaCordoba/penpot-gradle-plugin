@@ -276,7 +276,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
     }
 
     @Test
-    fun `components that break a rule only fail the build with strict 1`() {
+    fun `components that break a rule fail the build unless it asks for boxes 1`() {
         val fix =
             "height 8 is fixed: make it fill or apply a sizing token to its height: none is 8, and the closest is `size.md` (48)"
         componentsProject("strict", components = { strict() }) { generate ->
@@ -284,13 +284,15 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             val report: File = generate.reportDirectory.get().asFile.resolve("components.txt")
             error.message.shouldBe(
                 """
-                |The Penpot components must be fully defined, as `strict` is enabled. Violations: 1, components: 1
+                |The Penpot components must be fully defined. Violations: 1, components: 1
                 |
                 |Cards / card (1)
                 |  - rect `line`: $fix
                 |
                 |Fix them in Penpot and build again.
                 |Report: ${report.path}
+                |
+                |To go on with a box in the place of each one, build with `-Ppenpot.boxes=true`
                 """
                     .trimMargin()
                     .trimEnd()
@@ -299,7 +301,7 @@ internal class PenpotComponentsTest : GradleProjectTest() {
             report.readText().shouldContain("  - Cards / card: rect `line`: $fix\n")
             generate.generatedFiles().shouldBe(listOf("Panel.kt"))
         }
-        // Without it, the component is not generated, and the build doesn't fail
+        // With them, the component is not generated, and the build doesn't fail
         componentsProject("strict") { generate ->
             generate.generateFiles()
             generate.generatedFiles().shouldBe(listOf("Panel.kt"))

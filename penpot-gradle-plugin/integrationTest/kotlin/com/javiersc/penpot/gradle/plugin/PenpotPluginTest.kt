@@ -13,6 +13,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import java.time.Duration
 import kotlin.test.Test
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -173,7 +174,7 @@ internal class PenpotPluginTest : GradleProjectTest() {
     }
 
     @Test
-    fun `penpot components options go to the generation and the strict ones to a release 1`() {
+    fun `penpot components options go to the generation 1`() {
         penpotProject(
             penpot = {
                 components { components ->
@@ -181,7 +182,7 @@ internal class PenpotPluginTest : GradleProjectTest() {
                     components.exclude("Cards / draft")
                     components.iconsGroup("Pictograms")
                     components.customMarks("heatmap")
-                    components.strict()
+                    components.strict(false)
                 }
             }
         ) {
@@ -192,32 +193,36 @@ internal class PenpotPluginTest : GradleProjectTest() {
             generate.iconsGroup.get().shouldBe("Pictograms")
             generate.imagesGroup.get().shouldBe("Images")
             generate.customMarks.get().shouldBe(listOf("heatmap"))
-            generate.strictComponents.get().shouldBe(true)
-            generate.strictScreens.get().shouldBe(false)
+            generate.strictComponents.get().shouldBe(false)
+            generate.strictScreens.get().shouldBe(true)
         }
     }
 
     @Test
-    fun `a build that the users take refuses the design with faults 1`() {
-        fun isStrict(vararg names: String): List<Boolean> {
-            val strict: MutableList<Boolean> = mutableListOf()
-            gradleProjectTest(name = "sample-design") {
-                group = "com.example"
-                gradle.startParameter.setTaskNames(names.toList())
-                pluginManager.apply("org.jetbrains.kotlin.multiplatform")
-                pluginManager.apply("com.javiersc.penpot")
-                extensions.getByType<KotlinMultiplatformExtension>().jvm()
-                extensions.getByType<PenpotExtension>().fileId(SampleFileId)
-                evaluate()
-                val generate: PenpotGenerateTask = penpotTask(PenpotGenerateTask.NAME)
-                strict += generate.strictScreens.get()
-                strict += generate.strictComponents.get()
-            }
-            return strict
+    fun `the faults of the design fail every build that does not say otherwise 1`() {
+        penpotProject {
+            val generate: PenpotGenerateTask = penpotTask(PenpotGenerateTask.NAME)
+            generate.strictScreens.get().shouldBe(true)
+            generate.strictComponents.get().shouldBe(true)
         }
-        isStrict(":app:assembleRelease").shouldBe(listOf(true, true))
-        isStrict("clean", "publish").shouldBe(listOf(true, true))
-        isStrict("assembleDebug").shouldBe(listOf(false, false))
+        penpotProject(penpot = { screens { it.strict(false) } }) {
+            val generate: PenpotGenerateTask = penpotTask(PenpotGenerateTask.NAME)
+            generate.strictScreens.get().shouldBe(false)
+            generate.strictComponents.get().shouldBe(true)
+        }
+    }
+
+    @Test
+    fun `what waits for another program has a limit, that a project can change 1`() {
+        penpotProject(penpot = { testing {} }) {
+            for (name in listOf("penpotDownload", "penpotAnalyze", "penpotApply", "penpotTest")) {
+                tasks.getByName(name).timeout.get().shouldBe(Duration.ofHours(1))
+            }
+            tasks.getByName("penpotTag").run {
+                timeout.set(Duration.ofMinutes(5))
+                timeout.get().shouldBe(Duration.ofMinutes(5))
+            }
+        }
     }
 
     @Test

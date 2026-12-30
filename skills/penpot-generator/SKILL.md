@@ -120,7 +120,7 @@ Faults that came out without a warning. Before closing a new one, see if it is o
 | The letters were one unit too low | The line was lower than the font, and Compose and Penpot share out what is missing in a different way | A sheet with every text style |
 | A shadow of several layers was left out in the screens | Only the components knew them | A sheet with every shadow |
 | A screen with a password stopped the app when its error was shown | The message was measured inside something without a height limit | Each field in its error state, inside a scroll |
-| A component was a dashed box in the picture | It was refused, and the build went on without strict mode | `strict()` in the test project |
+| A component was a dashed box in the picture | It was refused, and the build went on without strict mode | A fault fails every build that does not ask for boxes |
 | The glow of a photo was of another colour in the comparison | The app takes it from the photo, and Penpot has one colour | Painting the colour of the design in the comparison, and only there |
 | A warning said that copies were behind their component, and they were equal | The size of a photo swapped inside the component was compared with its first slot, and not with the layer that the copy follows | Comparing the copy and its main value by value before touching the design |
 | The bold words of a text lost their style | No other text used that style, and it was only looked for among the ones in use | A text with bold words, alone in its file |

@@ -58,7 +58,7 @@ internal val PenpotClickEffectsDrawingCode: String =
     |                        show(focus, false)
     |                    }
     |                    is PressInteraction.Press -> {
-    |                        DesignClickAnchor.bounds = layerBounds()
+    |                        DesignClickAnchor.bounds = fieldBounds() ?: layerBounds()
     |                        val press = DesignClickPress(interaction)
     |                        presses += press
     |                        press.start(this)

@@ -76,7 +76,11 @@ internal fun GradleProjectTest.screensProject(
             fileId(SampleFileId)
             packageName("com.example.design")
             name("Sample")
-            screens { it.screens() }
+            components { it.strict(false) }
+            screens {
+                it.strict(false)
+                it.screens()
+            }
             penpot()
         }
         beforeEvaluate()

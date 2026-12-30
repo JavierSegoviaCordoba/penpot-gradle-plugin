@@ -30,7 +30,10 @@ internal fun GradleProjectTest.componentsProject(
             fileId(SampleFileId)
             packageName("com.example.design")
             name("Sample")
-            components { it.components() }
+            components {
+                it.strict(false)
+                it.components()
+            }
         }
         evaluate()
         tokensFile.writeFixture("$tokens.json")
