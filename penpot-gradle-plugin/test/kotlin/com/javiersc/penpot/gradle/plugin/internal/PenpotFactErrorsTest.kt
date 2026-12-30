@@ -51,8 +51,8 @@ internal class PenpotFactErrorsTest {
             .forEach { (fact, said) ->
                 val start = "the component has `$said` without `field`"
                 errors(PenpotFact.Click(), fact).single().shouldStartWith(start)
-                // The cells of a code have no cursor, nor arrows
-                errors(PenpotFact.Field(PenpotTextField.Code), fact).single().shouldStartWith(start)
+                // A code is a field: what it can't say of itself is in its own rule
+                errors(PenpotFact.Field(PenpotTextField.Code), fact).shouldBeEmpty()
             }
     }
 
