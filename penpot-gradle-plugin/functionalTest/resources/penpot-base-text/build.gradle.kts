@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.internal.os.OperatingSystem
 
 plugins {
@@ -22,4 +23,9 @@ dependencies {
     implementation("org.jetbrains.compose.desktop:desktop-jvm-$system-$processor:$compose")
     testImplementation(kotlin("test-junit"))
     testImplementation("org.jetbrains.compose.ui:ui-test-junit4:$compose")
+}
+
+// The report of this project is lost with it: what fails has to be in its output
+tasks.test { //
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
 }

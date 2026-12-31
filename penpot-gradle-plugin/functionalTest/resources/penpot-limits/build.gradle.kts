@@ -18,7 +18,8 @@ penpot {
 }
 
 tasks.named("penpotUndo") { //
-    timeout.set(Duration.ofSeconds(5))
+    // Node has to start and say something before it, also in a slow computer
+    timeout.set(Duration.ofSeconds(20))
 }
 
 val strict: Provider<List<Boolean>> =

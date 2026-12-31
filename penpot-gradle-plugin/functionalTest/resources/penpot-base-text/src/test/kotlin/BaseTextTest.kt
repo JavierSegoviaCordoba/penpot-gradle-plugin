@@ -84,36 +84,36 @@ class BaseTextTest {
     }
 
     /**
-     * The letters rest in a whole pixel, so a line at the baseline of the font is away from them. Each
-     * system has another font, so a size whose baseline is between two pixels is looked for. If a font
-     * has none, the line has to be there all the same.
+     * The baseline of most sizes is between two pixels, and a line there would be blurred. It is looked
+     * at in what is painted, as each system has its own font. The letters rest in a whole pixel too, that
+     * in some sizes is the next one to the baseline that Compose says.
      */
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun `the line of a text is where its letters rest`() {
-        val spaces = "a          a"
-        val baselines: Map<TextStyle, Float> =
-            (12..24).associate { size ->
-                val style: TextStyle = Style.copy(fontSize = size.sp)
-                style to laidOut(spaces, 300, style = style).getLineBaseline(0)
-            }
-        val (style: TextStyle, baseline: Float) =
-            baselines.entries.firstOrNull { (_, it) -> it != round(it) } ?: baselines.entries.first()
-        runComposeUiTest {
+    fun `the line of a text goes with its letters`() {
+        for (size in 12..24) runComposeUiTest {
             setContent {
                 SampleBaseText(
-                    text = spaces,
-                    style = style,
+                    text = "H          H",
+                    style = Style.copy(fontSize = size.sp),
                     modifier = Modifier.testTag("text").width(300.dp),
                     lineThickness = 4.sp,
+                    linePosition = 4.sp,
                 )
             }
             val pixels: PixelMap = onNodeWithTag("text").captureToImage().toPixelMap()
+            val rows: IntRange = 0 until pixels.height
             // Between the letters there is only the line
-            val painted: List<Int> =
-                (0 until pixels.height).filter { pixels[SpaceX, it].alpha == 1f }
-            val middle: Int = round(baseline).toInt()
-            assertEquals((middle - 2 until middle + 2).toList(), painted)
+            val line: List<Int> = rows.filter { pixels[SpaceX, it].alpha > 0f }
+            assertEquals(List(4) { line.first() + it }, line, "with a size of $size")
+            assertTrue(line.all { pixels[SpaceX, it].alpha == 1f }, "blurred with a size of $size")
+            val letter: Map<Int, Float> =
+                (rows - line.toSet()).associateWith { row ->
+                    (0..LetterEnd).maxOf { pixels[it, row].alpha }
+                }
+            val rest: Int = letter.filterValues { it > letter.values.max() / 2 }.keys.max() + 1
+            val away: Int = line.first() + 2 - 4 - rest
+            assertTrue(away in -1..1, "$away pixels away from the letters with a size of $size")
         }
     }
 
@@ -138,14 +138,13 @@ class BaseTextTest {
         smallest: TextUnit = TextUnit.Unspecified,
         ellipsis: Boolean = smallest == TextUnit.Unspecified,
         lineThickness: TextUnit = TextUnit.Unspecified,
-        style: TextStyle = Style,
     ): TextLayoutResult {
         val results: MutableList<TextLayoutResult> = mutableListOf()
         runComposeUiTest {
             setContent {
                 SampleBaseText(
                     text = text,
-                    style = style,
+                    style = Style,
                     modifier = Modifier.testTag("text").width(width.dp),
                     maxLines = maxLines,
                     smallest = smallest,
@@ -160,7 +159,9 @@ class BaseTextTest {
     }
 
     private companion object {
-        /** Among the spaces of the text whose line is painted. */
+        /** In the first letter of the text whose line is painted, with any size. */
+        const val LetterEnd: Int = 6
+        /** Among its spaces. */
         const val SpaceX: Int = 30
         const val LineHeight: Float = 2f
         const val Amount: String = "+1,234,567.89 €"
