@@ -8,6 +8,8 @@
 6. The columns of a table have the same width in the header and in every row, and the header is aligned as its cells.
 7. A marked row (a coin, a status, a person) is a variant of its piece. When a copy of another size is swapped in, look at it in the generated screen too: its size must arrive.
 
+8. The title of a card and the line that explains it go in a board of their own, with their small gap. Loose in the card, they get the gap of its rows, and the line looks like it belongs to what is below.
+
 *Example: the row "Total" had the background of the page inside a white card. In the sketch nobody noticed. In the app the card ended in two square corners with a loose line.*
 
 ## Check

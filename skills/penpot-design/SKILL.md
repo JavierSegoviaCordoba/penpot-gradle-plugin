@@ -120,6 +120,15 @@ Watch out: Penpot can drop the token of a size when the drawn size differs a lit
 7. Join the component changes and publish the library once. Take the pictures after the last change.
 8. Accept the library update in every file that uses it before working on that file again.
 
+## The design goes first
+
+- A screen, a dialog, an entry of a menu or a text is drawn before there is any code of it, also when the code would be faster. Then it is generated, and the app only gives it data.
+- When the app already has something by hand, draw it as the app has it today, generate it, and delete what was by hand. A board that is older than the app is put up to date, not copied as it is.
+- Look for the boards that exist before drawing: a page of settings can have one that nobody uses.
+- Draw several screens that go together and generate once: a generation costs minutes, and a picture of a board costs seconds.
+
+*Example: a page of settings was written by hand "to try it sooner". The owner found out by asking where it was in the design, and it had to be done twice.*
+
 ## Asking the owner
 
 A choice about how something looks is asked with pictures: the whole screen, today beside the proposal, the widest size that is used first. A new piece is shown
@@ -148,6 +157,7 @@ Do all of it, and give the numbers:
 - [ ] `penpot-cli fixes --from blueprint`: **0**, or each one with its reason.
 - [ ] The generated code compared with the one of before: each file that changed has a known cause.
 - [ ] Links go to the right screen.
+- [ ] Nothing that the app shows is without its board: look for the screens and dialogs written by hand in its code.
 - [ ] The generated app **used, not only looked at**: the pointer over every clickable, every tab, one detail and back, every dialog, sheet and menu, scrolled to the end.
 - [ ] Each fault found on the way has its rule in the guide of its topic.
 - [ ] Each kind of thing mended by hand was looked at: automatic, to ask, a tool to mend, or a decision.

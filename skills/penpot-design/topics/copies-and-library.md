@@ -1,6 +1,6 @@
 # Copies, variants and library updates
 
-1. A swapped icon does not take the colour nor the line width of its place: set both tokens, those that the place gives.
+1. A swapped icon does not take the colour, the line width, the size nor the name of its place: set those tokens and the name, those that the place gives. Its drawing has another id after the swap.
 2. Penpot can drop the token of a size after a theme change or a library update. Count the tokens before and after.
 3. Penpot can change by itself, when a page is opened or changed, the component of a copy inside a component. Accept it only if the main has that same component there, and nothing else changed.
 4. `resetOverrides()` puts back the whole copy, with its texts. Save the content first, reset, put the content back and compare.
