@@ -189,7 +189,8 @@ internal fun PenpotVariantWriter.visibilityToggle(shape: PenpotShape, call: Call
                     ),
                 ),
         )
-    return call.copy(modifiers = listOfNotNull(clickSpaces[shape], toggle) + call.modifiers)
+    val clicks: List<Call> = listOfNotNull(clickSpaces[shape], accessibleName(shape), toggle)
+    return call.copy(modifiers = clicks + call.modifiers)
 }
 
 /** The layers that a component that is a field edits. */

@@ -176,7 +176,8 @@ internal fun PenpotVariantWriter.accessibleName(shape: PenpotShape): Call? {
         else
             writing.component.variants
                 .flatMap { layers(it.root) }
-                .filter { it.component == null && it.name == shape.name }
+                .filter { it.component == null || it.componentKind == PenpotComponentKind.Icon }
+                .filter { it.name == shape.name }
     val isMarked: Boolean = isRoot && writing.facts.accessibleName != null
     if (!isMarked && same.all(generator::drawsWords)) return null
     val name: String =

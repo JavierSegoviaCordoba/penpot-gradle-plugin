@@ -298,14 +298,17 @@ internal class PenpotComponentGenerator(
             included.partition { config.excludes(it.name) }
 
         // A copy of a skipped component in another component is a slot, as any UI component
-        val (skipped: List<PenpotComponent>, generating: List<PenpotComponent>) =
+        val (skipped: List<PenpotComponent>, drawnByApp: List<PenpotComponent>) =
             selected.partition { component -> component.variants.all { it.facts.isCustom } }
+        // The system draws its bars, and a screen only leaves their space
+        val (systemBars: List<PenpotComponent>, generating: List<PenpotComponent>) =
+            drawnByApp.partition { it.facts.systemBar != null }
         val custom: Map<String, String> = buildMap {
             skipped.forEach { component -> component.facts.custom?.let { put(component.name, it) } }
         }
 
         val violations: MutableList<PenpotComponentViolation> = mutableListOf()
-        skipped.forEach { violations += PenpotRules.skippedComponents.check(it) }
+        (skipped + systemBars).forEach { violations += PenpotRules.skippedComponents.check(it) }
         val functionNames: Map<String, String> = functionNames(generating)
         // A calendar takes what its days take, so they are generated before it
         val (calendars: List<PenpotComponent>, others: List<PenpotComponent>) =
@@ -411,6 +414,7 @@ internal class PenpotComponentGenerator(
             excluded = excluded.map { it.name },
             skipped = drawn.skipped,
             custom = custom,
+            systemBars = systemBars.map { it.name },
             violations = violations + drawn.violations,
             warnings = warnings,
             icons = drawn.icons,

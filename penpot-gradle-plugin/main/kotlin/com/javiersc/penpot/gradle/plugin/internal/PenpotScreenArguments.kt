@@ -59,8 +59,12 @@ internal fun PenpotScreenWriter.argument(
             }
         is PenpotParameterContent.Shown -> {
             // Drawn unless the copy hides it, as a layer hidden in its main that it shows
-            val shown: String = "${layer != null && layer.flag("hidden") != true}"
-            if (layer == null || shown == parameter.default) null else shown
+            val isShown: Boolean = layer != null && layer.flag("hidden") != true
+            // What the app says decides it, unless the copy never draws it
+            val isDecidedByApp: Boolean =
+                isShown && parameter.default?.let { it.toBooleanStrictOrNull() == null } == true
+            if (layer == null || isDecidedByApp || "$isShown" == parameter.default) null
+            else "$isShown"
         }
         is PenpotParameterContent.Scroll -> {
             // The component starts it as its main draws it, and the copy can show its end

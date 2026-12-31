@@ -19,6 +19,7 @@ internal fun PenpotVariantWriter.drawn(
 ): Call? {
     if (isErrorText(shape) && shape.isHidden) return errorText(shape, parent, parentShape)
     if (isOfOtherVariants(shape)) return null
+    val before: Int = params.size
     if (shape !== variant.root) checkOptional(shape)
     val call: Call? =
         when {
@@ -28,6 +29,7 @@ internal fun PenpotVariantWriter.drawn(
                 layer(shape, parent, parentShape)?.let { visibilityToggle(shape, it) }
             else -> layer(shape, parent, parentShape)
         }
+    checkSaid(shape, before)
     val condition: String =
         conditions[shape] ?: generator.croppingPhoto(shape)?.let(conditions::get) ?: return call
     // Nothing is drawn without it, so it has no space, nor a gap

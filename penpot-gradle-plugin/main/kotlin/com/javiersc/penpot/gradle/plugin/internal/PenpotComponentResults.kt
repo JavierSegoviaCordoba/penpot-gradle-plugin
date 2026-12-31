@@ -120,6 +120,8 @@ internal data class PenpotGeneratedComponents(
     val skipped: List<String> = emptyList(),
     /** The Penpot names of the components written by hand, with what each one is, as `heatmap`. */
     val custom: Map<String, String> = emptyMap(),
+    /** The Penpot names of the bars of the system, which a screen only leaves the space of. */
+    val systemBars: List<String> = emptyList(),
     val violations: List<PenpotComponentViolation>,
     val warnings: List<String>,
     /** How the code reads each icon from the theme, as `icon.home`. */

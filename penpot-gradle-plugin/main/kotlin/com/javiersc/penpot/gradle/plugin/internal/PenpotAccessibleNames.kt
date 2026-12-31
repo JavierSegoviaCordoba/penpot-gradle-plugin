@@ -42,13 +42,14 @@ internal object PenpotAccessibleNames {
     /** What the design says of the layers inside the [roots] of a component, by their name. */
     fun of(roots: List<PenpotShape>): Map<String, String> = buildMap {
         fun visit(layer: PenpotShape) {
-            // The layers of a copy are of its component, and its name says what the copy is
-            if (layer.component == null) {
+            // The name of a copy says what the copy is, but the one of an icon is of its click
+            if (layer.component == null || layer.componentKind == PenpotComponentKind.Icon) {
                 layer.facts.accessibleName?.let {
                     putIfAbsent(layer.name.trim(), it)
                 }
-                layer.children.forEach(::visit)
             }
+            // The layers of a copy are of its component
+            if (layer.component == null) layer.children.forEach(::visit)
         }
         roots.flatMap { it.children }.forEach(::visit)
     }

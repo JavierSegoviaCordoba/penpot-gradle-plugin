@@ -16,8 +16,9 @@ internal fun PenpotVariantWriter.customOf(copy: PenpotShape): String? =
 
 /**
  * If a [copy] can be what it says: the screen that draws the copy in its slot does it, but turning,
- * which the slot does. A copy of an icon only turns, and the one of an image glows too, or it is
- * written by hand and nothing else: its picture is data of the app.
+ * which the slot does. A copy of an icon only turns, and says what it is if it is the one that
+ * shows a password, and the one of an image glows too, or it is written by hand and nothing else:
+ * its picture is data of the app.
  */
 internal fun PenpotVariantWriter.checkCopyFacts(copy: PenpotShape): Boolean {
     val said: List<PenpotFact> = copy.facts.withoutDestinations().all
@@ -29,7 +30,10 @@ internal fun PenpotVariantWriter.checkCopyFacts(copy: PenpotShape): Boolean {
                 Triple(
                     "an icon",
                     listOf(PenpotFact.Spins.said),
-                    said.filter { it !is PenpotFact.Spins },
+                    said.filter {
+                        it !is PenpotFact.Spins &&
+                            !(it is PenpotFact.AccessibleName && copy === visibilityLayer)
+                    },
                 )
             PenpotComponentKind.Image ->
                 if (custom != null)

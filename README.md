@@ -557,7 +557,8 @@ it only for the copies that draw it:
 
 - **Hidden in a copy.** A layer that the main shows and a copy hides is drawn by default: a text,
   an icon, an image or a copy is nullable, `label: String? = null`, and a board or a group is a
-  flag, `showDetails: Boolean = true`.
+  flag, `showDetails: Boolean = true`. If all that the board has to say is one text, as the count of
+  a badge, it is drawn when there is something to say, `showBadge: Boolean = count.isNotEmpty()`.
 - **Hidden in the main.** A layer that the main hides, as the `subtitle` of a sidebar that only
   some copies show, is left out by default, with the same kinds of parameters: `subtitle: String? =
   null` and `showBadge: Boolean = false`. The copy of a screen that shows it passes it, as

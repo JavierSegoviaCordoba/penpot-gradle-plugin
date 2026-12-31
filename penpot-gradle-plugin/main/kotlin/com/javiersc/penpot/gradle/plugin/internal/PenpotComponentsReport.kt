@@ -30,6 +30,11 @@ internal fun PenpotGeneratedComponents.textReport(): String = buildString {
         skipped.forEach { appendLine("- $it") }
         appendLine()
     }
+    if (systemBars.isNotEmpty()) {
+        appendLine("Not generated, as the system draws them: ${systemBars.size}")
+        systemBars.forEach { appendLine("- $it") }
+        appendLine()
+    }
     if (custom.isNotEmpty()) {
         appendLine("Written by hand, by the name of their `custom`: ${custom.size}")
         custom.forEach { (component, name) ->

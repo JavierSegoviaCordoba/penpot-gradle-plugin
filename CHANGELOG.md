@@ -291,6 +291,9 @@
 
 ### Changed
 
+- an optional board whose only words are a text of the app, as the count of a badge, is drawn when there is
+  something to say: `showBadge: Boolean = count.isNotEmpty()`, also in a screen. Before, a screen always drew it,
+  with a `0`
 - each generated `@StoryComponent` says the `id` of its story, and the links of the inspector have that
   same one. Before, the plugin repeated how Storybook makes the ids, and a component without a group in Penpot
   had no link. It needs a `com.javiersc.storybook` whose `StoryComponent` has an `id`
@@ -389,6 +392,10 @@
 
 ### Fixed
 
+- the icon that shows and hides a password had no name for who can't see it: `accessibleName` is taken in it, and
+  else its name is the one of its layer
+- a component whose `systemBar` says that the system draws it is not generated nor checked: what it draws,
+  as the clock of a phone, asked for tokens. The report names them
 - the helpers that only a layer in the box of a fault would call, as `penpotScreenSideBorder`,
   `PenpotScreenMinimumGap`, `PenpotScreenBars` or the one of a copy that turns, are not written
 - a `field` of type `code` that says `focusedVariant`, `error`, `selectAll` or `keys` is told that its cells

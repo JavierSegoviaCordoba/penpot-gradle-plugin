@@ -137,7 +137,7 @@ class PenpotShownLayersTest {
             """
     }
 
-    private companion object {
+    internal companion object {
         const val Sizes: String = """"width": 300, "layoutItemHSizing": "fill""""
 
         const val Tokens: String =
