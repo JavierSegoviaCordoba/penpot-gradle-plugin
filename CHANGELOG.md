@@ -4,6 +4,9 @@
 
 ### Added
 
+- a copy of a screen whose component has a `disabled` variant in Penpot Blueprint is that one while the app
+  gives `null` as its click, and the other one if it gives a click, whichever the design draws. Before, one
+  drawn as disabled could never be clicked, and one drawn as enabled never looked disabled
 - `penpot { inspector { } }` generates `PenpotInspector { App() }`, a floating button over the app that says
   the screen and the component that is clicked, with their links to Penpot and Storybook, and that starts an
   issue of GitHub about them. It is only in the builds with `-Ppenpot.inspector=true`: in the other ones it

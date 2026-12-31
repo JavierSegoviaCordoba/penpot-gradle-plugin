@@ -39,15 +39,17 @@ internal fun PenpotScreenWriter.callbackArgument(
         }
     }
     val others: Collection<JsonObject> = if (isWhole) clickedLayers.values else emptyList()
-    val leaf =
-        ScreenLeaf(
-            path,
-            parameter.name,
-            parameter.type,
-            "{}",
-            parameter.imports,
-            clicked = clicked?.takeIf { !isWhole }?.string("name"),
-        )
+    val leaf: ScreenLeaf =
+        if (isWhole) clickLeaf(node, copy, api, parameter, path)
+        else
+            ScreenLeaf(
+                path,
+                parameter.name,
+                parameter.type,
+                "{}",
+                parameter.imports,
+                clicked = clicked?.string("name"),
+            )
     // A click links where the prototype of the design says. The one of an item of
     // a list is of its caller, so it only links in the sample
     if (isWhole && drawsNotice) {
