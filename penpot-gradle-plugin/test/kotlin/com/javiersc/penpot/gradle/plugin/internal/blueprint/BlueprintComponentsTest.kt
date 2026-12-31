@@ -379,6 +379,26 @@ internal class BlueprintComponentsTest {
     }
 
     @Test
+    fun `a layer inside a copy says what it is for who can't see it 1`() {
+        val button: Layer =
+            board("button", "button", says = mapOf("click" to """{"kind": "undecided"}"""))
+        val bar: Layer = board("bar", "bar", copy("action", "action", button))
+        val named = Change(says = mapOf("accessibleName" to "\"New order\""))
+        val main: Layer =
+            board("main", "main", copy("top", "top", bar, changes = mapOf("action" to named)))
+        val design: BlueprintDesign =
+            design(
+                library(
+                    Component(button, "Button"),
+                    Component(bar, "Bar"),
+                    Component(main, "Card"),
+                )
+            )
+        design.notes.shouldBeEmpty()
+        design.says("top-action").shouldContainExactly(PenpotFact.AccessibleName("New order"))
+    }
+
+    @Test
     fun `a picture inside a copy glows only in the component that says it 1`() {
         val cover: Layer = board("cover", "cover", board("photo", "photo"))
         fun card(id: String, says: Map<String, String> = emptyMap()): Layer =

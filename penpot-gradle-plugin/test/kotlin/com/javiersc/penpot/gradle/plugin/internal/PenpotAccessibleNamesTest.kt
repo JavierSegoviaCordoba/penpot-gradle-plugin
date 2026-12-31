@@ -73,6 +73,23 @@ class PenpotAccessibleNamesTest {
     }
 
     @Test
+    fun `a copy says its own of a layer that its component names too 1`() {
+        val seats: String =
+            screen(
+                stepper(),
+                ScreenFixture.copy(
+                    "seats",
+                    "Inputs / stepper",
+                    board("minus", PenpotFact.AccessibleName("One seat less")),
+                    ScreenFixture.text("count", "3"),
+                    board("plus"),
+                ),
+            )
+        seats.shouldContain("minusContentDescription = \"One seat less\"")
+        seats.shouldNotContain("One less")
+    }
+
+    @Test
     fun `a name that says nothing is in the report 1`() {
         val arrow: PenpotGeneratedComponents =
             component("Buttons / arrow", PenpotFacts(PenpotFact.Click()), icon())

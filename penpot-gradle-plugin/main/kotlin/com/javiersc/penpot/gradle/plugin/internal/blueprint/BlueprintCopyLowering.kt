@@ -98,6 +98,7 @@ internal class BlueprintCopyLowering(
         val name: String = place.layer.name
         nestedText(place, seen, edit)
         nestedEffects(place, seen, edit)
+        nestedAccessibleName(place, seen, edit)
         // A copy says the lines of its own texts, and not of the ones of its copies
         val copy: BlueprintLayer = place.closestCopy?.layer ?: return
         if (BlueprintKey.Room in seen.own) {
@@ -150,6 +151,20 @@ internal class BlueprintCopyLowering(
         if (effects == seen.findInherited<BlueprintEffects>()) return
         edit.replace(BlueprintKey.Effects)
         edit.add(parts.of(effects, place))
+    }
+
+    /**
+     * What a clicked layer is for in this copy, as the `+` of a bar that each screen gives a use.
+     */
+    private fun nestedAccessibleName(
+        place: BlueprintPlace,
+        seen: BlueprintSeen,
+        edit: BlueprintEdit,
+    ) {
+        val name: BlueprintAccessibleName = seen.find<BlueprintAccessibleName>() ?: return
+        if (name == seen.findInherited<BlueprintAccessibleName>()) return
+        edit.replace(BlueprintKey.AccessibleName)
+        edit.add(parts.of(name, place))
     }
 
     private fun nestedClick(place: BlueprintPlace, seen: BlueprintSeen, edit: BlueprintEdit) {

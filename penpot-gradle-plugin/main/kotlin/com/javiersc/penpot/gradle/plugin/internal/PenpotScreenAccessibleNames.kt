@@ -19,7 +19,7 @@ internal fun PenpotScreenWriter.accessibleName(
     if (clicked.flag("hidden") == true) return null
     val isWhole: Boolean = inner == null
     if (isWhole && (isUnclicked(api, copy) || isNotClicked(node))) return null
-    val own: String? = if (isWhole) node.facts.accessibleName else null
+    val own: String? = clicked.facts.accessibleName
     val saysIt: Boolean = PenpotAccessibleNames.sayIt(texts(clicked))
     if (own == null && saysIt) return null
     val name: String = inner ?: placedName(node)

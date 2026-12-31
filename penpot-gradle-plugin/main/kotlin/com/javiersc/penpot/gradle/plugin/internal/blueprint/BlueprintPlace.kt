@@ -66,6 +66,7 @@ internal class BlueprintPlace(
                 BlueprintKey.Keyboard,
                 BlueprintKey.Effects,
                 BlueprintKey.Picture,
+                BlueprintKey.AccessibleName,
             ),
         ),
         Text(
