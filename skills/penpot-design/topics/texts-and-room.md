@@ -14,6 +14,8 @@ The words of a design are only one case: another language is often 40 % longer, 
 4. In a row with a text and an amount, the text gives way: it fills the row, and the amount hugs.
 5. A button, a tab or a chip is as wide as its words. Where they do not fit, the row wraps or scrolls.
 6. A short phrase is better than a small letter. Look for fewer words before anything else.
+7. A name inside a sentence (`Join Sample Agency`) makes the whole sentence data, or the sample name reaches the app. The app gives it in each language.
+8. Use the typographic apostrophe (`I’ve`, not `I've`) in every file: two ways of writing it are two texts to translate, and a test that looks for one does not find the other.
 
 *Example: a card of a bank said `+2,345.6…` on a phone. Its amount was one line with an ellipsis, as every other text of the card, and in the design it fitted.*
 

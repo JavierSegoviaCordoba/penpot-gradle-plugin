@@ -36,6 +36,8 @@ Rules:
 8. A component whose rows are sometimes clicked and sometimes not has both variants: the clicked one with a `click`, the other without it. A copy of the one that is not clicked has no link; with one, it is a fault.
 9. After moving or renaming a board, click its links again. Blueprint follows a board by its id: `penpot-cli fix "Shop/App" --from blueprint` puts its new name. One that was deleted and drawn again is another board.
 10. A screen with a narrow and a wide board has the same links in both. `submit` linked only in the wide one is a button that does nothing on a phone.
+11. What a screen shows until its data arrives is a board too: the same menu and bars, the title as data, and the loading component in the place of the content. One board for the screens with a way back and another for the rest are enough for all of them.
+12. What ended and is only read (sold, refused, closed) is another board without its buttons, not the open one with buttons that do nothing.
 
 ### What the build says
 
