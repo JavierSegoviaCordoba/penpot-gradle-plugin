@@ -336,6 +336,9 @@ Everything that is clicked, in the components and in the screens, has the same e
 - **Scrolls.** A scroll under a fixed header or over a fixed bar, as the one of a dialog, cuts what
   goes out of it. A link or an icon at that edge without room for its effects is a warning, which
   says the screen, the layer and the pixels that are missing, and a fault unless `strict(false)`.
+- **A box of its own.** A clickable component with space of its own around its content, as a link 48
+  high with 12 at both sides, has the effects in exactly that box, also if it is as wide as its parent.
+  Without a background nor that space the code makes up the size of its hover, and a warning says it.
 - **Same air at both sides.** A link with less room at one side, next to a text or another click,
   keeps that same air at the other side, so it is never off center.
 - **Its own color.** A clickable component with a `hover` variant, as `state = hover` beside
@@ -918,7 +921,8 @@ the layout, the tokens and the prototype of the boards:
   token to its width, or make it fill or hug ``. Along the height, only a main that spreads its
   layers with `space-between`, or has a layer that fills it, leaves its height to its copies; any
   other fixed height of a root is already a violation of its component. These are not violations:
-  - the boards of the screens and of the overlays, whose size is the window's;
+  - the boards of the screens, of the sheets, of the panels and of the drawers, whose size is the
+    window's, and the `[narrow]` board of a menu that is as wide as the phone;
   - the copies of a main with a sizing token, a minimum or a maximum on that axis, whose size
     the component owns;
   - the official components of Material 3, whose size is Material's;
@@ -926,6 +930,9 @@ the layout, the tokens and the prototype of the boards:
     their caller;
   - the height of a fixed text, which is its lines of its typography, and the width of an `fr`
     column, a progress fill or a board with the proportion lock, which follow their layout.
+
+  The board of a dialog or of a menu isn't as wide as the window, so a fixed width without a token
+  there is a violation too: make it hug its content, or apply a sizing token.
 
   With the proportion lock of Penpot, a board or a copy that fills its width and has a height
   without a token keeps its ratio, in components and in screens: a cover of 800 by 320 is
@@ -937,7 +944,8 @@ the layout, the tokens and the prototype of the boards:
   fills it, is as wide as its layers, as in Penpot, and not as the space that it gets. For example,
   the copy `figures` of a `figures-row`, whose main is 360 wide and has a row that fills it, next to
   `total` in a row that wraps, is `FiguresRow(modifier = Modifier.width(IntrinsicSize.Max), …)`:
-  both are in one line when they fit, and the figures wrap when they don't.
+  both are in one line when they fit, and the figures wrap when they don't. A copy in a slot is
+  the same: a checkbox that hugs its text isn't clicked in the empty room at its right.
 
 ```kotlin
 penpot {

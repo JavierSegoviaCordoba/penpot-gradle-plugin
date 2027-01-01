@@ -229,7 +229,8 @@ internal val PenpotClickEffectsNodesCode: String =
     |                effects =
     |                    when {
     |                        look.isListed -> around(x, -look.gap.toPx())
-    |                        look.isRow -> around(x, max(y, missingY))
+    |                        // A box of its own is all that the effects cover, whichever its height is
+    |                        look.isRow && !look.hasTops -> around(x, max(y, missingY))
     |                        else -> around(x, y)
     |                    }
     |                area = around(max(x, missingX), max(y, missingY)).whole()

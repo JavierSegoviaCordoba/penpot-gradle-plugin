@@ -500,8 +500,8 @@ internal object UnderConstructionFiles {
                 ),
                 sizing = "fix auto",
                 more =
-                    """"appliedTokens": {"width": "size.panel"}"""
-                        .takeIf { isPanel && width == "wide" }
+                    """"appliedTokens": {"width": "size.${if (isPanel) "panel" else "art.page"}"}"""
+                        .takeIf { width == "wide" }
                         .orEmpty(),
                 says = says("Share ($kind) [$width]"),
             )

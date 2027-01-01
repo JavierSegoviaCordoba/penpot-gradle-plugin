@@ -42,6 +42,10 @@ internal interface PenpotRuleSet {
     val variants: List<PenpotRule<PenpotVariantGroups, String>>
         get() = emptyList()
 
+    /** Over the components that are clicked whole, for warnings. */
+    val clickBoxes: List<PenpotRule<PenpotClickBoxSubject, String>>
+        get() = emptyList()
+
     /** Over each drawn component among the other ones. */
     val results: List<PenpotRule<PenpotResultSubject, PenpotComponentViolation>>
         get() = emptyList()

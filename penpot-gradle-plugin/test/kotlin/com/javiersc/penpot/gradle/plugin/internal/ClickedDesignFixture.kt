@@ -193,12 +193,13 @@ internal object ClickedDesignFixture {
     fun page(name: String, boards: List<Board>): String {
         val objects: List<String> = boards.flatMap { board ->
             val id: String = id(board.name)
+            val horizontal: String = if ("(" in board.name) "auto" else "fix"
             val copies: List<String> = board.buttons.indices.map { "$id-$it" }
             listOf(
                 """
                 "$id": {
                   "id": "$id", "name": "${board.name}", ${says(board.says)}, "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-                  "layoutItemHSizing": "fix", "layoutItemVSizing": "fix", "x": 0, "y": 0, "width": 390, "height": 844,
+                  "layoutItemHSizing": "$horizontal", "layoutItemVSizing": "fix", "x": 0, "y": 0, "width": 390, "height": 844,
                   "shapes": ["$id-row"]
                 }
                 """,

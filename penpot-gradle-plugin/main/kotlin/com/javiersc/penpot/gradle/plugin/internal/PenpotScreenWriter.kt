@@ -66,6 +66,9 @@ internal class PenpotScreenWriter(
     /** The modifier of the part that is starting, which its first modifiers take. */
     internal var partModifier: String? = null
 
+    /** The board that is drawing is the one of the wide windows. */
+    internal var isWideBoard: Boolean = false
+
     /** The board that is drawing is a panel at a side of the window. */
     internal var isAtSide: Boolean = false
 
@@ -88,6 +91,7 @@ internal class PenpotScreenWriter(
         isBoardUnfinished = width in unfinished
         boardKind = kinds[width]
         isAtSide = boardKind?.isAtSide(width) == true
+        isWideBoard = width == "wide"
         partsWidth = width.takeIf { !isOverlay && generator.screenParts.hasShared(it) }
         isInPart = false
         consumed.clear()

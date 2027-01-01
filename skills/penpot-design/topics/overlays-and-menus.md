@@ -3,7 +3,7 @@
 ## In the design
 
 1. Decide what it is before drawing: **dialog** (wide window), **sheet** (phone, from the bottom), **panel** or **drawer** (at one side) or **floating menu** (next to what opens it). A menu is never a page.
-2. A floating menu `opens` as `menu` in Blueprint, or is named `Orders - Sort (menu) [wide]` without it. Its board hugs its options in both directions: no fixed height, no empty place around. One board is enough for every width.
+2. A floating menu `opens` as `menu` in Blueprint, or is named `Orders - Sort (menu) [wide]` without it. Its board hugs its options in both directions: no fixed height, no fixed width without a sizing token, no empty place around. A dialog has a width token, or hugs its content. One board is enough for every width.
 3. Its board has the size of the overlay, not of the screen, and says its kind: `opens` of its `screen` in Blueprint (`dialog`, `sheet`, `panel`, `drawer` or `menu`), or its name, as the README explains in *Screens*.
 4. It takes its height from its content. Its buttons are seen whole in the smallest phone; if the content is long, the content scrolls and the buttons stay: in Penpot, its header and its buttons are fixed when scrolling.
 5. **Every close button has its link**, `Close overlay`, in every board that has one: the X and "Cancel" too. A link in one board does not count for the others.

@@ -11,6 +11,7 @@ internal object PenpotRules {
     val values = sets.flatMap { it.values }
     val drawnComponents = sets.flatMap { it.drawnComponents }
     val variants = sets.flatMap { it.variants }
+    val clickBoxes = sets.flatMap { it.clickBoxes }
     val results = sets.flatMap { it.results }
     val drawings = sets.flatMap { it.drawings }
     val icons = sets.flatMap { it.icons }

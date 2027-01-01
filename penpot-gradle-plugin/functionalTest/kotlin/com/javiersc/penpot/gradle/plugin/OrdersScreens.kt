@@ -132,6 +132,7 @@ internal object OrdersScreens {
                 changes = mapOf("label" to Change("Yes", fixed("cancel.yes"))),
                 says = mapOf("click" to """{"kind": "action", "description": "cancels it"}"""),
             ),
+            horizontal = if (opens == "dialog") Sizing.Hug else Sizing.Fix,
         )
     }
 
@@ -151,6 +152,7 @@ internal object OrdersScreens {
         says: String,
         width: Int,
         vararg layers: DesignLayer,
+        horizontal: Sizing = Sizing.Fix,
     ): DesignLayer =
         board(
             id,
@@ -158,7 +160,7 @@ internal object OrdersScreens {
             "column",
             width to 844,
             *layers,
-            sizing = Sizing.Fix to Sizing.Hug,
+            sizing = horizontal to Sizing.Hug,
             says = mapOf("screen" to says),
             more =
                 """"layoutGap": {"rowGap": 16, "columnGap": 16},

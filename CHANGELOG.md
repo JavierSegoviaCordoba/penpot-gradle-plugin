@@ -4,6 +4,8 @@
 
 ### Added
 
+- a warning for a clickable component with neither a background nor space of its own around its content,
+  whose hover has a size that the code makes up
 - a copy of a screen whose component has a `disabled` variant in Penpot Blueprint is that one while the app
   gives `null` as its click, and the other one if it gives a click, whichever the design draws. Before, one
   drawn as disabled could never be clicked, and one drawn as enabled never looked disabled
@@ -294,6 +296,9 @@
 
 ### Changed
 
+- a fixed width without a sizing token in the board of a dialog or of a menu is a violation. Before, it was
+  as wide as the window and nobody said it
+- the hover of a clickable row with space of its own above and below its content ends at its box
 - an optional board whose only words are a text of the app, as the count of a badge, is drawn when there is
   something to say: `showBadge: Boolean = count.isNotEmpty()`, also in a screen. Before, a screen always drew it,
   with a `0`
@@ -395,6 +400,9 @@
 
 ### Fixed
 
+- a copy in a slot that hugs its layers, as a checkbox with its text, no longer takes all the width of its
+  row
+- a row component that hugs its layers is as wide as them when its text fills it, and not as its parent
 - the icon that shows and hides a password had no name for who can't see it: `accessibleName` is taken in it, and
   else its name is the one of its layer
 - a component whose `systemBar` says that the system draws it is not generated nor checked: what it draws,

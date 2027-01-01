@@ -15,7 +15,7 @@ internal object PenpotMenus {
     const val UnnamedKey: String = "unnamedMenu"
 
     /** The width of the narrowest window, a small phone. */
-    private const val NarrowestWindow: Double = 320.0
+    const val NarrowestWindow: Double = 320.0
 
     /**
      * The screens file [root] with the suffix `(menu)` in the boards of the screens that are menus

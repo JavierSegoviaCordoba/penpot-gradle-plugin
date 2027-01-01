@@ -42,12 +42,13 @@ internal fun PenpotScreenWriter.slotArgument(
             val toggled: ScreenToggled? = toggled(copy, api, path)
             val other: JsonObject? = toggled?.otherSlot(slot, copy, content.layer)
             if (toggled == null || other == null) {
-                val inner: String = call(slot, path + content.layer, null, given, indent + 1)
+                val inner: String =
+                    call(slot, path + content.layer, slotSize(slot), given, indent + 1)
                 "$head\n$pad    $inner\n$pad}"
             } else {
                 // Its content changes with it, as the box of a checkbox
                 fun drawn(copy: JsonObject): String =
-                    call(copy, path + content.layer, null, given, indent + 2)
+                    call(copy, path + content.layer, slotSize(copy), given, indent + 2)
                 val drawn: String = drawn(slot)
                 val changed: String = drawn(other)
                 val on: String = if (toggled.isDrawnOn) drawn else changed
@@ -57,6 +58,15 @@ internal fun PenpotScreenWriter.slotArgument(
             }
         }
     }
+}
+
+/**
+ * The modifier of a [copy] in a slot that hugs its layers, of a component with a layer that fills
+ * it, as a checkbox with its text: without it, it would take all the width that the slot gives.
+ */
+private fun PenpotScreenWriter.slotSize(copy: JsonObject): String? {
+    val hugs: Boolean = copy.string("layoutItemHSizing") == "auto" && hugsFillingLayers(copy)
+    return if (hugs) "Modifier.${ownWidth()}" else null
 }
 
 /** An icon of the copy, or the one of its main. */

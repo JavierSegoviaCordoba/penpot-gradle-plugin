@@ -146,6 +146,7 @@ internal fun PenpotScreenWriter.scrolledCode(
  * it, as the shadow of the menu can go out of its board.
  */
 internal fun PenpotScreenWriter.overlayCode(board: JsonObject): String {
+    checkOverlayWidth(board)
     val isMenu: Boolean = boardKind == PenpotOverlayKind.Menu
     val hugs: Boolean = isMenu && board.string("layoutItemHSizing") == "auto"
     val modifiers: MutableList<String> = mutableListOf()

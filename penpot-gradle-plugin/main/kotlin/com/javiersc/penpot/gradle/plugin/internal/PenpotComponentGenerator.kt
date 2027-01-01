@@ -323,6 +323,7 @@ internal class PenpotComponentGenerator(
             generation.generate()?.let {
                 generatedByName[component.name] = it
                 warnings += generation.variantWarnings
+                warnings += clickBoxWarnings(component)
             }
             violations += generation.violations
         }

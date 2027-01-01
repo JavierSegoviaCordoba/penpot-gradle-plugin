@@ -1,5 +1,9 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotClickBoxSubject
+import com.javiersc.penpot.gradle.plugin.internal.rules.PenpotRules
+import com.javiersc.penpot.gradle.plugin.internal.rules.check
+
 /** [shape] shows a background or a border, not only the corners of one. */
 internal fun PenpotComponentGenerator.isSeen(shape: PenpotShape): Boolean =
     shape.fills.isNotEmpty() || shape.strokes.isNotEmpty() || shape.type == "circle"
@@ -88,6 +92,16 @@ internal fun PenpotComponentGenerator.clickLook(
     component: PenpotComponent,
     variant: PenpotVariant,
 ): PenpotClickEffects.Look = clickLook(stateVariants(component, variant).map { it.root })
+
+/** What [component], if it is clicked whole, says of the box of its hover. */
+internal fun PenpotComponentGenerator.clickBoxWarnings(component: PenpotComponent): List<String> {
+    if (!isClicked(component)) return emptyList()
+    val looks: List<Pair<PenpotVariant, PenpotClickEffects.Look>> =
+        component.variants
+            .filter { it.facts.clickable != null || component.variants.size == 1 }
+            .map { it to clickLook(component, it) }
+    return PenpotRules.clickBoxes.check(PenpotClickBoxSubject(component, looks))
+}
 
 /** The variant of its [main] that the copy [shape] is, or the first one. */
 internal fun PenpotComponentGenerator.variantOf(

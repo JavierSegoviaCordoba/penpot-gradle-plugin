@@ -52,7 +52,8 @@ internal fun clickEffectsApiCode(values: String): String =
     | * @param content the color of its texts and icons, which is the one of the effects.
     | * @param container the color of its background.
     | * @param shape its corners, or the ones of the layers without a background if it is null.
-    | * @param isRow it is as wide as its parent, so the effects are as high as the area.
+    | * @param isRow it is as wide as its parent, so the effects are as high as the area, if it doesn't
+    | *   have its tops.
     | * @param hasSides it has space of its own at the sides of its content.
     | * @param hasTops it has space of its own above and below its content.
     | * @param isListed it is a row between the lines of a list, which the effects keep off.

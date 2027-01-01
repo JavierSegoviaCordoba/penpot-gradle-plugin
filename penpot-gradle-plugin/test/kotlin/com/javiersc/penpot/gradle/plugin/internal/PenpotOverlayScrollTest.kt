@@ -18,7 +18,7 @@ internal class PenpotOverlayScrollTest {
           "screen": "$name", "width": "$width",
           "root": {
             "name": "$name [$width]", "type": "frame", "layout": "flex", "layoutFlexDir": "column",
-            "layoutItemVSizing": "auto", "width": 320,
+            "layoutItemVSizing": "auto", "width": 40, "appliedTokens": { "width": "size.md" },
             "children": [
               ${ScreenFixture.copy("handle", Bar)},
               ${ScreenFixture.copy("header", Bar, more = more)},

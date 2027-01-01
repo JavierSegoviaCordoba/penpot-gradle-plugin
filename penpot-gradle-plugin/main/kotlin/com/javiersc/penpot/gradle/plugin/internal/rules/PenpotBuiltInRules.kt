@@ -55,6 +55,8 @@ internal class PenpotBuiltInRules : PenpotRuleSet {
     override val variants: List<PenpotRule<PenpotVariantGroups, String>> =
         listOf(MissingVariantsRule)
 
+    override val clickBoxes: List<PenpotRule<PenpotClickBoxSubject, String>> = listOf(ClickBoxRule)
+
     override val results: List<PenpotRule<PenpotResultSubject, PenpotComponentViolation>> =
         listOf(NotGeneratedDependencyRule, SameComposableNameRule)
 

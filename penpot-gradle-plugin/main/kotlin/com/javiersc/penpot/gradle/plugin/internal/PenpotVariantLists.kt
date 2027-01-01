@@ -130,7 +130,9 @@ internal fun PenpotVariantWriter.isCollapsible(shape: PenpotShape): Boolean =
  *   a layer fills its height.
  * - The width of a row that hugs its layers when one of them gives way (see [yieldingLayers]): its
  *   `weight` is a part of the width of the row, which has none in a parent that scrolls, as a row
- *   of chips, so the row first has its own one.
+ *   of chips, so the row first has its own one. So does one with a layer that fills it, as the
+ *   label of a checkbox: its `weight` would take all the width that the row gets, and its click
+ *   with it.
  */
 internal fun PenpotVariantWriter.intrinsicSizes(shape: PenpotShape): List<Call> {
     val isRow: Boolean = shape.flexDirection == "row"
@@ -147,7 +149,7 @@ internal fun PenpotVariantWriter.intrinsicSizes(shape: PenpotShape): List<Call> 
         isLine &&
             isRow &&
             shape.horizontalSizing == "auto" &&
-            shape.children.any { it in yieldingLayers }
+            (shape.children.any { it in yieldingLayers } || hugsFillingLayer(shape))
     // The field fills its box, which is as wide as its text when that is wider
     val growsWithField: Boolean =
         holdsField(shape) &&
@@ -175,6 +177,13 @@ internal fun PenpotVariantWriter.intrinsicSizes(shape: PenpotShape): List<Call> 
             },
     )
 }
+
+/**
+ * A layer of the row [shape], which hugs its layers, fills it, and Compose can measure it before.
+ */
+private fun PenpotVariantWriter.hugsFillingLayer(shape: PenpotShape): Boolean =
+    !generator.isMeasuredLate(writing.component) &&
+        shape.children.any { !it.isAbsolute && it.horizontalSizing == "fill" }
 
 /**
  * [shape] is larger than its token along one axis with its texts, and one of its layers fills it.
