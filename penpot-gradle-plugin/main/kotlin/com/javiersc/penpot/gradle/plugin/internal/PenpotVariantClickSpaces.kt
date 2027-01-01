@@ -44,8 +44,18 @@ internal fun PenpotVariantWriter.markClickSpaces(board: PenpotShape) {
             } ?: return@forEachIndexed
         fun neighbor(at: Int, side: Int): PenpotClickEffects.Neighbor? =
             flow.getOrNull(at)?.let {
-                PenpotClickEffects.Neighbor(generator.hasClicks(it), margin(it)[side])
+                PenpotClickEffects.Neighbor(
+                    hasClicks = generator.hasClicks(it),
+                    margin = margin(it)[side],
+                    // Not the number of a stepper, which is only as wide as its text
+                    isField =
+                        (it === valueLayer || it === placeholderLayer) &&
+                            it.horizontalSizing == "fill",
+                )
             }
+        // In the middle of a board that is larger, there is more free than its padding
+        val (vertical: PenpotClickEffects.Distance?, horizontal: PenpotClickEffects.Distance?) =
+            listOf(true, false).map { centeredSpace(board, layer, isVertical = it) }
         val spaces: List<Pair<String, PenpotCode>> =
             PenpotClickEffects.spaces(
                 PenpotClickEffects.Clicked(kind, layer.width, layer.height),
@@ -59,7 +69,10 @@ internal fun PenpotVariantWriter.markClickSpaces(board: PenpotShape) {
                             board.wrap == "wrap"
                         },
                     padding =
-                        PaddingKeys.map { distance(it, board.padding[it]) }
+                        PaddingKeys.mapIndexed { side, key ->
+                                (if (side % 2 == 0) vertical else horizontal)
+                                    ?: distance(key, board.padding[key])
+                            }
                             .takeIf {
                                 board.fills.isNotEmpty() || board.strokes.isNotEmpty()
                             },

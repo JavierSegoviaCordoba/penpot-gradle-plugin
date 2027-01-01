@@ -6,8 +6,8 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotVariant
 
 /**
  * The combinations of the variant properties of a component that its composable takes and Penpot
- * does not draw, as a day that is selected and today. A call can ask for them and gets another
- * variant, so the design is told about them.
+ * does not draw, as a day that is selected and today. A call can ask for them and fails, so the
+ * design is told about them.
  *
  * They are counted and not listed one by one: a row with six properties has more than a thousand.
  */
@@ -51,7 +51,7 @@ internal object MissingVariantsRule : PenpotRule<PenpotVariantGroups, String> {
             if (count == 1L) "1 combination of its variants that is"
             else "$count combinations of its variants that are"
         return "`${component.name}` takes $what not drawn in Penpot, so a call with one of them " +
-            "draws another variant: ${named.joinToString("; ")}$more. Draw the ones that an app " +
+            "fails: ${named.joinToString("; ")}$more. Draw the ones that an app " +
             "needs"
     }
 

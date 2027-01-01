@@ -211,8 +211,10 @@ It reads the boards under construction whole, so what they lack is known before 
 - `build/reports/penpot/generate/components.txt` and `screens.txt` have what each generation found,
   and `build/penpot/analysis/design.txt` each fault of the rules, by app, flow, board and layer.
 - **Missing combinations.** Each variant property is a parameter, so a call can ask for a
-  combination that no variant draws, as a day that is selected and today. A warning says how many
-  there are and names a few: draw the ones that an app needs.
+  combination that no variant draws, as a day that is selected and today. It fails when it is drawn,
+  with the component, what was asked and the combinations that there are, as another variant would be
+  seen in its place. A warning says how many there are and names a few: draw the ones that an app
+  needs. A property that changes nothing in the drawing isn't asked for.
 - **Copies compared.** A copy has to have the style of the variant that it is, also where another
   variant is in the main around it. A color is compared by its token, so a file that shows another
   theme than the library isn't a fault. A style that differs is one: the copy doesn't have the last
@@ -332,7 +334,9 @@ Everything that is clicked, in the components and in the screens, has the same e
   cut it in straight lines.
 - **Inside a board.** In a board with a background or a border, as a card or the pill of a stepper,
   the effects of a layer without a background keep a gap to its edges and follow its corners. A
-  circle gets smaller to fit there, or beside a number, and the area to touch is the same.
+  circle gets smaller to fit there, or beside a number, and the area to touch is the same. An icon in
+  the middle of a field of 48 has all of its height, whatever its padding is: a circle of 40, with 4
+  free above and below. The text of the field next to it doesn't make it smaller.
 - **Scrolls.** A scroll under a fixed header or over a fixed bar, as the one of a dialog, cuts what
   goes out of it. A link or an icon at that edge without room for its effects is a warning, which
   says the screen, the layer and the pixels that are missing, and a fault unless `strict(false)`.

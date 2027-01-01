@@ -20,7 +20,8 @@ internal fun PenpotComponentWriter.renderImageColor(builds: List<PenpotVariantWr
     if (using.size == builds.size) return "    val $ImageColor: Color = $read\n"
     val condition: String =
         if (sealed != null) value(builds.map { it.usesImageColor.toString() })
-        else
+        else {
+            branchedVariants += propertyNames
             using.joinToString(" || ") { build ->
                 val test: String =
                     build.variant.properties.entries.joinToString(" && ") { (property, value) ->
@@ -28,6 +29,7 @@ internal fun PenpotComponentWriter.renderImageColor(builds: List<PenpotVariantWr
                     }
                 if (using.size > 1 && build.variant.properties.size > 1) "($test)" else test
             }
+        }
     return "    val $ImageColor: Color = if ($condition) $read else Color.Transparent\n"
 }
 
@@ -184,8 +186,12 @@ internal fun PenpotComponentWriter.sealedWhen(
     appendLine("$indent}")
 }
 
-internal fun PenpotComponentWriter.whenHeader(): String =
-    if (scopeProperties.size == 1) "when (${parameterName(scopeProperties.single())})" else "when"
+/** The start of a `when` of the variants whose code is written, which tells them all apart. */
+internal fun PenpotComponentWriter.whenHeader(): String {
+    val properties: List<String> = scopeProperties
+    branchedVariants += properties
+    return if (properties.size == 1) "when (${parameterName(properties.single())})" else "when"
+}
 
 /** The branch of the [variants] that share a call. */
 internal fun PenpotComponentWriter.branch(variants: List<PenpotVariant>, isLast: Boolean): String {
@@ -263,7 +269,11 @@ internal fun PenpotComponentWriter.value(
                 "$names -> $value"
             }
         "${whenHeader()} { $branches }"
-    } else if (variants.size > MostListedVariants) {
+    } else if (
+        variants.size > MostListedVariants ||
+            PenpotDrawnCombinations(scopeProperties, variants).hasMissing
+    ) {
+        // It only reads what changes the value, so the rest can't be a missing combination
         nestedValue(variants.indices.toList(), variants, values)
     } else {
         readVariants += scopeProperties

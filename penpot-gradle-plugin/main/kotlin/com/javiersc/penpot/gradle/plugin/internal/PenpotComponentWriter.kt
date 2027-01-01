@@ -159,6 +159,9 @@ internal class PenpotComponentWriter(
     /** The variant properties that the values written with [value] tell apart. */
     internal val readVariants: MutableSet<String> = mutableSetOf()
 
+    /** The ones that the branches of its calls tell apart: see [whenHeader]. */
+    internal val branchedVariants: MutableSet<String> = mutableSetOf()
+
     /** The variant property generated as a sealed interface, once the variants are built. */
     internal var sealed: SealedProperty? = null
 
@@ -294,9 +297,6 @@ internal class PenpotComponentWriter(
         val photo: String? =
             builds.firstNotNullOfOrNull { it.imagePhoto?.takeIf { _ -> it.usesImageColor } }?.name
         sealed = sealedProperty(builds, photo)
-        val groups: List<List<PenpotVariant>> =
-            sealed?.values?.map { it.variants } ?: listOf(component.variants)
-        variantWarnings = PenpotRules.variants.check(PenpotVariantGroups(component, groups))
         // The selection of a variant is written inside the value of the sealed property
         if (sealed != null && selectedVariant != null) {
             builds =
@@ -323,6 +323,10 @@ internal class PenpotComponentWriter(
                 renderFocusManager(builds) +
                 renderStates(builds) +
                 body(builds)
+        // What the code above reads is what a call can ask for
+        variantWarnings =
+            PenpotRules.variants.check(PenpotVariantGroups(component, askedVariants()))
+        val checked: String = requireDrawnVariants() + body
         val calendar: PenpotCalendarView? = facts.calendar
         if (calendar != null) return calendar(calendar, params, builds, body)
         val component: PenpotMaterial3Component? = facts.material
@@ -330,7 +334,7 @@ internal class PenpotComponentWriter(
             if (component == null) null else official(component, builds, params) ?: return null
         return Generated(
             functionName = functionName,
-            content = file(params, members, body, official),
+            content = file(params, members, checked, official),
             api = api(params, members, builds),
             uses = uses,
             hasIcon = hasIcon,

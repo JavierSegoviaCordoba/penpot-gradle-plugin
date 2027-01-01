@@ -105,13 +105,20 @@ internal fun PenpotScreenWriter.markClickSpaces(board: JsonObject, copies: List<
             copies.getOrNull(at)?.let {
                 PenpotClickEffects.Neighbor(hasClicks(it), margin(it)[side])
             }
+        val clicked =
+            PenpotClickEffects.Clicked(
+                kind = kind,
+                width = copy.double("width") ?: return@forEachIndexed,
+                height = copy.double("height") ?: return@forEachIndexed,
+            )
+        // In the middle of a board that is larger, there is more free than its padding
+        val vertical: PenpotClickEffects.Distance? =
+            centeredSpace(board, copy, isVertical = true, needed = clicked.y)
+        val horizontal: PenpotClickEffects.Distance? =
+            centeredSpace(board, copy, isVertical = false, needed = clicked.x)
         val spaces: List<Pair<String, PenpotCode>> =
             PenpotClickEffects.spaces(
-                PenpotClickEffects.Clicked(
-                    kind = kind,
-                    width = copy.double("width") ?: return@forEachIndexed,
-                    height = copy.double("height") ?: return@forEachIndexed,
-                ),
+                clicked,
                 PenpotClickEffects.Place(
                     isVertical = isVertical,
                     before = neighbor(index - 1, if (isVertical) 2 else 1),
@@ -123,7 +130,10 @@ internal fun PenpotScreenWriter.markClickSpaces(board: JsonObject, copies: List<
                         },
                     padding =
                         listOf("p1", "p2", "p3", "p4")
-                            .map { distance(it, padding?.double(it)) }
+                            .mapIndexed { side, key ->
+                                (if (side % 2 == 0) vertical else horizontal)
+                                    ?: distance(key, padding?.double(key))
+                            }
                             .takeIf { isSeen(board) },
                     margin = margin(copy),
                 ),

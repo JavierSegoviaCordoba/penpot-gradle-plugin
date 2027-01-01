@@ -14,7 +14,12 @@ internal class PenpotManyVariantsTest {
     private val places: List<String> = listOf("start", "center", "end", "top", "bottom")
 
     /** The color is of the tone, but in the variants `flat`, which are all `ink`. */
-    private fun variant(tone: String, shape: String, place: String): String =
+    private fun variant(
+        tone: String,
+        shape: String,
+        place: String,
+        flat: String = "ink",
+    ): String =
         """
         {
           "properties": { "tone": "$tone", "shape": "$shape", "place": "$place" },
@@ -24,7 +29,7 @@ internal class PenpotManyVariantsTest {
             "children": [{
               "name": "label", "type": "text", "growType": "auto-width", "width": 60, "height": 20,
               "appliedTokens": {
-                "fill": "color.${if (shape == "flat") "ink" else tone}", "typography": "type.body"
+                "fill": "color.${if (shape == "flat") flat else tone}", "typography": "type.body"
               }
             }]
           }
@@ -53,18 +58,21 @@ internal class PenpotManyVariantsTest {
             tones
                 .take(2)
                 .flatMap { tone ->
-                    shapes.take(2).flatMap { shape ->
+                    listOf("round", "flat").flatMap { shape ->
                         places.take(2).map { place -> Triple(tone, shape, place) }
                     }
                 }
                 .dropLast(1)
-                .map { (tone, shape, place) -> variant(tone, shape, place) }
+                .map { (tone, shape, place) ->
+                    // The flat ones change with their place
+                    variant(tone, shape, place, flat = if (place == "start") "soft" else tone)
+                }
         generate(drawn)
             .warnings
             .single()
             .shouldContain(
                 "takes 1 combination of its variants that is not drawn in Penpot, so a call " +
-                    "with one of them draws another variant: "
+                    "with one of them fails: "
             )
     }
 

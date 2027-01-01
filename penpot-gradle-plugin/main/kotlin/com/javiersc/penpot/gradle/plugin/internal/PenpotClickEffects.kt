@@ -126,8 +126,11 @@ internal object PenpotClickEffects {
             Distance(value + other.value, codes + other.codes)
     }
 
-    /** The layer next to a clicked one, if it [hasClicks] too, and its [margin] at that side. */
-    class Neighbor(val hasClicks: Boolean, val margin: Distance)
+    /**
+     * The layer next to a clicked one, if it [hasClicks] too, and its [margin] at that side. The
+     * text of a field, if it [isField], is in the same box as the icon next to it.
+     */
+    class Neighbor(val hasClicks: Boolean, val margin: Distance, val isField: Boolean = false)
 
     /** Where a clicked layer is: the gaps to its neighbors, and the edges of its board. */
     class Place(
@@ -168,10 +171,11 @@ internal object PenpotClickEffects {
                         ?.plus(neighbor.margin)
                         ?.limit(needed, isShared = neighbor.hasClicks)
             }
-        // The circle of an icon doesn't cover the layer next to it, which isn't clicked
+        // The circle of an icon doesn't cover the layer next to it, which isn't clicked. In a field
+        // it has the same air to the edges of its box, whatever the gap to its text is
         fun near(neighbor: Neighbor?, side: Int, needed: Double): Limit? =
             neighbor
-                ?.takeIf { clicked.kind == Kind.Circle && !it.hasClicks }
+                ?.takeIf { clicked.kind == Kind.Circle && !it.hasClicks && !it.isField }
                 ?.let { place.gap?.plus(place.margin[side])?.plus(it.margin) }
                 ?.limit(needed, isShared = false)
         val along: Double = if (place.isVertical) clicked.y else clicked.x

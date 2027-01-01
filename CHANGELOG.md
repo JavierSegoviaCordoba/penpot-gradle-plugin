@@ -80,7 +80,7 @@
 - a value of a variant that still has the placeholder of Penpot, as `Value 6`, is a warning of the
   components report, with the component and the property: the code would have `Value6`
 - a component that takes combinations of its variants that are not drawn in Penpot says so in the
-  report, with how many and a few of them: a call with one of them draws another variant
+  report, with how many and a few of them: a call with one of them fails
 - what a screen paints by hand, with its own background, border or shadow, is a fault, also when it is
   in one place: it has to be a component. The message says the one of the library that draws the same,
   or the one that lacks a variant with its look, and the screen is still generated
@@ -296,6 +296,9 @@
 
 ### Changed
 
+- a call to a component with a combination of variants that isn't drawn in Penpot fails, and says what was
+  asked and the combinations that there are. Before, it drew another variant, and only a warning of the
+  report said it
 - a fixed width without a sizing token in the board of a dialog or of a menu is a violation. Before, it was
   as wide as the window and nobody said it
 - the hover of a clickable row with space of its own above and below its content ends at its box
@@ -556,6 +559,8 @@
 - a layer that goes out of its component by both sides, as a band under a row, is as wide as it is
 - a slot whose color only some variants of the component change has it, and the one of its own
   component in the others; so has an optional slot
+- the hover of an icon in the middle of a higher box, as the calendar of a date field, was a circle as small
+  as the icon: only the padding of the box counted as room, and not what its height leaves
 - a layer of a copy swapped in the main of another component, as the icon of a `nav-row` in a
   `side-nav`, has the name of its slot in the screens, so the screen passes its icon
 
