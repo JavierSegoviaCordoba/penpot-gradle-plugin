@@ -5,20 +5,24 @@ import kotlinx.serialization.json.JsonObject
 /** The screens of the shop: a list that opens an order, and a dialog that opens over it. */
 internal object OrdersScreens {
 
-    fun file(): JsonObject =
-        designFile(
-            name = "Screens",
-            boards =
-                listOf(
-                    orders("narrow", 390),
-                    orders("wide", 1440),
-                    order("narrow", 390),
-                    order("wide", 1440),
-                    cancel("narrow", 390, opens = "sheet"),
-                    cancel("wide", 480, opens = "dialog"),
-                    route("narrow", 390),
-                    route("wide", 1440),
-                ),
+    /** All of them in one file. */
+    fun file(): JsonObject = designFile(name = "Screens", boards = orderBoards() + routeBoards())
+
+    /** The ones of the orders, without the one of [routeFile]. */
+    fun orderFile(): JsonObject = designFile(name = "Orders", boards = orderBoards())
+
+    fun routeFile(): JsonObject = designFile(name = "Routes", boards = routeBoards())
+
+    private fun routeBoards(): List<DesignLayer> = listOf(route("narrow", 390), route("wide", 1440))
+
+    private fun orderBoards(): List<DesignLayer> =
+        listOf(
+            orders("narrow", 390),
+            orders("wide", 1440),
+            order("narrow", 390),
+            order("wide", 1440),
+            cancel("narrow", 390, opens = "sheet"),
+            cancel("wide", 480, opens = "dialog"),
         )
 
     private fun orders(size: String, width: Int): DesignLayer {

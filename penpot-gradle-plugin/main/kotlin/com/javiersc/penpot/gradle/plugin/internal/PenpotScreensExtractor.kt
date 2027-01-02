@@ -128,7 +128,7 @@ internal object PenpotScreensExtractor {
             screenFiles,
             Json.parseToJsonElement(libraryFile).asObject("the Penpot file"),
             drawings,
-            image,
+            image = image,
         )
 
     /** The same, of a [libraryFile] that is already read. */
@@ -136,85 +136,29 @@ internal object PenpotScreensExtractor {
         screenFiles: List<Source>,
         libraryFile: JsonObject,
         drawings: PenpotDrawingGroups = PenpotDrawingGroups(),
+        work: PenpotWork = PenpotWork.InOrder,
         image: (id: String) -> ByteArray,
     ): JsonObject {
         val library: JsonObject = data(libraryFile)
         val components: Map<String, JsonObject> = components(library)
         val libraryObjects: Map<String, JsonObject> = objects(library)
 
-        val screens: MutableList<JsonObject> = mutableListOf()
-        val ignored: MutableList<JsonObject> = mutableListOf()
-        val photos: MutableList<JsonObject> = mutableListOf()
         val values = PenpotSortedValues()
-        for (file: Source in screenFiles) {
-            val root: JsonObject = file.file
-            val data: JsonObject = root["data"] as JsonObject
-            val fileName: String = root.string("name").orEmpty()
-            val localComponents: Map<String, JsonObject> =
-                (data["components"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
-            val extractor =
-                PenpotScreenShapeExtractor(
-                    components = components + localComponents,
-                    libraryObjects = libraryObjects + objects(data),
-                    drawings = drawings,
-                )
-            for (page: JsonElement in (data["pagesIndex"] as JsonObject).values) {
-                val objects: JsonObject = (page as JsonObject)["objects"] as JsonObject
-                val pageRoot: JsonObject = objects[RootId] as? JsonObject ?: continue
-                for (id: String in pageRoot.strings("shapes")) {
-                    val board: JsonObject = objects[id] as? JsonObject ?: continue
-                    val name: String = board.string("name").orEmpty()
-                    val match: MatchResult? = SuffixRegex.find(name)
-                    if (match == null) {
-                        if (isIgnored(board)) {
-                            ignored +=
-                                JsonObject(
-                                    buildMap {
-                                        file.app?.let {
-                                            put(PenpotScreenFiles.AppKey, JsonPrimitive(it))
-                                        }
-                                        put("file", JsonPrimitive(fileName))
-                                        put("page", JsonPrimitive(page.string("name").orEmpty()))
-                                        put("board", JsonPrimitive(name.trim()))
-                                    }
-                                )
-                        }
-                        continue
-                    }
-                    extractor.interactions = interactions(objects, board)
-                    val screen =
-                        JsonObject(
-                            buildMap {
-                                file.app?.let { put(PenpotScreenFiles.AppKey, JsonPrimitive(it)) }
-                                put("file", JsonPrimitive(fileName))
-                                // A board in the file of the ones of the other width
-                                if (file.width != null && file.width != match.groupValues[1]) {
-                                    put(FileWidthKey, JsonPrimitive(file.width))
-                                }
-                                put("screen", JsonPrimitive(name.replace(SuffixRegex, "").trim()))
-                                put("width", JsonPrimitive(match.groupValues[1]))
-                                board[PenpotFacts.Key]?.let { put(PenpotFacts.Key, it) }
-                                put("root", extractor.screen(objects, board, isRoot = true)!!)
-                                rawValues(board, objects, extractor)?.let {
-                                    put(PenpotRawValues.Key, it)
-                                }
-                            }
-                        )
-                    photos += usedImages(screen)
-                    screens += values.layer(screen)
-                }
+        val files: List<PenpotFileScreens> =
+            work.each(screenFiles) { file ->
+                PenpotFileScreens.of(file, components, libraryObjects, drawings, values)
             }
-        }
         val images: Map<String, JsonElement> =
-            photos
+            files
+                .flatMap { it.photos }
                 .distinctBy { it.string("id") }
                 .associate { photo ->
                     val id: String = photo.string("id").orEmpty()
                     id to photo(photo, image(id))
                 }
         return whole(
-            screens = screens,
-            ignored = ignored,
+            screens = files.flatMap { it.screens },
+            ignored = files.flatMap { it.ignored },
             images = images,
             mains = mains(components, libraryObjects, drawings),
             values = values,

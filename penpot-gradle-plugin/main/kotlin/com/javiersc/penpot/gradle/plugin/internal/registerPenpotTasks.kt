@@ -6,6 +6,7 @@ import com.javiersc.penpot.gradle.plugin.tasks.PenpotDesignTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotDownloadTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotGenerateTask
 import com.javiersc.penpot.gradle.plugin.tasks.PenpotServerTask
+import com.javiersc.penpot.gradle.plugin.tasks.configurePenpotWorkerTasks
 import com.javiersc.penpot.gradle.plugin.tasks.set
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
@@ -27,6 +28,7 @@ internal fun Project.registerPenpotTasks(extension: PenpotExtension) {
             .orElse(providers.gradleProperty(PenpotAccessToken))
             .filter(String::isNotBlank)
     limitPenpotTasks()
+    configurePenpotWorkerTasks()
     tasks.withType<PenpotServerTask>().configureEach { task ->
         task.server.set(extension.server)
         task.token.set(accessToken)

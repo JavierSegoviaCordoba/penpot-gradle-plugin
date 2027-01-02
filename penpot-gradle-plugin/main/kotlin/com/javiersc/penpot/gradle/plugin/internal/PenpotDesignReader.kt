@@ -1,6 +1,7 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.MapSerializer
@@ -17,16 +18,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromStream
 
 /**
- * Reads the files of a design one by one, and keeps only what the generation reads of them: a big
- * design has hundreds of megabytes, most of them of the geometry that Penpot computes. The same
- * value, as `"auto"`, is only once in memory for all the files. The layers of a file are read one
- * by one too, so the whole of a file is never in memory.
+ * Reads the files of a design, also several at the same time, and keeps only what the generation
+ * reads of them: a big design has hundreds of megabytes, most of them of the geometry that Penpot
+ * computes. The same value, as `"auto"`, is only once in memory for all the files. The layers of a
+ * file are read one by one too, so the whole of a file is never in memory.
  */
 internal class PenpotDesignReader {
 
-    private val names: MutableMap<String, String> = HashMap()
+    private val names: MutableMap<String, String> = ConcurrentHashMap()
 
-    private val primitives: MutableMap<JsonPrimitive, JsonPrimitive> = HashMap()
+    private val primitives: MutableMap<JsonPrimitive, JsonPrimitive> = ConcurrentHashMap()
 
     private val element: DeserializationStrategy<JsonElement> = KeptElement()
 

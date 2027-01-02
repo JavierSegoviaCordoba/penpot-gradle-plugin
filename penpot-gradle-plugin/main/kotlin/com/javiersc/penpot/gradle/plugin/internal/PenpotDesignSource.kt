@@ -44,10 +44,11 @@ internal class PenpotDesignSource(
         fun read(
             folder: PenpotDesignFolder,
             files: PenpotDesignFiles,
+            work: PenpotWork = PenpotWork.InOrder,
         ): PenpotDesignSource? {
             if (folder.entries().isEmpty()) return null
             val read: Map<String, JsonObject> =
-                folder.files(listOf(files.library) + files.screens.map { it.id })
+                folder.files(listOf(files.library) + files.screens.map { it.id }, work)
             val blueprint: BlueprintDesign =
                 BlueprintDesign.read(
                     files = read,
@@ -77,6 +78,7 @@ internal class PenpotDesignSource(
                             },
                         libraryFile = library,
                         drawings = files.drawings,
+                        work = work,
                         image = folder::image,
                     )
             return PenpotDesignSource(

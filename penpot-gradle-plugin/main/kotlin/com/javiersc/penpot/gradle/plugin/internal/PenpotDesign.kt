@@ -65,13 +65,13 @@ internal class PenpotDesign(
                 }
         }
 
-    /**
-     * The components, with [screensHaveClicks] if the screens click a copy of one that isn't
-     * clicked itself.
-     */
-    fun components(
-        screensHaveClicks: Boolean = screens?.let(PenpotClickEffects::isInScreens) == true
-    ): PenpotGeneratedComponents {
+    /** If the screens click a copy of a component that isn't clicked itself. */
+    val screensHaveClicks: Boolean by lazy {
+        this.screens?.let(PenpotClickEffects::isInScreens) == true
+    }
+
+    /** The components, whose clicks have effects with [screensHaveClicks]. */
+    fun components(screensHaveClicks: Boolean = this.screensHaveClicks): PenpotGeneratedComponents {
         val parsedTokens: PenpotTokens = PenpotTokens.parse(tokens)
         val themes = PenpotThemes(parsedTokens)
         // First the ones that the design uses: others can have the same value, as the ones of

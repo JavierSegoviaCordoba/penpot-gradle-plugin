@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.round
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -10,11 +11,12 @@ import kotlinx.serialization.json.doubleOrNull
 /**
  * What the screens file has, with its keys sorted and its numbers with two decimals. The layers of
  * a big design repeat the same values, as their tokens and their paddings, which are only once in
- * memory. Two equal layers are still two, as the generation tells them apart.
+ * memory. Two equal layers are still two, as the generation tells them apart. Several files can be
+ * read at the same time with the same one.
  */
 internal class PenpotSortedValues {
 
-    private val values: MutableMap<JsonElement, JsonElement> = HashMap()
+    private val values: MutableMap<JsonElement, JsonElement> = ConcurrentHashMap()
 
     /** A [layer], or a board with its root, and all the layers inside it. */
     fun layer(layer: JsonObject): JsonObject =

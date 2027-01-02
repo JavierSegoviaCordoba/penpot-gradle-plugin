@@ -296,7 +296,9 @@
 
 ### Changed
 
-- `penpotGenerate` takes a third less in a big design. The code is the same
+- `penpotGenerate` takes less than half the time in a big design: its files are read at the same time, within
+  the `--max-workers` of Gradle, and the components are generated once. The code is the same
+- `penpotGenerate` only writes the files whose text changed, and deletes the ones that are left over
 - a call to a component with a combination of variants that isn't drawn in Penpot fails, and says what was
   asked and the combinations that there are. Before, it drew another variant, and only a warning of the
   report said it

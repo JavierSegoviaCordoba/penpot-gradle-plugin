@@ -18,7 +18,6 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotThemeSelection
 import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import kotlinx.serialization.json.JsonObject
 import org.gradle.api.GradleException
-import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
@@ -36,7 +35,7 @@ import org.gradle.api.tasks.PathSensitivity
  * A task that reads the design that `penpotDownload` leaves with the rules of the build: which
  * files, components and screens it has, what they say and their themes.
  */
-public interface PenpotDesignTask : Task {
+public interface PenpotDesignTask : PenpotWorkerTask {
 
     /** The design, as `penpotDownload` leaves it. */
     @get:InputDirectory
@@ -109,6 +108,7 @@ internal val PenpotDesignTask.designFolder: PenpotDesignFolder
 internal fun PenpotDesignTask.source(): PenpotDesignSource? =
     PenpotDesignSource.read(
         folder = designFolder,
+        work = work,
         files =
             PenpotDesignFiles(
                 library = fileId.get(),

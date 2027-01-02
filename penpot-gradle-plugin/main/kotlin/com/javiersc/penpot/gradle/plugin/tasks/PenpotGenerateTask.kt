@@ -8,6 +8,7 @@ import com.javiersc.penpot.gradle.plugin.internal.PenpotFonts
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedCode
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedComponents
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedFile
+import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedFolder
 import com.javiersc.penpot.gradle.plugin.internal.PenpotGeneratedScreens
 import com.javiersc.penpot.gradle.plugin.internal.PenpotResources
 import com.javiersc.penpot.gradle.plugin.internal.PenpotStringValue
@@ -21,7 +22,6 @@ import com.javiersc.penpot.gradle.plugin.internal.inspector.PenpotInspectorPiece
 import com.javiersc.penpot.gradle.plugin.internal.penpotFail
 import com.javiersc.penpot.gradle.plugin.internal.strictError
 import com.javiersc.penpot.gradle.plugin.internal.textReport
-import java.io.File
 import kotlinx.serialization.json.JsonObject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -121,17 +121,17 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
             theme.warnings.forEach(::warn)
             add(theme.fileName, theme.content)
             source.blueprint.tell()?.let(errors::add)
-            val components: PenpotGeneratedComponents? =
+            val design: PenpotDesign? =
                 source.components?.let {
                     design(
-                            tokens = source.tokens,
-                            components = it,
-                            screens = source.drawnScreens,
-                            resources = images(),
-                            isInspected = inspector.active.get(),
-                        )
-                        .components()
+                        tokens = source.tokens,
+                        components = it,
+                        screens = source.drawnScreens,
+                        resources = images(),
+                        isInspected = inspector.active.get(),
+                    )
                 }
+            val components: PenpotGeneratedComponents? = design?.components()
             components?.let { result ->
                 result.files.forEach { add(it.fileName, it.content) }
                 result.drawables.forEach { resources["drawable/${it.fileName}"] = it.content }
@@ -139,8 +139,8 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
                 result.tell()?.let(errors::add)
             }
             val screens: PenpotGeneratedScreens? =
-                if (source.components == null || source.screens == null) null
-                else screens(source, components = source.components)
+                if (design == null || components == null || source.screens == null) null
+                else screens(source, design, components)
             screens?.let { result ->
                 result.files.forEach { (name, content) -> add(name, content) }
                 result.strings?.let { strings ->
@@ -172,20 +172,19 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
 
     private fun screens(
         source: PenpotDesignSource,
-        components: JsonObject,
-    ): PenpotGeneratedScreens {
-        val screens: JsonObject = source.drawnScreens ?: JsonObject(emptyMap())
-        val design: PenpotDesign =
-            design(source.tokens, components, screens, isInspected = inspector.active.get())
-        return design.screens(
-            screens = screens,
-            components = design.components(screensHaveClicks = true),
+        design: PenpotDesign,
+        components: PenpotGeneratedComponents,
+    ): PenpotGeneratedScreens =
+        design.screens(
+            screens = source.drawnScreens ?: JsonObject(emptyMap()),
+            components =
+                if (design.screensHaveClicks) components
+                else design.components(screensHaveClicks = true),
             stringResources = if (hasStrings.get()) strings() else null,
             exampleKey = source.blueprint::exampleKey,
             referenceScales = referenceScales.get(),
             allowsMissing = allowsMissing.get(),
         )
-    }
 
     /** The code of the inspector, for the [components] and the [screens] by their widths. */
     private fun inspector(
@@ -288,17 +287,8 @@ public abstract class PenpotGenerateTask : DefaultTask(), PenpotDesignTask {
 
     private fun path(report: String): String = reportDirectory.file(report).get().asFile.path
 
-    private fun write(directory: DirectoryProperty, files: Map<String, String>) {
-        val root: File = directory.get().asFile
-        root.deleteRecursively()
-        root.mkdirs()
-        files.forEach { (path, content) ->
-            root.resolve(path).apply {
-                parentFile.mkdirs()
-                writeText(content)
-            }
-        }
-    }
+    private fun write(directory: DirectoryProperty, files: Map<String, String>): Unit =
+        PenpotGeneratedFolder(directory.get().asFile).write(files)
 
     public companion object {
         public const val NAME: String = "penpotGenerate"

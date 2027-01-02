@@ -24,6 +24,8 @@ internal fun GradleProjectTest.blueprintGeneration(
     val generated: MutableMap<String, String> = sortedMapOf()
     blueprintProject(files, isStrict, penpot) { task ->
         task.generate()
+        // A test has no build, which is what has the workers
+        task.workPieces.unset()
         task.run()
         listOf(
                 "kotlin" to task.kotlinDirectory,
