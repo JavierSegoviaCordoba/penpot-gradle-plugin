@@ -278,10 +278,7 @@ internal class PenpotScreenWriter(
     /** The names of the copies and the texts of the boards: see [PenpotScreenNames]. */
     internal val screenNames: PenpotScreenNames by lazy {
         val boards: List<JsonObject> =
-            generator.root
-                .objects("screens")
-                .filter { PenpotOverlayKind.screen(it.string("screen").orEmpty()) == name }
-                .mapNotNull { it.child("root") }
+            generator.boardsByScreen[name].orEmpty().mapNotNull { it.child("root") }
         PenpotScreenNames(boards, ::copyName)
     }
 

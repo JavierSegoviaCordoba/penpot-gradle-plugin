@@ -107,13 +107,33 @@ internal fun PenpotComponents.sameLayerStyle(
                 )
             else -> style(group, this)
         }
-    return layer.withoutColor() == main.withoutColor() &&
+    return (hasSameValues(group, layer, main) || layer.withoutColor() == main.withoutColor()) &&
         keys.none { key ->
             val token: String? = tokens?.string(key)
             val mainToken: String? = mainTokens?.string(key)
             token != null && mainToken != null && token != mainToken
         }
 }
+
+/**
+ * Whether [layer] has the values of the style [group] just as its [main]. Most layers of a copy do,
+ * and it takes much less than comparing them rounded and sorted.
+ */
+private fun hasSameValues(group: String, layer: JsonObject, main: JsonObject): Boolean =
+    StyleKeys[group].orEmpty().let { keys ->
+        keys.isNotEmpty() && keys.all { layer[it] == main[it] }
+    }
+
+/** The keys of a layer that [style] reads for each style group. */
+private val StyleKeys: Map<String, List<String>> =
+    mapOf(
+        "stroke-group" to listOf("strokes"),
+        "radius-group" to listOf("r1", "r2", "r3", "r4"),
+        "shadow-group" to listOf("shadow"),
+        "layout-gap" to listOf("layoutGap"),
+        "layout-padding" to listOf("layoutPadding"),
+        "text-font-group" to listOf("content"),
+    )
 
 internal fun PenpotComponents.resized(layer: JsonObject, main: JsonObject): Boolean =
     resizedAxes(layer, main).isNotEmpty()

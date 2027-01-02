@@ -75,6 +75,13 @@ internal class PenpotScreensGenerator(
             PenpotStyledValues.inScreens(PenpotScreenLinks.resolved(screens))
         )
 
+    /**
+     * The boards of each screen: the ones of an overlay, as `Share (dialog)` and `Share (sheet)`,
+     * are one.
+     */
+    internal val boardsByScreen: Map<String, List<JsonObject>> =
+        root.objects("screens").groupBy { PenpotOverlayKind.screen(it.string("screen").orEmpty()) }
+
     /** The boards of the screens, by screen and width, as their references are drawn. */
     internal val referenceBoards: Map<Pair<String, String>, PenpotScreenBoard> =
         PenpotScreenReferences.boards(screens).associateBy { it.screen to it.width }
@@ -196,11 +203,7 @@ internal class PenpotScreensGenerator(
     private fun samples(): PenpotSampleBoards = PenpotSampleBoards(root.objects("screens"))
 
     fun generate(): PenpotGeneratedScreens {
-        // The boards of an overlay, as `Share (dialog)` and `Share (sheet)`, are one screen
-        val boards: Map<String, List<JsonObject>> =
-            root.objects("screens").groupBy {
-                PenpotOverlayKind.screen(it.string("screen").orEmpty())
-            }
+        val boards: Map<String, List<JsonObject>> = boardsByScreen
         val files: MutableMap<String, String> = sortedMapOf()
         val sharedFiles: MutableSet<PenpotSharedFile> = mutableSetOf()
         val generated: MutableMap<String, List<String>> = sortedMapOf()

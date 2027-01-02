@@ -76,6 +76,9 @@ internal class PenpotStrings(
 
     private val uses: MutableList<Use> = mutableListOf()
 
+    /** Where each one is in [uses], which a big design looks for in thousands of them. */
+    private val positions: MutableMap<Use, Int> = HashMap()
+
     /** The boards of each text to check, once for all of the ones that have it. */
     private class Places {
         private val boards: MutableMap<String, MutableSet<String>> = linkedMapOf()
@@ -109,8 +112,8 @@ internal class PenpotStrings(
 
     /** The code of the string of [use], with the [arguments] of its data. */
     fun code(use: Use, arguments: List<String>): String {
-        if (use !in uses) uses += use
-        val resource: String = "$Mark${uses.indexOf(use)}$Mark"
+        val position: Int = positions.getOrPut(use) { uses.add(use).let { uses.lastIndex } }
+        val resource: String = "$Mark$position$Mark"
         val isPlural: Boolean = use.form?.quantity != null
         val function: String = if (isPlural) PluralFunction else StringFunction
         val type: String = if (isPlural) "plurals" else "string"

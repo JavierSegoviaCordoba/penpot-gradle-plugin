@@ -296,6 +296,7 @@
 
 ### Changed
 
+- `penpotGenerate` takes a third less in a big design. The code is the same
 - a call to a component with a combination of variants that isn't drawn in Penpot fails, and says what was
   asked and the combinations that there are. Before, it drew another variant, and only a warning of the
   report said it

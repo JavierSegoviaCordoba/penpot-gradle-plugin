@@ -1,5 +1,6 @@
 package com.javiersc.penpot.gradle.plugin.internal
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -154,9 +155,7 @@ internal data class PenpotFacts(val all: List<PenpotFact> = emptyList()) {
     fun withoutDestinations(): PenpotFacts = without { it is PenpotDestination }
 
     /** The facts as the JSON of the design has them, or null if there is none. */
-    fun json(): JsonElement? =
-        if (isEmpty) null
-        else Json.encodeToJsonElement(ListSerializer(PenpotFact.serializer()), all)
+    fun json(): JsonElement? = if (isEmpty) null else Json.encodeToJsonElement(Serializer, all)
 
     private inline fun <reified T : PenpotFact> find(): T? = all.firstNotNullOfOrNull { it as? T }
 
@@ -169,9 +168,13 @@ internal data class PenpotFacts(val all: List<PenpotFact> = emptyList()) {
 
         val None: PenpotFacts = PenpotFacts(emptyList())
 
+        /** Only one, as making it again for each layer takes longer than reading the facts. */
+        private val Serializer: KSerializer<List<PenpotFact>> =
+            ListSerializer(PenpotFact.serializer())
+
         /** The facts that [json] has: see [PenpotFacts.json]. */
         fun of(json: JsonElement): PenpotFacts =
-            PenpotFacts(Json.decodeFromJsonElement(ListSerializer(PenpotFact.serializer()), json))
+            PenpotFacts(Json.decodeFromJsonElement(Serializer, json))
     }
 }
 

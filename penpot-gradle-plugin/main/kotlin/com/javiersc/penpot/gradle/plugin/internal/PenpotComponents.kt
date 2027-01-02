@@ -324,10 +324,19 @@ internal object PenpotComponents {
             is JsonPrimitive -> rounded(decimals)
         }
 
+    /**
+     * Whether it is a whole number. [longOrNull] throws and catches an exception for each number
+     * with decimals, which a big design has by the million.
+     */
+    private val JsonPrimitive.isWhole: Boolean
+        get() {
+            val hasDecimals: Boolean = '.' in content && 'e' !in content && 'E' !in content
+            return !hasDecimals && longOrNull != null
+        }
+
     internal fun JsonPrimitive.rounded(decimals: Int): JsonPrimitive {
         if (isString) return this
-        val long: Long? = longOrNull
-        if (long != null) return this
+        if (isWhole) return this
         val double: Double = doubleOrNull ?: return this
         val scale: Double = 10.0.pow(decimals)
         val value: Double = round(double * scale) / scale
