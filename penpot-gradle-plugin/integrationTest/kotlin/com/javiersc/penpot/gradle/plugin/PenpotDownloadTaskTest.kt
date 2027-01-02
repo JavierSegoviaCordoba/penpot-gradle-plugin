@@ -8,6 +8,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -102,6 +104,51 @@ internal class PenpotDownloadTaskTest : GradleProjectTest() {
                     .shouldContain("the file doesn't exist")
             }
         }
+    }
+
+    @Test
+    fun `the fonts are brought again only for a text that needs another one 1`() {
+        val directory: File = createTempDirectory("cli").toFile()
+        val cli = FakeCli(directory)
+        cli.answers("fonts", """{"type":"done","said":[]}""")
+        FakePenpot().use { penpot ->
+            penpot.text("Orders paid", revision = 1)
+            downloadProject(penpot) { download, folder ->
+                download.cli.set(cli.main)
+                fun fontsAfter(text: String, revision: Int): Int {
+                    val before: Int = cli.calls().size
+                    penpot.text(text, revision)
+                    download.run()
+                    // `penpot-cli` makes it
+                    folder.fonts.mkdirs()
+                    return cli.calls().size - before
+                }
+                fontsAfter("Orders paid", revision = 1).shouldBe(1)
+                fontsAfter("Orders paid", revision = 1).shouldBe(0)
+                fontsAfter("Order paid", revision = 2).shouldBe(0)
+                fontsAfter("Order paid →", revision = 3).shouldBe(1)
+                // The ones that were brought before are still there
+                fontsAfter("Order paid", revision = 2).shouldBe(0)
+                fontsAfter("Order paid →", revision = 3).shouldBe(0)
+                download.cliVersion.set("9.9.9")
+                fontsAfter("Order paid →", revision = 3).shouldBe(1)
+                folder.fonts.deleteRecursively()
+                fontsAfter("Order paid →", revision = 3).shouldBe(1)
+                cli.answers("fonts", """{"type":"failed","error":{"message":"no"}}""", code = 1)
+                shouldThrow<GradleException> { fontsAfter("Order paid ★", revision = 4) }
+                cli.answers("fonts", """{"type":"done","said":[]}""")
+                fontsAfter("Order paid ★", revision = 4).shouldBe(1)
+            }
+        }
+        directory.deleteRecursively()
+    }
+
+    private fun FakePenpot.text(text: String, revision: Int) {
+        files[SampleFileId] =
+            FakePenpot.File(
+                """{"name":"Library","revn":$revision,"data":{"text":"$text","fontId":"sans"}}""",
+                "\"text-$revision\"",
+            )
     }
 
     private fun downloadProject(

@@ -34,7 +34,7 @@ import org.gradle.process.ExecOperations
 public abstract class PenpotDownloadTask
 @Inject
 constructor(private val execOperations: ExecOperations) :
-    DefaultTask(), PenpotServerTask, PenpotCliTask {
+    DefaultTask(), PenpotServerTask, PenpotCliTask, PenpotWorkerTask {
 
     init {
         group = PenpotGroup
@@ -79,11 +79,12 @@ constructor(private val execOperations: ExecOperations) :
                 temporary = temporaryDir,
                 server = server.get(),
                 logger = logger,
+                work = work,
             )
         try {
             if (offline.get()) throw PenpotUnreachableException("Gradle is offline")
             val hasChanged: Boolean = downloader.download(client(), ids, version)
-            if (hasChanged || !folder().fonts.exists()) downloadFonts()
+            if (downloader.needsFonts(hasChanged, cliVersion.orNull)) downloadFonts(downloader)
         } catch (exception: PenpotUnreachableException) {
             val why: String = exception.message.orEmpty()
             when {
@@ -107,7 +108,7 @@ constructor(private val execOperations: ExecOperations) :
      * The fonts of the design, which only `penpot-cli` paints with, and only it knows where Penpot
      * has them. Without `penpot-cli` nothing needs them.
      */
-    private fun downloadFonts() {
+    private fun downloadFonts(downloader: PenpotDownloader) {
         if (!cli.isPresent || ideSync.get()) return
         val outcome: CliFontsOutcome =
             penpotCli(
@@ -118,7 +119,10 @@ constructor(private val execOperations: ExecOperations) :
                 account = this,
             )
         when (outcome) {
-            is CliFontsOutcome.Done -> outcome.said.forEach(logger::info)
+            is CliFontsOutcome.Done -> {
+                outcome.said.forEach(logger::info)
+                downloader.fontsAreHere(cliVersion.orNull)
+            }
             is CliFontsOutcome.Failed ->
                 throw GradleException(
                     "The fonts of the design can't be downloaded: ${outcome.error.text}"

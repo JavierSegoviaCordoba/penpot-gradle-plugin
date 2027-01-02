@@ -110,7 +110,8 @@ Penpot file `Sample Library`: revision 412
 ```
 
 - **`penpotDownload`** asks Penpot if each file has changed, which takes a moment, and only
-  downloads the ones that did. The same build is up to date the second time, so `penpotGenerate`
+  downloads the ones that did, and the fonts only if the design uses one, or a character, that isn't
+  there. The same build is up to date the second time, so `penpotGenerate`
   doesn't run again. Without a connection, or without a token, the design is the last one that was
   downloaded, with a warning. `--offline` does the same. If there is none, the build fails and says
   so. In the sync of Android Studio, it only runs `penpotGenerate` and the task before it, and a

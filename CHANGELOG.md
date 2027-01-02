@@ -299,6 +299,10 @@
 - `penpotGenerate` takes less than half the time in a big design: its files are read at the same time, within
   the `--max-workers` of Gradle, and the components are generated once. The code is the same
 - `penpotGenerate` only writes the files whose text changed, and deletes the ones that are left over
+- `penpotDownload` brings up to 4 files and images at the same time
+- `penpotDownload` only brings the fonts again if the design uses a font, or a character, that wasn't there, if
+  `penpot-cli` is another version, or if a file changed in a design with fonts that somebody uploaded to
+  Penpot. Before, any change brought all of them, which could take minutes
 - a call to a component with a combination of variants that isn't drawn in Penpot fails, and says what was
   asked and the combinations that there are. Before, it drew another variant, and only a warning of the
   report said it
